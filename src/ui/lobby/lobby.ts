@@ -13,7 +13,7 @@ import { INK, figure, galleon, glyph, r2, slip, svgNode } from '../base/ink.ts';
 import { least } from '../base/lexicon.ts';
 import { laurel } from '../base/marks.ts';
 import { rise } from '../base/sheet.ts';
-import { boxOf, onResize, piece, screen } from '../base/ui.ts';
+import { onResize, piece, screen } from '../base/ui.ts';
 import { label, measured, word, type Word } from '../base/word.ts';
 import { createOrb } from './orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
@@ -21,7 +21,7 @@ import { grouped } from '../base/grouped.ts';
 import { region } from '../base/region.ts';
 import { trace } from '../base/trace.ts';
 
-const NEXT = { orb: 30, h: 82, text: 82 } as const;
+const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
 const BUTTON = { r: SIZE.disc, step: 74, word: 13 } as const;
 const SAIL = { w: 232, h: 96, ship: 58 } as const;
 const STARS = 5;
@@ -79,7 +79,7 @@ function nextSlip(view: LobbyView) {
   );
   const w = Math.ceil(NEXT.text + textW + SPACE.pad),
     h = NEXT.h,
-    oy = 4;
+    oy = NEXT.top;
   const gx = NEXT.text + mark / 2,
     rows = [oy + 44, oy + 66];
   const svg =
@@ -211,10 +211,15 @@ export function createLobby(port: LobbyPort) {
     corner = piece(el, 'top right', false, true),
     buttons = piece(el, 'bottom left', false, true),
     sail = piece(el, 'bottom right', false, true);
-  const orb = createOrb();
+  const slipHost = document.createElement('div'),
+    orb = createOrb();
   orb.el.classList.remove('press');
   orb.el.style.pointerEvents = 'none';
-  el.append(orb.el);
+  next.append(slipHost, orb.el);
+  const placeOrb = () =>
+    orb.place(SPACE.pad, NEXT.top + NEXT.h / 2 - NEXT.orb, NEXT.orb * 2, true);
+  placeOrb();
+  onResize(placeOrb);
 
   let view: LobbyView | null = null,
     covered = false,
@@ -222,21 +227,13 @@ export function createLobby(port: LobbyPort) {
     wasRed = false,
     tween = 0;
 
-  const placeOrb = () => {
-    const disc = next.querySelector('#orb');
-    if (!disc || next.hidden) return;
-    const b = boxOf(disc),
-      host = boxOf(el);
-    orb.place(b.left - host.left, b.top - host.top, b.width);
-  };
-  onResize(() => requestAnimationFrame(placeOrb));
-
   function drawNext(v: LobbyView) {
     const n = nextSlip(v);
-    const svg = svgNode(n.w, n.h, n.svg);
-    next.replaceChildren(svg);
-    bound(svg, 'next', () => port.open('planet'), 'next');
-    requestAnimationFrame(placeOrb);
+    region(slipHost, n.svg, () => {
+      const svg = svgNode(n.w, n.h, n.svg);
+      slipHost.replaceChildren(svg);
+      bound(svg, 'next', () => port.open('planet'), 'next');
+    });
     orb.show(port.chart(), port.chart() === null);
   }
 
@@ -372,7 +369,6 @@ export function createLobby(port: LobbyPort) {
     rise(next, !covered);
     rise(buttons, !covered);
     rise(sail, !covered);
-    orb.el.style.visibility = covered ? 'hidden' : '';
   }
 
   return {

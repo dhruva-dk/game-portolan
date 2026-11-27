@@ -476,6 +476,35 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'the planet sits in its disc after each screen closes',
+    races: 4,
+    async run(s) {
+      const off = () =>
+        s.page.evaluate(() => {
+          const lobby = document.querySelector('[data-ui="lobby"]'),
+            disc = lobby?.querySelector('#orb'),
+            orb = lobby?.querySelector('canvas');
+          if (!disc || !orb) return null;
+          const a = disc.getBoundingClientRect(),
+            b = orb.getBoundingClientRect();
+          return Math.max(
+            Math.abs(a.left - b.left),
+            Math.abs(a.top - b.top),
+            Math.abs(a.width - b.width)
+          );
+        });
+      for (const screen of ['team', 'ship', 'sponsors', 'next']) {
+        await s.tap(`[data-ui="lobby"] [data-tap="${screen}"]`, 1500);
+        await s.tap(X, 1500);
+        const by = await off();
+        if (by === null || by > 1)
+          s.fail(
+            `the planet is ${by ?? 'missing'} px off its disc after ${screen}`
+          );
+      }
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {

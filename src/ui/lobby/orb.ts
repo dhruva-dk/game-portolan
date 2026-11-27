@@ -40,6 +40,7 @@ export function createOrb() {
     'position:absolute;touch-action:none;border-radius:50%;transition:opacity .35s ease';
   const ctx = el.getContext('2d');
   let size = 0,
+    unit = 1,
     chart: Chart | null = null,
     moving = false,
     last = 0;
@@ -89,7 +90,7 @@ export function createOrb() {
     if (!ctx || !size) return;
     const dpr = el.width / size,
       r = size / 2,
-      k = view.k;
+      k = unit;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
     axes();
@@ -193,9 +194,10 @@ export function createOrb() {
 
   return {
     el,
-    place(left: number, top: number, across: number) {
+    place(left: number, top: number, across: number, scaled = false) {
       size = across;
-      const dpr = Math.min(view.dpr, 2);
+      unit = scaled ? 1 : view.k;
+      const dpr = Math.min(view.dpr, 2) * (scaled ? view.k : 1);
       el.width = Math.round(across * dpr);
       el.height = Math.round(across * dpr);
       Object.assign(el.style, {

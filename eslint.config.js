@@ -26,6 +26,26 @@ const THREE = [
   },
 ];
 
+const LAYOUT = [
+  {
+    selector:
+      "CallExpression[callee.property.name='getBoundingClientRect']:not(UnaryExpression[operator='void'] *)",
+    message:
+      'Draw from your own numbers: layout read while drawing is caught mid-animation',
+  },
+  {
+    selector: "CallExpression[callee.name='boxOf']",
+    message:
+      'Draw from your own numbers: layout read while drawing is caught mid-animation',
+  },
+  {
+    selector:
+      "MemberExpression[property.name=/^(offset(Width|Height|Top|Left)|client(Width|Height))$/]:not(UnaryExpression[operator='void'] *)",
+    message:
+      'Draw from your own numbers: layout read while drawing is caught mid-animation',
+  },
+];
+
 const THREE_SOURCE = {
   group: ['three/src/*'],
   message: "three's public entry points only",
@@ -135,6 +155,16 @@ export default [
         { assertionStyle: 'never' },
       ],
       'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE],
+    },
+  },
+  {
+    files: ['src/ui/**/*.ts'],
+    ignores: [
+      'src/ui/base/{trace,ui,slider}.ts',
+      'src/ui/sea/{juice,uncle}.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE, ...LAYOUT],
     },
   },
   {
