@@ -1,6 +1,7 @@
 import { createAudio } from '../audio/audio.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { Snapshot } from '../render/snapshot.ts';
+import type { MatchSetup } from '../sim/setup.ts';
 import { MOTION } from '../ui/base/house.ts';
 import { createLoading } from '../ui/base/loading.ts';
 import { seedOf } from '../world/seeds.ts';
@@ -25,7 +26,8 @@ const wait = (ms: number) =>
 
 export async function home(
   release: Setup,
-  stage: (setup: Setup) => Promise<Stage>
+  stage: (setup: Setup) => Promise<Stage>,
+  staged?: (setup: MatchSetup) => MatchSetup
 ) {
   const loading = createLoading();
   loading.show(true, true);
@@ -66,6 +68,7 @@ export async function home(
     let state = start;
     const v = await voyage(s, crew, state, {
       casting,
+      ...(staged && { staged }),
       seen(id) {
         const { applied } = sendAndSave(queue, state, {
           type: 'MarkSeen',

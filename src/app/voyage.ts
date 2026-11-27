@@ -10,6 +10,7 @@ import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { MatchResult } from '../sim/result.ts';
+import type { MatchSetup } from '../sim/setup.ts';
 import { shoresOf } from '../ui/base/coasts.ts';
 import { createGlobe } from '../ui/base/globe.ts';
 import { MOTION } from '../ui/base/house.ts';
@@ -41,6 +42,7 @@ export async function voyage(
   career: CareerState,
   o: {
     casting: boolean;
+    staged?: (setup: MatchSetup) => MatchSetup;
     seen(id: SeaBubble): readonly string[];
     ended(end: {
       result: MatchResult;
@@ -50,7 +52,8 @@ export async function voyage(
   }
 ): Promise<Voyage> {
   const { game, input, audio, berth } = crew;
-  const setup = matchSetup(career, { hands: 'player' });
+  const fitted = matchSetup(career, { hands: 'player' }),
+    setup = o.staged ? o.staged(fitted) : fitted;
   const berthed = await berth(setup.match, setup.ships.length);
   const liveries = career.teams.map(dressOf);
   const device = deviceStore();

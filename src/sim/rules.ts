@@ -9,8 +9,8 @@ export interface Rules {
 export const stormFactor = (rating: MatchSetup['storm']): number =>
   (STORM_SCHEDULE.race / STORM_SCHEDULE.today) * STORM_FACTOR[rating];
 
-export function stormFor(rating: MatchSetup['storm']): StormTable {
-  const f = stormFactor(rating);
+export function stormFor(rating: MatchSetup['storm'], speed = 1): StormTable {
+  const f = stormFactor(rating) / speed;
   return {
     ...STORM,
     phases: STORM.phases.map((p) => ({
@@ -21,6 +21,6 @@ export function stormFor(rating: MatchSetup['storm']): StormTable {
   };
 }
 
-export const rulesOf = (rating: MatchSetup['storm']): Rules => ({
-  storm: stormFor(rating),
+export const rulesOf = (rating: MatchSetup['storm'], speed = 1): Rules => ({
+  storm: stormFor(rating, speed),
 });

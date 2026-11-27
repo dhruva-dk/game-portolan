@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "ios": "npm run build && node tools/ios/cli.ts && cap run ios",
+    "demo": "tsc --noEmit && vite build --mode demo && node tools/ios/cli.ts && cap run ios",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && eslint src tests tools && prettier --log-level warn --check src tests tools capacitor.config.ts eslint.config.js",
     "test": "npm run check && node --test tests/*.test.ts",
     "format": "prettier --log-level warn --write src tests tools capacitor.config.ts eslint.config.js",

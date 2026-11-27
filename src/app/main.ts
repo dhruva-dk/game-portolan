@@ -13,6 +13,7 @@ import { seedOf } from '../world/seeds.ts';
 import { MEAN, SWING } from '../world/weather.ts';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
+const DEMO = import.meta.env.MODE === 'demo';
 
 const NAME = String(SEED);
 
@@ -115,6 +116,15 @@ if (DEBUG) {
   loaded('cover shown');
   const { scenario } = await import('./debug.ts');
   await scenario(RELEASE, stage, cover);
+} else if (DEMO) {
+  const [{ home }, { demoRace, stageDemo }, { indexedStore }] =
+    await Promise.all([
+      import('./home.ts'),
+      import('./demo.ts'),
+      import('./save.ts'),
+    ]);
+  await stageDemo(indexedStore(), sessionStorage);
+  await home(RELEASE, stage, demoRace);
 } else {
   const { home } = await import('./home.ts');
   await home(RELEASE, stage);

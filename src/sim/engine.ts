@@ -213,6 +213,11 @@ function checked(setup: MatchSetup): MatchSetup {
     throw new RangeError(
       `the storm rating is ${setup.storm}, not one of ${Object.keys(STORM_FACTOR).join(', ')}`
     );
+  if (
+    setup.stormSpeed !== undefined &&
+    !(Number.isFinite(setup.stormSpeed) && setup.stormSpeed > 0)
+  )
+    throw new RangeError(`the storm speed is ${setup.stormSpeed}`);
   if (!rated(HEAL_COUNT, setup.heals))
     throw new RangeError(
       `the heal rating is ${setup.heals}, not one of ${Object.keys(HEAL_COUNT).join(', ')}`
@@ -237,7 +242,7 @@ function checked(setup: MatchSetup): MatchSetup {
 }
 
 function courseOf(setup: MatchSetup, depth: (p: Vec3) => number): Course {
-  const table = rulesOf(setup.storm).storm;
+  const table = rulesOf(setup.storm, setup.stormSpeed).storm;
   return {
     seed: setup.match,
     heals: setup.heals,

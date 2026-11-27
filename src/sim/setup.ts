@@ -37,4 +37,5 @@ export type MatchSetup = {
   storm: 1 | 2 | 3 | 4 | 5;
   heals: 1 | 2 | 3 | 4 | 5;
   ships: readonly ShipSpec[];
+  stormSpeed?: number;
 };
