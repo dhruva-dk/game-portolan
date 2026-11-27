@@ -1,11 +1,10 @@
-import type { Command, Reason } from '../career/commands.ts';
 import { matchSetup, planetSeed } from '../career/fit.ts';
 import { planetView } from '../career/views/planet.ts';
 import { assigned } from '../sim/spawn.ts';
 import { rulesOf } from '../sim/rules.ts';
 import { planStorm } from '../sim/storm.ts';
 import { R } from '../world/sphere.ts';
-import { YOURS, type CareerState, type Role } from '../career/state.ts';
+import { YOURS, type CareerState } from '../career/state.ts';
 import type { Edit } from '../career/views/negotiation.ts';
 import { lobbyView } from '../career/views/lobby.ts';
 import { dealView } from '../career/views/deal.ts';
@@ -68,9 +67,23 @@ import { createInput } from '../ui/sea/input.ts';
 import type { Stage } from './debug.ts';
 import { painter } from './painter.ts';
 import { RACE_SHIP } from './race.ts';
-import { sendAndSave, type SaveQueue } from './save.ts';
+import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './observe.ts';
-import { compact, later, trace, watch } from '../ui/base/trace.ts';
+import { compact, trace, watch } from '../ui/base/trace.ts';
+import {
+  check,
+  due,
+  framing,
+  holding,
+  navigate,
+  startNav,
+  topOf,
+  type Flow,
+  type Frame,
+  type NavEvent,
+  type Outcome,
+  type World,
+} from './nav.ts';
 
 const LIFTED: Framing = { center: [0, -0.5], size: 0.86 };
 const ASIDE: Framing = { center: [-0.3, 0.02], size: 0.82 };
@@ -152,106 +165,77 @@ export async function ashore(
   uiLayer();
 
   const { queue } = o;
-  let state = career,
+  // Everything the lobby shows comes from this one value; only dispatch
+  // changes it, and only through navigate.
+  let world: World = { career, nav: startNav(career) },
     chart: Chart | null = null,
     marks: PlanetMarks | null = null,
     aloft = false,
-    open: ScreenName | null = null,
-    dealt: Role | null = null,
-    talking: number | null = null,
-    painting = false,
-    founding: { el: HTMLElement } | null = null,
-    flowing: 'result' | 'offseason' | 'paper' | null =
-      career.unread && career.lastRace !== null ? 'result' : null,
-    built = false;
+    built = false,
+    version = 0,
+    founding: { el: HTMLElement } | null = null;
+
+  watch('nav', () => world.nav, true);
+  watch('career', () => ({ version, ...careerSummary(world.career) }));
 
   const pricing = (person: number) => (edit: Edit | null) =>
-    negotiationView(state, person, edit);
-
-  let held = false,
-    version = 0;
-  const flags = () => ({
-    open,
-    dealt,
-    talking,
-    painting,
-    founding: founding !== null,
-    flowing,
-    held,
-  });
-  watch('nav', flags, true);
-  watch('career', () => ({ version, ...careerSummary(state) }));
-  const redraw = () => {
-    trace('draw', 'redraw', { lobby: !held && flowing === null, ...flags() });
-    if (!held && flowing === null) lobby.show(lobbyView(state));
-    if (flowing === 'paper') paper.update(sheetOf);
-    if (open === 'team') team.show(teamView(state));
-    if (dealt !== null) deal.show(dealView(state, dealt));
-    if (talking !== null) negotiation.show(pricing(talking));
-    if (open === 'ship') ship.show((line) => shipView(state, line));
-    if (open === 'sponsors') sponsors.show(sponsorsView(state));
-    if (open === 'planet') planet.show(planetView(state));
-    if (open === 'opponents') opponents.show(opponentsView(state), sheetOf);
-    if (painting)
-      paint.show((edit: PaintEdit | null) => paintView(state, edit));
-  };
-
-  const sheetOf = (team: number) => teamSheetView(state, team);
+    negotiationView(world.career, person, edit);
+  const sheetOf = (team: number) => teamSheetView(world.career, team);
 
   const atStop = (index: number) => {
     const focus = PARTS[index] ?? null;
     game.stage({ framing: ASIDE, focus }, true);
   };
 
-  const port: LobbyPort = {
-    send(command: Command): Reason | null {
-      const before = state;
-      const { applied, saved } = sendAndSave(queue, state, command);
-      if (!applied.ok) {
-        trace(
-          'career',
-          `${command.type} refused: ${applied.reason}`,
-          commandOf(command)
-        );
-        return applied.reason;
-      }
-      state = applied.state;
+  function dispatch(event: NavEvent): Outcome {
+    const before = world;
+    const outcome = navigate(world, event, performance.now());
+    world = outcome.world;
+    trace('nav', `${eventName(event)} → ${outcome.said}`, {
+      ...(event.type === 'Send' && { command: commandOf(event.command) }),
+      ...(world.nav !== before.nav && { nav: world.nav }),
+    });
+    const broken = check(world);
+    if (broken.length > 0) trace('nav', 'BROKEN', broken);
+    if (world.career !== before.career) {
       version++;
-      trace('career', `${command.type} applied, v${version}`, {
-        command: commandOf(command),
-        changed: changedFields(before, state),
+      trace('career', `v${version}`, {
+        applied: outcome.applied.map((c) => c.type),
+        changed: changedFields(before.career, world.career),
       });
-      trace('career', 'yours', careerSummary(state));
-      if (command.type === 'FitGun') game.arm(state.teams[YOURS].ships[0].gun);
-      if (command.type === 'Offer') {
-        held = true;
-        later('offer-suspense', MOTION.suspense.ms, () => {
-          held = false;
-          redraw();
-        });
+      trace('career', 'yours', careerSummary(world.career));
+      const saved = queue.save(before.career, world.career);
+      if (outcome.applied.some((c) => c.type === 'FitGun'))
+        game.arm(world.career.teams[YOURS].ships[0].gun);
+      if (world.career.phase === 'racing') {
+        const sailed = world.career;
+        void saved.then(() => o.sailed(sailed));
       }
-      if (command.type === 'MarkRead' && flowing !== null) ended();
-      redraw();
-      if (state.phase === 'racing') void saved.then(() => o.sailed(state));
-      return null;
-    },
+    }
+    if (world !== before) present(before, world);
+    return outcome;
+  }
+
+  const port: LobbyPort = {
+    send: (command) => dispatch({ type: 'Send', command }).refused,
     open(name, argument) {
-      const before = flags(),
-        took = opening(name, argument);
-      trace('nav', `open ${name} → ${took}`, {
-        ...(argument && { argument }),
-        before,
-        ...(compact(before) !== compact(flags()) && { after: flags() }),
-      });
+      if (name === 'teamSheet') return sheetOpen(argument);
+      dispatch({ type: 'Open', screen: name, argument });
     },
     close() {
-      const before = flags(),
-        took = closing();
-      trace('nav', `close → ${took}`, {
-        before,
-        ...(compact(before) !== compact(flags()) && { after: flags() }),
-      });
+      const top = topOf(world.nav);
+      if (top?.screen === 'opponents' && opponents.back()) {
+        trace('nav', 'Close → a team sheet inside opponents goes back');
+        return;
+      }
+      if (world.nav.flow?.screen === 'paper') {
+        trace('nav', `Close → paper back: ${paper.back()}`);
+        return;
+      }
+      dispatch({ type: 'Close' });
     },
+    enlarge: (card) => dispatch({ type: 'Enlarge', card }),
+    fold: (id) => dispatch({ type: 'Fold', id }),
     scene: {
       stop(index) {
         if (index === null) game.stage(null, true);
@@ -261,8 +245,11 @@ export async function ashore(
         repaint(
           lookOf(
             livery === null
-              ? dressOf(state.teams[YOURS])
-              : { ...livery, emblem: emblem ?? state.teams[YOURS].emblem }
+              ? dressOf(world.career.teams[YOURS])
+              : {
+                  ...livery,
+                  emblem: emblem ?? world.career.teams[YOURS].emblem,
+                }
           )
         );
       },
@@ -272,191 +259,29 @@ export async function ashore(
       jolt(kind) {
         game.jolt(kind);
         if (kind === 'painted')
-          repaint(lookOf(dressOf(state.teams[YOURS])), true);
+          repaint(lookOf(dressOf(world.career.teams[YOURS])), true);
       },
     },
     chart: () => chart,
     marks: () => marks,
   };
 
-  function opening(name: ScreenName, argument?: ScreenArgument): string {
-    const role = argument?.role;
-    const person = argument?.person;
-    if (flowing !== null) {
-      flow(name, argument);
-      return `flow (${flowing})`;
+  // A team sheet opens inside opponents or the paper: their own business.
+  function sheetOpen(argument?: ScreenArgument) {
+    const team = argument?.team,
+      pick = { person: argument?.person, seat: argument?.role };
+    if (team === undefined || team < 0 || team >= world.career.teams.length) {
+      trace('nav', 'Open teamSheet → SKIPPED: no such team');
+      return;
     }
-    if (open === 'team' && talking === null && name === 'negotiation') {
-      if (person === undefined) return 'SKIPPED: no person given';
-      talking = person;
-      negotiation.show(pricing(person));
-      rise(negotiation.el, true);
-      fade(dealt === null ? team.el : deal.el, false);
-      return 'negotiation';
+    if (topOf(world.nav)?.screen === 'opponents') opponents.sheet(team, pick);
+    else if (world.nav.flow?.screen === 'paper')
+      paper.sheet(sheetOf(team), pick);
+    else {
+      trace('nav', 'Open teamSheet → SKIPPED: no screen holds team sheets');
+      return;
     }
-    if (open === 'team' && dealt === null && name === 'deal' && role) {
-      dealt = role;
-      deal.open();
-      deal.show(dealView(state, role));
-      rise(deal.el, true);
-      fade(team.el, false);
-      return 'deal';
-    }
-    if (open === 'ship' && !painting && name === 'paint') {
-      painting = true;
-      paint.open();
-      paint.show((edit) => paintView(state, edit));
-      rise(paint.el, true);
-      fade(ship.el, false);
-      game.stage({ framing: BESIDE }, true);
-      return 'paint';
-    }
-    if (open === null && name === 'ship') {
-      open = name;
-      ship.open(argument?.stop ?? 0);
-      ship.show((line) => shipView(state, line));
-      rise(ship.el, true);
-      lobby.cover(true);
-      atStop(ship.stop());
-      return 'ship';
-    }
-    if (open === null && name === 'planet') {
-      open = name;
-      planet.show(planetView(state));
-      planet.open();
-      lobby.cover(true);
-      return 'planet';
-    }
-    if (open === 'opponents' && name === 'teamSheet') {
-      const team = argument?.team;
-      if (team === undefined || team < 0 || team >= state.teams.length)
-        return 'SKIPPED: no such team';
-      opponents.sheet(team, { person: argument?.person, seat: argument?.role });
-      return 'teamSheet';
-    }
-    if (open === null && name === 'opponents') {
-      open = name;
-      opponents.open();
-      opponents.show(opponentsView(state), sheetOf);
-      rise(opponents.el, true);
-      lobby.cover(true);
-      game.stage({ framing: BESIDE }, true);
-      return 'opponents';
-    }
-    if (open === null && name === 'sponsors') {
-      open = name;
-      sponsors.open();
-      sponsors.show(sponsorsView(state));
-      rise(sponsors.el, true);
-      lobby.cover(true);
-      game.stage({ framing: LIFTED }, true);
-      return 'sponsors';
-    }
-    if (open === null && name === 'settings') {
-      open = name;
-      settingsScreen.open();
-      lobby.cover(true);
-      return 'settings';
-    }
-    if (open === null && name === 'team') {
-      open = name;
-      team.show(teamView(state));
-      rise(team.el, true);
-      lobby.cover(true);
-      game.stage({ framing: LIFTED }, true);
-      return 'team';
-    }
-    return 'SKIPPED: no rule opens this screen from here';
-  }
-
-  function closing(): string {
-    if (flowing === 'paper') {
-      paper.back();
-      return 'paper back';
-    }
-    if (flowing !== null) return `SKIPPED: in the ${flowing} flow`;
-    if (founding !== null) return 'SKIPPED: founding a new career';
-    if (open === 'settings') {
-      open = null;
-      settingsScreen.close();
-      lobby.cover(false);
-      return 'settings';
-    }
-    if (painting) {
-      painting = false;
-      rise(paint.el, false);
-      repaint(lookOf(dressOf(state.teams[YOURS])));
-      fade(ship.el, true);
-      atStop(ship.stop());
-      return 'paint';
-    }
-    if (open === 'ship') {
-      open = null;
-      rise(ship.el, false);
-      ship.reset();
-      lobby.cover(false);
-      game.stage(null, true);
-      return 'ship';
-    }
-    if (open === 'planet') {
-      planet.close(() => {
-        trace(
-          'nav',
-          `planet closed${open === 'planet' ? '' : ' (already left)'}`
-        );
-        if (open !== 'planet') return;
-        open = null;
-        lobby.cover(false);
-      });
-      return 'planet (open stays planet until it lands)';
-    }
-    if (open === 'opponents') {
-      if (opponents.back()) return 'opponents back';
-      open = null;
-      rise(opponents.el, false);
-      opponents.reset();
-      lobby.cover(false);
-      game.stage(null, true);
-      return 'opponents';
-    }
-    if (open === 'sponsors') {
-      open = null;
-      rise(sponsors.el, false);
-      sponsors.reset();
-      lobby.cover(false);
-      game.stage(null, true);
-      return 'sponsors';
-    }
-    if (talking !== null) {
-      talking = null;
-      rise(negotiation.el, false);
-      negotiation.reset();
-      if (dealt !== null && state.teams[YOURS].deals[dealt] !== null) {
-        fade(deal.el, true);
-        return 'negotiation (back to the deal)';
-      }
-      if (dealt !== null) {
-        dealt = null;
-        rise(deal.el, false, true);
-      }
-      fade(team.el, true);
-      return 'negotiation (back to the team)';
-    }
-    if (dealt !== null) {
-      if (deal.back()) return 'deal back (card shrunk)';
-      dealt = null;
-      rise(deal.el, false);
-      fade(team.el, true);
-      return 'deal';
-    }
-    if (open === null) return 'SKIPPED: nothing open';
-    if (team.back()) return 'team back (card shrunk)';
-    open = null;
-    rise(team.el, false);
-    team.reset();
-    lobby.cover(false);
-    game.stage(null, true);
-    return 'team';
+    trace('nav', `Open teamSheet → sheet of team ${team}`);
   }
 
   const lobby = createLobby(port);
@@ -479,49 +304,11 @@ export async function ashore(
         if (id === 'sound') audio.sample();
       },
     },
-    { seed: state.seed, newCareer: startOver }
+    {
+      seed: world.career.seed,
+      newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
+    }
   );
-
-  function startOver() {
-    if (founding !== null) return;
-    const ncPort: NewCareerPort = {
-      start(options) {
-        o.founded?.(begun(options));
-      },
-      close() {
-        if (founding === null) return;
-        const leaving = founding.el;
-        founding = null;
-        rise(leaving, false);
-        window.setTimeout(() => leaving.remove(), MOTION.sheet.leave);
-        repaint(lookOf(dressOf(state.teams[YOURS])));
-        game.stage(null, true);
-        fade(lobby.el, true);
-        settingsScreen.open();
-      },
-      scene: {
-        wear(livery, emblem) {
-          repaint(
-            livery === null
-              ? { ...PLAIN, emblem: emblem ?? PLAIN.emblem }
-              : lookOf({ ...livery, emblem: emblem ?? undefined })
-          );
-        },
-      },
-    };
-    const screen = createNewCareer(ncPort),
-      seed = rolled(Math.random);
-    founding = { el: screen.el };
-    screen.el.dataset.ui = 'new-career';
-    trace('nav', 'new career opened');
-    settingsScreen.close();
-    fade(lobby.el, false);
-    game.stage({ framing: BESIDE }, true);
-    screen.show((form) =>
-      newCareerView(form, { rolled: seed, existing: true })
-    );
-  }
-
   const result = createResult(port);
   const offseason = createOffseason(port);
   const paper = createPaper(port);
@@ -547,91 +334,240 @@ export async function ashore(
     negotiation: negotiation.state(),
     lobby: lobby.state(),
   }));
-  redraw();
 
-  function flow(name: ScreenName, argument?: ScreenArgument) {
-    trace('nav', `flow ${name}`, { flowing, ...(argument && { argument }) });
-    const race = resultView(state),
-      money = moneyView(state);
-    if (flowing === 'result' && name === 'result' && race && money) {
-      result.show(race, money, argument?.step ?? 1);
-      return;
+  function foundingScreen(): HTMLElement {
+    const ncPort: NewCareerPort = {
+      start(options) {
+        o.founded?.(begun(options));
+      },
+      close: () => port.close(),
+      scene: {
+        wear(livery, emblem) {
+          repaint(
+            livery === null
+              ? { ...PLAIN, emblem: emblem ?? PLAIN.emblem }
+              : lookOf({ ...livery, emblem: emblem ?? undefined })
+          );
+        },
+      },
+    };
+    const screen = createNewCareer(ncPort),
+      seed = rolled(Math.random);
+    screen.el.dataset.ui = 'new-career';
+    screen.show((form) =>
+      newCareerView(form, { rolled: seed, existing: true })
+    );
+    return screen.el;
+  }
+
+  // How each screen comes, goes, and steps aside for one over it. These only
+  // carry out a change navigate already made; none of them decides anything.
+  type Presenter = {
+    el: () => HTMLElement | null;
+    enter?(f: Frame): void;
+    leave?(f: Frame, seen: boolean): void;
+    cover?(on: boolean): void;
+    change?(was: Frame, now: Frame): void;
+  };
+  const sheetStage = (el: HTMLElement, reset?: () => void): Presenter => ({
+    el: () => el,
+    leave(_f, seen) {
+      rise(el, false, !seen);
+      reset?.();
+    },
+    cover: (on) => fade(el, !on),
+  });
+  const stages: Record<Frame['screen'], Presenter> = {
+    team: sheetStage(team.el, () => team.reset()),
+    deal: { ...sheetStage(deal.el), enter: () => deal.open() },
+    negotiation: sheetStage(negotiation.el, () => negotiation.reset()),
+    ship: {
+      ...sheetStage(ship.el, () => ship.reset()),
+      enter: (f) => ship.open(f.screen === 'ship' ? f.stop : 0),
+    },
+    paint: {
+      ...sheetStage(paint.el),
+      enter: () => paint.open(),
+      leave(_f, seen) {
+        rise(paint.el, false, !seen);
+        repaint(lookOf(dressOf(world.career.teams[YOURS])));
+      },
+    },
+    sponsors: {
+      ...sheetStage(sponsors.el, () => sponsors.reset()),
+      enter: () => sponsors.open(),
+    },
+    opponents: {
+      ...sheetStage(opponents.el, () => opponents.reset()),
+      enter: () => opponents.open(),
+    },
+    planet: {
+      el: () => null,
+      enter() {
+        planet.show(planetView(world.career));
+        planet.open();
+      },
+      change(was, now) {
+        if (was.screen !== 'planet' || now.screen !== 'planet') return;
+        if (!was.landing && now.landing)
+          planet.close(() => dispatch({ type: 'Landed' }));
+      },
+    },
+    settings: {
+      el: () => null,
+      enter: () => settingsScreen.open(),
+      leave: () => settingsScreen.close(),
+      cover: (on) => (on ? settingsScreen.close() : settingsScreen.open()),
+    },
+    newCareer: {
+      el: () => founding?.el ?? null,
+      enter() {
+        founding = { el: foundingScreen() };
+      },
+      leave() {
+        const leaving = founding?.el;
+        founding = null;
+        if (!leaving) return;
+        rise(leaving, false);
+        window.setTimeout(() => leaving.remove(), MOTION.sheet.leave);
+        repaint(lookOf(dressOf(world.career.teams[YOURS])));
+      },
+    },
+  };
+
+  // Carries the change from one world to the next onto the screens.
+  function present(before: World, after: World) {
+    const was = before.nav.stack,
+      now = after.nav.stack;
+    const wasTop = was.at(-1) ?? null,
+      nowTop = now.at(-1) ?? null;
+    const find = (stack: readonly Frame[], screen: Frame['screen']) =>
+      stack.find((f) => f.screen === screen) ?? null;
+    for (const f of [...was].reverse())
+      if (!find(now, f.screen)) stages[f.screen].leave?.(f, f === wasTop);
+    const entered = now.filter((f) => !find(was, f.screen));
+    for (const f of entered) stages[f.screen].enter?.(f);
+    presentFlow(before.nav.flow, after.nav.flow);
+    redraw();
+    for (const f of entered) {
+      const el = stages[f.screen].el();
+      if (el) rise(el, true);
     }
-    const pages = winterPages();
-    if (flowing === 'result' && name === 'paper' && pages) {
-      flow('offseason', { page: 1 });
-      return;
+    for (const f of now) {
+      const old = find(was, f.screen);
+      if (!old) continue;
+      if (old !== f) stages[f.screen].change?.(old, f);
+      const covered = f !== nowTop,
+        wasCovered = old !== wasTop;
+      if (covered !== wasCovered) stages[f.screen].cover?.(covered);
     }
-    const page = argument?.page ?? 1;
-    if (
-      (flowing === 'result' || flowing === 'offseason') &&
-      name === 'offseason' &&
-      pages &&
-      page < 4
-    ) {
-      flowing = 'offseason';
-      result.hide();
-      offseason.show(pages, Math.max(1, page));
-      return;
-    }
-    if (
-      (flowing === 'result' || flowing === 'offseason') &&
-      (name === 'paper' || name === 'offseason')
-    ) {
-      flowing = 'paper';
-      result.hide();
+    const lobbyHidden = (w: World) => find(w.nav.stack, 'newCareer') !== null;
+    if (lobbyHidden(before) !== lobbyHidden(after))
+      fade(lobby.el, !lobbyHidden(after));
+    lobby.cover(now.length > 0);
+    const from = framing(before.nav),
+      to = framing(after.nav);
+    if (from !== to)
+      if (to === 'ship') atStop(ship.stop());
+      else
+        game.stage(
+          to === 'lifted'
+            ? { framing: LIFTED }
+            : to === 'beside'
+              ? { framing: BESIDE }
+              : null,
+          true
+        );
+  }
+
+  function presentFlow(was: Flow | null, now: Flow | null) {
+    if (was === now) return;
+    const career = world.career;
+    if (was?.screen === 'result' && now?.screen !== 'result') result.hide();
+    if (was?.screen === 'offseason' && now?.screen !== 'offseason')
       offseason.hide();
-      paper.show(paperView(state));
-      if (built) paper.ready();
-      return;
+    if (was?.screen === 'paper' && now?.screen !== 'paper') paper.hide();
+    if (now?.screen === 'result') {
+      const race = resultView(career),
+        money = moneyView(career);
+      if (race && money) result.show(race, money, now.step);
     }
-    const team = argument?.team;
-    if (
-      flowing === 'paper' &&
-      name === 'teamSheet' &&
-      team !== undefined &&
-      team >= 0 &&
-      team < state.teams.length
-    )
-      paper.sheet(sheetOf(team), {
-        person: argument?.person,
-        seat: argument?.role,
-      });
+    if (now?.screen === 'offseason') {
+      const pages = winterPages();
+      if (pages) offseason.show(pages, now.page);
+    }
+    if (now?.screen === 'paper' && was?.screen !== 'paper') {
+      paper.show(paperView(career));
+      if (built) paper.ready();
+    }
+    if (was !== null && now === null) rise(lobby.el, true);
   }
 
   function winterPages() {
-    if (state.phase !== 'offseason') return null;
-    const table = tableView(state),
-      people = peopleView(state),
-      winter = winterView(state);
+    const career = world.career;
+    if (career.phase !== 'offseason') return null;
+    const table = tableView(career),
+      people = peopleView(career),
+      winter = winterView(career);
     return table && people && winter ? { table, people, winter } : null;
   }
 
-  function ended() {
-    trace('nav', `flow ended (was ${flowing})`);
-    flowing = null;
-    result.hide();
-    offseason.hide();
-    paper.hide();
-    rise(lobby.el, true);
+  // Draws every open screen from the world as it is now.
+  function redraw() {
+    const { career, nav } = world;
+    trace('draw', 'redraw', { stack: nav.stack.map((f) => f.screen) });
+    if (!holding(nav) && nav.flow === null)
+      lobby.show(lobbyView(career), nav.folding !== null);
+    if (nav.flow?.screen === 'paper') paper.update(sheetOf);
+    for (const f of nav.stack)
+      switch (f.screen) {
+        case 'team':
+          team.show(teamView(career), f.enlarged);
+          break;
+        case 'deal':
+          deal.show(dealView(career, f.role), f.enlarged);
+          break;
+        case 'negotiation':
+          negotiation.show(pricing(f.person), {
+            waiting: f.answerAt !== null,
+            closing: f.closeAt !== null,
+          });
+          break;
+        case 'ship':
+          ship.show((line) => shipView(world.career, line));
+          break;
+        case 'paint':
+          paint.show((edit: PaintEdit | null) => paintView(world.career, edit));
+          break;
+        case 'sponsors':
+          sponsors.show(sponsorsView(career));
+          break;
+        case 'planet':
+          planet.show(planetView(career));
+          break;
+        case 'opponents':
+          opponents.show(opponentsView(career), sheetOf);
+          break;
+      }
   }
 
-  if (flowing === 'result') {
-    flow('result');
-    loaded('result flow');
-  }
+  present(
+    { career: world.career, nav: startNav({ ...world.career, unread: false }) },
+    world
+  );
+  if (world.nav.flow !== null) loaded('result flow');
 
-  const marked = markedOn(s, state, crew.berth).then((m) => {
+  const marked = markedOn(s, world.career, crew.berth).then((m) => {
     marks = m;
   });
 
-  void surveyor()(planetSeed(state)).then((c) => {
+  void surveyor()(planetSeed(world.career)).then((c) => {
     chart = c;
     redraw();
   });
 
-  let uncovered = flowing !== null;
-  if (flowing !== null) o.ready();
+  let uncovered = world.nav.flow !== null;
+  if (world.nav.flow !== null) o.ready();
   else
     void s.ready.then(() => {
       o.ready();
@@ -654,6 +590,7 @@ export async function ashore(
   });
   audio.level(settings.sound);
   void s.draw((dt) => {
+    if (due(world.nav) <= performance.now()) dispatch({ type: 'Tick' });
     game.step(dt, input.read());
     const scene = game.snapshot();
     const sky = aloft ? planet.step(dt, scene.eye) : null;
@@ -664,22 +601,23 @@ export async function ashore(
       game.status(view.w, view.h),
       game.kit()
     );
-    hearing.screen = open === 'settings' ? 'settings' : 'lobby';
+    hearing.screen =
+      topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby';
     audio.update(hearing, settings.sound, dt);
     return scene;
   });
 
   const settled = Promise.all([marked, s.ready]).then(() => {
     built = true;
-    if (flowing === 'paper') paper.ready();
+    if (world.nav.flow?.screen === 'paper') paper.ready();
   });
 
   return {
     open: (name, argument) => port.open(name, argument),
-    state: () => state,
+    state: () => world.career,
     settled,
     leave() {
-      trace('nav', 'leaving the lobby for the race', flags());
+      trace('nav', 'leaving the lobby for the race', world.nav);
       gone = true;
       const layer = uiLayer();
       Array.from(layer.children).forEach((el) => {
@@ -691,3 +629,14 @@ export async function ashore(
     },
   };
 }
+
+const eventName = (event: NavEvent) =>
+  event.type === 'Open'
+    ? `Open ${event.screen}${event.argument ? ` ${compact(event.argument)}` : ''}`
+    : event.type === 'Send'
+      ? `Send ${event.command.type}`
+      : event.type === 'Enlarge'
+        ? `Enlarge ${event.card}`
+        : event.type === 'Fold'
+          ? `Fold ${event.id}`
+          : event.type;

@@ -173,7 +173,6 @@ export function createPaint(port: LobbyPort) {
     replay(target?.querySelector('.lively'), 'answer');
     port.scene.jolt('painted');
     beat('painted');
-    window.setTimeout(() => port.close(), MOTION.painted.hold);
   }
 
   function build(v: PaintView) {

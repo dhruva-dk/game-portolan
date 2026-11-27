@@ -1,5 +1,5 @@
 import { apply } from '../career/apply.ts';
-import type { Command, Reason } from '../career/commands.ts';
+import type { Command } from '../career/commands.ts';
 import { YOURS, type CareerState, type Role } from '../career/state.ts';
 import { dealView } from '../career/views/deal.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
@@ -11,7 +11,7 @@ import {
 import { moneyView, resultView } from '../career/views/result.ts';
 import { teamView } from '../career/views/team.ts';
 import { MOTION } from '../ui/base/house.ts';
-import type { ScreenArgument, ScreenName } from '../ui/lobby/port.ts';
+import type { Refusal, ScreenArgument, ScreenName } from '../ui/lobby/port.ts';
 
 // What the lobby shows, as one value. The career holds the facts; `stack`
 // holds the screens open over the lobby, the top one last, each with the
@@ -56,9 +56,6 @@ export type NavEvent =
   | { type: 'Fold'; id: string }
   | { type: 'Landed' }
   | { type: 'Tick' };
-
-// A command the lobby will not send while a screen waits on an earlier one.
-export type Refusal = Reason | 'busy';
 
 export type Outcome = {
   world: World;

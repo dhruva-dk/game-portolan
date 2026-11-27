@@ -189,7 +189,7 @@ export function createTeam(port: LobbyPort) {
     if (seat.card)
       pressable(
         svg.querySelector<SVGElement>('#card'),
-        () => enlarge(seat.role),
+        () => port.enlarge(seat.role),
         `card-${seat.role}`
       );
     const left = seat.scouting && was >= 0 && was !== i,
@@ -259,7 +259,11 @@ export function createTeam(port: LobbyPort) {
       `<g id="large">${drawn.svg}</g>` + actions(seat, drawn.actions)
     );
     large.replaceChildren(svg);
-    pressable(svg.querySelector<SVGElement>('#large'), () => shrink(), 'large');
+    pressable(
+      svg.querySelector<SVGElement>('#large'),
+      () => port.enlarge(null),
+      'large'
+    );
     const person = seat.card.person;
     if (person !== null && seat.renew && !seat.renew.faint)
       pressable(
@@ -298,8 +302,8 @@ export function createTeam(port: LobbyPort) {
 
   return {
     el,
-    show(v: TeamView) {
-      const before = enlarged ? seatAt(enlarged)?.card?.person : null;
+    // Draws the team, with the card `want` enlarged or none.
+    show(v: TeamView, want: Role | null) {
       const was = view?.seats.findIndex((seat) => seat.scouting) ?? -1;
       const sat = view?.seats.map((seat) => seat.card?.person ?? null) ?? null;
       view = v;
@@ -310,22 +314,17 @@ export function createTeam(port: LobbyPort) {
         if (sat !== null && now !== null && now !== sat[i]) seated(cards[i]);
       });
       drawDeals(v);
-      if (enlarged) {
-        const now = seatAt(enlarged)?.card;
-        if (!now || now.person !== before) shrink(true);
-        else drawLarge();
+      if (want === enlarged) {
+        if (enlarged) drawLarge();
+        return;
       }
+      if (enlarged) shrink(want !== null);
+      if (want) enlarge(want);
     },
     reset() {
       shrink(true);
       dealt = null;
     },
     state: () => ({ enlarged, pile: dealt }),
-    back(): boolean {
-      if (enlarged === null) return false;
-      shrink();
-      return true;
-    },
-    enlarge,
   };
 }

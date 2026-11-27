@@ -90,7 +90,7 @@ export function createDeal(port: LobbyPort) {
     col.append(svg);
     pressable(
       svg.querySelector<SVGElement>('#card'),
-      () => enlarge(i),
+      () => port.enlarge(i),
       `candidate-${i}`
     );
     bindActsOf(svg, c, `${i}`);
@@ -119,7 +119,11 @@ export function createDeal(port: LobbyPort) {
         actionRow(acting(c), 'large', drawn.actions)
     );
     large.replaceChildren(svg);
-    pressable(svg.querySelector<SVGElement>('#large'), () => shrink(), 'large');
+    pressable(
+      svg.querySelector<SVGElement>('#large'),
+      () => port.enlarge(null),
+      'large'
+    );
     bindActsOf(svg, c, 'large');
   }
 
@@ -160,7 +164,8 @@ export function createDeal(port: LobbyPort) {
 
   return {
     el,
-    show(v: DealView) {
+    // Draws the deal, with candidate `want` enlarged or none.
+    show(v: DealView, want: number | null) {
       const before = view?.role === v.role ? view : null;
       const shown = enlarged;
       for (const stop of tweens) stop();
@@ -173,15 +178,15 @@ export function createDeal(port: LobbyPort) {
         candidates: v.candidates.map((c) => c.card.person),
       });
       dealing = false;
-      if (shown !== null) {
-        if (shown >= n) shrink(true);
-        else {
-          drawLarge();
-          for (const c of columns) {
-            c.style.opacity = '0';
-            c.style.pointerEvents = 'none';
-          }
+      if (shown !== null && shown === want) {
+        drawLarge();
+        for (const c of columns) {
+          c.style.opacity = '0';
+          c.style.pointerEvents = 'none';
         }
+      } else {
+        if (shown !== null) shrink(want !== null || shown >= n);
+        if (want !== null && want < n) enlarge(want);
       }
       v.candidates.forEach((c, i) => {
         const was = before?.candidates.find(
@@ -196,11 +201,6 @@ export function createDeal(port: LobbyPort) {
       shrink(true);
       view = null;
       dealing = true;
-    },
-    back(): boolean {
-      if (enlarged === null) return false;
-      shrink();
-      return true;
     },
     state: () => ({ role: view?.role ?? null, enlarged, dealing }),
   };

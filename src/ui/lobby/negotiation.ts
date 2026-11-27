@@ -1,4 +1,3 @@
-import type { Command } from '../../career/commands.ts';
 import type { Edit, NegotiationView } from '../../career/views/negotiation.ts';
 import { pressable, roundButton } from '../base/button.ts';
 import {
@@ -8,7 +7,7 @@ import {
   cardFront,
   type Candidacy,
 } from '../base/card.ts';
-import { MOTION, SPACE, TYPE } from '../base/house.ts';
+import { SPACE, TYPE } from '../base/house.ts';
 import { INK, WASH, figure, glyph, r2, svgNode } from '../base/ink.ts';
 import { least } from '../base/lexicon.ts';
 import { bindPicker, pickTo, pickerFace } from '../base/picker.ts';
@@ -20,7 +19,7 @@ import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/grouped.ts';
-import { cancel, later, nameOf, trace } from '../base/trace.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
 const AREA = { x: PAD + CARD.w + 20, y: PAD } as const;
@@ -188,12 +187,10 @@ export function createNegotiation(port: LobbyPort) {
     edit: Edit | null = null,
     svg: SVGSVGElement | null = null,
     person: number | null = null,
-    sending: 'offer' | 'accept' | null = null,
+    asked: NegotiationView | null = null,
     countered: number | null = null,
     done = false,
-    waitingFor = false,
-    pending = 0,
-    leaving = 0;
+    waitingFor = false;
 
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
@@ -257,13 +254,6 @@ export function createNegotiation(port: LobbyPort) {
     setBar(v, before);
   }
 
-  function send(kind: 'offer' | 'accept', command: Command) {
-    sending = kind;
-    const refused = port.send(command);
-    sending = null;
-    return refused;
-  }
-
   function setAnswer(v: NegotiationView, landing: boolean, opening = false) {
     const host = part('answer'),
       pips = part('attempts');
@@ -281,9 +271,7 @@ export function createNegotiation(port: LobbyPort) {
           ? () => refuse(accept)
           : () => {
               countered = v.counter?.wage ?? null;
-              if (
-                send('accept', { type: 'AcceptCounter', team: 0, person: id })
-              )
+              if (port.send({ type: 'AcceptCounter', team: 0, person: id }))
                 refuse(accept);
             },
         'accept'
@@ -310,11 +298,6 @@ export function createNegotiation(port: LobbyPort) {
     cardBox.classList.remove('struck');
     void cardBox.getBoundingClientRect();
     cardBox.classList.add('struck');
-    cancel(leaving, 'signed again');
-    leaving = later('signed-close', MOTION.signed.hold, () => {
-      if (el.hidden) trace('screen', 'signed-close skipped: already hidden');
-      else port.close();
-    });
   }
 
   function land(v: NegotiationView, before: NegotiationView | null) {
@@ -425,7 +408,7 @@ export function createNegotiation(port: LobbyPort) {
         }
         countered = null;
         if (
-          send('offer', {
+          port.send({
             type: 'Offer',
             team: 0,
             person: view.person,
@@ -442,54 +425,58 @@ export function createNegotiation(port: LobbyPort) {
 
   return {
     el,
-    show(pricing: Pricing) {
+    // Draws the talk. `waiting` while an offer's answer is held back;
+    // `closing` once signed, until the screen closes itself.
+    show(pricing: Pricing, phase: { waiting: boolean; closing: boolean }) {
       price = pricing;
+      const next = price(edit);
+      if (!next) return;
+      const before = view;
+      if (person !== next.person || !svg) {
+        person = next.person;
+        edit = next.edit;
+        view = next;
+        waitingFor = phase.waiting;
+        done = phase.closing;
+        build(next);
+        return;
+      }
       if (done) {
         trace('screen', 'negotiation show skipped: signed');
         return;
       }
-      const next = price(edit);
-      if (!next) return;
-      const before = view;
       view = next;
-      if (person !== next.person || !svg) {
-        person = next.person;
-        edit = next.edit;
-        cancel(pending, 'new person');
-        build(next);
+      if (phase.waiting && !waitingFor) {
+        waitingFor = true;
+        asked = before;
+        const host = part('answer');
+        if (host) host.innerHTML = waiting();
         return;
       }
-      if (sending === 'accept') {
+      if (phase.waiting) return;
+      if (waitingFor) {
+        waitingFor = false;
+        land(next, asked);
+        asked = null;
+        return;
+      }
+      if (phase.closing) {
         land(next, before);
         return;
       }
-      if (sending === 'offer') {
-        waitingFor = true;
-        const host = part('answer');
-        if (host) host.innerHTML = waiting();
-        cancel(pending, 'offer again');
-        pending = later('answer-lands', MOTION.suspense.ms, () => {
-          waitingFor = false;
-          if (view) land(view, before);
-        });
-        return;
-      }
-      if (!waitingFor) setTerms(next, before);
+      setTerms(next, before);
     },
     reset() {
       done = false;
       waitingFor = false;
-      sending = null;
+      asked = null;
       countered = null;
-      cancel(pending, 'reset');
-      cancel(leaving, 'reset');
       cardBox.classList.remove('struck');
       person = null;
       view = null;
       edit = null;
       svg = null;
     },
-    back: () => false,
-    state: () => ({ person, done, waitingFor, sending, answer: view?.answer }),
+    state: () => ({ person, done, waitingFor, answer: view?.answer }),
   };
 }
