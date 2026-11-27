@@ -16,6 +16,7 @@ import { piece, placed, screen } from '../base/ui.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
+import { redrawNext, region } from '../base/region.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -168,14 +169,16 @@ export function createDeal(port: LobbyPort) {
     show(v: DealView, want: number | null) {
       const before = view?.role === v.role ? view : null;
       const shown = enlarged;
-      for (const stop of tweens) stop();
-      tweens = [];
       view = v;
       const n = v.candidates.length;
-      columns = v.candidates.map((c, i) => column(c, i, n));
-      hand.replaceChildren(...columns);
-      trace('draw', `deal ${v.role} columns rebuilt`, {
-        candidates: v.candidates.map((c) => c.card.person),
+      region(hand, JSON.stringify(v), () => {
+        for (const stop of tweens) stop();
+        tweens = [];
+        columns = v.candidates.map((c, i) => column(c, i, n));
+        hand.replaceChildren(...columns);
+        trace('draw', `deal ${v.role} columns rebuilt`, {
+          candidates: v.candidates.map((c) => c.card.person),
+        });
       });
       dealing = false;
       if (shown !== null && shown === want) {
@@ -201,6 +204,7 @@ export function createDeal(port: LobbyPort) {
       shrink(true);
       view = null;
       dealing = true;
+      redrawNext(hand);
     },
     state: () => ({ role: view?.role ?? null, enlarged, dealing }),
   };

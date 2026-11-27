@@ -18,6 +18,7 @@ import { label, measured, word, type Word } from '../base/word.ts';
 import { createOrb } from './orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
 import { grouped } from '../base/grouped.ts';
+import { region } from '../base/region.ts';
 import { trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82 } as const;
@@ -256,17 +257,19 @@ export function createLobby(port: LobbyPort) {
     s += covered
       ? `<g id="close" class="pop">${closeButton(cx, cy, disc)}</g>`
       : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`;
-    const svg = svgNode(w, disc * 2 + 24, s);
-    corner.replaceChildren(svg);
-    trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
-    const red = shown < 0;
-    if (red && !wasRed)
-      svg.querySelector('#money > g')?.classList.add('debt-in');
-    wasRed = red;
-    if (v.standing.opens)
-      bound(svg, 'standing', () => port.open('opponents'), 'standing');
-    if (covered) bound(svg, 'close', () => port.close(), 'close');
-    else bound(svg, 'settings', () => port.open('settings'), 'settings');
+    region(corner, `${s}${v.standing.opens}`, () => {
+      const svg = svgNode(w, disc * 2 + 24, s);
+      corner.replaceChildren(svg);
+      trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
+      const red = shown < 0;
+      if (red && !wasRed)
+        svg.querySelector('#money > g')?.classList.add('debt-in');
+      wasRed = red;
+      if (v.standing.opens)
+        bound(svg, 'standing', () => port.open('opponents'), 'standing');
+      if (covered) bound(svg, 'close', () => port.close(), 'close');
+      else bound(svg, 'settings', () => port.open('settings'), 'settings');
+    });
   }
 
   function drawButtons(v: LobbyView, folding: boolean) {
@@ -300,18 +303,20 @@ export function createLobby(port: LobbyPort) {
         dy = top - 2 - b.tip[1];
       speech = `<g id="bubble"${folding ? ' class="folding"' : ''}><g transform="translate(${r2(dx)} ${r2(dy)})">${b.svg}</g></g>`;
     }
-    const svg = svgNode(w, h, s + speech);
-    buttons.replaceChildren(svg);
-    buttons.style.width = `${w}px`;
-    trace('draw', 'lobby buttons rebuilt', {
-      buttons: v.buttons.map((b) => b.id),
-      bubble: v.bubble,
+    region(buttons, s + speech, () => {
+      const svg = svgNode(w, h, s + speech);
+      buttons.replaceChildren(svg);
+      buttons.style.width = `${w}px`;
+      trace('draw', 'lobby buttons rebuilt', {
+        buttons: v.buttons.map((b) => b.id),
+        bubble: v.bubble,
+      });
+      for (const b of v.buttons)
+        bound(svg, `b-${b.id}`, () => port.open(BUTTONS[b.id].screen), b.id);
+      const said = v.bubble;
+      if (said !== null && !folding)
+        bound(svg, 'bubble', () => port.fold(said), 'bubble');
     });
-    for (const b of v.buttons)
-      bound(svg, `b-${b.id}`, () => port.open(BUTTONS[b.id].screen), b.id);
-    const said = v.bubble;
-    if (said !== null && !folding)
-      bound(svg, 'bubble', () => port.fold(said), 'bubble');
   }
 
   function drawSail(v: LobbyView) {
@@ -334,10 +339,12 @@ export function createLobby(port: LobbyPort) {
         true
       ) +
       '</g>';
-    const svg = svgNode(w, h, s);
-    sail.replaceChildren(svg);
-    bound(svg, 'sail', () => {
-      for (const order of v.sail) port.send(order);
+    region(sail, s + JSON.stringify(v.sail), () => {
+      const svg = svgNode(w, h, s);
+      sail.replaceChildren(svg);
+      bound(svg, 'sail', () => {
+        for (const order of v.sail) port.send(order);
+      });
     });
   }
 

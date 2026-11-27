@@ -20,6 +20,7 @@ import { piece, placed, screen } from '../base/ui.ts';
 import { measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { grouped } from '../base/grouped.ts';
+import { region } from '../base/region.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -184,17 +185,26 @@ export function createTeam(port: LobbyPort) {
     const face = seat.card
       ? cardFront(seat.card, 3 + i * 7)
       : cardEmpty(seat.role, 3 + i * 7);
-    const svg = svgNode(CARD.w, CARD.h, `<g id="card">${face}</g>`);
-    cards[i].replaceChildren(svg);
-    if (seat.card)
-      pressable(
-        svg.querySelector<SVGElement>('#card'),
-        () => port.enlarge(seat.role),
-        `card-${seat.role}`
-      );
+    region(cards[i], face, () => {
+      trace('draw', `team card ${seat.role} rebuilt`);
+      const svg = svgNode(CARD.w, CARD.h, `<g id="card">${face}</g>`);
+      cards[i].replaceChildren(svg);
+      if (seat.card)
+        pressable(
+          svg.querySelector<SVGElement>('#card'),
+          () => port.enlarge(seat.role),
+          `card-${seat.role}`
+        );
+    });
+    const tab = scoutTab(seat.scouting);
+    region(fans[i], tab, () => drawTab(i, seat, was, tab));
+  }
+
+  // The scout's tab over a card: it glides over from the card it left, or
+  // pops back onto the card it was handed back to.
+  function drawTab(i: number, seat: SeatView, was: number, tab: string) {
     const left = seat.scouting && was >= 0 && was !== i,
       handed = !seat.scouting && was === i,
-      tab = scoutTab(seat.scouting),
       drawn = left
         ? `<g class="glide" style="--x:${r2(cardX(was) - cardX(i))}px">${tab}</g>`
         : handed
@@ -307,7 +317,6 @@ export function createTeam(port: LobbyPort) {
       const was = view?.seats.findIndex((seat) => seat.scouting) ?? -1;
       const sat = view?.seats.map((seat) => seat.card?.person ?? null) ?? null;
       view = v;
-      trace('draw', 'team cards and tabs rebuilt');
       v.seats.forEach((seat, i) => {
         drawCard(i, seat, was);
         const now = seat.card?.person ?? null;
