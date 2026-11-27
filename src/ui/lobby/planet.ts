@@ -23,6 +23,7 @@ import { least } from '../base/lexicon.ts';
 import { onResize, piece, screen, view as viewport } from '../base/ui.ts';
 import { label, measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
+import { trace as note } from '../base/trace.ts';
 
 const GLOBE = { r: 0.38, x: 34, y: 16 } as const;
 const SKY = { stars: 1600, swirls: 200, glow: 0.09 } as const;
@@ -340,6 +341,7 @@ export function createPlanet(port: LobbyPort) {
       if (phase !== 'shut' && first) drawSlip(false);
     },
     open() {
+      note('screen', 'planet rising');
       layout();
       phase = 'rising';
       t = 0;
@@ -361,6 +363,7 @@ export function createPlanet(port: LobbyPort) {
       port.scene.planet(true);
     },
     close(done: () => void) {
+      note('screen', `planet close from ${phase}`);
       if (phase === 'shut') return done();
       phase = 'falling';
       landed = done;
@@ -380,6 +383,7 @@ export function createPlanet(port: LobbyPort) {
         t = Math.max(0, t - (dt * 1000) / MOTION.planet.fall);
         if (t <= 0) {
           phase = 'shut';
+          note('screen', 'planet shut');
           el.hidden = true;
           port.scene.planet(false);
           const done = landed;

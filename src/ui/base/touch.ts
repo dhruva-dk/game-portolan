@@ -1,3 +1,5 @@
+import { nameOf, trace } from './trace.ts';
+
 const TAP = 8;
 
 export const dragged = (x0: number, y0: number, x1: number, y1: number) =>
@@ -15,10 +17,24 @@ export function onTap(el: GlobalEventHandlers, act: (e: PointerEvent) => void) {
   });
   el.addEventListener('pointerup', (e) => {
     e.stopPropagation();
-    if (e.pointerId === id && !dragged(x, y, e.clientX, e.clientY)) act(e);
+    const name = nameOf(el);
+    if (e.pointerId !== id)
+      trace('tap', `refused ${name}: other pointer`, {
+        down: id,
+        up: e.pointerId,
+      });
+    else if (dragged(x, y, e.clientX, e.clientY))
+      trace('tap', `refused ${name}: dragged`, {
+        by: Math.round(Math.hypot(e.clientX - x, e.clientY - y)),
+      });
+    else {
+      trace('tap', `fired ${name}`);
+      act(e);
+    }
     id = -1;
   });
   el.addEventListener('pointercancel', () => {
+    if (id !== -1) trace('tap', `cancelled ${nameOf(el)}`);
     id = -1;
   });
 }
@@ -30,6 +46,7 @@ export function onHold(
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     el.setPointerCapture(e.pointerId);
+    trace('tap', `fired hold ${nameOf(el)}`);
     held(true);
   });
   for (const lift of [
@@ -37,7 +54,10 @@ export function onHold(
     'pointercancel',
     'lostpointercapture',
   ] as const)
-    el.addEventListener(lift, () => held(false));
+    el.addEventListener(lift, () => {
+      trace('tap', `released hold ${nameOf(el)} (${lift})`);
+      held(false);
+    });
 }
 
 export function onDrag(
@@ -56,6 +76,7 @@ export function onDrag(
     if (id !== -1) return;
     el.setPointerCapture(e.pointerId);
     [id, x, y, t] = [e.pointerId, e.clientX, e.clientY, e.timeStamp];
+    trace('tap', `fired drag ${nameOf(el)}`);
     drag.move(0, 0, 0);
   });
   el.addEventListener('pointermove', (e) => {

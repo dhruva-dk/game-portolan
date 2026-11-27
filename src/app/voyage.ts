@@ -28,6 +28,7 @@ import type { Crew } from './ashore.ts';
 import type { Stage } from './debug.ts';
 import { seaScreen, teamWon, type SeaPhase } from './heard.ts';
 import { deviceStore, keepSettings, keptSettings } from './kept.ts';
+import { edge, watch } from '../ui/base/trace.ts';
 
 export const SETTLE = { slice: 12 } as const;
 
@@ -218,6 +219,17 @@ export async function voyage(
     }
   };
 
+  watch(
+    'sea',
+    () => ({
+      phase,
+      paused,
+      steering: game.steering(),
+      bubble: status.bubble,
+      map: globe.open,
+    }),
+    true
+  );
   const pace = () =>
     paused ? 0 : clamp((performance.now() - released) / MOTION.paused.release);
   const hearing: Hearing = {
@@ -250,7 +262,14 @@ export async function voyage(
         dt = real * k,
         read = input.read(),
         hands = paused ? IDLE : read;
-      stick(game.steering() && !paused ? hands.stick : null);
+      const held = game.steering() && !paused ? hands.stick : null;
+      stick(held);
+      hud.thumbed(!!held?.center);
+      edge('sea.steering', game.steering());
+      edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
+      edge('sea.paused', paused);
+      edge('sea.phase', phase);
+      edge('sea.map', globe.open);
       game.step(dt, hands);
       const end = referee.update(dt);
       if (end) ended(end);
@@ -261,6 +280,7 @@ export async function voyage(
         rival: game.rival(),
         offered,
       });
+      edge('sea.bubble', now.bubble);
       hud.update(now, scene.sea, scene.own, globe.open);
       globe.update(status);
       hearing.scene = scene;

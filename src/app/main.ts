@@ -11,6 +11,7 @@ import { createLoading } from '../ui/base/loading.ts';
 import { onResize, uiLayer, view } from '../ui/base/ui.ts';
 import { seedOf } from '../world/seeds.ts';
 import { MEAN, SWING } from '../world/weather.ts';
+import { startTrace, tick } from '../ui/base/trace.ts';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const DEMO = import.meta.env.MODE === 'demo';
@@ -35,6 +36,7 @@ const RELEASE: Setup = {
   gun: 'cannon',
 };
 
+startTrace();
 loaded('script');
 
 const meterEl = document.getElementById('meter')!;
@@ -89,6 +91,7 @@ async function stage(setup: Setup): Promise<Stage> {
       let last = performance.now(),
         first = true;
       renderer.setAnimationLoop(() => {
+        tick();
         const now = performance.now();
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;

@@ -2,6 +2,7 @@ import type { Thumbs } from '../../play/player.ts';
 import { clamp } from '../../world/scalar.ts';
 import { view } from '../base/ui.ts';
 import { aimed } from './aim.ts';
+import { trace } from '../base/trace.ts';
 
 export const STICK = 56;
 const LEFT = 0.45;
@@ -38,11 +39,31 @@ export function createInput(
     aiming = false;
 
   element.addEventListener('pointerdown', (e) => {
-    element.setPointerCapture(e.pointerId);
+    try {
+      element.setPointerCapture(e.pointerId);
+    } catch (error) {
+      trace('sea', 'setPointerCapture threw', { error: String(error) });
+      throw error;
+    }
     const side = hands().leftHanded
       ? e.clientX > view.w * (1 - LEFT)
       : e.clientX < view.w * LEFT;
-    if (thumb.id < 0 && steers() && side) {
+    const steering = steers();
+    trace(
+      'sea',
+      `canvas down → ${thumb.id < 0 && steering && side ? 'thumb' : 'look'}`,
+      {
+        id: e.pointerId,
+        x: Math.round(e.clientX),
+        y: Math.round(e.clientY),
+        side,
+        steers: steering,
+        thumbHeldBy: thumb.id,
+        looks: looks.size,
+        touchAction: getComputedStyle(element).touchAction,
+      }
+    );
+    if (thumb.id < 0 && steering && side) {
       const reach = STICK * view.k,
         within = (v: number, size: number) => clamp(v, reach, size - reach);
       [thumb.id, thumb.x, thumb.y] = [e.pointerId, e.clientX, e.clientY];
@@ -67,14 +88,26 @@ export function createInput(
     f.y = e.clientY;
   });
   const lift = (e: PointerEvent) => {
+    trace(
+      'sea',
+      `canvas ${e.type} ${e.pointerId === thumb.id ? 'thumb' : looks.has(e.pointerId) ? 'look' : 'unknown'}`,
+      { id: e.pointerId }
+    );
     if (e.pointerId === thumb.id) thumb.id = -1;
     else looks.delete(e.pointerId);
   };
   element.addEventListener('pointerup', lift);
   element.addEventListener('pointercancel', lift);
+  element.addEventListener('lostpointercapture', (e) => {
+    if (e.pointerId === thumb.id || looks.has(e.pointerId))
+      trace('sea', 'canvas lost capture of a finger it still holds', {
+        id: e.pointerId,
+      });
+  });
   const down = (e: KeyboardEvent) => keys.add(e.code);
   const up = (e: KeyboardEvent) => keys.delete(e.code);
   const blur = () => {
+    trace('sea', 'window blur: fingers dropped');
     keys.clear();
     looks.clear();
     thumb.id = -1;

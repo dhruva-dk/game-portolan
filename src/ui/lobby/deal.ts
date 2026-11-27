@@ -16,6 +16,7 @@ import { piece, placed, screen } from '../base/ui.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
+import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
 const GAP = SPACE.pad;
@@ -123,6 +124,7 @@ export function createDeal(port: LobbyPort) {
   }
 
   function enlarge(i: number) {
+    trace('screen', `deal enlarge ${i}`);
     enlarged = i;
     drawLarge();
     const n = view?.candidates.length ?? 3;
@@ -135,6 +137,7 @@ export function createDeal(port: LobbyPort) {
 
   function shrink(instant = false) {
     if (enlarged === null) return;
+    trace('screen', `deal shrink ${enlarged}${instant ? ' instant' : ''}`);
     enlarged = null;
     shrinkBack(enlarging, CANDIDATE.w, instant, () => enlarged !== null);
   }
@@ -166,6 +169,9 @@ export function createDeal(port: LobbyPort) {
       const n = v.candidates.length;
       columns = v.candidates.map((c, i) => column(c, i, n));
       hand.replaceChildren(...columns);
+      trace('draw', `deal ${v.role} columns rebuilt`, {
+        candidates: v.candidates.map((c) => c.card.person),
+      });
       dealing = false;
       if (shown !== null) {
         if (shown >= n) shrink(true);
@@ -196,5 +202,6 @@ export function createDeal(port: LobbyPort) {
       shrink();
       return true;
     },
+    state: () => ({ role: view?.role ?? null, enlarged, dealing }),
   };
 }

@@ -7,6 +7,7 @@ import { least } from '../base/lexicon.ts';
 import { grouped } from '../base/grouped.ts';
 import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 export type Act = 'report' | 'approach' | 'negotiate';
 
@@ -98,6 +99,7 @@ export function actionRow(a: Acting, tag: string, box: Box) {
 }
 
 export function refuse(el: Element | null) {
+  trace('screen', `refused on screen: ${nameOf(el)}`);
   const face = el?.querySelector<SVGElement>('.face');
   if (!face) return;
   face.classList.remove('refuse');

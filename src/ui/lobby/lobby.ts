@@ -18,6 +18,7 @@ import { label, measured, word, type Word } from '../base/word.ts';
 import { createOrb } from './orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
 import { grouped } from '../base/grouped.ts';
+import { later, trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82 } as const;
 const BUTTON = { r: SIZE.disc, step: 74, word: 13 } as const;
@@ -257,6 +258,7 @@ export function createLobby(port: LobbyPort) {
       : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`;
     const svg = svgNode(w, disc * 2 + 24, s);
     corner.replaceChildren(svg);
+    trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
     const red = shown < 0;
     if (red && !wasRed)
       svg.querySelector('#money > g')?.classList.add('debt-in');
@@ -301,6 +303,10 @@ export function createLobby(port: LobbyPort) {
     const svg = svgNode(w, h, s + speech);
     buttons.replaceChildren(svg);
     buttons.style.width = `${w}px`;
+    trace('draw', 'lobby buttons rebuilt', {
+      buttons: v.buttons.map((b) => b.id),
+      bubble: v.bubble,
+    });
     for (const b of v.buttons)
       bound(svg, `b-${b.id}`, () => port.open(BUTTONS[b.id].screen), b.id);
     const said = v.bubble;
@@ -310,9 +316,10 @@ export function createLobby(port: LobbyPort) {
         'bubble',
         () => {
           svg.querySelector('#bubble')?.classList.add('folding');
-          window.setTimeout(
-            () => port.send({ type: 'MarkSeen', team: 0, id: said }),
-            MOTION.uncle.fold + MOTION.uncle.away
+          later(
+            `bubble-seen ${said}`,
+            MOTION.uncle.fold + MOTION.uncle.away,
+            () => port.send({ type: 'MarkSeen', team: 0, id: said })
           );
         },
         'bubble'
@@ -357,7 +364,10 @@ export function createLobby(port: LobbyPort) {
       const text = corner.querySelector('#balance');
       if (text) text.textContent = grouped(shown);
       if (t < 1) tween = requestAnimationFrame(step);
-      else if (view) drawCorner(view);
+      else if (view) {
+        trace('draw', 'money count done');
+        drawCorner(view);
+      }
     };
     tween = requestAnimationFrame(step);
   }
@@ -394,8 +404,10 @@ export function createLobby(port: LobbyPort) {
         slip.classList.add('debt-in');
       }, MOTION.loading.fade);
     },
+    state: () => ({ covered, shown }),
     cover(on: boolean) {
       if (on === covered) return;
+      trace('screen', `lobby ${on ? 'covered' : 'uncovered'}`);
       covered = on;
       if (view) drawCorner(view);
       layout();

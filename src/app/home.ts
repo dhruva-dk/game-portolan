@@ -18,6 +18,8 @@ import {
   type SaveQueue,
 } from './save.ts';
 import { voyage } from './voyage.ts';
+import { trace } from '../ui/base/trace.ts';
+import { careerSummary } from './observe.ts';
 
 const RETRY = { first: 500, most: 8000 } as const;
 
@@ -35,9 +37,16 @@ export async function home(
   const queue: SaveQueue = saveQueue(store, {
     retry: (attempt) =>
       wait(Math.min(RETRY.most, RETRY.first * 2 ** (attempt - 1))),
-    failing: (on) => loading.refused(on),
+    failing: (on) => {
+      trace('life', `saving ${on ? 'FAILING' : 'recovered'}`);
+      loading.refused(on);
+    },
   });
   const launch = launchOf(await loadCareer(store));
+  trace('life', `launch: ${launch.kind}`, {
+    planet: launch.planet,
+    ...('state' in launch && { career: careerSummary(launch.state) }),
+  });
   const s = await stage({
     ...release,
     seed: seedOf(launch.planet),
@@ -58,6 +67,7 @@ export async function home(
   );
 
   const reload = async (saved: Promise<void>) => {
+    trace('life', 'reloading after the save settles');
     loading.show(true);
     await Promise.all([saved, queue.settled(), wait(MOTION.loading.fade)]);
     location.replace(location.href);
@@ -75,10 +85,15 @@ export async function home(
           team: YOURS,
           id,
         });
+        trace(
+          'career',
+          `MarkSeen ${id} ${applied.ok ? 'applied' : `refused: ${applied.reason}`}`
+        );
         if (applied.ok) state = applied.state;
         return state.seen;
       },
       ended({ result, forfeited, settle }) {
+        trace('career', `race ended${forfeited ? ' (forfeited)' : ''}`);
         const { saved } = sendAndSave(
           queue,
           state,

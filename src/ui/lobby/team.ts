@@ -20,6 +20,7 @@ import { piece, placed, screen } from '../base/ui.ts';
 import { measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { grouped } from '../base/grouped.ts';
+import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
 export const SHEET = { w: 648, h: CARD.h + 2 * PAD } as const;
@@ -239,6 +240,7 @@ export function createTeam(port: LobbyPort) {
     const svg = svgNode(Math.max(1, x - SPACE.gap), Math.max(1, h), body);
     deals.replaceChildren(svg);
     deals.hidden = waiting.length === 0;
+    trace('draw', 'team deal pile rebuilt', { piles: key });
     for (const seat of waiting)
       pressable(
         svg.querySelector<SVGElement>(`#deal-${seat.role}`),
@@ -276,6 +278,7 @@ export function createTeam(port: LobbyPort) {
   const enlarging = { large, under: () => [...cards, ...fans, deals] };
 
   function enlarge(role: Role) {
+    trace('screen', `team enlarge ${role}`);
     enlarged = role;
     drawLarge();
     const i = view?.seats.findIndex((s) => s.role === role) ?? 0;
@@ -288,6 +291,7 @@ export function createTeam(port: LobbyPort) {
 
   function shrink(instant = false) {
     if (enlarged === null) return;
+    trace('screen', `team shrink ${enlarged}${instant ? ' instant' : ''}`);
     enlarged = null;
     shrinkBack(enlarging, CARD.w, instant, () => enlarged !== null);
   }
@@ -299,6 +303,7 @@ export function createTeam(port: LobbyPort) {
       const was = view?.seats.findIndex((seat) => seat.scouting) ?? -1;
       const sat = view?.seats.map((seat) => seat.card?.person ?? null) ?? null;
       view = v;
+      trace('draw', 'team cards and tabs rebuilt');
       v.seats.forEach((seat, i) => {
         drawCard(i, seat, was);
         const now = seat.card?.person ?? null;
@@ -315,6 +320,7 @@ export function createTeam(port: LobbyPort) {
       shrink(true);
       dealt = null;
     },
+    state: () => ({ enlarged, pile: dealt }),
     back(): boolean {
       if (enlarged === null) return false;
       shrink();

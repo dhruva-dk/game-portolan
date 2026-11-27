@@ -1,4 +1,5 @@
 import { INK, PAPER, WASH, paperDisc, r2, roughRect } from './ink.ts';
+import { nameOf, trace } from './trace.ts';
 
 const SLIDER = { h: 44, track: 10, knob: 12.5, notch: 5 } as const;
 
@@ -86,6 +87,7 @@ export function bindSlider(
     el.setPointerCapture(e.pointerId);
     el.classList.remove('settled');
     el.classList.add('held');
+    trace('tap', `fired slide ${nameOf(el)}`);
     follow(e);
   });
   el.addEventListener('pointermove', (e) => {

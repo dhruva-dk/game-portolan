@@ -1,5 +1,6 @@
 import { DEFS, INK, WASH, cssInks, svgNode } from './ink.ts';
 import { FADE, MOTION } from './house.ts';
+import { cancel, later, nameOf, trace } from './trace.ts';
 
 const DRAWN = {
   w: 956,
@@ -369,8 +370,16 @@ export function show(el: HTMLElement, on: boolean) {
 const fading = new WeakMap<HTMLElement, number>();
 
 export function fade(el: HTMLElement, on: boolean, ms = FADE) {
-  if (on === (!el.hidden && !el.classList.contains('gone'))) return;
-  clearTimeout(fading.get(el));
+  const name = nameOf(el, true);
+  if (on === (!el.hidden && !el.classList.contains('gone'))) {
+    trace(
+      'show',
+      `fade ${on ? 'on' : 'off'} ${name} skipped: already ${on ? 'shown' : 'gone'}`
+    );
+    return;
+  }
+  trace('show', `fade ${on ? 'on' : 'off'} ${name}`, { hidden: el.hidden, ms });
+  cancel(fading.get(el), `fade ${on ? 'on' : 'off'}`);
   el.style.transition = `opacity ${ms}ms ease`;
   if (on) {
     el.classList.remove('gone');
@@ -385,9 +394,9 @@ export function fade(el: HTMLElement, on: boolean, ms = FADE) {
     el.style.opacity = '0';
     fading.set(
       el,
-      window.setTimeout(() => {
+      later(`fade-hide ${name}`, ms, () => {
         el.hidden = true;
-      }, ms)
+      })
     );
   }
 }

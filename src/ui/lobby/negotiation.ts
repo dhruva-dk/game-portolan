@@ -20,6 +20,7 @@ import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/grouped.ts';
+import { cancel, later, nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
 const AREA = { x: PAD + CARD.w + 20, y: PAD } as const;
@@ -197,6 +198,10 @@ export function createNegotiation(port: LobbyPort) {
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
   function refuse(target: SVGElement | null) {
+    trace('screen', `refused on screen: ${nameOf(target)}`, {
+      offer: view?.offer.why ?? null,
+      counter: view?.counter?.why ?? null,
+    });
     const face = target?.querySelector<SVGElement>('.face') ?? target;
     if (!face) return;
     face.classList.remove('refuse');
@@ -305,10 +310,11 @@ export function createNegotiation(port: LobbyPort) {
     cardBox.classList.remove('struck');
     void cardBox.getBoundingClientRect();
     cardBox.classList.add('struck');
-    window.clearTimeout(leaving);
-    leaving = window.setTimeout(() => {
-      if (!el.hidden) port.close();
-    }, MOTION.signed.hold);
+    cancel(leaving, 'signed again');
+    leaving = later('signed-close', MOTION.signed.hold, () => {
+      if (el.hidden) trace('screen', 'signed-close skipped: already hidden');
+      else port.close();
+    });
   }
 
   function land(v: NegotiationView, before: NegotiationView | null) {
@@ -405,7 +411,14 @@ export function createNegotiation(port: LobbyPort) {
     pressable(
       offer,
       () => {
-        if (!view || done || waitingFor) return;
+        if (!view || done || waitingFor) {
+          trace('screen', 'offer skipped', {
+            view: view !== null,
+            done,
+            waitingFor,
+          });
+          return;
+        }
         if (view.offer.faint) {
           refuse(offer);
           return;
@@ -431,7 +444,10 @@ export function createNegotiation(port: LobbyPort) {
     el,
     show(pricing: Pricing) {
       price = pricing;
-      if (done) return;
+      if (done) {
+        trace('screen', 'negotiation show skipped: signed');
+        return;
+      }
       const next = price(edit);
       if (!next) return;
       const before = view;
@@ -439,7 +455,7 @@ export function createNegotiation(port: LobbyPort) {
       if (person !== next.person || !svg) {
         person = next.person;
         edit = next.edit;
-        window.clearTimeout(pending);
+        cancel(pending, 'new person');
         build(next);
         return;
       }
@@ -451,11 +467,11 @@ export function createNegotiation(port: LobbyPort) {
         waitingFor = true;
         const host = part('answer');
         if (host) host.innerHTML = waiting();
-        window.clearTimeout(pending);
-        pending = window.setTimeout(() => {
+        cancel(pending, 'offer again');
+        pending = later('answer-lands', MOTION.suspense.ms, () => {
           waitingFor = false;
           if (view) land(view, before);
-        }, MOTION.suspense.ms);
+        });
         return;
       }
       if (!waitingFor) setTerms(next, before);
@@ -465,8 +481,8 @@ export function createNegotiation(port: LobbyPort) {
       waitingFor = false;
       sending = null;
       countered = null;
-      window.clearTimeout(pending);
-      window.clearTimeout(leaving);
+      cancel(pending, 'reset');
+      cancel(leaving, 'reset');
       cardBox.classList.remove('struck');
       person = null;
       view = null;
@@ -474,5 +490,6 @@ export function createNegotiation(port: LobbyPort) {
       svg = null;
     },
     back: () => false,
+    state: () => ({ person, done, waitingFor, sending, answer: view?.answer }),
   };
 }

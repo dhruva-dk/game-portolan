@@ -18,6 +18,7 @@ import { sheet } from '../base/sheet.ts';
 import { piece, screen } from '../base/ui.ts';
 import { label, measured, word } from '../base/word.ts';
 import type { NewCareerPort } from './port.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 const SHEET = { w: 272, h: 440 } as const;
 const PAD = SPACE.pad;
@@ -120,6 +121,7 @@ export function createNewCareer(port: NewCareerPort) {
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
   function refuse(target: SVGElement | null) {
+    trace('screen', `refused on screen: ${nameOf(target)}`);
     if (!target) return;
     target.classList.remove('refuse');
     void target.getBoundingClientRect();

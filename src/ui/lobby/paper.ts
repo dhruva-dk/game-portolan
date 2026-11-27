@@ -23,6 +23,7 @@ import { fade, piece, placed, screen } from '../base/ui.ts';
 import { label, measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 const PAGE = { w: 568, h: 372, pad: 16 } as const;
 const NEWSPRINT = {
@@ -461,6 +462,7 @@ export function createPaper(port: LobbyPort) {
     runs: Run[] = [];
 
   function refuse(target: Element | null) {
+    trace('screen', `refused on screen: ${nameOf(target)}`);
     if (!target) return;
     target.classList.remove('refuse');
     void target.getBoundingClientRect();

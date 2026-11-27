@@ -3,6 +3,7 @@ import { MOTION } from '../base/house.ts';
 import { svg } from '../base/ink.ts';
 import { onTap } from '../base/touch.ts';
 import { view } from '../base/ui.ts';
+import { trace } from '../base/trace.ts';
 
 export type Beside = { el: Element; side: Side; aim?: number };
 
@@ -93,6 +94,7 @@ export function createUncleAtSea<Id extends string>(
   const fold = (tapped: boolean) => {
     const going = said,
       was = id;
+    if (was) trace('sea', `uncle folds ${was}${tapped ? ' (tapped)' : ''}`);
     beside?.el.classList.remove('beckon');
     said = null;
     id = null;
@@ -111,6 +113,7 @@ export function createUncleAtSea<Id extends string>(
   };
 
   const open = (next: Id, by: Beside) => {
+    trace('sea', `uncle says ${next}`);
     id = next;
     beside = by;
     const el = document.createElement('div');

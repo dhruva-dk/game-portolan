@@ -25,6 +25,7 @@ import { seaScreen, teamWon, type SeaPhase } from './heard.ts';
 import { deviceStore, keepSettings, keptSettings } from './kept.ts';
 import { RACE_SHIP, raceSetup } from './race.ts';
 import { SETTLE } from './voyage.ts';
+import { edge } from '../ui/base/trace.ts';
 
 export async function bench(s: Stage): Promise<Played> {
   const { waters, ms } = await watersOf(s.world.seed, s.world.land);
@@ -223,7 +224,14 @@ export async function bench(s: Stage): Promise<Played> {
         dt = real * k,
         read = input.read(),
         hands = paused ? IDLE : read;
-      stick(game.steering() && !paused ? hands.stick : null);
+      const held = game.steering() && !paused ? hands.stick : null;
+      stick(held);
+      hud.thumbed(!!held?.center);
+      edge('sea.steering', game.steering());
+      edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
+      edge('sea.paused', paused);
+      edge('sea.phase', phase);
+      edge('sea.map', globe.open);
       game.step(dt, hands);
       const end = referee.update(dt);
       if (end) ended(end);

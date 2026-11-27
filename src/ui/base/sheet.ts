@@ -1,6 +1,7 @@
 import { closeButton } from './button.ts';
 import { MOTION, SIZE } from './house.ts';
 import { INK, r2, roughRect } from './ink.ts';
+import { cancel, later, nameOf, trace } from './trace.ts';
 
 export const RISE = 28;
 
@@ -22,7 +23,13 @@ export function sheet(
 const leaving = new WeakMap<HTMLElement, number>();
 
 export function rise(el: HTMLElement, on: boolean, instant = false) {
-  clearTimeout(leaving.get(el));
+  const name = nameOf(el, true);
+  trace(
+    'show',
+    `rise ${on ? 'on' : 'off'} ${name}${instant ? ' instant' : ''}`,
+    { hidden: el.hidden, gone: el.classList.contains('gone') }
+  );
+  cancel(leaving.get(el), `rise ${on ? 'on' : 'off'}`);
   const { ms, ease, leave, leaveEase } = MOTION.sheet;
   const lift = `translateY(calc(${RISE}px * var(--k)))`;
   if (instant) {
@@ -51,10 +58,10 @@ export function rise(el: HTMLElement, on: boolean, instant = false) {
     el.style.opacity = '0';
     leaving.set(
       el,
-      window.setTimeout(() => {
+      later(`rise-hide ${name}`, leave, () => {
         el.hidden = true;
         el.classList.remove('gone');
-      }, leave)
+      })
     );
   }
 }

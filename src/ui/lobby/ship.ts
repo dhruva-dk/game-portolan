@@ -25,6 +25,7 @@ import { sheet } from '../base/sheet.ts';
 import { piece, screen } from '../base/ui.ts';
 import { measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 const SIDE = { w: 216, h: 360 } as const;
 const PAD = SPACE.pad;
@@ -210,8 +211,10 @@ export function createShip(port: LobbyPort) {
     target.classList.add(name);
   }
 
-  const refuse = (target: Element | null) =>
+  const refuse = (target: Element | null) => {
+    trace('screen', `refused on screen: ${nameOf(target)}`);
     replay(target?.querySelector('.face') ?? target, 'refuse');
+  };
 
   const layout = (v: ShipView) => (v.kinds ? GUNNED : PLAIN);
 

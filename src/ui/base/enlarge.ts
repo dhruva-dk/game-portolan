@@ -1,6 +1,7 @@
 import { LARGE } from './card.ts';
 import { MOTION } from './house.ts';
 import { r2 } from './ink.ts';
+import { later, nameOf, trace } from './trace.ts';
 
 type Enlarging = { large: HTMLElement; under: () => readonly HTMLElement[] };
 
@@ -13,6 +14,9 @@ export function growFrom(
 ) {
   const { large } = on,
     { ms, ease } = MOTION.card;
+  trace('show', `grow ${nameOf(large, true)}`, {
+    under: on.under().map((el) => nameOf(el, true)),
+  });
   large.style.transformOrigin = `${r2(origin.x)}px ${r2(origin.y)}px`;
   large.style.transition = 'none';
   large.style.transform = squeezed(cardW);
@@ -37,6 +41,7 @@ export function shrinkBack(
 ) {
   const { large } = on,
     { ms, ease } = MOTION.card;
+  trace('show', `shrink ${nameOf(large, true)}${instant ? ' instant' : ''}`);
   for (const c of on.under()) {
     c.style.transition = instant ? 'none' : `opacity ${ms}ms ease`;
     c.style.opacity = '1';
@@ -49,7 +54,7 @@ export function shrinkBack(
   large.style.transition = `transform ${ms * 0.8}ms ${ease}, opacity ${ms * 0.6}ms ease`;
   large.style.transform = squeezed(cardW);
   large.style.opacity = '0';
-  window.setTimeout(() => {
+  later(`shrink-hide ${nameOf(large, true)}`, ms, () => {
     if (!still()) large.hidden = true;
-  }, ms);
+  });
 }
