@@ -133,6 +133,9 @@ type Flow = {
 
 type Steps = {
   tap(selector: string, settle?: number): Promise<void>;
+  // Holds a finger on the element for `hold` ms before lifting it, as a
+  // thumb does on a tablet; the screen may redraw under it meanwhile.
+  press(selector: string, hold: number, settle?: number): Promise<void>;
   // Taps a point on the screen, whatever is there now.
   tapAt(at: { x: number; y: number }, settle?: number): Promise<void>;
   where(selector: string): Promise<{ x: number; y: number }>;
@@ -409,6 +412,40 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'a slow press on each X closes its layer, card to lobby',
+    async run(s) {
+      await s.press('[data-ui="lobby"] [data-tap="team"]', 250);
+      await s.press('[data-tap="deal-driver"]', 250, 1200);
+      await s.press('[data-tap="candidate-1"]', 250);
+      await s.expect(['team', 'deal'], { enlarged: 1 });
+      for (const left of [['team', 'deal'], ['team'], []]) {
+        await s.press(X, 300);
+        await s.expect(left);
+      }
+    },
+  },
+  {
+    name: 'a press held on the X while the answer lands still closes the talk',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="negotiate-0"]');
+      await s.tap('[data-tap="offer"]', 100);
+      // Down before the answer, up after it: the redraw happens under it.
+      await s.press(X, 600);
+      await s.expect(['team', 'deal']);
+    },
+  },
+  {
+    name: 'a press held on a lobby button while the bubble folds still opens it',
+    races: 2,
+    async run(s) {
+      await s.tap('[data-tap="bubble"]', 50);
+      await s.press('[data-ui="lobby"] [data-tap="team"]', 1300);
+      await s.expect(['team']);
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {
@@ -458,6 +495,24 @@ async function attempt(flow: Flow): Promise<string[]> {
       await page.waitForTimeout(settle);
     },
     where: (selector) => centerOf(page, selector),
+    async press(selector, hold, settle = 700) {
+      const at = await centerOf(page, selector).catch(() => {
+        throw new Error(`nothing to press at ${selector}`);
+      });
+      const cdp = await page.context().newCDPSession(page);
+      const point = [{ x: at.x, y: at.y, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: point,
+      });
+      await page.waitForTimeout(hold);
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+      await cdp.detach();
+      await page.waitForTimeout(settle);
+    },
     wait: (ms) => page.waitForTimeout(ms),
     async expect(stack, top) {
       const nav = await navOf(page);
