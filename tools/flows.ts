@@ -145,6 +145,8 @@ type Steps = {
   flow(): Promise<string | null>;
   expectFlow(flow: string | null): Promise<void>;
   fail(why: string): void;
+  // Expects `times` trace lines matching since the last call (or the start).
+  drew(line: RegExp, times: number): Promise<void>;
   shown(ui: string, on: boolean): Promise<void>;
   page: Page;
 };
@@ -446,6 +448,34 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'a screen redraws only the parts that change',
+    async run(s) {
+      const corner = /lobby corner rebuilt/,
+        buttons = /lobby buttons rebuilt/,
+        cards = /team card \w+ rebuilt/,
+        columns = /deal driver columns rebuilt/;
+      await s.drew(corner, 0);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.drew(corner, 1);
+      await s.tap('[data-tap="scout-mechanic"]');
+      await s.drew(corner, 0);
+      await s.drew(buttons, 0);
+      await s.drew(cards, 0);
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.drew(columns, 1);
+      await s.tap('[data-tap="candidate-0"]');
+      await s.tap(X);
+      await s.drew(columns, 0);
+      await s.drew(corner, 0);
+      await s.tap('[data-tap="report-1"]', 1500);
+      await s.drew(columns, 1);
+      await s.tap(X);
+      await s.tap(X);
+      await s.drew(corner, 1);
+      await s.drew(buttons, 0);
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {
@@ -481,6 +511,7 @@ async function attempt(flow: Flow): Promise<string[]> {
   await page.waitForTimeout(1500);
   await clearTrace(page);
   const failures: string[] = [];
+  let counted = (await traceOf(page)).length;
   const steps: Steps = {
     page,
     async tap(selector, settle = 700) {
@@ -533,6 +564,14 @@ async function attempt(flow: Flow): Promise<string[]> {
       if (now !== flow) failures.push(`expected flow ${flow}, got ${now}`);
     },
     fail: (why) => failures.push(why),
+    async drew(line, times) {
+      const lines = await traceOf(page);
+      const fresh = lines.slice(counted);
+      counted = lines.length;
+      const n = fresh.filter((l) => line.test(l)).length;
+      if (n !== times)
+        failures.push(`drew ${line.source} ${n} times, expected ${times}`);
+    },
     async shown(ui, on) {
       const is = await page.evaluate((name) => {
         const el = document.querySelector<HTMLElement>(`[data-ui="${name}"]`);
