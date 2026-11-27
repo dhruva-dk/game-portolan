@@ -233,7 +233,8 @@ export function createHud(
     fallY = NaN;
   const more: More = {};
 
-  let watching = false;
+  let watching = false,
+    thumbed = false;
   const aboard = [vitals, thumb, reticle, fall, hotbar, rim];
 
   return {
@@ -243,6 +244,9 @@ export function createHud(
       elsewhere[id] = el;
     },
     wingman: (seed: number | null) => drawReadings.portrait(seed),
+    thumbed(on: boolean) {
+      thumbed = on;
+    },
     watch(on: boolean) {
       watching = on;
       for (const el of aboard) show(el, !on);
@@ -406,7 +410,7 @@ export function createHud(
       }
 
       juice.update(s, !watching && s.arriving <= 0);
-      show(rest, s.bubble === 'steer' && !watching);
+      show(rest, s.bubble === 'steer' && !watching && !thumbed);
       uncle.say(s.bubble, besideOf(s.bubble, s));
 
       const deep =
