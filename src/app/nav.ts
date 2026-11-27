@@ -44,6 +44,9 @@ type Nav = {
   stack: readonly Frame[];
   flow: Flow | null;
   folding: { id: string; at: number } | null;
+  // When the last screen closed. The corner that was its X is Settings now,
+  // under the same thumb, so a tap there a moment later was meant for the X.
+  emptied: number | null;
 };
 
 export type World = { career: CareerState; nav: Nav };
@@ -69,6 +72,7 @@ export const WAIT = {
   signed: MOTION.signed.hold,
   painted: MOTION.painted.hold,
   fold: MOTION.uncle.fold + MOTION.uncle.away,
+  corner: 450,
 } as const;
 
 const PARENT: Record<Frame['screen'], readonly (Frame['screen'] | null)[]> = {
@@ -101,6 +105,7 @@ export function startNav(career: CareerState): Nav {
         ? { screen: 'result', step: 1 }
         : null,
     folding: null,
+    emptied: null,
   };
 }
 
@@ -458,6 +463,14 @@ function tick(world: World, now: number): Outcome {
 // The one place the lobby's state changes. Pure: the same world, event and
 // time always give the same outcome.
 export function navigate(world: World, event: NavEvent, now: number): Outcome {
+  const outcome = step(world, event, now);
+  const was = world.nav.stack.length,
+    is = outcome.world.nav.stack.length;
+  if (was === 0 || is > 0) return outcome;
+  return { ...outcome, world: withNav(outcome.world, { emptied: now }) };
+}
+
+function step(world: World, event: NavEvent, now: number): Outcome {
   const { nav } = world,
     top = topOf(nav);
   switch (event.type) {
@@ -465,6 +478,12 @@ export function navigate(world: World, event: NavEvent, now: number): Outcome {
       if (nav.flow !== null) return flowTo(world, event.screen, event.argument);
       if (top?.screen === 'planet' && top.landing)
         return done(world, 'SKIPPED: the planet is landing');
+      if (
+        event.screen === 'settings' &&
+        nav.emptied !== null &&
+        now - nav.emptied < WAIT.corner
+      )
+        return done(world, 'SKIPPED: a tap meant for the X that just closed');
       const frame = frameFor(world, event.screen, event.argument);
       if (typeof frame === 'string') return done(world, `SKIPPED: ${frame}`);
       return done(push(world, frame), `open ${event.screen}`);

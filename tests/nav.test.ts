@@ -89,7 +89,12 @@ const offer = (
   });
 
 test('a career with an unread race starts in the result flow; one without starts at the lobby', () => {
-  assert.deepEqual(startNav(FIRST), { stack: [], flow: null, folding: null });
+  assert.deepEqual(startNav(FIRST), {
+    stack: [],
+    flow: null,
+    folding: null,
+    emptied: null,
+  });
   const unread = recorded(FIRST);
   assert.deepEqual(startNav(unread).flow, { screen: 'result', step: 1 });
 });
@@ -148,6 +153,36 @@ test('the X steps back one layer at a time: card, deal, team, then nothing', () 
     'close team',
     'SKIPPED: nothing open',
   ]);
+});
+
+test('a tap on the corner just after the last X closed does not open settings', () => {
+  const at = (w: World, event: NavEvent, now: number) => {
+    const out = navigate(w, event, now);
+    assert.deepEqual(check(out.world), []);
+    return out;
+  };
+  const team = at(worldOf(FIRST), open('team'), 0).world;
+  const closed = at(team, CLOSE, 1000).world;
+  assert.equal(closed.nav.emptied, 1000);
+  const soon = at(closed, open('settings'), 1000 + WAIT.corner - 1);
+  assert.equal(soon.world, closed);
+  assert.match(soon.said, /meant for the X/);
+  assert.deepEqual(
+    screens(at(closed, open('settings'), 1000 + WAIT.corner).world),
+    ['settings']
+  );
+  // Only the corner shares the X's place: the other buttons open at once.
+  assert.deepEqual(screens(at(closed, open('ship'), 1001).world), ['ship']);
+  // A card shrinking leaves screens open, so it is not the last X.
+  const big = at(team, { type: 'Enlarge', card: 'driver' }, 10).world;
+  assert.equal(at(big, CLOSE, 20).world.nav.emptied, null);
+  // The planet's X empties the lobby when it lands, not when it is tapped.
+  const planet = at(worldOf(FIRST), open('planet'), 0).world;
+  const landing = at(planet, CLOSE, 100).world;
+  assert.equal(landing.nav.emptied, null);
+  const landed = at(landing, { type: 'Landed' }, 1050).world;
+  assert.equal(landed.nav.emptied, 1050);
+  assert.equal(at(landed, open('settings'), 1100).world, landed);
 });
 
 test('closing a negotiation goes back to the deal it came from, its card still enlarged', () => {
