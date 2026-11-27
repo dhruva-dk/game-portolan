@@ -7,7 +7,8 @@ import { createServer } from 'vite';
 // rule, or an error. `npm run flows`, or `npm run flows -- <name>` for one.
 
 const VIEW = { width: 1180, height: 820 } as const;
-const start = (races: number) => `?debug&screen=lobby&seed=test&races=${races}`;
+const address = (flow: Flow) =>
+  `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}`;
 
 const server = await createServer({
   logLevel: 'error',
@@ -24,7 +25,11 @@ const browser = await chromium.launch({
   ],
 });
 
-type Nav = { stack: string[]; top: Record<string, unknown> | null };
+type Nav = {
+  stack: string[];
+  top: Record<string, unknown> | null;
+  flow: string | null;
+};
 
 // The lobby's navigation as the trace watches it.
 const navOf = (page: Page): Promise<Nav> =>
@@ -41,7 +46,12 @@ const navOf = (page: Page): Promise<Nav> =>
     const stack: unknown = Reflect.get(nav ?? {}, 'stack');
     const frames = Array.isArray(stack) ? stack : [];
     const top: unknown = frames.at(-1) ?? null;
+    const flow: unknown = Reflect.get(nav ?? {}, 'flow');
     return {
+      flow:
+        typeof flow === 'object' && flow !== null
+          ? String(Reflect.get(flow, 'screen'))
+          : null,
       stack: frames.map((f: unknown) => String(Reflect.get(f ?? {}, 'screen'))),
       top: typeof top === 'object' && top !== null ? { ...top } : null,
     };
@@ -116,6 +126,8 @@ type Flow = {
   name: string;
   // Races already sailed in the career it starts from: four shows every button.
   races?: number;
+  // The screen it starts on: the lobby, or the result of the race just sailed.
+  start?: 'lobby' | 'result';
   run(step: Steps): Promise<void>;
 };
 
@@ -126,6 +138,10 @@ type Steps = {
   where(selector: string): Promise<{ x: number; y: number }>;
   wait(ms: number): Promise<void>;
   expect(stack: string[], top?: Record<string, unknown>): Promise<void>;
+  // Which flow runs, if any: result, offseason or paper.
+  flow(): Promise<string | null>;
+  expectFlow(flow: string | null): Promise<void>;
+  fail(why: string): void;
   shown(ui: string, on: boolean): Promise<void>;
   page: Page;
 };
@@ -310,6 +326,89 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'a signed counter holds, closes the talk and the deal, and the new driver can be enlarged',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="negotiate-2"]');
+      await s.tap('[data-tap="offer"]', 900);
+      await s.expect(['team', 'deal', 'negotiation'], { answerAt: null });
+      await s.tap('[data-tap="accept"]', 200);
+      // Signed: the deal is over, so it goes from under the talk at once.
+      await s.expect(['team', 'negotiation']);
+      await s.shown('deal', false);
+      await s.wait(1400);
+      await s.expect(['team']);
+      await s.shown('negotiation', false);
+      await s.shown('deal', false);
+      await s.tap('[data-tap="card-driver"]');
+      await s.expect(['team'], { enlarged: 'driver' });
+      await s.tap(X);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'closing during the hold after signing leaves the signing done',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="negotiate-2"]');
+      await s.tap('[data-tap="offer"]', 900);
+      await s.tap('[data-tap="accept"]', 150);
+      await s.tap(X, 1400);
+      await s.expect(['team']);
+      await s.tap('[data-tap="card-driver"]');
+      await s.expect(['team'], { enlarged: 'driver' });
+    },
+  },
+  {
+    name: 'a new career opens over settings and its back button returns there',
+    async run(s) {
+      await s.tap('[data-tap="settings"]');
+      await s.tap('[data-tap="new-career"]');
+      await s.expect(['settings', 'newCareer']);
+      await s.tap('[data-tap="back"]');
+      await s.expect(['settings']);
+      await s.shown('lobby', true);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: "uncle's bubble folds away on a tap and the lobby still works after",
+    races: 2,
+    async run(s) {
+      await s.tap('[data-tap="bubble"]', 100);
+      // A second tap while it folds is no tap at all.
+      await s.tap('[data-tap="bubble"]', 1400).catch(() => {});
+      await s.page
+        .waitForFunction(() => !document.querySelector('#bubble'), null, {
+          timeout: 3000,
+        })
+        .catch(() => s.fail('the bubble never left'));
+      await s.tap('[data-ui="lobby"] [data-tap="sponsors"]');
+      await s.expect(['sponsors']);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'the result flow steps through to the paper and ends at the lobby',
+    start: 'result',
+    async run(s) {
+      await s.expectFlow('result');
+      for (let i = 0; i < 8 && (await s.flow()) === 'result'; i++)
+        await s.tap('[data-ui="result"]', 900);
+      await s.expectFlow('paper');
+      await s.tap('[data-ui="paper"] [data-tap="continue"]', 2500);
+      await s.expect([]);
+      await s.shown('lobby', true);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.expect(['team']);
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {
@@ -335,8 +434,13 @@ async function attempt(flow: Flow): Promise<string[]> {
   });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${url}${start(flow.races ?? 1)}`);
-  await centerOf(page, '[data-ui="lobby"] [data-tap="team"]');
+  await page.goto(`${url}${address(flow)}`);
+  await centerOf(
+    page,
+    flow.start === 'result'
+      ? '[data-ui="result"]'
+      : '[data-ui="lobby"] [data-tap="team"]'
+  );
   await page.waitForTimeout(1500);
   await clearTrace(page);
   const failures: string[] = [];
@@ -358,6 +462,7 @@ async function attempt(flow: Flow): Promise<string[]> {
     async expect(stack, top) {
       const nav = await navOf(page);
       const same =
+        nav.flow === null &&
         nav.stack.join('>') === stack.join('>') &&
         Object.entries(top ?? {}).every(
           ([k, v]) => JSON.stringify(nav.top?.[k]) === JSON.stringify(v)
@@ -367,6 +472,12 @@ async function attempt(flow: Flow): Promise<string[]> {
           `expected [${stack.join(' > ')}]${top ? ` ${JSON.stringify(top)}` : ''}, got [${nav.stack.join(' > ')}] ${JSON.stringify(nav.top)}`
         );
     },
+    flow: async () => (await navOf(page)).flow,
+    async expectFlow(flow) {
+      const now = (await navOf(page)).flow;
+      if (now !== flow) failures.push(`expected flow ${flow}, got ${now}`);
+    },
+    fail: (why) => failures.push(why),
     async shown(ui, on) {
       const is = await page.evaluate((name) => {
         const el = document.querySelector<HTMLElement>(`[data-ui="${name}"]`);
