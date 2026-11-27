@@ -16,7 +16,8 @@ export type ScreenName =
   | 'settings'
   | 'result'
   | 'offseason'
-  | 'paper';
+  | 'paper'
+  | 'newCareer';
 
 export type ScreenArgument = {
   role?: Role;
