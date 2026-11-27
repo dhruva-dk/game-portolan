@@ -30,6 +30,7 @@ export function rise(el: HTMLElement, on: boolean, instant = false) {
     { hidden: el.hidden, gone: el.classList.contains('gone') }
   );
   cancel(leaving.get(el), `rise ${on ? 'on' : 'off'}`);
+  el.inert = !on;
   const { ms, ease, leave, leaveEase } = MOTION.sheet;
   const lift = `translateY(calc(${RISE}px * var(--k)))`;
   if (instant) {

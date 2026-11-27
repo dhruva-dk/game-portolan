@@ -1,5 +1,6 @@
 import { MOTION, SIZE, SPACE, TYPE } from './house.ts';
 import { figure, paperDisc, r2, slip } from './ink.ts';
+import { own } from './gate.ts';
 import { nameOf, trace } from './trace.ts';
 
 const STEPPER = { r: SIZE.slip / 2, sign: TYPE.figure } as const;
@@ -32,6 +33,7 @@ export function holdable(
   name: string
 ): void {
   if (!el) return;
+  own(el);
   el.classList.add('press', 'tap');
   el.setAttribute('data-tap', name);
   let timer = 0,

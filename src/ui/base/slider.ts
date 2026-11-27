@@ -1,5 +1,6 @@
 import { INK, PAPER, WASH, paperDisc, r2, roughRect } from './ink.ts';
 import { nameOf, trace } from './trace.ts';
+import { own } from './gate.ts';
 
 const SLIDER = { h: 44, track: 10, knob: 12.5, notch: 5 } as const;
 
@@ -81,6 +82,7 @@ export function bindSlider(
     placeSlider(svg, id, t, last);
     act.move(last);
   };
+  own(el);
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     held = e.pointerId;

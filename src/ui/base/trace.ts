@@ -43,7 +43,7 @@ export function trace(channel: string, event: string, data?: unknown): void {
   lines.push(line);
   if (lines.length > TRACE.most) lines.splice(0, lines.length - TRACE.most);
   if (mirror) console.info(line);
-  if (channel === 'tap' && event.startsWith('fired')) fired++;
+  if (channel === 'tap' && /^(fired|guarded|skipped)/.test(event)) fired++;
   if (started && saving === 0) saving = window.setTimeout(save, TRACE.saveMs);
 }
 

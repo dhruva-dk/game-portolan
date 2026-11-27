@@ -53,9 +53,6 @@ export function pressable(
   if (!el) return;
   el.classList.add('press', 'tap');
   if (name) el.setAttribute('data-tap', name);
-  el.addEventListener('pointerdown', () => el.classList.add('down'));
-  for (const up of ['pointerup', 'pointercancel', 'pointerleave'] as const)
-    el.addEventListener(up, () => el.classList.remove('down'));
   onTap(el, () => act());
 }
 

@@ -371,6 +371,7 @@ const fading = new WeakMap<HTMLElement, number>();
 
 export function fade(el: HTMLElement, on: boolean, ms = FADE) {
   const name = nameOf(el, true);
+  el.inert = !on;
   if (on === (!el.hidden && !el.classList.contains('gone'))) {
     trace(
       'show',
