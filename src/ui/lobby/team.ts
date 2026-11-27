@@ -262,31 +262,34 @@ export function createTeam(port: LobbyPort) {
   function drawLarge() {
     const seat = enlarged ? seatAt(enlarged) : null;
     if (!seat || !seat.card) return;
-    const drawn = cardLarge(seat.card, 41);
-    const svg = svgNode(
-      LARGE.w,
-      LARGE.h,
-      `<g id="large">${drawn.svg}</g>` + actions(seat, drawn.actions)
-    );
-    large.replaceChildren(svg);
-    pressable(
-      svg.querySelector<SVGElement>('#large'),
-      () => port.enlarge(null),
-      'large'
-    );
-    const person = seat.card.person;
-    if (person !== null && seat.renew && !seat.renew.faint)
+    const card = seat.card;
+    region(large, JSON.stringify(seat), () => {
+      const drawn = cardLarge(card, 41);
+      const svg = svgNode(
+        LARGE.w,
+        LARGE.h,
+        `<g id="large">${drawn.svg}</g>` + actions(seat, drawn.actions)
+      );
+      large.replaceChildren(svg);
       pressable(
-        svg.querySelector<SVGElement>('#renew'),
-        () => port.open('negotiation', { person }),
-        'renew'
+        svg.querySelector<SVGElement>('#large'),
+        () => port.enlarge(null),
+        'large'
       );
-    if (person !== null && seat.release)
-      twoTap(
-        svg.querySelector<SVGElement>('#release'),
-        () => port.send({ type: 'Release', team: 0, person }),
-        'release'
-      );
+      const person = card.person;
+      if (person !== null && seat.renew && !seat.renew.faint)
+        pressable(
+          svg.querySelector<SVGElement>('#renew'),
+          () => port.open('negotiation', { person }),
+          'renew'
+        );
+      if (person !== null && seat.release)
+        twoTap(
+          svg.querySelector<SVGElement>('#release'),
+          () => port.send({ type: 'Release', team: 0, person }),
+          'release'
+        );
+    });
   }
 
   const enlarging = { large, under: () => [...cards, ...fans, deals] };

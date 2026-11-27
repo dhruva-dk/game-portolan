@@ -4,6 +4,7 @@ import type {
   SheetSeat,
   TeamSheetView,
 } from '../../career/views/opponents.ts';
+import { region } from '../base/region.ts';
 import { pressable } from '../base/button.ts';
 import {
   CANDIDATE,
@@ -222,25 +223,32 @@ export function createTeamSheet(
   function drawLarge(s: Shown) {
     const c = s.enlarged === null ? null : s.view.cards[s.enlarged];
     if (!c || !c.card) return;
-    const acts = c.report !== null,
-      h = acts ? CANDIDATE.h + GAP + ACT.h : CARD.h;
-    const svg = svgNode(
-      CARD.w,
-      h,
-      `<g id="large"><g class="art">${largeArt(c, c.card)}</g></g>` +
-        (acts
-          ? actionRow(acting(c), 'large', {
-              x: 0,
-              y: CANDIDATE.h + GAP,
-              w: CANDIDATE.w,
-              h: ACT.h,
-            })
-          : '')
-    );
-    s.large.replaceChildren(svg);
-    s.large.style.height = `${h}px`;
-    pressable(svg.querySelector<SVGElement>('#large'), () => shrink(), 'large');
-    if (acts) bindActs(svg, acting(c), c.card.person, 'large', port);
+    const card = c.card;
+    region(s.large, JSON.stringify(c), () => {
+      const acts = c.report !== null,
+        h = acts ? CANDIDATE.h + GAP + ACT.h : CARD.h;
+      const svg = svgNode(
+        CARD.w,
+        h,
+        `<g id="large"><g class="art">${largeArt(c, card)}</g></g>` +
+          (acts
+            ? actionRow(acting(c), 'large', {
+                x: 0,
+                y: CANDIDATE.h + GAP,
+                w: CANDIDATE.w,
+                h: ACT.h,
+              })
+            : '')
+      );
+      s.large.replaceChildren(svg);
+      s.large.style.height = `${h}px`;
+      pressable(
+        svg.querySelector<SVGElement>('#large'),
+        () => shrink(),
+        'large'
+      );
+      if (acts) bindActs(svg, acting(c), card.person, 'large', port);
+    });
   }
 
   const enlarging = (s: Shown) => ({ large: s.large, under: () => s.under });
@@ -268,28 +276,30 @@ export function createTeamSheet(
 
   function drawSmalls(s: Shown, dealing: boolean) {
     s.view.cards.forEach((c, i) => {
-      const host = s.smalls[i],
-        svg = svgNode(
+      const host = s.smalls[i];
+      region(host, JSON.stringify(c), () => {
+        const svg = svgNode(
           SMALL.w,
           SMALL.h,
           `<g id="small-${c.seat}">${small(c, i)}</g>`
         );
-      host.replaceChildren(svg);
-      if (enlargeable(c))
-        pressable(
-          svg.querySelector<SVGElement>(`#small-${c.seat}`),
-          () => enlarge(i),
-          `card-${c.seat}`
-        );
-      host.classList.remove('dealt');
-      if (!dealing) return;
-      const at = smallAt(i),
-        { after, stagger } = MOTION.deal;
-      void host.offsetWidth;
-      host.classList.add('dealt');
-      host.style.setProperty('--x', `${r2(PAD - at.x)}px`);
-      host.style.setProperty('--y', `${r2(PAD - at.y)}px`);
-      host.style.animationDelay = `${after + MOTION.swap.after + i * stagger}ms`;
+        host.replaceChildren(svg);
+        if (enlargeable(c))
+          pressable(
+            svg.querySelector<SVGElement>(`#small-${c.seat}`),
+            () => enlarge(i),
+            `card-${c.seat}`
+          );
+        host.classList.remove('dealt');
+        if (!dealing) return;
+        const at = smallAt(i),
+          { after, stagger } = MOTION.deal;
+        void host.offsetWidth;
+        host.classList.add('dealt');
+        host.style.setProperty('--x', `${r2(PAD - at.x)}px`);
+        host.style.setProperty('--y', `${r2(PAD - at.y)}px`);
+        host.style.animationDelay = `${after + MOTION.swap.after + i * stagger}ms`;
+      });
     });
   }
 

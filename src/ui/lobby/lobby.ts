@@ -112,7 +112,15 @@ function moneySlip(view: LobbyView, shown: number): Slip {
     size = TYPE.figure;
   const coin = least('coin') + 4;
   const w = Math.ceil(
-    SPACE.pad + coin + 6 + Math.max(figureWidth(text, size), 40) + SPACE.pad
+    SPACE.pad +
+      coin +
+      6 +
+      Math.max(
+        figureWidth(text, size),
+        figureWidth(grouped(view.money.balance), size),
+        40
+      ) +
+      SPACE.pad
   );
   const h = debt ? 56 : SIZE.slip,
     ink = shown < 0 ? INK.rubric : INK.iron;
@@ -238,23 +246,24 @@ export function createLobby(port: LobbyPort) {
   }
 
   function drawCorner(v: LobbyView) {
-    const slips = [moneySlip(v, shown), standingSlip(v), raceSlip(v)];
-    const gap = SPACE.gap,
-      disc = SIZE.disc - 2;
-    const w = slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
-    let x = 0,
-      s = '';
-    const ids = ['money', 'standing', 'race'];
-    slips.forEach((one, i) => {
-      s += `<g id="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
-      x += one.w + gap;
-    });
-    const cx = w - disc - 2,
-      cy = disc;
-    s += covered
-      ? `<g id="close" class="pop">${closeButton(cx, cy, disc)}</g>`
-      : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`;
-    region(corner, `${s}${v.standing.opens}`, () => {
+    const key = JSON.stringify([v.money, v.standing, v.race, covered]);
+    region(corner, key, () => {
+      const slips = [moneySlip(v, shown), standingSlip(v), raceSlip(v)];
+      const gap = SPACE.gap,
+        disc = SIZE.disc - 2;
+      const w = slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
+      let x = 0,
+        s = '';
+      const ids = ['money', 'standing', 'race'];
+      slips.forEach((one, i) => {
+        s += `<g id="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
+        x += one.w + gap;
+      });
+      const cx = w - disc - 2,
+        cy = disc;
+      s += covered
+        ? `<g id="close" class="pop">${closeButton(cx, cy, disc)}</g>`
+        : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`;
       const svg = svgNode(w, disc * 2 + 24, s);
       corner.replaceChildren(svg);
       trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
@@ -300,7 +309,7 @@ export function createLobby(port: LobbyPort) {
         dy = top - 2 - b.tip[1];
       speech = `<g id="bubble"${folding ? ' class="folding"' : ''}><g transform="translate(${r2(dx)} ${r2(dy)})">${b.svg}</g></g>`;
     }
-    region(buttons, s + speech, () => {
+    region(buttons, JSON.stringify([v.buttons, v.bubble, folding]), () => {
       const svg = svgNode(w, h, s + speech);
       buttons.replaceChildren(svg);
       buttons.style.width = `${w}px`;
@@ -354,12 +363,12 @@ export function createLobby(port: LobbyPort) {
         k = 1 - (1 - t) ** 3;
       shown = Math.round(from + (to - from) * k);
       const text = corner.querySelector('#balance');
-      if (text) text.textContent = grouped(shown);
-      if (t < 1) tween = requestAnimationFrame(step);
-      else if (view) {
-        trace('draw', 'money count done');
-        drawCorner(view);
+      if (text) {
+        text.textContent = grouped(shown);
+        text.setAttribute('fill', shown < 0 ? INK.rubric : INK.iron);
       }
+      if (t < 1) tween = requestAnimationFrame(step);
+      else trace('draw', 'money count done');
     };
     tween = requestAnimationFrame(step);
   }
@@ -385,7 +394,7 @@ export function createLobby(port: LobbyPort) {
       drawSail(v);
       if (!first && before !== v.money.balance) count(v.money.balance);
       layout();
-      el.hidden = false;
+      if (first) el.hidden = false;
     },
     arrive() {
       window.setTimeout(() => {

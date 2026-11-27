@@ -120,6 +120,55 @@ async function centerOf(page: Page, selector: string) {
   return { x: at.x, y: at.y };
 }
 
+const churnOf = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const layer = document.querySelector('.ui'),
+      hooks: unknown = Reflect.get(window, 'portolan'),
+      redraw: unknown =
+        typeof hooks === 'object' && hooks
+          ? Reflect.get(hooks, 'redraw')
+          : null;
+    if (!layer || typeof redraw !== 'function') return ['no redraw hook'];
+    const seen = new MutationObserver(() => {});
+    seen.observe(layer, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeOldValue: true,
+      characterData: true,
+      characterDataOldValue: true,
+    });
+    redraw();
+    const records = seen.takeRecords();
+    seen.disconnect();
+    const name = (n: Node) => {
+      const el = n instanceof Element ? n : n.parentElement;
+      const named = el?.closest('[data-tap], [id], [data-ui]');
+      return named
+        ? named.getAttribute('data-tap') ||
+            named.id ||
+            named.getAttribute('data-ui') ||
+            ''
+        : (el?.tagName ?? '?');
+    };
+    return records.flatMap((r) => {
+      if (r.type === 'attributes') {
+        const el = r.target instanceof Element ? r.target : null;
+        const now = el?.getAttribute(r.attributeName ?? '') ?? null;
+        return now === r.oldValue
+          ? []
+          : [`${name(r.target)} ${r.attributeName}: ${r.oldValue} -> ${now}`];
+      }
+      if (r.type === 'characterData')
+        return r.oldValue === r.target.textContent
+          ? []
+          : [`${name(r.target)} text changed`];
+      return [
+        `${name(r.target)} children: -${r.removedNodes.length} +${r.addedNodes.length}`,
+      ];
+    });
+  });
+
 const X = '[data-ui="lobby"] [data-tap="close"]';
 
 type Flow = {
@@ -541,6 +590,11 @@ async function attempt(flow: Flow): Promise<string[]> {
   await clearTrace(page);
   const failures: string[] = [];
   let counted = (await traceOf(page)).length;
+  const steady = async (when: string) => {
+    for (const churn of (await churnOf(page)).slice(0, 4))
+      failures.push(`drawing again changed ${churn}, ${when}`);
+  };
+  await steady('on load');
   const steps: Steps = {
     page,
     async tap(selector, settle = 700) {
@@ -549,10 +603,12 @@ async function attempt(flow: Flow): Promise<string[]> {
       });
       await page.touchscreen.tap(at.x, at.y);
       await page.waitForTimeout(settle);
+      await steady(`after tapping ${selector}`);
     },
     async tapAt(at, settle = 700) {
       await page.touchscreen.tap(at.x, at.y);
       await page.waitForTimeout(settle);
+      await steady(`after tapping ${at.x},${at.y}`);
     },
     where: (selector) => centerOf(page, selector),
     async press(selector, hold, settle = 700) {
@@ -572,6 +628,7 @@ async function attempt(flow: Flow): Promise<string[]> {
       });
       await cdp.detach();
       await page.waitForTimeout(settle);
+      await steady(`after pressing ${selector}`);
     },
     wait: (ms) => page.waitForTimeout(ms),
     async expect(stack, top) {

@@ -69,7 +69,7 @@ import { painter } from './painter.ts';
 import { RACE_SHIP } from './race.ts';
 import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './observe.ts';
-import { compact, trace, watch } from '../ui/base/trace.ts';
+import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import {
   check,
   due,
@@ -551,6 +551,7 @@ export async function ashore(
       }
   }
 
+  expose('redraw', () => redraw());
   present(
     { career: world.career, nav: startNav({ ...world.career, unread: false }) },
     world

@@ -59,6 +59,12 @@ export function edge(key: string, value: unknown, data?: unknown): void {
   trace('edge', `${key} ${was ?? '-'} → ${now}`, data);
 }
 
+const hooks: Record<string, unknown> = {};
+
+export function expose(name: string, hook: (...args: never[]) => unknown) {
+  hooks[name] = hook;
+}
+
 export function tick(): void {
   frame++;
 }
@@ -457,7 +463,7 @@ export function startTrace(): void {
   );
   touches();
   Object.assign(window, {
-    portolan: {
+    portolan: Object.assign(hooks, {
       log: (n = 200) => lines.slice(-n).join('\n'),
       audit: () => audit('console'),
       state: () => snapshot(false),
@@ -469,6 +475,6 @@ export function startTrace(): void {
           localStorage.setItem(TRACE.mirror, on ? '1' : '0');
         } catch {}
       },
-    },
+    }),
   });
 }

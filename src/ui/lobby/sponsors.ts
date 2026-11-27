@@ -23,7 +23,8 @@ import {
 } from '../base/pennant.ts';
 import { seal } from '../base/seal.ts';
 import { sheet } from '../base/sheet.ts';
-import { piece, placed, screen } from '../base/ui.ts';
+import { region } from '../base/region.ts';
+import { piece, placed, screen, show as reveal } from '../base/ui.ts';
 import { measured, label } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
@@ -353,20 +354,21 @@ export function createSponsors(port: LobbyPort) {
     opening: boolean
   ) {
     const { at, inner } = offers[i];
-    if (!card) {
-      inner.replaceChildren();
-      at.hidden = true;
-      return;
-    }
-    at.hidden = false;
-    inner.replaceChildren(
-      svgNode(
-        RIGGED.w,
-        RIGGED.h,
-        `<g opacity="${card.signable ? 1 : FAINT + 0.18}">${filled(card, { sealed: false, fresh: false })}</g>`
+    const drew = region(inner, card ? JSON.stringify(card) : '', () =>
+      inner.replaceChildren(
+        ...(card
+          ? [
+              svgNode(
+                RIGGED.w,
+                RIGGED.h,
+                `<g opacity="${card.signable ? 1 : FAINT + 0.18}">${filled(card, { sealed: false, fresh: false })}</g>`
+              ),
+            ]
+          : [])
       )
     );
-    at.dataset.tap = `offer-${i}`;
+    reveal(at, card !== null);
+    if (!card || (!drew && !opening)) return;
     if (was >= 0 && was !== i) {
       at.style.setProperty('--x', `${r2(columnX(was) - columnX(i))}px`);
       restart(at, 'glide');

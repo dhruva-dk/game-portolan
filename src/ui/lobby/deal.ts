@@ -112,20 +112,22 @@ export function createDeal(port: LobbyPort) {
   function drawLarge() {
     const c = enlarged === null ? null : view?.candidates[enlarged];
     if (!c) return;
-    const drawn = largeArt(c, c.card);
-    const svg = svgNode(
-      LARGE.w,
-      LARGE.h,
-      `<g id="large"><g class="art">${drawn.svg}</g></g>` +
-        actionRow(acting(c), 'large', drawn.actions)
-    );
-    large.replaceChildren(svg);
-    pressable(
-      svg.querySelector<SVGElement>('#large'),
-      () => port.enlarge(null),
-      'large'
-    );
-    bindActsOf(svg, c, 'large');
+    region(large, JSON.stringify([c, view?.holder ?? null]), () => {
+      const drawn = largeArt(c, c.card);
+      const svg = svgNode(
+        LARGE.w,
+        LARGE.h,
+        `<g id="large"><g class="art">${drawn.svg}</g></g>` +
+          actionRow(acting(c), 'large', drawn.actions)
+      );
+      large.replaceChildren(svg);
+      pressable(
+        svg.querySelector<SVGElement>('#large'),
+        () => port.enlarge(null),
+        'large'
+      );
+      bindActsOf(svg, c, 'large');
+    });
   }
 
   function enlarge(i: number) {

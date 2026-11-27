@@ -19,6 +19,7 @@ import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/grouped.ts';
+import { region } from '../base/region.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -247,10 +248,12 @@ export function createNegotiation(port: LobbyPort) {
         );
     }
     if (svg) pickTo(svg, 'seasons', TERMS.w, 3, v.seasons.value - 1);
-    const cost = part('cost');
-    if (cost) cost.innerHTML = costRow(v);
-    const offer = part('offer')?.querySelector('.face');
-    if (offer) offer.innerHTML = offerFace(v);
+    const cost = part('cost'),
+      row = costRow(v);
+    if (cost) region(cost, row, () => (cost.innerHTML = row));
+    const offer = part('offer')?.querySelector('.face'),
+      face = offerFace(v);
+    if (offer) region(offer, face, () => (offer.innerHTML = face));
     setBar(v, before);
   }
 
