@@ -5,32 +5,63 @@ const TAP = 8;
 export const dragged = (x0: number, y0: number, x1: number, y1: number) =>
   Math.hypot(x1 - x0, y1 - y0) > TAP;
 
+// The named button each finger went down on. A screen may redraw while a
+// finger rests on a button, so the finger lifts from a new button with the
+// same name in the same place; the tap belongs to that one.
+const pressed = new Map<number, { name: string; x: number; y: number }>();
+let forgetting = false;
+
+const named = (el: GlobalEventHandlers) =>
+  el instanceof Element && el.hasAttribute('data-tap') ? nameOf(el) : null;
+
+function forgetLifted() {
+  if (forgetting) return;
+  forgetting = true;
+  for (const end of ['pointerup', 'pointercancel'] as const)
+    addEventListener(
+      end,
+      (e) => window.setTimeout(() => pressed.delete(e.pointerId)),
+      true
+    );
+}
+
 export function onTap(el: GlobalEventHandlers, act: (e: PointerEvent) => void) {
   let id = -1,
     x = 0,
     y = 0;
+  forgetLifted();
   el.addEventListener('pointerdown', (e) => {
     id = e.pointerId;
     x = e.clientX;
     y = e.clientY;
+    const name = named(el);
+    if (name) pressed.set(id, { name, x, y });
     e.stopPropagation();
   });
   el.addEventListener('pointerup', (e) => {
     e.stopPropagation();
-    const name = nameOf(el);
-    if (e.pointerId !== id)
+    const name = nameOf(el),
+      was = pressed.get(e.pointerId),
+      redrawn =
+        e.pointerId !== id && was !== undefined && was.name === named(el);
+    const from = redrawn ? was : { x, y };
+    if (e.pointerId !== id && !redrawn)
       trace('tap', `refused ${name}: other pointer`, {
         down: id,
         up: e.pointerId,
       });
-    else if (dragged(x, y, e.clientX, e.clientY))
+    else if (dragged(from.x, from.y, e.clientX, e.clientY))
       trace('tap', `refused ${name}: dragged`, {
-        by: Math.round(Math.hypot(e.clientX - x, e.clientY - y)),
+        by: Math.round(Math.hypot(e.clientX - from.x, e.clientY - from.y)),
       });
     else {
-      trace('tap', `fired ${name}`);
+      trace(
+        'tap',
+        `fired ${name}${redrawn ? ' (redrawn under the finger)' : ''}`
+      );
       act(e);
     }
+    pressed.delete(e.pointerId);
     id = -1;
   });
   el.addEventListener('pointercancel', () => {

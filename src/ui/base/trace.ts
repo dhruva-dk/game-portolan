@@ -262,8 +262,8 @@ function touches() {
         moved: Math.round(moved),
       });
       if (!p) return;
-      if (p.el && !p.el.isConnected)
-        trace('touch', `DETACHED ${p.name} was removed during the press`);
+      const detached = p.el !== null && !p.el.isConnected;
+      if (detached) trace('touch', `${p.name} was redrawn during the press`);
       if (moved > TRACE.tap) return;
       const tapped = p.el?.closest('[data-tap]') ?? null;
       if (!tapped) {
@@ -280,7 +280,10 @@ function touches() {
       }
       window.setTimeout(() => {
         if (fired !== p.fired) return;
-        trace('touch', `DEAD ${p.name}: pressed and lifted, nothing fired`);
+        trace(
+          'touch',
+          `DEAD ${p.name}: pressed and lifted, nothing fired${detached ? '; DETACHED: it was removed during the press' : ''}`
+        );
         audit('dead tap');
       }, TRACE.deadMs);
     },
