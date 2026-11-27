@@ -5,9 +5,9 @@ dist/
 .env*
 out/
 captures/
-ios/DerivedData/
 .claude/*
 !.claude/settings.json
 public/scans/
 public/tex/**/*.astc
 .cache/
+/ios/

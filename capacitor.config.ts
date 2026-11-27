@@ -9,6 +9,7 @@ const config: CapacitorConfig = {
     scrollEnabled: false,
     backgroundColor: '#f1e4c8',
   },
+  experimental: { ios: { spm: { swiftToolsVersion: '6.2' } } },
 };
 
 export default config;
