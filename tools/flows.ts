@@ -1,0 +1,410 @@
+import { chromium, type Page } from 'playwright';
+import { createServer } from 'vite';
+
+// Taps through the lobby on a touch screen, the way a player would, and checks
+// after every step that the screens open are the ones expected. A flow fails
+// too if its trace shows a dead, missed or lost tap, a world that broke a
+// rule, or an error. `npm run flows`, or `npm run flows -- <name>` for one.
+
+const VIEW = { width: 1180, height: 820 } as const;
+const start = (races: number) => `?debug&screen=lobby&seed=test&races=${races}`;
+
+const server = await createServer({
+  logLevel: 'error',
+  server: { port: 5199, strictPort: false },
+});
+await server.listen();
+const url = server.resolvedUrls?.local[0] ?? 'http://localhost:5199/';
+const browser = await chromium.launch({
+  args: [
+    '--enable-unsafe-webgpu',
+    '--use-angle=metal',
+    '--enable-gpu',
+    '--ignore-gpu-blocklist',
+  ],
+});
+
+type Nav = { stack: string[]; top: Record<string, unknown> | null };
+
+// The lobby's navigation as the trace watches it.
+const navOf = (page: Page): Promise<Nav> =>
+  page.evaluate(() => {
+    const hook: unknown = Reflect.get(window, 'portolan');
+    const state =
+      typeof hook === 'object' &&
+      hook !== null &&
+      'state' in hook &&
+      typeof hook.state === 'function'
+        ? hook.state()
+        : null;
+    const nav: unknown = Reflect.get(state ?? {}, 'nav');
+    const stack: unknown = Reflect.get(nav ?? {}, 'stack');
+    const frames = Array.isArray(stack) ? stack : [];
+    const top: unknown = frames.at(-1) ?? null;
+    return {
+      stack: frames.map((f: unknown) => String(Reflect.get(f ?? {}, 'screen'))),
+      top: typeof top === 'object' && top !== null ? { ...top } : null,
+    };
+  });
+
+const traceOf = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const hook: unknown = Reflect.get(window, 'portolan');
+    if (
+      typeof hook === 'object' &&
+      hook !== null &&
+      'log' in hook &&
+      typeof hook.log === 'function'
+    ) {
+      const text: unknown = hook.log(4000);
+      return typeof text === 'string' ? text.split('\n') : [];
+    }
+    return [];
+  });
+
+const clearTrace = (page: Page) =>
+  page.evaluate(() => {
+    const hook: unknown = Reflect.get(window, 'portolan');
+    if (
+      typeof hook === 'object' &&
+      hook !== null &&
+      'clear' in hook &&
+      typeof hook.clear === 'function'
+    )
+      hook.clear();
+  });
+
+// The center of the first element matching that a tap there would reach,
+// waiting up to 4 s for one.
+async function centerOf(page: Page, selector: string) {
+  const handle = await page.waitForFunction(
+    (s) => {
+      const shown = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        if (el.closest('[hidden], .gone') || r.width === 0) return false;
+        // Only what a finger at its middle would reach, not what is clipped.
+        const hit = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2
+        );
+        return hit !== null && (el === hit || el.contains(hit));
+      };
+      const el = Array.from(document.querySelectorAll(s)).find(shown);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+    selector,
+    { timeout: 4000 }
+  );
+  const at: unknown = await handle.jsonValue();
+  if (
+    typeof at !== 'object' ||
+    at === null ||
+    !('x' in at) ||
+    !('y' in at) ||
+    typeof at.x !== 'number' ||
+    typeof at.y !== 'number'
+  )
+    throw new Error(`nothing shown for ${selector}`);
+  return { x: at.x, y: at.y };
+}
+
+const X = '[data-ui="lobby"] [data-tap="close"]';
+
+type Flow = {
+  name: string;
+  // Races already sailed in the career it starts from: four shows every button.
+  races?: number;
+  run(step: Steps): Promise<void>;
+};
+
+type Steps = {
+  tap(selector: string, settle?: number): Promise<void>;
+  // Taps a point on the screen, whatever is there now.
+  tapAt(at: { x: number; y: number }, settle?: number): Promise<void>;
+  where(selector: string): Promise<{ x: number; y: number }>;
+  wait(ms: number): Promise<void>;
+  expect(stack: string[], top?: Record<string, unknown>): Promise<void>;
+  shown(ui: string, on: boolean): Promise<void>;
+  page: Page;
+};
+
+const flows: Flow[] = [
+  {
+    name: 'each lobby button opens its screen and the X comes back',
+    races: 4,
+    async run(s) {
+      for (const screen of ['ship', 'team', 'sponsors']) {
+        await s.tap(`[data-ui="lobby"] [data-tap="${screen}"]`);
+        await s.expect([screen]);
+        await s.shown(screen, true);
+        await s.tap(X);
+        await s.expect([]);
+        await s.shown(screen, false);
+      }
+    },
+  },
+  {
+    name: 'settings opens from the corner and the X comes back',
+    async run(s) {
+      await s.tap('[data-tap="settings"]');
+      await s.expect(['settings']);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'the planet ignores the X while it lands, then gives the lobby back',
+    async run(s) {
+      await s.tap('[data-tap="next"]', 2600);
+      await s.expect(['planet'], { landing: false });
+      await s.tap(X, 0);
+      await s.expect(['planet'], { landing: true });
+      await s.wait(1600);
+      await s.expect([]);
+      await s.shown('lobby', true);
+    },
+  },
+  {
+    name: 'the candidate pile opens its deal every time the team reopens',
+    async run(s) {
+      for (let i = 0; i < 3; i++) {
+        await s.tap('[data-ui="lobby"] [data-tap="team"]');
+        await s.tap('[data-tap="deal-driver"]');
+        await s.expect(['team', 'deal']);
+        await s.tap(X);
+        await s.tap(X);
+        await s.expect([]);
+      }
+    },
+  },
+  {
+    name: 'the X peels one layer at a time: card, deal, team',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="candidate-1"]');
+      await s.expect(['team', 'deal'], { enlarged: 1 });
+      await s.tap(X);
+      await s.expect(['team', 'deal'], { enlarged: null });
+      await s.tap(X);
+      await s.expect(['team']);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'an enlarged card shrinks on its own tap and the next one enlarges',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="candidate-0"]');
+      await s.expect(['team', 'deal'], { enlarged: 0 });
+      await s.tap('[data-ui="deal"] [data-tap="large"]');
+      await s.expect(['team', 'deal'], { enlarged: null });
+      await s.tap('[data-tap="candidate-2"]');
+      await s.expect(['team', 'deal'], { enlarged: 2 });
+    },
+  },
+  {
+    name: 'three refused offers, a fourth turned away, and the X still leads home',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="negotiate-1"]');
+      await s.expect(['team', 'deal', 'negotiation']);
+      for (let i = 0; i < 4; i++) await s.tap('[data-tap="offer"]', 900);
+      await s.expect(['team', 'deal', 'negotiation'], {
+        answerAt: null,
+        closeAt: null,
+      });
+      await s.tap(X);
+      await s.expect(['team', 'deal']);
+      await s.tap(X);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'closing during the wait for an answer drops the wait with the screen',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="negotiate-0"]');
+      await s.tap('[data-tap="offer"]', 60);
+      await s.expect(['team', 'deal', 'negotiation']);
+      await s.tap(X, 900);
+      await s.expect(['team', 'deal']);
+    },
+  },
+  {
+    name: 'a report and an approach keep the deal open, and the X works mid-count',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="report-0"]', 80);
+      await s.expect(['team', 'deal']);
+      await s.tap('[data-tap="approach-1"]', 80);
+      await s.tap(X, 80);
+      await s.expect(['team']);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'taps in the middle of a screen rising still land',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]', 40);
+      await s.tap(X, 400);
+      await s.expect([]);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]', 90);
+      await s.tap('[data-tap="deal-driver"]', 400);
+      await s.expect(['team', 'deal']);
+    },
+  },
+  {
+    name: 'a burst of X taps from deep down ends at the lobby, once',
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await s.tap('[data-tap="candidate-0"]');
+      await s.tap('[data-tap="negotiate-large"]');
+      await s.expect(['team', 'deal', 'negotiation']);
+      const x = await s.where(X);
+      // Five layers, six taps: the last lands on the corner the X just left.
+      for (let i = 0; i < 6; i++) await s.tapAt(x, 70);
+      await s.wait(600);
+      await s.expect([]);
+      await s.shown('lobby', true);
+      // A tap there once the corner has settled is meant for settings.
+      await s.tapAt(x);
+      await s.expect(['settings']);
+    },
+  },
+  {
+    name: 'a team sheet inside the opponents closes back to them first',
+    races: 4,
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="opponents"]');
+      await s.expect(['opponents']);
+      await s.tap('[data-ui="opponents"] [data-tap^="row-"]');
+      await s.tap(X);
+      await s.expect(['opponents']);
+      await s.shown('opponents', true);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+  {
+    name: 'the ship steps through its stops and one X still closes it',
+    races: 4,
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="ship"]');
+      await s.tap('[data-tap="next-stop"]');
+      await s.tap('[data-tap="next-stop"]');
+      await s.expect(['ship']);
+      await s.tap(X);
+      await s.expect([]);
+      await s.shown('ship', false);
+    },
+  },
+  {
+    name: 'paint closes to the ship and the ship to the lobby',
+    races: 4,
+    async run(s) {
+      await s.tap('[data-ui="lobby"] [data-tap="ship"]');
+      await s.tap('[data-tap="paint"]');
+      await s.expect(['ship', 'paint']);
+      await s.tap(X);
+      await s.expect(['ship']);
+      await s.tap(X);
+      await s.expect([]);
+    },
+  },
+];
+
+const BAD =
+  /DEAD|MISSED|DETACHED|BROKEN|\[error\]|refused [^:]+: other pointer/;
+
+async function attempt(flow: Flow): Promise<string[]> {
+  const page = await browser.newPage({
+    viewport: VIEW,
+    deviceScaleFactor: 1,
+    hasTouch: true,
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${url}${start(flow.races ?? 1)}`);
+  await centerOf(page, '[data-ui="lobby"] [data-tap="team"]');
+  await page.waitForTimeout(1500);
+  await clearTrace(page);
+  const failures: string[] = [];
+  const steps: Steps = {
+    page,
+    async tap(selector, settle = 700) {
+      const at = await centerOf(page, selector).catch(() => {
+        throw new Error(`nothing to tap at ${selector}`);
+      });
+      await page.touchscreen.tap(at.x, at.y);
+      await page.waitForTimeout(settle);
+    },
+    async tapAt(at, settle = 700) {
+      await page.touchscreen.tap(at.x, at.y);
+      await page.waitForTimeout(settle);
+    },
+    where: (selector) => centerOf(page, selector),
+    wait: (ms) => page.waitForTimeout(ms),
+    async expect(stack, top) {
+      const nav = await navOf(page);
+      const same =
+        nav.stack.join('>') === stack.join('>') &&
+        Object.entries(top ?? {}).every(
+          ([k, v]) => JSON.stringify(nav.top?.[k]) === JSON.stringify(v)
+        );
+      if (!same)
+        failures.push(
+          `expected [${stack.join(' > ')}]${top ? ` ${JSON.stringify(top)}` : ''}, got [${nav.stack.join(' > ')}] ${JSON.stringify(nav.top)}`
+        );
+    },
+    async shown(ui, on) {
+      const is = await page.evaluate((name) => {
+        const el = document.querySelector<HTMLElement>(`[data-ui="${name}"]`);
+        return (
+          !!el &&
+          !el.hidden &&
+          !el.classList.contains('gone') &&
+          el.style.opacity !== '0'
+        );
+      }, ui);
+      if (is !== on) failures.push(`${ui} ${on ? 'not shown' : 'still shown'}`);
+    },
+  };
+  try {
+    await flow.run(steps);
+  } catch (e) {
+    failures.push(String(e).split('\n')[0]);
+  }
+  const lines = await traceOf(page);
+  for (const line of lines.filter((l) => BAD.test(l)))
+    failures.push(`trace: ${line.slice(0, 220)}`);
+  failures.push(...errors.map((e) => `page error: ${e}`));
+  if (failures.length > 0) {
+    console.log(lines.slice(-60).join('\n'));
+  }
+  await page.close();
+  return failures;
+}
+
+const only = process.argv[2];
+let failed = 0;
+for (const flow of flows) {
+  if (only && !flow.name.includes(only)) continue;
+  const failures = await attempt(flow);
+  console.log(`${failures.length ? 'FAIL' : 'pass'}  ${flow.name}`);
+  for (const f of failures) console.log(`      ${f}`);
+  if (failures.length) failed++;
+}
+await browser.close();
+await server.close();
+process.exit(failed ? 1 : 0);
