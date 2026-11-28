@@ -19,7 +19,7 @@ import { createOrb } from './orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
 import { grouped } from '../base/grouped.ts';
 import { region } from '../base/region.ts';
-import { trace } from '../base/trace.ts';
+import { later, trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
 const BUTTON = { r: SIZE.disc, step: 74, word: 13 } as const;
@@ -224,6 +224,10 @@ export function createLobby(port: LobbyPort) {
   orb.el.classList.remove('press');
   orb.el.style.pointerEvents = 'none';
   next.append(slipHost, orb.el);
+  const row = document.createElement('div'),
+    said = document.createElement('div');
+  said.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+  buttons.append(row, said);
   const placeOrb = () =>
     orb.place(SPACE.pad, NEXT.top + NEXT.h / 2 - NEXT.orb, NEXT.orb * 2, true);
   placeOrb();
@@ -278,7 +282,7 @@ export function createLobby(port: LobbyPort) {
     });
   }
 
-  function drawButtons(v: LobbyView, folding: boolean) {
+  function drawButtons(v: LobbyView) {
     const r = BUTTON.r,
       top = 26;
     let s = '';
@@ -300,29 +304,57 @@ export function createLobby(port: LobbyPort) {
     });
     const w = BUTTON.step * 4,
       h = top + 2 * r + BUTTON.word + 14;
-    let speech = '';
-    if (v.bubble !== null && target !== null) {
-      const line = LINES[v.bubble] ?? '',
-        wide = bubble(line, 0.5).w;
-      const b = bubble(line, Math.min(0.85, Math.max(0.08, target / wide)));
-      const dx = target - b.tip[0],
-        dy = top - 2 - b.tip[1];
-      speech = `<g id="bubble"${folding ? ' class="folding"' : ''}><g transform="translate(${r2(dx)} ${r2(dy)})">${b.svg}</g></g>`;
-    }
-    region(buttons, JSON.stringify([v.buttons, v.bubble, folding]), () => {
-      const svg = svgNode(w, h, s + speech);
-      buttons.replaceChildren(svg);
+    region(row, JSON.stringify(v.buttons), () => {
+      const svg = svgNode(w, h, s);
+      row.replaceChildren(svg);
       buttons.style.width = `${w}px`;
       trace('draw', 'lobby buttons rebuilt', {
         buttons: v.buttons.map((b) => b.id),
-        bubble: v.bubble,
       });
       for (const b of v.buttons)
         bound(svg, `b-${b.id}`, () => port.open(BUTTONS[b.id].screen), b.id);
-      const said = v.bubble;
-      if (said !== null && !folding)
-        bound(svg, 'bubble', () => port.fold(said), 'bubble');
     });
+    const id = v.bubble;
+    region(
+      said,
+      id === null || target === null ? '' : `${id}@${target}`,
+      () => {
+        for (const old of Array.from(said.children)) fold(old);
+        if (id === null || target === null) return;
+        const line = LINES[id] ?? '',
+          wide = bubble(line, 0.5).w;
+        const b = bubble(line, Math.min(0.85, Math.max(0.08, target / wide)));
+        const dx = target - b.tip[0],
+          dy = top - 2 - b.tip[1];
+        const host = document.createElement('div'),
+          svg = svgNode(
+            w,
+            h,
+            `<g id="bubble"><g transform="translate(${r2(dx)} ${r2(dy)})">${b.svg}</g></g>`
+          );
+        host.style.cssText = 'position:absolute;left:0;top:0';
+        host.append(svg);
+        said.append(host);
+        svg
+          .querySelector<SVGElement>('#bubble')
+          ?.style.setProperty('pointer-events', 'auto');
+        bound(
+          svg,
+          'bubble',
+          () => port.send({ type: 'MarkSeen', team: 0, id }),
+          'bubble'
+        );
+      }
+    );
+  }
+
+  function fold(old: Element) {
+    if (!(old instanceof HTMLElement) || old.inert) return;
+    old.inert = true;
+    old.querySelector('#bubble')?.classList.add('folding');
+    later('uncle folds', MOTION.uncle.fold + MOTION.uncle.away, () =>
+      old.remove()
+    );
   }
 
   function drawSail(v: LobbyView) {
@@ -382,15 +414,14 @@ export function createLobby(port: LobbyPort) {
 
   return {
     el,
-    // Draws the lobby; `folding` while Uncle's bubble folds away.
-    show(v: LobbyView, folding: boolean) {
+    show(v: LobbyView) {
       const first = view === null;
       const before = view?.money.balance ?? v.money.balance;
       view = v;
       if (first) shown = v.money.balance;
       drawNext(v);
       drawCorner(v);
-      drawButtons(v, folding);
+      drawButtons(v);
       drawSail(v);
       if (!first && before !== v.money.balance) count(v.money.balance);
       layout();

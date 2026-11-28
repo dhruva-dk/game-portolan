@@ -26,6 +26,18 @@ const tappables = (page: Page): Promise<Spot[]> =>
     })
   );
 
+const spared = (page: Page, at: { x: number; y: number }) =>
+  page.evaluate(
+    ({ at, names }) =>
+      new RegExp(names).test(
+        document
+          .elementFromPoint(at.x, at.y)
+          ?.closest('[data-tap]')
+          ?.getAttribute('data-tap') ?? ''
+      ),
+    { at, names: SPARED.source }
+  );
+
 async function touch(
   page: Page,
   points: { x: number; y: number }[],
@@ -59,14 +71,15 @@ export async function monkey(page: Page, m: Monkey) {
     const spots = (await tappables(page)).filter((s) => !SPARED.test(s.name));
     const spot = pick(spots),
       view = page.viewportSize() ?? SIZES[0],
-      anywhere = { x: next() * view.width, y: next() * view.height };
+      point = { x: next() * view.width, y: next() * view.height },
+      anywhere = (await spared(page, point)) ? null : point;
     const roll = next();
     let move: string;
     if (roll < 0.55 && spot) {
       move = `tap ${spot.name}`;
       await touch(page, [spot], 0);
       await page.waitForTimeout(Math.floor(next() * 500));
-    } else if (roll < 0.65) {
+    } else if (roll < 0.65 && anywhere) {
       move = `tap at ${Math.round(anywhere.x)},${Math.round(anywhere.y)}`;
       await touch(page, [anywhere], 0);
       await page.waitForTimeout(Math.floor(next() * 300));
@@ -87,8 +100,8 @@ export async function monkey(page: Page, m: Monkey) {
       move = `press ${spot.name} for ${hold} ms`;
       await touch(page, [spot], hold);
     } else if (roll < 0.95 && spot) {
-      const other = pick(spots) ?? anywhere;
-      move = `two fingers on ${spot.name} and ${'name' in other ? other.name : 'nothing'}`;
+      const other = pick(spots) ?? spot;
+      move = `two fingers on ${spot.name} and ${other.name}`;
       await touch(page, [spot, other], Math.floor(next() * 200));
     } else {
       const size = pick(SIZES) ?? SIZES[0];

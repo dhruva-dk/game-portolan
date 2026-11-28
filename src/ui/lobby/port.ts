@@ -29,7 +29,7 @@ export type ScreenArgument = {
 };
 
 // A command the lobby will not send while a screen waits on an earlier one.
-export type Refusal = Reason | 'busy';
+export type Refusal = Reason;
 
 export type LobbyPort = {
   send(command: Command): Refusal | null;
@@ -37,8 +37,6 @@ export type LobbyPort = {
   close(): void;
   // Enlarges a card on the top screen: a seat's on the team, an index on a deal.
   enlarge(card: Role | number | null): void;
-  // Folds Uncle's bubble in the lobby; it counts as seen once folded.
-  fold(id: string): void;
   scene: {
     stop(index: number | null): void;
     wear(livery: Livery | null, emblem: number | null): void;

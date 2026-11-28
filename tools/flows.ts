@@ -238,15 +238,21 @@ const flows: Flow[] = [
     },
   },
   {
-    name: 'the planet ignores the X while it lands, then gives the lobby back',
+    name: 'the planet closes at its X and lands as it leaves; a tap meanwhile lands it at once',
     async run(s) {
       await s.tap('[data-tap="next"]', 2600);
-      await s.expect(['planet'], { landing: false });
-      await s.tap(X, 0);
-      await s.expect(['planet'], { landing: true });
-      await s.wait(1600);
+      await s.expect(['planet']);
+      const x = await s.where(X);
+      await s.tap(X, 100);
+      await s.expect([]);
+      await s.shown('planet', true);
+      await s.tapAt(x, 200);
+      await s.shown('planet', false);
       await s.expect([]);
       await s.shown('lobby', true);
+      await s.tap('[data-tap="next"]', 2600);
+      await s.tap(X, 1600);
+      await s.shown('planet', false);
     },
   },
   {
@@ -298,10 +304,7 @@ const flows: Flow[] = [
       await s.tap('[data-tap="negotiate-1"]');
       await s.expect(['team', 'deal', 'negotiation']);
       for (let i = 0; i < 4; i++) await s.tap('[data-tap="offer"]', 900);
-      await s.expect(['team', 'deal', 'negotiation'], {
-        answerAt: null,
-        closeAt: null,
-      });
+      await s.expect(['team', 'deal', 'negotiation']);
       await s.tap(X);
       await s.expect(['team', 'deal']);
       await s.tap(X);
@@ -310,12 +313,14 @@ const flows: Flow[] = [
     },
   },
   {
-    name: 'closing during the wait for an answer drops the wait with the screen',
+    name: 'an X while the answer is coming shows the answer; the next X closes',
     async run(s) {
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="negotiate-0"]');
       await s.tap('[data-tap="offer"]', 60);
+      await s.expect(['team', 'deal', 'negotiation']);
+      await s.tap(X, 100);
       await s.expect(['team', 'deal', 'negotiation']);
       await s.tap(X, 900);
       await s.expect(['team', 'deal']);
@@ -399,13 +404,11 @@ const flows: Flow[] = [
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="negotiate-2"]');
       await s.tap('[data-tap="offer"]', 900);
-      await s.expect(['team', 'deal', 'negotiation'], { answerAt: null });
+      await s.expect(['team', 'deal', 'negotiation']);
       await s.tap('[data-tap="accept"]', 200);
-      // Signed: the deal is over, so it goes from under the talk at once.
-      await s.expect(['team', 'negotiation']);
-      await s.shown('deal', false);
-      await s.wait(1400);
       await s.expect(['team']);
+      await s.shown('negotiation', true);
+      await s.wait(1400);
       await s.shown('negotiation', false);
       await s.shown('deal', false);
       await s.tap('[data-tap="card-driver"]');
@@ -416,14 +419,15 @@ const flows: Flow[] = [
     },
   },
   {
-    name: 'closing during the hold after signing leaves the signing done',
+    name: 'a tap during the hold after signing ends the hold with the signing done',
     async run(s) {
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="negotiate-2"]');
       await s.tap('[data-tap="offer"]', 900);
       await s.tap('[data-tap="accept"]', 150);
-      await s.tap(X, 1400);
+      await s.tap(X, 400);
+      await s.shown('negotiation', false);
       await s.expect(['team']);
       await s.tap('[data-tap="card-driver"]');
       await s.expect(['team'], { enlarged: 'driver' });
@@ -489,14 +493,15 @@ const flows: Flow[] = [
     },
   },
   {
-    name: 'a press held on the X while the answer lands still closes the talk',
+    name: 'a press held on the X while the answer comes only shows the answer',
     async run(s) {
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="negotiate-0"]');
       await s.tap('[data-tap="offer"]', 100);
-      // Down before the answer, up after it: the redraw happens under it.
       await s.press(X, 600);
+      await s.expect(['team', 'deal', 'negotiation']);
+      await s.press(X, 300);
       await s.expect(['team', 'deal']);
     },
   },

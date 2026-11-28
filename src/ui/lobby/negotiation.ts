@@ -7,7 +7,7 @@ import {
   cardFront,
   type Candidacy,
 } from '../base/card.ts';
-import { SPACE, TYPE } from '../base/house.ts';
+import { MOTION, SPACE, TYPE } from '../base/house.ts';
 import { INK, WASH, figure, glyph, r2, svgNode } from '../base/ink.ts';
 import { least } from '../base/lexicon.ts';
 import { bindPicker, pickTo, pickerFace } from '../base/picker.ts';
@@ -19,6 +19,7 @@ import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/grouped.ts';
+import { play } from '../base/play.ts';
 import { region } from '../base/region.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
@@ -188,10 +189,9 @@ export function createNegotiation(port: LobbyPort) {
     edit: Edit | null = null,
     svg: SVGSVGElement | null = null,
     person: number | null = null,
-    asked: NegotiationView | null = null,
     countered: number | null = null,
     done = false,
-    waitingFor = false;
+    revealing = false;
 
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
@@ -397,11 +397,11 @@ export function createNegotiation(port: LobbyPort) {
     pressable(
       offer,
       () => {
-        if (!view || done || waitingFor) {
+        if (!view || done || revealing) {
           trace('screen', 'offer skipped', {
             view: view !== null,
             done,
-            waitingFor,
+            revealing,
           });
           return;
         }
@@ -426,11 +426,28 @@ export function createNegotiation(port: LobbyPort) {
     setAnswer(v, false, true);
   }
 
+  const suspense = () => {
+    const host = part('answer');
+    if (host) host.innerHTML = waiting();
+  };
+
+  function reveal(before: NegotiationView) {
+    revealing = true;
+    void play('negotiation answer', [
+      { ms: MOTION.suspense.ms, show: suspense },
+      {
+        ms: 0,
+        show() {
+          revealing = false;
+          if (view) land(view, before);
+        },
+      },
+    ]);
+  }
+
   return {
     el,
-    // Draws the talk. `waiting` while an offer's answer is held back;
-    // `closing` once signed, until the screen closes itself.
-    show(pricing: Pricing, phase: { waiting: boolean; closing: boolean }) {
+    show(pricing: Pricing) {
       price = pricing;
       const next = price(edit);
       if (!next) return;
@@ -439,40 +456,34 @@ export function createNegotiation(port: LobbyPort) {
         person = next.person;
         edit = next.edit;
         view = next;
-        waitingFor = phase.waiting;
-        done = phase.closing;
+        done = false;
         build(next);
         return;
       }
-      if (done) {
-        trace('screen', 'negotiation show skipped: signed');
-        return;
-      }
       view = next;
-      if (phase.waiting && !waitingFor) {
-        waitingFor = true;
-        asked = before;
-        const host = part('answer');
-        if (host) host.innerHTML = waiting();
-        return;
-      }
-      if (phase.waiting) return;
-      if (waitingFor) {
-        waitingFor = false;
-        land(next, asked);
-        asked = null;
-        return;
-      }
-      if (phase.closing) {
-        land(next, before);
+      if (revealing || done) return;
+      if (before && next.attempts.used > before.attempts.used) {
+        reveal(before);
         return;
       }
       setTerms(next, before);
     },
+    seal(pricing: Pricing): Promise<void> | null {
+      const next = pricing(edit),
+        before = view;
+      if (!next || !svg || next.answer !== 'signed' || done) return null;
+      done = true;
+      view = next;
+      const offered =
+        before !== null && next.attempts.used > before.attempts.used;
+      return play('negotiation seal', [
+        ...(offered ? [{ ms: MOTION.suspense.ms, show: suspense }] : []),
+        { ms: MOTION.signed.hold, show: () => land(next, before) },
+      ]);
+    },
     reset() {
       done = false;
-      waitingFor = false;
-      asked = null;
+      revealing = false;
       countered = null;
       cardBox.classList.remove('struck');
       person = null;
@@ -480,6 +491,6 @@ export function createNegotiation(port: LobbyPort) {
       edit = null;
       svg = null;
     },
-    state: () => ({ person, done, waitingFor, answer: view?.answer }),
+    state: () => ({ person, done, revealing, answer: view?.answer }),
   };
 }

@@ -327,6 +327,16 @@ export function createPlanet(port: LobbyPort) {
     card.replaceChildren(svg);
   }
 
+  function shut() {
+    phase = 'shut';
+    note('screen', 'planet shut');
+    el.hidden = true;
+    port.scene.planet(false);
+    const done = landed;
+    landed = null;
+    done?.();
+  }
+
   function arrived() {
     phase = 'open';
     canvas.style.transition = `opacity ${MOTION.planet.ink}ms ease`;
@@ -372,6 +382,11 @@ export function createPlanet(port: LobbyPort) {
       canvas.style.opacity = '0';
       card.hidden = true;
     },
+    finish() {
+      if (phase !== 'falling') return;
+      t = 0;
+      shut();
+    },
     step(dt: number, ground: Eye): Eye | null {
       if (phase === 'shut') return null;
       clock += dt;
@@ -382,13 +397,7 @@ export function createPlanet(port: LobbyPort) {
       } else if (phase === 'falling') {
         t = Math.max(0, t - (dt * 1000) / MOTION.planet.fall);
         if (t <= 0) {
-          phase = 'shut';
-          note('screen', 'planet shut');
-          el.hidden = true;
-          port.scene.planet(false);
-          const done = landed;
-          landed = null;
-          done?.();
+          shut();
           return null;
         }
       }

@@ -70,12 +70,13 @@ import { RACE_SHIP } from './race.ts';
 import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './observe.ts';
 import { compact, expose, trace, watch } from '../ui/base/trace.ts';
+import { block } from '../ui/base/gate.ts';
+import { play } from '../ui/base/play.ts';
 import {
   check,
-  due,
   framing,
-  holding,
   navigate,
+  signed,
   startNav,
   topOf,
   type Flow,
@@ -189,7 +190,7 @@ export async function ashore(
 
   function dispatch(event: NavEvent): Outcome {
     const before = world;
-    const outcome = navigate(world, event, performance.now());
+    const outcome = navigate(world, event);
     world = outcome.world;
     trace('nav', `${eventName(event)} → ${outcome.said}`, {
       ...(event.type === 'Send' && { command: commandOf(event.command) }),
@@ -212,7 +213,7 @@ export async function ashore(
         void saved.then(() => o.sailed(sailed));
       }
     }
-    if (world !== before) present(before, world);
+    if (world !== before) present();
     return outcome;
   }
 
@@ -235,7 +236,6 @@ export async function ashore(
       dispatch({ type: 'Close' });
     },
     enlarge: (card) => dispatch({ type: 'Enlarge', card }),
-    fold: (id) => dispatch({ type: 'Fold', id }),
     scene: {
       stop(index) {
         if (index === null) game.stage(null, true);
@@ -362,13 +362,16 @@ export async function ashore(
 
   // How each screen comes, goes, and steps aside for one over it. These only
   // carry out a change navigate already made; none of them decides anything.
+  // A screen may leave slowly, showing what made it go: the rest of the
+  // change waits for it, and a tap meanwhile only hurries it to its end.
+  type Change = { before: World; after: World };
   type Presenter = {
     el: () => HTMLElement | null;
     enter?(f: Frame): void;
-    leave?(f: Frame, seen: boolean): void;
+    leave?(f: Frame, seen: boolean, change: Change): Promise<void> | void;
     cover?(on: boolean): void;
-    change?(was: Frame, now: Frame): void;
   };
+  const dress = (w: World) => JSON.stringify(dressOf(w.career.teams[YOURS]));
   const sheetStage = (el: HTMLElement, reset?: () => void): Presenter => ({
     el: () => el,
     leave(_f, seen) {
@@ -380,7 +383,22 @@ export async function ashore(
   const stages: Record<Frame['screen'], Presenter> = {
     team: sheetStage(team.el, () => team.reset()),
     deal: { ...sheetStage(deal.el), enter: () => deal.open() },
-    negotiation: sheetStage(negotiation.el, () => negotiation.reset()),
+    negotiation: {
+      ...sheetStage(negotiation.el),
+      leave(f, seen, { before, after }) {
+        const off = () => {
+          rise(negotiation.el, false, !seen);
+          negotiation.reset();
+        };
+        const person = f.screen === 'negotiation' ? f.person : -1;
+        const sealing =
+          seen && !signed(before.career, person) && signed(after.career, person)
+            ? negotiation.seal(pricing(person))
+            : null;
+        if (!sealing) return off();
+        return sealing.then(off);
+      },
+    },
     ship: {
       ...sheetStage(ship.el, () => ship.reset()),
       enter: (f) => ship.open(f.screen === 'ship' ? f.stop : 0),
@@ -388,9 +406,13 @@ export async function ashore(
     paint: {
       ...sheetStage(paint.el),
       enter: () => paint.open(),
-      leave(_f, seen) {
-        rise(paint.el, false, !seen);
-        repaint(lookOf(dressOf(world.career.teams[YOURS])));
+      leave(_f, seen, { before, after }) {
+        const off = () => {
+          rise(paint.el, false, !seen);
+          repaint(lookOf(dressOf(after.career.teams[YOURS])));
+        };
+        if (!seen || dress(before) === dress(after)) return off();
+        return play('paint hold', [{ ms: MOTION.painted.hold }]).then(off);
       },
     },
     sponsors: {
@@ -407,11 +429,14 @@ export async function ashore(
         planet.show(planetView(world.career));
         planet.open();
       },
-      change(was, now) {
-        if (was.screen !== 'planet' || now.screen !== 'planet') return;
-        if (!was.landing && now.landing)
-          planet.close(() => dispatch({ type: 'Landed' }));
-      },
+      leave: () =>
+        new Promise<void>((done) => {
+          const release = block(() => planet.finish());
+          planet.close(() => {
+            release();
+            done();
+          });
+        }),
     },
     settings: {
       el: () => null,
@@ -435,16 +460,53 @@ export async function ashore(
     },
   };
 
-  // Carries the change from one world to the next onto the screens.
-  function present(before: World, after: World) {
+  // The world as the screens show it. Present carries each change from it to
+  // the world, leaving screens first; while one leaves slowly, the rest waits.
+  let shown: World = {
+      career: world.career,
+      nav: startNav({ ...world.career, unread: false }),
+    },
+    leaving = false;
+
+  const find = (stack: readonly Frame[], screen: Frame['screen']) =>
+    stack.find((f) => f.screen === screen) ?? null;
+
+  function present() {
+    if (leaving || shown === world) return;
+    const before = shown,
+      after = world;
+    shown = after;
+    const was = before.nav.stack,
+      wasTop = was.at(-1) ?? null;
+    const slow: Promise<void>[] = [];
+    for (const f of [...was].reverse())
+      if (!find(after.nav.stack, f.screen)) {
+        const going = stages[f.screen].leave?.(f, f === wasTop, {
+          before,
+          after,
+        });
+        if (going) slow.push(going);
+      }
+    if (slow.length === 0) {
+      arrive(before, after);
+      return;
+    }
+    leaving = true;
+    trace('show', 'present waits for screens leaving', {
+      leaving: slow.length,
+    });
+    void Promise.all(slow).then(() => {
+      leaving = false;
+      arrive(before, after);
+      present();
+    });
+  }
+
+  function arrive(before: World, after: World) {
     const was = before.nav.stack,
       now = after.nav.stack;
     const wasTop = was.at(-1) ?? null,
       nowTop = now.at(-1) ?? null;
-    const find = (stack: readonly Frame[], screen: Frame['screen']) =>
-      stack.find((f) => f.screen === screen) ?? null;
-    for (const f of [...was].reverse())
-      if (!find(now, f.screen)) stages[f.screen].leave?.(f, f === wasTop);
     const entered = now.filter((f) => !find(was, f.screen));
     for (const f of entered) stages[f.screen].enter?.(f);
     presentFlow(before.nav.flow, after.nav.flow);
@@ -456,7 +518,6 @@ export async function ashore(
     for (const f of now) {
       const old = find(was, f.screen);
       if (!old) continue;
-      if (old !== f) stages[f.screen].change?.(old, f);
       const covered = f !== nowTop,
         wasCovered = old !== wasTop;
       if (covered !== wasCovered) stages[f.screen].cover?.(covered);
@@ -512,12 +573,12 @@ export async function ashore(
     return table && people && winter ? { table, people, winter } : null;
   }
 
-  // Draws every open screen from the world as it is now.
+  // Draws every open screen from the world as the screens show it.
   function redraw() {
-    const { career, nav } = world;
+    if (leaving) return;
+    const { career, nav } = shown;
     trace('draw', 'redraw', { stack: nav.stack.map((f) => f.screen) });
-    if (!holding(nav) && nav.flow === null)
-      lobby.show(lobbyView(career), nav.folding !== null);
+    if (nav.flow === null) lobby.show(lobbyView(career));
     if (nav.flow?.screen === 'paper') paper.update(sheetOf);
     for (const f of nav.stack)
       switch (f.screen) {
@@ -528,16 +589,13 @@ export async function ashore(
           deal.show(dealView(career, f.role), f.enlarged);
           break;
         case 'negotiation':
-          negotiation.show(pricing(f.person), {
-            waiting: f.answerAt !== null,
-            closing: f.closeAt !== null,
-          });
+          negotiation.show(pricing(f.person));
           break;
         case 'ship':
-          ship.show((line) => shipView(world.career, line));
+          ship.show((line) => shipView(career, line));
           break;
         case 'paint':
-          paint.show((edit: PaintEdit | null) => paintView(world.career, edit));
+          paint.show((edit: PaintEdit | null) => paintView(career, edit));
           break;
         case 'sponsors':
           sponsors.show(sponsorsView(career));
@@ -553,10 +611,7 @@ export async function ashore(
 
   expose('redraw', () => redraw());
   expose('career', () => JSON.stringify(world.career));
-  present(
-    { career: world.career, nav: startNav({ ...world.career, unread: false }) },
-    world
-  );
+  present();
   if (world.nav.flow !== null) loaded('result flow');
 
   const marked = markedOn(s, world.career, crew.berth).then((m) => {
@@ -592,7 +647,6 @@ export async function ashore(
   });
   audio.level(settings.sound);
   void s.draw((dt) => {
-    if (due(world.nav) <= performance.now()) dispatch({ type: 'Tick' });
     game.step(dt, input.read());
     const scene = game.snapshot();
     const sky = aloft ? planet.step(dt, scene.eye) : null;
@@ -639,6 +693,4 @@ const eventName = (event: NavEvent) =>
       ? `Send ${event.command.type}`
       : event.type === 'Enlarge'
         ? `Enlarge ${event.card}`
-        : event.type === 'Fold'
-          ? `Fold ${event.id}`
-          : event.type;
+        : event.type;
