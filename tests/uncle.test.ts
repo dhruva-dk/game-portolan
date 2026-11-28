@@ -1,7 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rehearsed } from '../src/app/rehearse.ts';
-import { SAID, UNCLE, keyOf, linesOf, SPOKEN } from '../src/career/uncle.ts';
+import {
+  SAID,
+  UNCLE,
+  keyOf,
+  linesOf,
+  SPOKEN,
+  type Spoken,
+} from '../src/career/uncle.ts';
+import {
+  CONTRACTS,
+  LEAGUE,
+  NEGOTIATION,
+  RACE_MONEY,
+  REPOSSESSION,
+  SCOUTING,
+} from '../src/career/tuning.ts';
+import { TRICKS } from '../src/sim/tuning.ts';
 import { lobbyView } from '../src/career/views/lobby.ts';
 import {
   PLAYER_SHIP,
@@ -60,6 +76,51 @@ test('every line has its own key, a place to point at and words to say', () => {
       assert.ok(line.at.length > 0, line.id);
       assert.ok(line.says.length > 0, line.id);
     }
+});
+
+const NUMBERS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
+
+const says = (screen: Spoken, id: string) =>
+  UNCLE[screen].find((line) => line.id === id)?.says ?? '';
+
+test('every figure uncle quotes is the one the rules use', () => {
+  const quoted: [Spoken, string, string][] = [
+    ['lobby', 'welcome', 'Forty teams'],
+    ['lobby', 'race', `${NUMBERS[LEAGUE.racesPerSeason]} races a season`],
+    [
+      'lobby',
+      'debt',
+      `${NUMBERS[Math.round(RACE_MONEY.interest * 100)]} percent`,
+    ],
+    ['lobby', 'brink', `minus ${NUMBERS[-REPOSSESSION.below / 1000]} thousand`],
+    ['team', 'loops', `Under ${NUMBERS[TRICKS.loops.needs]} territory`],
+    ['team', 'renew', `${NUMBERS[CONTRACTS.renewWithin]} races before`],
+    ['deal', 'approach', `${SCOUTING.approach} puts anyone`],
+    ['negotiation', 'tries', `${NUMBERS[NEGOTIATION.attempts]} tries`],
+    ['negotiation', 'reserve', `${NUMBERS[CONTRACTS.reserveRaces]} races`],
+  ];
+  assert.equal(LEAGUE.teams, 40);
+  assert.equal(CONTRACTS.releaseShare, 0.5);
+  assert.equal(NEGOTIATION.feeWeight, 1.5);
+  assert.equal(RACE_MONEY.interest, 0.05);
+  for (const [screen, id, figure] of quoted)
+    assert.match(
+      says(screen, id).toLowerCase(),
+      new RegExp(figure.toLowerCase()),
+      `${screen}.${id}`
+    );
 });
 
 test('lines come in the order of the table, with only those whose condition holds', () => {

@@ -1,6 +1,6 @@
 import { MOTION, SIZE, SPACE, TYPE } from './house.ts';
 import { figure, paperDisc, r2, slip } from './ink.ts';
-import { own } from './gate.ts';
+import { own, told } from './gate.ts';
 import { nameOf, trace } from './trace.ts';
 
 const STEPPER = { r: SIZE.slip / 2, sign: TYPE.figure } as const;
@@ -54,6 +54,7 @@ export function holdable(
     stop();
     el.classList.add('down');
     trace('tap', `fired step ${nameOf(el)}`);
+    told(name);
     act(1);
     count = 0;
     gap = MOTION.hold.first;

@@ -614,12 +614,17 @@ export async function ashore(
           if (f === top) hear('team', v, team.el);
           break;
         }
-        case 'deal':
-          deal.show(dealView(career, f.role), f.enlarged);
+        case 'deal': {
+          const v = dealView(career, f.role);
+          deal.show(v, f.enlarged);
+          if (f === top) hear('deal', v, deal.el);
           break;
-        case 'negotiation':
-          negotiation.show(pricing(f.person));
+        }
+        case 'negotiation': {
+          const v = negotiation.show(pricing(f.person));
+          if (v && f === top) hear('negotiation', v, negotiation.el);
           break;
+        }
         case 'ship':
           ship.show((line) => shipView(career, line));
           break;

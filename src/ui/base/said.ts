@@ -21,6 +21,17 @@ export const named =
     return { el, side: r.top + r.height / 2 > view.h / 2 ? 'down' : 'up' };
   };
 
+const ending = (a: Animation) => {
+  const end = a.effect?.getComputedTiming().endTime;
+  return typeof end === 'number' && Number.isFinite(end);
+};
+
+export const still = (el: Element) =>
+  !el.ownerDocument.getAnimations().some((a) => {
+    const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
+    return a.playState === 'running' && ending(a) && !!target?.contains(el);
+  });
+
 const SPOKEN = {
   gap: 4,
   edge: 10,
@@ -61,13 +72,15 @@ function placeBubble(
       tall = b.h * k,
       from = ax - b.tip[0] * k,
       top = side === 'down' ? ay - tall : ay;
-    let to = Math.min(Math.max(from, edge), sw - edge - wide);
+    const inside = (x: number) => Math.min(Math.max(x, edge), sw - edge - wide);
+    let to = inside(from);
     const middle = top < sh / 2 + clear && top + tall > sh / 2 - clear;
     if (middle && to < sw / 2 + clear && to + wide > sw / 2 - clear)
-      to =
+      to = inside(
         ax < sw / 2
           ? Math.min(to, sw / 2 - clear - wide)
-          : Math.max(to, sw / 2 + clear);
+          : Math.max(to, sw / 2 + clear)
+      );
     if (Math.abs(to - from) < 1) break;
     aim = Math.min(1, Math.max(0, aim + (from - to) / wide));
     b = bubble(line, aim, side);
@@ -143,10 +156,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
 
   return {
     say(next: Saying | null, by: Beside | null) {
-      const same =
-        next?.key === up?.key &&
-        by?.el === beside?.el &&
-        by?.side === beside?.side;
+      const same = next?.key === up?.key && by?.el === beside?.el;
       if (same) {
         if (++frames % SPOKEN.every === 0) place();
         return;

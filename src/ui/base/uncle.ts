@@ -1,6 +1,6 @@
 import { onFired } from './gate.ts';
 import { MOTION } from './house.ts';
-import { createSaid, type Anchor, type Beside } from './said.ts';
+import { createSaid, still, type Anchor, type Beside } from './said.ts';
 import { trace } from './trace.ts';
 
 export type Line = {
@@ -83,7 +83,7 @@ export function createUncle(o: {
     for (const line of lines) {
       if (known.has(line.key)) continue;
       const by = anchor(line.at);
-      if (by) return open(line, by);
+      if (by && still(by.el)) return open(line, by);
     }
   }
 

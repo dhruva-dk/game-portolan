@@ -125,8 +125,7 @@ function lifted(e: PointerEvent) {
     return;
   }
   last = { ...press, at: performance.now() };
-  const name = nameIn(el);
-  for (const heard of hearing) heard(name);
+  told(nameIn(el));
   trace(
     'tap',
     `fired ${nameOf(el)}${el !== press.el ? ' (redrawn under the finger)' : ''}`
@@ -168,6 +167,10 @@ export function block(skip: () => void): () => void {
 }
 
 export const blocked = () => holds.size > 0;
+
+export function told(name: string | null) {
+  for (const heard of hearing) heard(name);
+}
 
 export function onFired(heard: (name: string | null) => void): () => void {
   hearing.add(heard);

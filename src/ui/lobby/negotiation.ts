@@ -341,6 +341,7 @@ export function createNegotiation(port: LobbyPort) {
     let s = '';
     for (const { key, word: said, row } of STEPPED)
       s +=
+        `<g data-uncle="${key}">` +
         word(0, rowY(row), said, TYPE.word, { anchor: 'start', weight: 600 }) +
         stepperFace(
           key,
@@ -348,8 +349,10 @@ export function createNegotiation(port: LobbyPort) {
           rowY(row),
           TERMS.w,
           grouped(v[key].value)
-        );
+        ) +
+        '</g>';
     s +=
+      '<g data-uncle="seasons">' +
       word(0, rowY(1), 'Seasons', TYPE.word, { anchor: 'start', weight: 600 }) +
       pickerFace(
         'seasons',
@@ -358,10 +361,11 @@ export function createNegotiation(port: LobbyPort) {
         TERMS.w,
         v.seasons.choices.map(String),
         v.seasons.value - 1
-      );
+      ) +
+      '</g>';
     s += `<g id="cost">${costRow(v)}</g>`;
     s += barFrame(v);
-    s += `<g id="answer"></g><g id="attempts"></g>`;
+    s += `<g id="answer"></g><g id="attempts" data-uncle="attempts"></g>`;
     s += `<g id="offer"><g class="face">${offerFace(v)}</g></g>`;
     svg = svgNode(W, H, s);
     area.replaceChildren(svg);
@@ -447,10 +451,10 @@ export function createNegotiation(port: LobbyPort) {
 
   return {
     el,
-    show(pricing: Pricing) {
+    show(pricing: Pricing): NegotiationView | null {
       price = pricing;
       const next = price(edit);
-      if (!next) return;
+      if (!next) return null;
       const before = view;
       if (person !== next.person || !svg) {
         person = next.person;
@@ -458,15 +462,13 @@ export function createNegotiation(port: LobbyPort) {
         view = next;
         done = false;
         build(next);
-        return;
+        return next;
       }
       view = next;
-      if (revealing || done) return;
-      if (before && next.attempts.used > before.attempts.used) {
-        reveal(before);
-        return;
-      }
-      setTerms(next, before);
+      if (revealing || done) return next;
+      if (before && next.attempts.used > before.attempts.used) reveal(before);
+      else setTerms(next, before);
+      return next;
     },
     seal(pricing: Pricing): Promise<void> | null {
       const next = pricing(edit),

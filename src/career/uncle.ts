@@ -2,9 +2,12 @@ import { LOBBY } from './uncle/lobby.ts';
 import { PLANET } from './uncle/planet.ts';
 import { SEA, type SeaFacts } from './uncle/sea.ts';
 import { TEAM } from './uncle/team.ts';
+import { DEAL, NEGOTIATION } from './uncle/deal.ts';
 import type { LobbyView } from './views/lobby.ts';
 import type { PlanetView } from './views/planet.ts';
 import type { TeamView } from './views/team.ts';
+import type { DealView } from './views/deal.ts';
+import type { NegotiationView } from './views/negotiation.ts';
 
 export type Said<F> = {
   id: string;
@@ -14,12 +17,21 @@ export type Said<F> = {
   closes?: string;
 };
 
-export const SPOKEN = ['lobby', 'planet', 'team', 'sea'] as const;
+export const SPOKEN = [
+  'lobby',
+  'planet',
+  'team',
+  'deal',
+  'negotiation',
+  'sea',
+] as const;
 export type Spoken = (typeof SPOKEN)[number];
 export type Facts = {
   lobby: LobbyView;
   planet: PlanetView;
   team: TeamView;
+  deal: DealView;
+  negotiation: NegotiationView;
   sea: SeaFacts;
 };
 
@@ -34,6 +46,8 @@ export const UNCLE: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   lobby: LOBBY,
   planet: PLANET,
   team: TEAM,
+  deal: DEAL,
+  negotiation: NEGOTIATION,
   sea: SEA,
 };
 

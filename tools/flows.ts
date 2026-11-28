@@ -40,8 +40,20 @@ async function talkedThrough(s: Steps): Promise<string[]> {
     up = '[data-tap="bubble"]:not(.folding)';
   for (let quiet = 0; quiet < 3; ) {
     const key = await s.page
-      .$eval(up, (el) => (el instanceof HTMLElement ? el.dataset.said : ''))
+      .$eval(up, (el) => {
+        const r = el.getBoundingClientRect(),
+          inside =
+            r.left >= 0 &&
+            r.top >= 0 &&
+            r.right <= innerWidth &&
+            r.bottom <= innerHeight;
+        return el instanceof HTMLElement
+          ? `${el.dataset.said}${inside ? '' : ' out'}`
+          : '';
+      })
       .catch(() => null);
+    if (key?.endsWith(' out'))
+      s.fail(`uncle's ${key} bubble leaves the screen`);
     if (key) {
       quiet = 0;
       said.push(key);
@@ -596,6 +608,9 @@ const flows: Flow[] = [
       await s.tap('[data-tap="negotiate-2"]');
       await talkedThrough(s);
       await s.tap('[data-tap="offer"]', 900);
+      const countered = await talkedThrough(s);
+      if (!countered.includes('negotiation.counter'))
+        s.fail('uncle said nothing of the counter');
       await s.tap('[data-tap="accept"]', 1600);
       await s.expect(['team']);
       await s.tap('[data-tap="card-driver"]');
@@ -603,6 +618,30 @@ const flows: Flow[] = [
       for (const id of ['stars', 'driverJob', 'loops', 'renew', 'release'])
         if (!hired.includes(`team.${id}`))
           s.fail(`uncle never said team.${id} once a driver was hired`);
+    },
+  },
+  {
+    name: 'uncle explains the candidates, and pressing a term puts away the line about terms',
+    races: 0,
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await talkedThrough(s);
+      await s.tap('[data-tap="deal-designer"]', 1200);
+      const dealt = await talkedThrough(s);
+      if (dealt.join() !== 'deal.lock,deal.approach')
+        s.fail(`uncle said ${dealt.join(' ')} over the candidates`);
+      await s.tap('[data-tap="negotiate-0"]', 1200);
+      const terms = '[data-tap="bubble"][data-said="negotiation.terms"]';
+      if (!(await s.page.$(terms)))
+        s.fail('uncle said nothing about terms on opening a negotiation');
+      await s.tap('[data-tap="wage-plus"]', 600);
+      if (await s.page.$(`${terms}:not(.folding)`))
+        s.fail('the terms line stayed up after a term was pressed');
+      const said = await talkedThrough(s);
+      for (const id of ['seasons', 'fee', 'clause'])
+        if (!said.includes(`negotiation.${id}`))
+          s.fail(`uncle never said negotiation.${id}`);
     },
   },
   {

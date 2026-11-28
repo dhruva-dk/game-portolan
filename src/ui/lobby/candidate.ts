@@ -89,7 +89,7 @@ export function actionRow(a: Acting, tag: string, box: Box) {
         weight: 600,
       });
     s +=
-      `<g id="${act}-${tag}"><g class="face">` +
+      `<g id="${act}-${tag}" data-uncle="${act}"><g class="face">` +
       `<g${faintOf(a, act) ? ` opacity="${FAINT}"` : ''}>${slip(x, box.y, w, box.h)}${shown}${cost.faint}</g>` +
       cost.mark +
       '</g></g>';
