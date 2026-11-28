@@ -608,9 +608,12 @@ export async function ashore(
     if (nav.flow?.screen === 'paper') paper.update(sheetOf);
     for (const f of nav.stack)
       switch (f.screen) {
-        case 'team':
-          team.show(teamView(career), f.enlarged);
+        case 'team': {
+          const v = teamView(career);
+          team.show(v, f.enlarged);
+          if (f === top) hear('team', v, team.el);
           break;
+        }
         case 'deal':
           deal.show(dealView(career, f.role), f.enlarged);
           break;

@@ -263,7 +263,7 @@ function header(face: CardFace, w: number, pinned: boolean) {
         anchor: 'start',
         weight: 600,
       });
-  return s + starRow(w / 2, 94, face.stars);
+  return s + `<g data-uncle="stars">${starRow(w / 2, 94, face.stars)}</g>`;
 }
 
 const roseTop = 94 + least('star') / 2 + SPACE.hair;

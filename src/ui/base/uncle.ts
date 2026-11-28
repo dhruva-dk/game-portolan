@@ -87,8 +87,13 @@ export function createUncle(o: {
     }
   }
 
+  const closing = (name: string) =>
+    up !== null &&
+    up.closes !== null &&
+    (name === up.closes || name.startsWith(`${up.closes}-`));
+
   onFired((name) => {
-    if (up !== null && name !== null && up.closes === name) close(true);
+    if (name !== null && closing(name)) close(true);
   });
 
   return {
@@ -114,7 +119,7 @@ export function createUncle(o: {
       else if (timer === 0 && due()) soon();
     },
     acted(name: string) {
-      if (up !== null && up.closes === name) close(true);
+      if (closing(name)) close(true);
     },
     replay() {
       if (up) return close(true);

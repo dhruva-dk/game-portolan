@@ -2,7 +2,8 @@ import { createAudio } from '../audio/audio.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { createGame } from '../play/game.ts';
 import { IDLE, type End } from '../play/player.ts';
-import { UNCLE, keyOf, type Line } from '../career/uncle.ts';
+import { lineOf, type Line } from '../career/uncle.ts';
+import { createSeaFacts } from './noticed.ts';
 import { createUncle } from '../ui/base/uncle.ts';
 import { createReferee } from '../play/referee.ts';
 import { watersOf } from '../play/setup.ts';
@@ -74,6 +75,7 @@ export async function bench(s: Stage): Promise<Played> {
       bubble: uncle.showing,
     });
   const map = () => globe.show(hudState());
+  const seaFacts = createSeaFacts();
   const pauseMatch = () => {
     if (paused || !pausable(phase)) return;
     paused = true;
@@ -207,18 +209,12 @@ export async function bench(s: Stage): Promise<Played> {
     hand: (on: boolean) => (forced = on),
     wingman: (seed: number | null) => hud.wingman(seed),
     say(id: string) {
-      said = UNCLE.sea.flatMap((line) =>
-        line.id === id
-          ? [
-              {
-                key: keyOf('sea', id),
-                at: line.at,
-                says: line.says,
-                closes: null,
-              },
-            ]
-          : []
+      const line = lineOf(
+        'sea',
+        id,
+        seaFacts(hudState(), { live: true, rival: game.rival(), offered })
       );
+      said = line ? [{ ...line, closes: null }] : [];
       after.show(id === 'sunk');
     },
     go(to: 'match' | 'sunk' | 'spectate' | 'over') {

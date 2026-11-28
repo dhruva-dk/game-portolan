@@ -568,6 +568,44 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'on a fresh team uncle says its lines in order',
+    races: 0,
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      const fresh = await talkedThrough(s);
+      const want = [
+        'seats',
+        'uncleSeat',
+        'candidates',
+        'scouting',
+        'reputation',
+      ];
+      if (fresh.join() !== want.map((id) => `team.${id}`).join())
+        s.fail(`uncle said ${fresh.join(' ')} on a fresh team`);
+    },
+  },
+  {
+    name: "a hired driver brings uncle's lines on stars, the driver, renew and release",
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      const said = await talkedThrough(s);
+      await s.tap('[data-tap="deal-driver"]', 1200);
+      await talkedThrough(s);
+      await s.tap('[data-tap="negotiate-2"]');
+      await talkedThrough(s);
+      await s.tap('[data-tap="offer"]', 900);
+      await s.tap('[data-tap="accept"]', 1600);
+      await s.expect(['team']);
+      await s.tap('[data-tap="card-driver"]');
+      const hired = [...said, ...(await talkedThrough(s))];
+      for (const id of ['stars', 'driverJob', 'loops', 'renew', 'release'])
+        if (!hired.includes(`team.${id}`))
+          s.fail(`uncle never said team.${id} once a driver was hired`);
+    },
+  },
+  {
     name: "uncle's designer line points at Team, and opening Team puts it away for good",
     races: 0,
     async run(s) {

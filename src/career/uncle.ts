@@ -1,20 +1,27 @@
 import { LOBBY } from './uncle/lobby.ts';
 import { PLANET } from './uncle/planet.ts';
 import { SEA, type SeaFacts } from './uncle/sea.ts';
+import { TEAM } from './uncle/team.ts';
 import type { LobbyView } from './views/lobby.ts';
 import type { PlanetView } from './views/planet.ts';
+import type { TeamView } from './views/team.ts';
 
 export type Said<F> = {
   id: string;
-  at: string;
+  at: string | ((facts: F) => string);
   says: string;
   if?: (facts: F) => boolean;
   closes?: string;
 };
 
-export const SPOKEN = ['lobby', 'planet', 'sea'] as const;
+export const SPOKEN = ['lobby', 'planet', 'team', 'sea'] as const;
 export type Spoken = (typeof SPOKEN)[number];
-export type Facts = { lobby: LobbyView; planet: PlanetView; sea: SeaFacts };
+export type Facts = {
+  lobby: LobbyView;
+  planet: PlanetView;
+  team: TeamView;
+  sea: SeaFacts;
+};
 
 export type Line = {
   key: string;
@@ -26,6 +33,7 @@ export type Line = {
 export const UNCLE: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   lobby: LOBBY,
   planet: PLANET,
+  team: TEAM,
   sea: SEA,
 };
 
@@ -37,14 +45,26 @@ export const SAID: ReadonlySet<string> = new Set(
   )
 );
 
+const said = <F>(screen: Spoken, line: Said<F>, facts: F): Line => ({
+  key: keyOf(screen, line.id),
+  at: typeof line.at === 'string' ? line.at : line.at(facts),
+  says: line.says,
+  closes: line.closes ?? null,
+});
+
 export function linesOf<S extends Spoken>(screen: S, facts: Facts[S]): Line[] {
   const table: readonly Said<Facts[S]>[] = UNCLE[screen];
   return table
     .filter((line) => line.if?.(facts) ?? true)
-    .map((line) => ({
-      key: keyOf(screen, line.id),
-      at: line.at,
-      says: line.says,
-      closes: line.closes ?? null,
-    }));
+    .map((line) => said(screen, line, facts));
+}
+
+export function lineOf<S extends Spoken>(
+  screen: S,
+  id: string,
+  facts: Facts[S]
+): Line | null {
+  const table: readonly Said<Facts[S]>[] = UNCLE[screen];
+  const line = table.find((one) => one.id === id);
+  return line ? said(screen, line, facts) : null;
 }
