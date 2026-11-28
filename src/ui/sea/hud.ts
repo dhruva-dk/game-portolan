@@ -212,9 +212,8 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
       case 'wingman':
         return reading('#r-wing');
       case 'vitals':
-        return { el: face, side: 'up', aim: 0.12 };
       case 'shield':
-        return { el: face.querySelector('#v-shield') ?? face, side: 'up' };
+        return { el: face, side: 'up', aim: 0.12 };
       case 'map':
         return { el: map, side: 'up' };
       case 'reticle':
