@@ -4,6 +4,7 @@ import {
   bound,
   closeButton,
   dot,
+  pressable,
   ribbon,
   roundButton,
 } from '../base/button.ts';
@@ -220,10 +221,14 @@ export function createLobby(port: LobbyPort) {
     buttons = piece(el, 'bottom left', false, true),
     sail = piece(el, 'bottom right', false, true);
   const slipHost = document.createElement('div'),
+    nextFace = document.createElement('div'),
     orb = createOrb();
   orb.el.classList.remove('press');
   orb.el.style.pointerEvents = 'none';
-  next.append(slipHost, orb.el);
+  nextFace.style.position = 'relative';
+  nextFace.append(slipHost, orb.el);
+  next.append(nextFace);
+  pressable(nextFace, () => port.open('planet'), 'next');
   const row = document.createElement('div'),
     said = document.createElement('div');
   said.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
@@ -242,9 +247,7 @@ export function createLobby(port: LobbyPort) {
   function drawNext(v: LobbyView) {
     const n = nextSlip(v);
     region(slipHost, n.svg, () => {
-      const svg = svgNode(n.w, n.h, n.svg);
-      slipHost.replaceChildren(svg);
-      bound(svg, 'next', () => port.open('planet'), 'next');
+      slipHost.replaceChildren(svgNode(n.w, n.h, n.svg));
     });
     orb.show(port.chart(), port.chart() === null);
   }

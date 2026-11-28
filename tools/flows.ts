@@ -10,6 +10,7 @@ import {
 } from './monkey.ts';
 import { loadCareer, memoryStore } from '../src/app/save.ts';
 import { dealView } from '../src/career/views/deal.ts';
+import { MOTION } from '../src/ui/base/house.ts';
 
 // Taps through the lobby on a touch screen, the way a player would, and checks
 // after every step that the screens open are the ones expected. A flow fails
@@ -210,6 +211,9 @@ type Steps = {
   // Holds a finger on the element for `hold` ms before lifting it, as a
   // thumb does on a tablet; the screen may redraw under it meanwhile.
   press(selector: string, hold: number, settle?: number): Promise<void>;
+  // Holds a finger on the element, runs `during` while it is still down, then
+  // lifts it.
+  pressing(selector: string, during: () => Promise<void>): Promise<void>;
   // Taps a point on the screen, whatever is there now.
   tapAt(at: { x: number; y: number }, settle?: number): Promise<void>;
   where(selector: string): Promise<{ x: number; y: number }>;
@@ -557,7 +561,7 @@ const flows: Flow[] = [
     },
   },
   {
-    name: 'the planet sits in its disc after each screen closes',
+    name: 'the planet sits in its disc after each screen closes and while its slip is pressed',
     races: 4,
     async run(s) {
       const off = () =>
@@ -583,6 +587,13 @@ const flows: Flow[] = [
             `the planet is ${by ?? 'missing'} px off its disc after ${screen}`
           );
       }
+      await s.pressing('[data-ui="lobby"] [data-tap="next"]', async () => {
+        const by = await off();
+        if (by === null || by > 1)
+          s.fail(
+            `the planet is ${by ?? 'missing'} px off its disc while pressed`
+          );
+      });
     },
   },
   ...SEEDS.map(
@@ -695,6 +706,22 @@ async function attempt(flow: Flow): Promise<string[]> {
       failures.push(`drawing again changed ${churn}, ${when}`);
   };
   await steady('on load');
+  const held = async (selector: string, during: () => Promise<unknown>) => {
+    const at = await centerOf(page, selector).catch(() => {
+      throw new Error(`nothing to press at ${selector}`);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: at.x, y: at.y, id: 1 }],
+    });
+    await during();
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await cdp.detach();
+  };
   const steps: Steps = {
     page,
     async tap(selector, settle = 700) {
@@ -712,23 +739,16 @@ async function attempt(flow: Flow): Promise<string[]> {
     },
     where: (selector) => centerOf(page, selector),
     async press(selector, hold, settle = 700) {
-      const at = await centerOf(page, selector).catch(() => {
-        throw new Error(`nothing to press at ${selector}`);
-      });
-      const cdp = await page.context().newCDPSession(page);
-      const point = [{ x: at.x, y: at.y, id: 1 }];
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: point,
-      });
-      await page.waitForTimeout(hold);
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd',
-        touchPoints: [],
-      });
-      await cdp.detach();
+      await held(selector, () => page.waitForTimeout(hold));
       await page.waitForTimeout(settle);
       await steady(`after pressing ${selector}`);
+    },
+    async pressing(selector, during) {
+      await held(selector, async () => {
+        await page.waitForTimeout(MOTION.press.ms * 2);
+        await during();
+      });
+      await page.waitForTimeout(700);
     },
     wait: (ms) => page.waitForTimeout(ms),
     async expect(stack, top) {
