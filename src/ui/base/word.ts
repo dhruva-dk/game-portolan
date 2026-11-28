@@ -30,6 +30,7 @@ export const WORDS = [
   'Upkeep',
   'Build',
   'Focus',
+  '/ race',
   'Paint',
   'Report',
   'Approach',

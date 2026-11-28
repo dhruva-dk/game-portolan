@@ -7,6 +7,7 @@ import {
   designGain,
   fitCost,
   focusedRate,
+  unfocusedRate,
 } from '../src/career/rules/development.ts';
 import {
   LINES,
@@ -68,7 +69,7 @@ test('a new career: seven stops, every level at 5, Build faint with a tick, Uncl
     assert.deepEqual(row.build, {
       fit: null,
       cost: 0,
-      gain: 0,
+      to: 5,
       faint: true,
       why: 'same',
     });
@@ -80,12 +81,12 @@ test('a new career: seven stops, every level at 5, Build faint with a tick, Uncl
   assert.equal(shipView(FRESH, 'gun').stop, 6);
 });
 
-test('Build costs the build cost and gains design minus fitted; Build is faint for funds when short', () => {
+test('Build costs the build cost and takes the ship to the design; Build is faint for funds when short', () => {
   const state = rich(levels(FRESH, { hull: 40 }));
   const row = shipView(state, 'hull').rows[0];
   assert.equal(row.build.cost, buildCost(40, 5, thrift(state)));
   assert.equal(row.build.cost, 647);
-  assert.equal(row.build.gain, 35);
+  assert.equal(row.build.to, 40);
   assert.equal(row.build.faint, false);
   assert.equal(row.build.why, null);
   const short = yours(state, (t) => ({ ...t, balance: row.build.cost - 1 }));
@@ -104,7 +105,7 @@ test('at the cap of 100 a level shows 100, and the second ship builds up to it o
   assert.equal(view.rows[0].fitted, 100);
   assert.equal(view.rows[0].build.why, 'same');
   assert.equal(view.rows[1].fitted, 5);
-  assert.equal(view.rows[1].build.gain, 95);
+  assert.equal(view.rows[1].build.to, 100);
   assert.equal(view.rows[1].build.faint, false);
   const built = apply(capped, {
     type: 'Build',
@@ -120,23 +121,25 @@ test('at the cap of 100 a level shows 100, and the second ship builds up to it o
   }
 });
 
-test('a fractional gap still builds for at least one level, and levels show rounded', () => {
+test('a fractional gap builds to the design, and levels show to one decimal', () => {
   const state = rich(
-    yours(FRESH, (t) => ({ ...t, design: { ...t.design, rudder: 5.4 } }))
+    yours(FRESH, (t) => ({ ...t, design: { ...t.design, rudder: 5.44 } }))
   );
-  const row = shipView(state, 'rudder').rows[0];
-  assert.equal(shipView(state, 'rudder').design, 5);
-  assert.equal(row.build.gain, 1);
-  assert.equal(row.build.faint, false);
+  const view = shipView(state, 'rudder');
+  assert.equal(view.design, 5.4);
+  assert.equal(view.rows[0].fitted, 5);
+  assert.equal(view.rows[0].build.to, 5.4);
+  assert.equal(view.rows[0].build.faint, false);
 });
 
-test('Focus: the gain at the focused rate to one decimal, pressed when this line is the focus, faint with no designer', () => {
+test('Focus: the growth running now to one decimal, the unfocused rate when off and the focused rate when on, faint with no designer', () => {
   assert.ok(seatHolder(MID, YOURS, 'designer'));
   const line = 'rigging';
   const skill = seatStat(MID, YOURS, 'designer', line) ?? 0;
+  const tenth = (n: number) => Math.round(n * 10) / 10;
   const view = shipView(MID, line);
-  const gain = designGain(skill, focusedRate());
-  assert.equal(view.focus.gain, Math.round(gain * 10) / 10);
+  assert.equal(view.focus.on, false);
+  assert.equal(view.focus.gain, tenth(designGain(skill, unfocusedRate())));
   assert.equal(view.focus.faint, false);
   assert.equal(view.designer, seatHolder(MID, YOURS, 'designer')?.portrait);
   const focused = apply(MID, {
@@ -148,6 +151,8 @@ test('Focus: the gain at the focused rate to one decimal, pressed when this line
   if (!focused.ok) return;
   const on = shipView(focused.state, line);
   assert.equal(on.focus.on, true);
+  assert.equal(on.focus.gain, tenth(designGain(skill, focusedRate())));
+  assert.ok(on.focus.gain > view.focus.gain);
   assert.deepEqual(
     on.stops.filter((s) => s.focused).map((s) => s.line),
     [line]
@@ -199,7 +204,7 @@ test('the gun stop: kinds with unlock progress, the one being unlocked, and fit 
   }));
   const cheap = shipView(level, 'gun').rows[0].fits?.[1].build;
   assert.equal(cheap?.cost, BUILD.leastFit);
-  assert.equal(cheap?.gain, 0);
+  assert.equal(cheap?.to, 30);
   assert.equal(cheap?.faint, false);
   const poor = yours(level, (t) => ({ ...t, balance: BUILD.leastFit - 1 }));
   assert.equal(shipView(poor, 'gun').rows[0].fits?.[1].build.why, 'funds');

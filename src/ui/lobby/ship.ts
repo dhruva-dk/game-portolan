@@ -23,7 +23,7 @@ import { STAT, least } from '../base/lexicon.ts';
 import { dyePot } from '../base/marks.ts';
 import { sheet } from '../base/sheet.ts';
 import { piece, screen } from '../base/ui.ts';
-import { measured, word } from '../base/word.ts';
+import { measured, word, type Word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
@@ -62,6 +62,7 @@ const LINES: readonly Line[] = [
 ];
 
 const kindGlyph = (kind: GunKind) => `weapon.${kind}` as const;
+const PER: Word = '/ race';
 
 function tile(seed: number | null, cx: number, cy: number, size: number) {
   const s = size + 4;
@@ -74,25 +75,30 @@ function tile(seed: number | null, cx: number, cy: number, size: number) {
 const outline = (cx: number, cy: number, size: number) =>
   `<rect x="${r2(cx - size / 2 - 2)}" y="${r2(cy - size / 2 - 2)}" width="${size + 4}" height="${size + 4}" fill="none" stroke="${INK.iron}" stroke-width="1" stroke-dasharray="3 2.4" opacity=".75"/>`;
 
+type Bar = { value: number; most: number; tick?: number; ghost?: number };
+
 function levelBar(
   id: string,
   x: number,
   cy: number,
   w: number,
   h: number,
-  value: number,
-  most: number,
-  tick: number | null
+  { value, most, tick, ghost }: Bar
 ) {
   const top = cy - h / 2,
     inset = 1.5,
-    inner = w - 2 * inset;
-  let s =
-    `<rect x="${r2(x)}" y="${r2(top)}" width="${r2(w)}" height="${r2(h)}" fill="${GILT}" fill-opacity=".45" stroke="${INK.iron}" stroke-width=".9"/>` +
-    `<rect id="${id}" class="bar level" x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2(inner)}" height="${r2(h - 2 * inset)}" fill="${WASH.ochre}" opacity=".9" style="transform:scaleX(${r2(value / most)})"/>`;
+    inner = w - 2 * inset,
+    fill = (to: number) =>
+      `x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2((inner * to) / most)}" height="${r2(h - 2 * inset)}"`;
+  let s = `<rect x="${r2(x)}" y="${r2(top)}" width="${r2(w)}" height="${r2(h)}" fill="${GILT}" fill-opacity=".45" stroke="${INK.iron}" stroke-width=".9"/>`;
+  if (ghost !== undefined)
+    s +=
+      `<g id="${id}-ghost"><rect ${fill(ghost)} fill="${WASH.ochre}" opacity=".35"/>` +
+      `<rect ${fill(ghost)} fill="url(#h-open)" opacity=".55"/></g>`;
+  s += `<rect id="${id}" class="bar level" x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2(inner)}" height="${r2(h - 2 * inset)}" fill="${WASH.ochre}" opacity=".9" style="transform:scaleX(${r2(value / most)})"/>`;
   for (let i = 1; i < 4; i++)
     s += `<path d="M${r2(x + (w * i) / 4)} ${r2(top)}v${r2(h * 0.35)}" stroke="${INK.iron}" stroke-width=".6" opacity=".5"/>`;
-  if (tick !== null) {
+  if (tick !== undefined) {
     const tx = x + inset + (inner * tick) / most;
     s += `<path d="M${r2(tx)} ${r2(top - 3.5)}V${r2(top + h + 3.5)}" stroke="${INK.iron}" stroke-width="1.8" stroke-linecap="round"/>`;
   }
@@ -116,24 +122,20 @@ function buildFace(b: BuildView, y: number, h: number) {
       `<g class="done">${glyph('tick', x + w - PAD - 9, cy, least('tick') + 2)}</g>`
     );
   const cost = grouped(b.cost),
-    gain = `+${grouped(b.gain)}`,
-    gainW =
-      b.gain > 0 ? measured(gain, size, { italic: true, weight: 700 }) : 0,
+    to = grouped(b.to, 1),
+    toW = measured(to, size, { italic: true, weight: 700 }),
+    pointer = least('arrow') - 2,
     costW =
       coin + SPACE.hair + measured(cost, size, { italic: true, weight: 600 }),
     right = x + w - PAD,
-    cx = right - (gainW > 0 ? gainW + SPACE.gap : 0) - costW;
+    ax = right - toW - SPACE.hair - pointer / 2,
+    cx = ax - pointer / 2 - SPACE.hair - costW;
   const body =
     said +
     glyph('coin', cx + coin / 2, cy, coin) +
     figure(cx + costW, cy, cost, size, { anchor: 'end', weight: 600 }) +
-    (b.gain > 0
-      ? figure(right, cy, gain, size, {
-          anchor: 'end',
-          weight: 700,
-          fill: INK.green,
-        })
-      : '');
+    glyph('arrow', ax, cy, pointer, { opacity: 0.85 }) +
+    figure(right, cy, to, size, { anchor: 'end', weight: 700 });
   return (
     slip(x, y, w, h, b.faint ? {} : { fill: GILT }) +
     (b.faint ? `<g opacity="${FAINT + 0.1}">${body}</g>` : body) +
@@ -301,20 +303,14 @@ export function createShip(port: LobbyPort) {
         anchor: 'start',
         weight: 600,
       }) +
-      figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design), HEAD.size, {
+      figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, {
         anchor: 'end',
         weight: 700,
       }) +
-      levelBar(
-        'design-bar',
-        PAD,
-        HEAD.bar,
-        INNER,
-        HEAD.barH,
-        v.design,
-        v.scale.most,
-        null
-      )
+      levelBar('design-bar', PAD, HEAD.bar, INNER, HEAD.barH, {
+        value: v.design,
+        most: v.scale.most,
+      })
     );
   }
 
@@ -394,16 +390,19 @@ export function createShip(port: LobbyPort) {
     return (
       `<g id="row-${row.slot}">` +
       sailor(row, PAD + ROW.sailor / 2 + 2, ly) +
-      `<g id="fitted-${row.slot}">${figure(PAD + ROW.numeral, ly + 1, grouped(row.fitted), TYPE.figure, { anchor: 'end', weight: 600 })}</g>` +
+      `<g id="fitted-${row.slot}">${figure(PAD + ROW.numeral, ly + 1, grouped(row.fitted, 1), TYPE.figure - 2, { anchor: 'end', weight: 600 })}</g>` +
       levelBar(
         `fitted-bar-${row.slot}`,
         PAD + ROW.barX,
         ly,
         INNER - ROW.barX,
         ROW.barH,
-        row.fitted,
-        v.scale.most,
-        v.design
+        {
+          value: row.fitted,
+          most: v.scale.most,
+          tick: v.design,
+          ghost: effective(row).to,
+        }
       ) +
       fitsArt(row, top) +
       `<g id="build-${row.slot}"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
@@ -414,7 +413,10 @@ export function createShip(port: LobbyPort) {
   function focusArt(v: ShipView) {
     const y = SIDE.h - PAD - FOCUS.h,
       cy = y + FOCUS.h / 2,
-      px = PAD + INNER * 0.56,
+      said = measured('Focus', TYPE.word + 1, { weight: 600 }),
+      px = PAD + PAD + said + SPACE.gap + FOCUS.portrait / 2,
+      right = SIDE.w - 2 * PAD,
+      per = measured(PER, TYPE.small + 1, { italic: true, weight: 600 }),
       on = v.focus.on;
     const body =
       word(PAD + PAD, cy, 'Focus', TYPE.word + 1, {
@@ -424,13 +426,19 @@ export function createShip(port: LobbyPort) {
       (v.designer === null
         ? outline(px, cy, FOCUS.portrait)
         : tile(v.designer, px, cy, FOCUS.portrait)) +
-      figure(
-        SIDE.w - 2 * PAD,
+      `<g id="focus-gain">${figure(
+        right - per - SPACE.hair,
         cy,
         `+${grouped(v.focus.gain, 1)}`,
         TYPE.figure - 3,
         { anchor: 'end', weight: 700, fill: INK.green }
-      );
+      )}</g>` +
+      word(right, cy + 1, PER, TYPE.small + 1, {
+        anchor: 'end',
+        italic: true,
+        weight: 600,
+        fill: INK.sepia,
+      });
     return (
       `<g id="focus"><g class="face">` +
       slip(PAD, y, INNER, FOCUS.h, on ? { fill: GILT, bold: true } : {}) +
@@ -554,7 +562,12 @@ export function createShip(port: LobbyPort) {
       refuse(target);
   }
 
-  function countUp(id: string, from: number, to: number) {
+  function countUp(
+    id: string,
+    from: number,
+    to: number,
+    said = (n: number) => grouped(n, 1)
+  ) {
     const text = part(id)?.querySelector('text');
     if (!text || from === to) return;
     const began = performance.now();
@@ -562,10 +575,10 @@ export function createShip(port: LobbyPort) {
     const tick = (now: number) => {
       const t = Math.min(1, (now - began) / MOTION.number.ms),
         e = 1 - (1 - t) ** 3;
-      text.textContent = grouped(Math.round(from + (to - from) * e));
+      text.textContent = said(from + (to - from) * e);
       if (t < 1) counting = requestAnimationFrame(tick);
     };
-    text.textContent = grouped(from);
+    text.textContent = said(from);
     counting = requestAnimationFrame(tick);
   }
 
@@ -579,15 +592,15 @@ export function createShip(port: LobbyPort) {
     bar.style.transform = `scaleX(${r2(to / most)})`;
   }
 
-  function floated(v: ShipView, slot: 0 | 1, b: BuildView) {
+  function floated(v: ShipView, slot: 0 | 1, b: BuildView, by: number) {
     const L = layout(v),
       y = L.top + slot * L.h + L.line,
       x = PAD + ROW.numeral + 8,
       g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'floated');
     g.innerHTML =
-      b.gain > 0
-        ? figure(x, y - 4, `+${grouped(b.gain)}`, TYPE.figure, {
+      by > 0
+        ? figure(x, y - 4, `+${grouped(by, 1)}`, TYPE.figure, {
             anchor: 'start',
             weight: 700,
             fill: INK.green,
@@ -616,7 +629,7 @@ export function createShip(port: LobbyPort) {
       now = v.rows[slot].fitted;
     grow(`fitted-bar-${slot}`, was, now, v.scale.most);
     countUp(`fitted-${slot}`, was, now);
-    floated(v, slot, b);
+    floated(v, slot, b, now - was);
     if (v.rows[slot].build.why === 'same')
       replay(part(`build-${slot}`)?.querySelector('.done'), 'stamp');
     if (b.fit) {
@@ -627,10 +640,16 @@ export function createShip(port: LobbyPort) {
     port.scene.jolt('built');
   }
 
-  function landFocus(v: ShipView) {
+  function landFocus(v: ShipView, before: ShipView) {
     const box = part('focus-box');
     if (box) box.innerHTML = focusArt(v);
     bindFocus();
+    countUp(
+      'focus-gain',
+      before.focus.gain,
+      v.focus.gain,
+      (n) => `+${grouped(n, 1)}`
+    );
     replay(part('focus')?.querySelector('.face'), 'answer');
     moveStops(v);
     port.scene.jolt('focused');
@@ -686,7 +705,7 @@ export function createShip(port: LobbyPort) {
       }
       if (did === 'focus') {
         if (v.kinds) draw(v, null);
-        landFocus(v);
+        landFocus(v, before);
         return;
       }
       draw(v, null);

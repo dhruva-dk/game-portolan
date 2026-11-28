@@ -6,7 +6,7 @@ import {
   fitRefusal,
 } from '../development.ts';
 import { seatHolder, seatStat } from '../lookup.ts';
-import { designGain, focusedRate } from '../rules/development.ts';
+import { designGain, gainRate } from '../rules/development.ts';
 import {
   LINES,
   YOURS,
@@ -26,7 +26,7 @@ type BuildWhy = 'same' | 'funds';
 export type BuildView = {
   fit: GunKind | null;
   cost: number;
-  gain: number;
+  to: number;
   faint: boolean;
   why: BuildWhy | null;
 };
@@ -65,16 +65,13 @@ export type ShipView = {
   unlocking: GunKind | null;
 };
 
-export const shown = (level: number): number => Math.round(level);
+export const shown = (level: number): number => Math.round(level * 10) / 10;
 
 const lineFocused = (team: Team, line: Line) =>
   team.focus !== null && 'line' in team.focus && team.focus.line === line;
 
 const unlockingOf = (team: Team): GunKind | null =>
   team.focus !== null && 'gun' in team.focus ? team.focus.gun : null;
-
-const gainOf = (design: number, fitted: number) =>
-  fitted >= design ? 0 : Math.max(1, Math.round(design - fitted));
 
 function sailorOf(state: CareerState, slot: 0 | 1): Sailor {
   if (slot === 0) return { who: 'you' };
@@ -90,7 +87,7 @@ function buildOf(state: CareerState, slot: 0 | 1, line: Line): BuildView {
   return {
     fit: null,
     cost: why === 'same' ? 0 : buildPrice(state, YOURS, slot, line),
-    gain: gainOf(team.design[line], team.ships[slot].fitted[line]),
+    to: shown(Math.max(team.design[line], team.ships[slot].fitted[line])),
     faint: why !== null,
     why: why === 'same' || why === 'funds' ? why : null,
   };
@@ -102,7 +99,7 @@ function fitOf(state: CareerState, slot: 0 | 1, kind: GunKind): BuildView {
   return {
     fit: kind,
     cost: fitPrice(state, YOURS, slot),
-    gain: gainOf(team.design.gun, team.ships[slot].fitted.gun),
+    to: shown(team.design.gun),
     faint: why !== null,
     why: why === 'same' || why === 'funds' ? why : null,
   };
@@ -149,7 +146,8 @@ export function shipView(state: CareerState, line: Line): ShipView {
   const team = state.teams[YOURS],
     designer = seatHolder(state, YOURS, 'designer'),
     skill = seatStat(state, YOURS, 'designer', line);
-  const gain = skill === null ? 0 : designGain(skill, focusedRate());
+  const gain =
+    skill === null ? 0 : designGain(skill, gainRate(team.focus, line));
   return {
     line,
     stop: LINES.indexOf(line),
