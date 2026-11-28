@@ -115,7 +115,6 @@ export function createUncle(o: {
       known = new Set(seen);
       lines = heard;
       anchor = at;
-      if (up) hold();
       if (timer === 0 && (up || due())) soon();
     },
     acted(name: string) {
