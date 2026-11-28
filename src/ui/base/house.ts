@@ -99,7 +99,6 @@ export const MOTION = {
   lift: { ms: 200, ease: OUT, rise: 8, swell: 1.05 },
   invite: { ms: 1100 },
   flown: { ms: 680, ease: OUT, furl: 0.16, rise: 18 },
-  paid: { after: 560, ms: 1500, rise: 24 },
   inked: { ms: 300, ease: POP, after: 120, stagger: 80 },
   planet: { rise: 1700, fall: 950, slip: 1050, ink: 520 },
   rows: { ms: 280, ease: OUT, after: 140, stagger: 30, shift: 12 },

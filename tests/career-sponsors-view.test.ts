@@ -53,7 +53,6 @@ test('offers dealt after a race carry the roster name, emblem and terms', () => 
     assert.equal(card.fee, held.fee);
     assert.equal(card.bonus, held.bonus);
     assert.equal(card.racesLeft, held.racesLeft);
-    assert.equal(card.pays, held.fee * held.racesLeft);
     assert.equal(card.signable, true);
   });
 });
@@ -92,7 +91,7 @@ test('signing fills the slot and leaves the other offers', () => {
   const state = signed(DEALT, 1, 2);
   const view = sponsorsView(state);
   assert.equal(view.slots[2]?.name, first.name);
-  assert.equal(view.slots[2]?.pays, first.pays);
+  assert.equal(view.slots[2]?.fee, first.fee);
   assert.deepEqual(view.open, [0, 1]);
   assert.equal(view.offers.length, SPONSORS.offers - 1);
   assert.ok(view.offers.every((card) => card.name !== first.name));
@@ -126,7 +125,7 @@ test('a slot counts its races down and empties at the end', () => {
   }));
   const view = sponsorsView(state);
   assert.equal(view.slots[0]?.racesLeft, 1);
-  assert.equal(view.slots[0]?.pays, 200);
+  assert.equal(view.slots[0]?.fee, 200);
   assert.equal(view.slots[2]?.racesLeft, 10);
   assert.deepEqual(view.open, [1]);
 });

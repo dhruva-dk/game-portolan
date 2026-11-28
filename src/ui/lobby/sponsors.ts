@@ -34,7 +34,6 @@ const PAD = SPACE.pad;
 const ROW = { slots: 2, offers: 184 } as const;
 const COLUMN = (SHEET.w - 2 * PAD) / 3;
 const SEAL = { r: 11, inset: 17 } as const;
-const PAID = { w: 150, h: 40, y: -46 } as const;
 const LINE = { gap: 13.5, room: PENNANT.w - 2 * PAD } as const;
 
 const big = (n: number) => Math.ceil(n / SMALL);
@@ -223,15 +222,11 @@ export function createSponsors(port: LobbyPort) {
   };
   const slots = [0, 1, 2].map((i) => hang(i, ROW.slots, 1));
   const offers = [0, 1, 2].map((i) => hang(i, ROW.offers, SMALL));
-  const paid = [0, 1, 2].map((i) =>
-    placed(body, columnX(i) - PAID.w / 2, PAID.y, PAID.w, PAID.h)
-  );
 
   let view: SponsorsView | null = null,
     lifted: number | null = null,
     flight: Flight | null = null,
-    drawn: string[] = ['', '', ''],
-    counting = 0;
+    drawn: string[] = ['', '', ''];
 
   const restart = (node: HTMLElement, ...names: string[]) => {
     node.classList.remove(...names);
@@ -261,51 +256,6 @@ export function createSponsors(port: LobbyPort) {
         'inviting',
         open && lifted !== null && view?.slots[i] === null
       )
-    );
-  }
-
-  function count(node: HTMLElement, pays: number) {
-    const text = node.querySelector('#paid-figure');
-    if (!text) return;
-    const start = performance.now() + MOTION.paid.after,
-      mine = ++counting;
-    const step = (now: number) => {
-      if (mine !== counting) return;
-      const t = Math.min(1, Math.max(0, (now - start) / MOTION.number.ms)),
-        eased = 1 - (1 - t) ** 3;
-      text.textContent = `+${grouped(Math.round(pays * eased))}`;
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  function payout(i: number, card: SponsorCard) {
-    const coin = SIZES.coin + 4,
-      text = `+${grouped(card.pays)}`,
-      w =
-        coin +
-        SPACE.hair +
-        measured(text, TYPE.figure + 2, { italic: true, weight: 700 }),
-      x = PAID.w / 2 - w / 2,
-      y = PAID.h / 2;
-    const svg = svgNode(
-      PAID.w,
-      PAID.h,
-      `<g class="paid">${glyph('coin', x + coin / 2, y, coin)}` +
-        figure(x + coin + SPACE.hair, y, '+0', TYPE.figure + 2, {
-          anchor: 'start',
-          weight: 700,
-          fill: INK.iron,
-          halo: INK.white,
-          haloWidth: 4,
-        }).replace('<text ', '<text id="paid-figure" ') +
-        '</g>'
-    );
-    paid[i].replaceChildren(svg);
-    count(paid[i], card.pays);
-    window.setTimeout(
-      () => paid[i].replaceChildren(),
-      MOTION.paid.after + MOTION.paid.ms
     );
   }
 
@@ -342,7 +292,6 @@ export function createSponsors(port: LobbyPort) {
         },
         { once: true }
       );
-      payout(i, card);
       flight = null;
     } else if (opening) swing(at, i, i * MOTION.sway.stagger);
   }
@@ -450,8 +399,6 @@ export function createSponsors(port: LobbyPort) {
     reset() {
       lifted = null;
       flight = null;
-      counting++;
-      paid.forEach((p) => p.replaceChildren());
     },
   };
 }

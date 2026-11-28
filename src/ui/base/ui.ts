@@ -208,8 +208,6 @@ const STYLE = `
 @keyframes flown { from { translate: var(--fx) var(--fy); scale: var(--fs) } 30% { translate: calc(var(--fx) * .78) calc(var(--fy) * .78 - ${MOTION.flown.rise}px); scale: calc(var(--fs) * .92 + .08) } to { translate: 0 0; scale: 1 } }
 .ui .pennant.flown .furl { transform-box: view-box; animation: furl ${MOTION.flown.ms + MOTION.sway.ms * 0.3}ms ${MOTION.flown.ease} both; }
 @keyframes furl { 0% { transform: none } 18% { transform: scaleY(${MOTION.flown.furl}) } 58% { transform: scaleY(${MOTION.flown.furl}) } 80% { transform: scaleY(1.07) } 100% { transform: none } }
-.ui .paid { transform-box: fill-box; animation: paid ${MOTION.paid.ms}ms ${MOTION.built.ease} ${MOTION.paid.after}ms both; }
-@keyframes paid { from { transform: translateY(6px) scale(.6); opacity: 0 } 14% { transform: translateY(0) scale(1.12); opacity: 1 } 70% { transform: translateY(-${MOTION.paid.rise * 0.5}px); opacity: 1 } to { transform: translateY(-${MOTION.paid.rise}px); opacity: 0 } }
 .ui .still .sealed, .ui .still .flourish { animation: none; }
 .ui .landing .sealed { animation-delay: ${MOTION.flown.ms}ms; }
 .ui .landing .flourish { animation-delay: ${MOTION.flown.ms + MOTION.blow.after - MOTION.seal.after}ms; }

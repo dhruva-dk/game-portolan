@@ -18,7 +18,6 @@ export type SponsorCard = {
   figure: number | null;
   percent: boolean;
   racesLeft: number;
-  pays: number;
 };
 
 export type OfferCard = SponsorCard & { signable: boolean };
@@ -41,7 +40,6 @@ function card(sponsor: Sponsor): SponsorCard {
     figure: sponsor.target,
     percent: sponsor.objective === 'sea',
     racesLeft: sponsor.racesLeft,
-    pays: sponsor.fee * sponsor.racesLeft,
   };
 }
 
