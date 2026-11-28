@@ -284,12 +284,12 @@ test('a repaint closes the paint screen to the ship; a plain X does too', () => 
 
 test("a line of uncle's is marked seen the moment it is tapped", () => {
   const seen = run(worldOf(FIRST), [
-    send({ type: 'MarkSeen', team: 0, id: 'lobby.ship' }),
+    send({ type: 'MarkSeen', team: 0, id: 'lobby.sail' }),
   ]);
   assert.deepEqual(seen.applied, [
-    { type: 'MarkSeen', team: 0, id: 'lobby.ship' },
+    { type: 'MarkSeen', team: 0, id: 'lobby.sail' },
   ]);
-  assert.ok(seen.world.career.seen.includes('lobby.ship'));
+  assert.ok(seen.world.career.seen.includes('lobby.sail'));
 });
 
 test('a released seat shrinks the enlarged card that showed it', () => {
@@ -485,7 +485,7 @@ function randomEvent(w: World, pick: () => number): NavEvent {
     { type: 'Release', team: 0, person },
     { type: 'SetScoutSeat', team: 0, role: one(ROLES) },
     { type: 'MarkRead', team: 0 },
-    { type: 'MarkSeen', team: 0, id: one(['lobby.ship', 'lobby.team']) },
+    { type: 'MarkSeen', team: 0, id: one(['lobby.sail', 'lobby.opening']) },
     {
       type: 'Repaint',
       team: 0,

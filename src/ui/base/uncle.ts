@@ -117,7 +117,7 @@ export function createUncle(o: {
       if (up !== null && up.closes === name) close(true);
     },
     replay() {
-      if (up) return;
+      if (up) return close(true);
       const shown = lines.filter((line) => anchor(line.at) !== null);
       if (shown.length === 0) return;
       const line = shown[replayed++ % shown.length],

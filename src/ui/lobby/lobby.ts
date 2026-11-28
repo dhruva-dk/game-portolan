@@ -182,7 +182,7 @@ function standingSlip(view: LobbyView): Slip {
       figure(cx, line + 0.5, place, place >= 10 ? 15 : 17, { weight: 700 }) +
       (moved === 0
         ? ''
-        : `<g transform="rotate(${up ? -90 : 90} ${r2(ax)} ${line})">${glyph('arrow', ax, line, arrow, { ink: up ? undefined : 'rubric' })}</g>` +
+        : `<g data-uncle="moved" transform="rotate(${up ? -90 : 90} ${r2(ax)} ${line})">${glyph('arrow', ax, line, arrow, { ink: up ? undefined : 'rubric' })}</g>` +
           figure(ax + arrow / 2 + 1, line, places, TYPE.name + 2, {
             anchor: 'start',
             weight: 600,
@@ -198,7 +198,9 @@ function raceSlip(view: LobbyView): Slip {
     const w = SPACE.pad * 2 + g + 2;
     return {
       w,
-      svg: slip(0, 0, w, SIZE.slip) + glyph('winter', w / 2, line, g + 2),
+      svg:
+        slip(0, 0, w, SIZE.slip) +
+        `<g data-uncle="winter">${glyph('winter', w / 2, line, g + 2)}</g>`,
     };
   }
   const text = `${view.race.race}/${view.race.of}`;
@@ -266,7 +268,7 @@ export function createLobby(port: LobbyPort) {
         s = `<g id="uncle">${uncleFace(0, 0, face)}</g>`;
       const ids = ['money', 'standing', 'race'];
       slips.forEach((one, i) => {
-        s += `<g id="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
+        s += `<g id="${ids[i]}" data-uncle="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
         x += one.w + gap;
       });
       const cx = w - disc - 2,

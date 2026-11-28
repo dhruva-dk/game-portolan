@@ -9,7 +9,8 @@ import {
   visibleScreens,
 } from './monkey.ts';
 import { loadCareer, memoryStore } from '../src/app/save.ts';
-import { UNCLE } from '../src/career/uncle.ts';
+import { linesOf, type Line } from '../src/career/uncle.ts';
+import { lobbyView } from '../src/career/views/lobby.ts';
 import { dealView } from '../src/career/views/deal.ts';
 import { MOTION } from '../src/ui/base/house.ts';
 
@@ -22,6 +23,36 @@ const VIEW = { width: 1180, height: 820 } as const;
 const MONKEY = Number(process.env.MONKEY ?? 90),
   SEEDS = (process.env.MONKEY_SEEDS ?? '1,2,3').split(',').map(Number);
 const navOfStep = (s: Steps) => navOf(s.page);
+
+async function lobbyLines(s: Steps): Promise<Line[]> {
+  const saved = await careerOf(s.page),
+    career =
+      saved === null ? null : await loadCareer(memoryStore({ career: saved }));
+  if (career === null) {
+    s.fail('no career');
+    return [];
+  }
+  return linesOf('lobby', lobbyView(career));
+}
+
+async function talkedThrough(s: Steps): Promise<string[]> {
+  const said: string[] = [],
+    up = '[data-tap="bubble"]:not(.folding)';
+  for (let quiet = 0; quiet < 3; ) {
+    const key = await s.page
+      .$eval(up, (el) => (el instanceof HTMLElement ? el.dataset.said : ''))
+      .catch(() => null);
+    if (key) {
+      quiet = 0;
+      said.push(key);
+      await s.tap(up, 300);
+    } else {
+      quiet++;
+      await s.wait(400);
+    }
+  }
+  return said;
+}
 
 async function driverAt(s: Steps, i: number): Promise<number> {
   const saved = await careerOf(s.page),
@@ -492,7 +523,7 @@ const flows: Flow[] = [
       await s.page
         .waitForFunction((el) => !el.isConnected, first, { timeout: 3000 })
         .catch(() => s.fail('the bubble never left'));
-      await s.drew(/\[uncle\] folds lobby\.team/, 1);
+      await s.drew(/\[uncle\] folds lobby\.opening/, 1);
       await s.tap('[data-ui="lobby"] [data-tap="sponsors"]');
       await s.expect(['sponsors']);
       await s.tap(X);
@@ -500,49 +531,67 @@ const flows: Flow[] = [
     },
   },
   {
-    name: "every line of uncle's in the lobby has its anchor there",
+    name: "every line of uncle's due in the lobby has its anchor there",
     races: 4,
     async run(s) {
-      for (const line of UNCLE.lobby) {
+      for (const line of await lobbyLines(s)) {
         const at = `[data-ui="lobby"] :is([data-tap="${line.at}"], [data-uncle="${line.at}"])`;
         if ((await s.page.$(at)) === null)
-          s.fail(`lobby.${line.id} points at ${line.at}, which is not there`);
+          s.fail(`${line.key} points at ${line.at}, which is not there`);
       }
     },
   },
+  ...[0, 1, 2].map(
+    (races): Flow => ({
+      name: `before race ${races + 1} uncle opens with his first line and says every lobby line due, once each`,
+      races,
+      async run(s) {
+        const due = (await lobbyLines(s)).map((line) => line.key);
+        const said = await talkedThrough(s);
+        if (said[0] !== due[0])
+          s.fail(`uncle opened with ${said[0]}, not ${due[0]}`);
+        if (said.join() !== due.join())
+          s.fail(`uncle said ${said.join(' ')}, not ${due.join(' ')}`);
+      },
+    })
+  ),
   {
-    name: "uncle's first line points at Team, and opening Team puts it away for good",
+    name: "uncle's designer line points at Team, and opening Team puts it away for good",
     races: 0,
     async run(s) {
-      await s.page
-        .waitForSelector('[data-ui="lobby"] [data-tap="team"].beckon', {
-          timeout: 3000,
-        })
-        .catch(() => s.fail('uncle never pointed at Team'));
+      for (let i = 0; i < 4; i++) {
+        if (await s.page.$('[data-ui="lobby"] [data-tap="team"].beckon')) break;
+        await s.tap('[data-tap="bubble"]', 700);
+      }
+      if (!(await s.page.$('[data-ui="lobby"] [data-tap="team"].beckon')))
+        s.fail('uncle never pointed at Team');
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.expect(['team']);
       await s.tap(X);
       await s.expect([]);
-      await s.wait(900);
-      await s.drew(/\[uncle\] says lobby\.team/, 0);
+      await talkedThrough(s);
+      await s.drew(/\[uncle\] says lobby\.designer/, 1);
     },
   },
   {
-    name: "uncle's face says a line again, and Reset Uncle brings every line back",
+    name: "uncle's face says each line again, and Reset Uncle brings every line back",
     races: 0,
     async run(s) {
-      await s.tap('[data-tap="bubble"]', 1000);
-      await s.drew(/\[uncle\] folds lobby\.team/, 1);
-      await s.tap('[data-tap="uncle"]', 600);
-      await s.drew(/\[uncle\] says lobby\.team/, 1);
-      await s.tap('[data-tap="bubble"]', 1000);
+      const due = (await lobbyLines(s)).map((line) => line.key);
+      await talkedThrough(s);
+      await s.drew(/\[uncle\] folds/, due.length);
+      for (const key of due) {
+        await s.tap('[data-tap="uncle"]', 500);
+        await s.drew(new RegExp(`\\[uncle\\] says ${key}$`), 1);
+        await s.tap('[data-tap="uncle"]', 600);
+      }
       await s.tap('[data-tap="settings"]');
       await s.tap('[data-tap="forget"]', 300);
       await s.tap('[data-tap="forget"]');
       await s.tap(X);
       await s.expect([]);
       await s.wait(900);
-      await s.drew(/\[uncle\] says lobby\.team/, 1);
+      await s.drew(new RegExp(`\\[uncle\\] says ${due[0]}$`), 1);
     },
   },
   {

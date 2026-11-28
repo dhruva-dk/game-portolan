@@ -131,6 +131,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     el.className = 'press';
     el.style.cssText = `position:absolute;transform-origin:0 0;scale:var(--k)`;
     el.setAttribute('data-tap', 'bubble');
+    el.dataset.said = next.key;
     onTap(el, () => {
       if (said === el) tapped(next.key);
     });

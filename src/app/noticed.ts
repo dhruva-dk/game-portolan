@@ -1,4 +1,4 @@
-import type { SeaFacts } from '../career/uncle.ts';
+import type { SeaFacts } from '../career/uncle/sea.ts';
 import { PLAYER_SHIP, type Kit, type Status } from '../play/player.ts';
 
 export const UNCLE_AT_SEA = { near: 150 } as const;
