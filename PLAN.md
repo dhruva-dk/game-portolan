@@ -67,7 +67,7 @@ Reproduce each one in the browser (`npm run dev` or a flow) before touching code
 
 - **Now:** `focus.gain` is always the focused figure (`skill × 0.17`), on or off. The unfocused growth (`skill × 0.085`) appears nowhere.
 - **After:** off shows the unfocused figure, and on shows the focused one. Toggling animates from one figure to the other so the doubling is visible.
-- Figures are to one decimal. **Ask:** the "/ race" suffix was agreed early but goes against the no-new-words rule. The default is to drop it and let Uncle's `gain` line say "per race".
+- Figures are to one decimal, with a "/ race" suffix: `+0.9 / race`, and `+1.9 / race` when on.
 
 ### 2.3 Design to one decimal
 
@@ -151,7 +151,7 @@ The verdict from the throwaway prototype: three new layouts (a shelf of cards, a
   - rivals fit `taste[0]`.
 - View tests for the table in 3.4.
 - `tools/sim` career runs on 5 seeds before and after, with standings spread and gun kinds in use put in the commit message.
-- **Ask:** `MECHANICS.md` (untracked) describes research. Commit it on its own and update its gun section in this step?
+- Update `MECHANICS.md` §2 ("Gun focus (unlocking)"), §4 ("Gun unlocks and fitting") and §12 (rival policy) to the new model in the same step.
 
 ---
 
