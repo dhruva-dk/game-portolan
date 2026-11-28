@@ -1,6 +1,6 @@
 import { bubble, type Side } from './bubble.ts';
 import { MOTION } from './house.ts';
-import { svg } from './ink.ts';
+import { INK, svg } from './ink.ts';
 import { onTap } from './touch.ts';
 import { view } from './ui.ts';
 import { trace } from './trace.ts';
@@ -110,6 +110,29 @@ function placeBubble(
 
 type Saying = { key: string; says: string };
 
+const styled = (el: Element) =>
+  el instanceof HTMLElement || el instanceof SVGElement ? el : null;
+
+function glow(el: Element, t: number) {
+  const s = styled(el);
+  if (!s) return;
+  const shine = (1 - Math.cos((2 * Math.PI * t) / MOTION.beckon.ms)) / 2,
+    r = MOTION.beckon.glow * shine,
+    a = Math.round(255 * shine)
+      .toString(16)
+      .padStart(2, '0');
+  s.style.filter =
+    shine < 0.01
+      ? ''
+      : `drop-shadow(0 0 ${r.toFixed(2)}px ${INK.gold}${a}) drop-shadow(0 0 ${(r / 3).toFixed(2)}px ${INK.gold}${a})`;
+}
+
+function unlit(el: Element) {
+  el.classList.remove('beckon');
+  const s = styled(el);
+  if (s) s.style.filter = '';
+}
+
 export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
   let up: Saying | null = null,
     said: HTMLDivElement | null = null,
@@ -134,7 +157,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
   const fold = () => {
     const going = said;
     if (up) trace('uncle', `folds ${up.key}`);
-    beside?.el.classList.remove('beckon');
+    if (beside) unlit(beside.el);
     said = null;
     up = null;
     beside = null;
@@ -166,9 +189,11 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     said = el;
     place();
     by.el.classList.add('beckon');
-    const follow = () => {
+    const lit = performance.now();
+    const follow = (t: number) => {
       if (said !== el) return;
       place();
+      glow(by.el, t - lit);
       requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);

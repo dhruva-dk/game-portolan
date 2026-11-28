@@ -123,8 +123,6 @@ const STYLE = `
 .ui .folding .said .sitter { animation: uncle-out ${MOTION.uncle.away}ms ${MOTION.sheet.leaveEase} ${MOTION.uncle.fold * 0.6}ms both; }
 .ui .folding { pointer-events: none !important; }
 .ui .said.settled .sitter, .ui .said.settled .scroll, .ui .said.settled .words { animation: none; }
-@keyframes beckon { 50% { filter: drop-shadow(0 0 ${MOTION.beckon.glow}px ${INK.gold}) drop-shadow(0 0 ${MOTION.beckon.glow / 3}px ${INK.gold}); } }
-.ui .beckon { animation: beckon ${MOTION.beckon.ms}ms ease-in-out infinite; }
 .ui .two .sure, .ui .two .unsure { transform-box: fill-box; transform-origin: center;
   transition: opacity ${MOTION.fade.ms}ms ${MOTION.fade.ease}, transform ${MOTION.arm.ms}ms ${MOTION.arm.ease}; }
 .ui .two .sure { opacity: 0; transform: scale(${MOTION.arm.from}); }
