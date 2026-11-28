@@ -723,8 +723,8 @@ async function attempt(flow: Flow): Promise<string[]> {
   );
   await page.waitForTimeout(1500);
   await clearTrace(page);
-  const failures: string[] = [];
-  let counted = (await traceOf(page)).length;
+  const failures: string[] = [],
+    earlier: string[] = [];
   const steady = async (when: string) => {
     if (flow.start === 'sunk') return;
     for (const churn of (await churnOf(page)).slice(0, 4))
@@ -796,9 +796,9 @@ async function attempt(flow: Flow): Promise<string[]> {
     },
     fail: (why) => failures.push(why),
     async drew(line, times) {
-      const lines = await traceOf(page);
-      const fresh = lines.slice(counted);
-      counted = lines.length;
+      const fresh = await traceOf(page);
+      await clearTrace(page);
+      earlier.push(...fresh);
       const n = fresh.filter((l) => line.test(l)).length;
       if (n !== times)
         failures.push(`drew ${line.source} ${n} times, expected ${times}`);
@@ -845,7 +845,7 @@ async function attempt(flow: Flow): Promise<string[]> {
   } catch (e) {
     failures.push(String(e).split('\n')[0]);
   }
-  const lines = await traceOf(page);
+  const lines = [...earlier, ...(await traceOf(page))];
   for (const line of lines.filter((l) => BAD.test(l)))
     failures.push(`trace: ${line.slice(0, 220)}`);
   failures.push(...errors.map((e) => `page error: ${e}`));
