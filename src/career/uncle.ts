@@ -3,11 +3,20 @@ import { PLANET } from './uncle/planet.ts';
 import { SEA, type SeaFacts } from './uncle/sea.ts';
 import { TEAM } from './uncle/team.ts';
 import { DEAL, NEGOTIATION } from './uncle/deal.ts';
+import { SHIP } from './uncle/ship.ts';
+import { SPONSORS } from './uncle/sponsors.ts';
+import { OPPONENTS } from './uncle/opponents.ts';
+import { OFFSEASON, PAPER, RESULT, type ResultFacts } from './uncle/result.ts';
 import type { LobbyView } from './views/lobby.ts';
 import type { PlanetView } from './views/planet.ts';
 import type { TeamView } from './views/team.ts';
 import type { DealView } from './views/deal.ts';
 import type { NegotiationView } from './views/negotiation.ts';
+import type { ShipView } from './views/ship.ts';
+import type { SponsorsView } from './views/sponsors.ts';
+import type { OpponentsView } from './views/opponents.ts';
+import type { OffseasonPages } from './views/offseason.ts';
+import type { PaperView } from './views/paper.ts';
 
 export type Said<F> = {
   id: string;
@@ -23,6 +32,12 @@ export const SPOKEN = [
   'team',
   'deal',
   'negotiation',
+  'ship',
+  'sponsors',
+  'opponents',
+  'result',
+  'paper',
+  'offseason',
   'sea',
 ] as const;
 export type Spoken = (typeof SPOKEN)[number];
@@ -32,6 +47,12 @@ export type Facts = {
   team: TeamView;
   deal: DealView;
   negotiation: NegotiationView;
+  ship: ShipView;
+  sponsors: SponsorsView;
+  opponents: OpponentsView;
+  result: ResultFacts;
+  paper: PaperView;
+  offseason: OffseasonPages;
   sea: SeaFacts;
 };
 
@@ -48,6 +69,12 @@ export const UNCLE: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   team: TEAM,
   deal: DEAL,
   negotiation: NEGOTIATION,
+  ship: SHIP,
+  sponsors: SPONSORS,
+  opponents: OPPONENTS,
+  result: RESULT,
+  paper: PAPER,
+  offseason: OFFSEASON,
   sea: SEA,
 };
 

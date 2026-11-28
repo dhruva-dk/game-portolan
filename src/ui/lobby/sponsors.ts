@@ -146,9 +146,11 @@ function filled(card: SponsorCard, o: { sealed: boolean; fresh: boolean }) {
       SIZES.emblem
     ) +
     names +
+    '<g data-uncle="fee">' +
     glyph('coin', feeX + SIZES.coin / 2, feeY, SIZES.coin) +
     figure(feeX + feeW, feeY, fee, SIZES.fee, { anchor: 'end', weight: 600 }) +
-    goalSvg +
+    '</g>' +
+    `<g data-uncle="goal-${card.objective}">${goalSvg}</g>` +
     chevron +
     glyph('coin', bx + SIZES.coin / 2, rowY, SIZES.coin) +
     figure(bx + bonusW, rowY, bonus, SIZES.bonus, {
@@ -167,7 +169,7 @@ function filled(card: SponsorCard, o: { sealed: boolean; fresh: boolean }) {
 
 const hollow = () =>
   rig(true) +
-  emptyCloth() +
+  `<g data-uncle="hollow">${emptyCloth()}</g>` +
   `<g opacity=".3">${shieldOutline(middle, clothTop + PENNANT.band - 3, SIZES.emblem)}</g>`;
 
 function ground() {

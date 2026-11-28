@@ -12,6 +12,10 @@ import { loadCareer, memoryStore } from '../src/app/save.ts';
 import { UNCLE, linesOf, type Line } from '../src/career/uncle.ts';
 import { lobbyView } from '../src/career/views/lobby.ts';
 import { dealView } from '../src/career/views/deal.ts';
+import { sponsorsView } from '../src/career/views/sponsors.ts';
+import { moneyView, resultView } from '../src/career/views/result.ts';
+import { offseasonPages } from '../src/career/views/offseason.ts';
+import type { CareerState } from '../src/career/state.ts';
 import { MOTION } from '../src/ui/base/house.ts';
 
 // Taps through the lobby on a touch screen, the way a player would, and checks
@@ -24,15 +28,17 @@ const MONKEY = Number(process.env.MONKEY ?? 90),
   SEEDS = (process.env.MONKEY_SEEDS ?? '1,2,3').split(',').map(Number);
 const navOfStep = (s: Steps) => navOf(s.page);
 
-async function lobbyLines(s: Steps): Promise<Line[]> {
+async function careerIn(s: Steps): Promise<CareerState | null> {
   const saved = await careerOf(s.page),
     career =
       saved === null ? null : await loadCareer(memoryStore({ career: saved }));
-  if (career === null) {
-    s.fail('no career');
-    return [];
-  }
-  return linesOf('lobby', lobbyView(career));
+  if (career === null) s.fail('no career');
+  return career;
+}
+
+async function lobbyLines(s: Steps): Promise<Line[]> {
+  const career = await careerIn(s);
+  return career ? linesOf('lobby', lobbyView(career)) : [];
 }
 
 async function talkedThrough(s: Steps): Promise<string[]> {
@@ -642,6 +648,131 @@ const flows: Flow[] = [
       for (const id of ['seasons', 'fee', 'clause'])
         if (!said.includes(`negotiation.${id}`))
           s.fail(`uncle never said negotiation.${id}`);
+    },
+  },
+  {
+    name: 'on the ship uncle explains the head, the rows, build and focus, then each part as it is visited',
+    races: 2,
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="ship"]', 1200);
+      const said = await talkedThrough(s);
+      for (const id of [
+        'design',
+        'fitted',
+        'build',
+        'focus',
+        'gain',
+        'stops',
+        'sails',
+        'paint',
+      ])
+        if (!said.includes(`ship.${id}`))
+          s.fail(`uncle never said ship.${id} on opening the ship`);
+      for (const [i, line] of [
+        'rigging',
+        'rudder',
+        'hull',
+        'keel',
+        'mounts',
+        'gun',
+      ].entries()) {
+        await s.tap(`[data-tap="stop-${i + 1}"]`, 900);
+        const there = await talkedThrough(s);
+        if (!there.includes(`ship.${line}`))
+          s.fail(`uncle never said ship.${line} at that part`);
+        said.push(...there);
+      }
+      for (const id of ['kinds', 'pick', 'still', 'fit', 'cannon'])
+        if (!said.includes(`ship.${id}`))
+          s.fail(`uncle never said ship.${id} at the gun`);
+    },
+  },
+  {
+    name: 'at the sponsors uncle says each line due there, once each',
+    async run(s) {
+      await talkedThrough(s);
+      const career = await careerIn(s);
+      const due = career
+        ? linesOf('sponsors', sponsorsView(career)).map((line) => line.key)
+        : [];
+      await s.tap('[data-ui="lobby"] [data-tap="sponsors"]', 1200);
+      const said = await talkedThrough(s);
+      if ([...said].sort().join() !== [...due].sort().join())
+        s.fail(`uncle said ${said.join(' ')} where ${due.join(' ')} were due`);
+    },
+  },
+  {
+    name: 'at the opponents uncle explains the table, then a sheet, then a rival card',
+    races: 2,
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="opponents"]', 1200);
+      const said = await talkedThrough(s);
+      for (const id of ['table', 'points', 'strength'])
+        if (!said.includes(`opponents.${id}`))
+          s.fail(`uncle never said opponents.${id} at the table`);
+      await s.tap('[data-ui="opponents"] [data-tap^="row-"]', 1200);
+      const sheet = await talkedThrough(s);
+      if (!sheet.includes('opponents.sheetShips'))
+        s.fail('uncle never said opponents.sheetShips on a sheet');
+      await s.tap('[data-ui="opponents"] [data-tap="card-driver"]', 1200);
+      const card = await talkedThrough(s);
+      for (const id of ['report', 'poach'])
+        if (!card.includes(`opponents.${id}`))
+          s.fail(`uncle never said opponents.${id} on a rival's card`);
+    },
+  },
+  {
+    name: 'through a result uncle says each line due on the race, the money and the paper',
+    start: 'result',
+    async run(s) {
+      const career = await careerIn(s),
+        race = career && resultView(career),
+        money = career && moneyView(career);
+      const due =
+        race && money
+          ? linesOf('result', { race, money }).map((line) => line.key)
+          : [];
+      const said: string[] = [];
+      for (let i = 0; i < 8 && (await s.flow()) === 'result'; i++) {
+        await s.wait(1500);
+        said.push(...(await talkedThrough(s)));
+        await s.tap('[data-ui="result"]', 900);
+      }
+      if ([...said].sort().join() !== [...due].sort().join())
+        s.fail(`uncle said ${said.join(' ')} where ${due.join(' ')} were due`);
+      await s.expectFlow('paper');
+      await s.wait(2500);
+      const paper = await talkedThrough(s);
+      if (!paper.includes('paper.names'))
+        s.fail(`uncle said ${paper.join(' ')} on the paper, never the names`);
+    },
+  },
+  {
+    name: 'through the winter uncle says each line due on its page, then points at Team',
+    races: 10,
+    start: 'result',
+    async run(s) {
+      const career = await careerIn(s),
+        pages = career && offseasonPages(career);
+      const due = pages
+        ? linesOf('offseason', pages).map((line) => line.key)
+        : [];
+      for (let i = 0; i < 8 && (await s.flow()) === 'result'; i++) {
+        await s.wait(1500);
+        await talkedThrough(s);
+        await s.tap('[data-ui="result"]', 900);
+      }
+      await s.expectFlow('offseason');
+      const said: string[] = [];
+      for (let i = 0; i < 6 && (await s.flow()) === 'offseason'; i++) {
+        await s.wait(2500);
+        said.push(...(await talkedThrough(s)));
+        await s.tap('[data-ui="offseason"] [data-tap="continue"]', 900);
+      }
+      if ([...said].sort().join() !== [...due].sort().join())
+        s.fail(`uncle said ${said.join(' ')} where ${due.join(' ')} were due`);
     },
   },
   {

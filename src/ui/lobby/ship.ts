@@ -45,6 +45,7 @@ const GUNNED = {
   buildH: 32,
 } as const;
 const ROW = { sailor: 24, numeral: 80, barX: 88, barH: 8 } as const;
+const PALE = 4;
 const FOCUS = { h: 42, portrait: 24 } as const;
 const ARROW = { r: 20, size: 22 } as const;
 const STOPS = { r: 18, step: 46, glyph: 22, portrait: 18 } as const;
@@ -101,11 +102,15 @@ function levelBar(
   if (ghost !== undefined)
     s +=
       `<g id="${id}-ghost"><rect ${fill(ghost)} fill="${WASH.ochre}" opacity=".35"/>` +
-      `<rect ${fill(ghost)} fill="url(#h-open)" opacity=".55"/></g>`;
+      `<rect ${fill(ghost)} fill="url(#h-open)" opacity=".55"/>` +
+      ((inner * (ghost - value)) / most >= PALE
+        ? `<rect ${span(value, ghost)} fill="none" data-uncle="ghost"/>`
+        : '') +
+      '</g>';
   s += `<rect id="${id}" class="bar level" x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2(inner)}" height="${r2(h - 2 * inset)}" fill="${WASH.ochre}" opacity=".9" style="transform:scaleX(${r2(value / most)})"/>`;
   if (loss !== undefined && loss < value)
     s +=
-      `<g id="${id}-loss"><rect ${span(loss, value)} fill="${WASH.vermilion}" opacity=".4"/>` +
+      `<g id="${id}-loss" data-uncle="downgrade"><rect ${span(loss, value)} fill="${WASH.vermilion}" opacity=".4"/>` +
       `<rect ${span(loss, value)} fill="url(#h-loss)"/></g>`;
   for (let i = 1; i < 4; i++)
     s += `<path d="M${r2(x + (w * i) / 4)} ${r2(top)}v${r2(h * 0.35)}" stroke="${INK.iron}" stroke-width=".6" opacity=".5"/>`;
@@ -152,7 +157,7 @@ function buildFace(b: BuildView, y: number, h: number) {
       fill: b.down ? INK.rubric : INK.iron,
     });
   return (
-    slip(x, y, w, h, b.faint ? {} : { fill: GILT }) +
+    `<g${b.fit ? ' data-uncle="refit"' : ''}>${slip(x, y, w, h, b.faint ? {} : { fill: GILT })}</g>` +
     (b.faint ? `<g opacity="${FAINT + 0.1}">${body}</g>` : body) +
     (b.why === 'funds'
       ? glyph('cross', cx + coin / 2, cy, coin + 3, { ink: 'rubric' })
@@ -203,6 +208,7 @@ export function createShip(port: LobbyPort) {
   next.style.marginRight = `calc(${SIDE.w + SPACE.gap}px * var(--k))`;
   const stops = piece(el, 'bottom center', false, true);
   stops.style.marginLeft = scene;
+  stops.dataset.uncle = 'stops';
   const paint = piece(el, 'top left', false, true);
   const burst = document.createElement('div');
   burst.className = 'mark';
@@ -318,12 +324,14 @@ export function createShip(port: LobbyPort) {
   function head(v: ShipView) {
     const mark = STAT[v.line];
     return (
+      `<g data-uncle="head-${v.line}">` +
       glyph(mark.glyph, PAD + HEAD.glyph / 2, HEAD.y, HEAD.glyph) +
       word(PAD + HEAD.glyph + SPACE.gap, HEAD.y, mark.word, TYPE.name + 1, {
         anchor: 'start',
         weight: 600,
       }) +
-      `<g id="design-figure">${figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, { anchor: 'end', weight: 700 })}</g>` +
+      '</g>' +
+      `<g id="design-figure" data-uncle="design">${figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, { anchor: 'end', weight: 700 })}</g>` +
       levelBar('design-bar', PAD, HEAD.bar, INNER, HEAD.barH, {
         value: v.design,
         most: v.scale.most,
@@ -339,13 +347,19 @@ export function createShip(port: LobbyPort) {
     return `transform:translateX(${r2(kindX(at, n) - kindX(0, n))}px)`;
   }
 
-  function kindCell(v: ShipView, k: KindView, i: number, n: number) {
+  function kindCell(
+    v: ShipView,
+    k: KindView,
+    i: number,
+    n: number,
+    still: boolean
+  ) {
     const cw = INNER / n,
       cx = kindX(i, n),
       picked = k.kind === v.pick;
     return (
-      `<g id="kind-${i}"><rect x="${r2(cx - cw / 2)}" y="${KINDS.y - KINDS.h / 2 + 8}" width="${r2(cw)}" height="${KINDS.h}" fill="transparent"/><g class="face">` +
-      glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph) +
+      `<g id="kind-${i}"${still ? ' data-uncle="still"' : ''}><rect x="${r2(cx - cw / 2)}" y="${KINDS.y - KINDS.h / 2 + 8}" width="${r2(cw)}" height="${KINDS.h}" fill="transparent"/><g class="face">` +
+      `<g data-uncle="gun-${k.kind}">${glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph)}</g>` +
       figure(cx, KINDS.level, grouped(k.design, 1), TYPE.small + 1, {
         weight: picked ? 700 : 600,
         fill: picked ? INK.iron : INK.sepia,
@@ -358,11 +372,16 @@ export function createShip(port: LobbyPort) {
     const kinds = v.kinds;
     if (!kinds) return '';
     const px = kindX(0, kinds.length) + 14,
-      py = KINDS.y - 8;
+      py = KINDS.y - 8,
+      still = kinds.findIndex((k) => k.kind !== v.pick);
     return (
       `<path d="M${PAD} ${HEAD.bar + 12}H${SIDE.w - PAD}" stroke="${INK.iron}" stroke-width=".5" opacity=".45"/>` +
-      kinds.map((k, i) => kindCell(v, k, i, kinds.length)).join('') +
-      `<g id="kind-designer" class="picked" style="${pickAt(v)}">` +
+      '<g data-uncle="kinds">' +
+      kinds
+        .map((k, i) => kindCell(v, k, i, kinds.length, i === still))
+        .join('') +
+      '</g>' +
+      `<g id="kind-designer" data-uncle="pick" class="picked" style="${pickAt(v)}">` +
       (v.designer === null
         ? outline(px, py, KINDS.portrait)
         : tile(v.designer, px, py, KINDS.portrait)) +
@@ -394,7 +413,7 @@ export function createShip(port: LobbyPort) {
         0,
         fits.findIndex((f) => f.kind === pick)
       );
-    let s = `<g id="fit-mark-${row.slot}" class="picked" style="transform:translateX(${r2(index * L.fitW)}px)">${slip(PAD + L.fitX + 2, fy - L.fitH / 2, L.fitW - 4, L.fitH, { fill: GILT, bold: true, flat: true, rule: false })}</g>`;
+    let s = `<g data-uncle="fits"><rect x="${PAD + L.fitX}" y="${r2(fy - L.fitH / 2)}" width="${L.fitW * fits.length}" height="${L.fitH}" fill="none"/></g><g id="fit-mark-${row.slot}" class="picked" style="transform:translateX(${r2(index * L.fitW)}px)">${slip(PAD + L.fitX + 2, fy - L.fitH / 2, L.fitW - 4, L.fitH, { fill: GILT, bold: true, flat: true, rule: false })}</g>`;
     fits.forEach((f, i) => {
       const cx = PAD + L.fitX + L.fitW * (i + 0.5);
       s +=
@@ -437,7 +456,7 @@ export function createShip(port: LobbyPort) {
       `<g id="fitted-${row.slot}">${figure(PAD + ROW.numeral, ly + 1, grouped(row.fitted, 1), TYPE.figure - 2, { anchor: 'end', weight: 600 })}</g>` +
       `<g id="bar-${row.slot}">${barArt(v, row)}</g>` +
       fitsArt(row, top) +
-      `<g id="build-${row.slot}"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
+      `<g id="build-${row.slot}" data-uncle="build"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
       '</g>'
     );
   }
@@ -458,7 +477,7 @@ export function createShip(port: LobbyPort) {
       (v.designer === null
         ? outline(px, cy, FOCUS.portrait)
         : tile(v.designer, px, cy, FOCUS.portrait)) +
-      `<g id="focus-gain">${figure(
+      `<g id="focus-gain" data-uncle="gain">${figure(
         right - per - SPACE.hair,
         cy,
         `+${grouped(v.focus.gain, 1)}`,
@@ -489,7 +508,7 @@ export function createShip(port: LobbyPort) {
       head(v) +
       kindsRow(v) +
       `<path d="M${PAD + 20} ${split}H${SIDE.w - PAD - 20}" stroke="${INK.iron}" stroke-width=".5" opacity=".4"/>` +
-      `<g id="rows">${v.rows.map((row) => rowArt(v, row)).join('')}</g>` +
+      `<g id="rows" data-uncle="rows">${v.rows.map((row) => rowArt(v, row)).join('')}</g>` +
       `<g id="focus-box">${focusArt(v)}</g>`
     );
   }
@@ -730,7 +749,7 @@ export function createShip(port: LobbyPort) {
       svg = null;
       acted = null;
     },
-    show(pricing: ShipPricing) {
+    show(pricing: ShipPricing): ShipView {
       price = pricing;
       const v = price(line),
         before = view,
@@ -743,24 +762,17 @@ export function createShip(port: LobbyPort) {
         paintButton();
         drawStops(v);
         draw(v, null);
-        return;
-      }
-      if (JSON.stringify(before) === JSON.stringify(v)) return;
-      if (did === 'pick') {
-        landPick(v, before);
-        return;
-      }
-      if (did === 'focus') {
-        landFocus(v, before);
-        return;
-      }
-      if (did) {
+      } else if (JSON.stringify(before) === JSON.stringify(v)) return v;
+      else if (did === 'pick') landPick(v, before);
+      else if (did === 'focus') landFocus(v, before);
+      else if (did) {
         chosen[did.slot] = null;
         landBuild(v, before, did.slot, did.build);
-        return;
+      } else {
+        draw(v, null);
+        moveStops(v);
       }
-      draw(v, null);
-      moveStops(v);
+      return v;
     },
     stop: () => LINES.indexOf(line),
     reset() {

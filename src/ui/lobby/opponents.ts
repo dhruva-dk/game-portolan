@@ -61,7 +61,7 @@ function rowArt(row: StandingRow, mean: number) {
   const cy = ROW / 2,
     w = LIST.w,
     burst = least('starburst');
-  let s = `<rect x="0" y="0" width="${w}" height="${ROW}" fill="transparent"/>`;
+  let s = `<rect data-uncle="row" x="0" y="0" width="${w}" height="${ROW}" fill="transparent"/>`;
   if (row.yours) {
     const [dye] = liveryColors(row.livery);
     s +=
@@ -89,13 +89,16 @@ function rowArt(row: StandingRow, mean: number) {
     anchor: 'start',
   });
   s +=
+    '<g data-uncle="points">' +
     figure(COLS.points, cy + 0.5, grouped(row.points), TYPE.name + 1, {
       anchor: 'end',
       weight: 600,
-    }) + glyph('starburst', COLS.points + 3 + burst / 2, cy, burst);
+    }) +
+    glyph('starburst', COLS.points + 3 + burst / 2, cy, burst) +
+    '</g>';
   const bw = COLS.end - COLS.bar;
   s +=
-    `<g class="drawn">${rangeBar(COLS.bar, cy, bw, COLS.barH, { scale: LEVELS, lo: row.strength.lo, hi: row.strength.hi, notches: 4 })}</g>` +
+    `<g class="drawn" data-uncle="strength">${rangeBar(COLS.bar, cy, bw, COLS.barH, { scale: LEVELS, lo: row.strength.lo, hi: row.strength.hi, notches: 4 })}</g>` +
     `<path class="ticked-in" d="M${r2(COLS.bar + 1.4 + ((bw - 2.8) * mean) / 100)} ${r2(cy - COLS.barH / 2 - 2.5)}v${COLS.barH + 5}" stroke="${INK.iron}" stroke-width="1.8" stroke-linecap="round"/>`;
   return s;
 }

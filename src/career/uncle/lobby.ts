@@ -96,6 +96,13 @@ export const LOBBY: readonly Said<LobbyView>[] = [
     if: (v) => v.money.balance < REPOSSESSION.below / 2,
   },
   {
+    id: 'shop',
+    at: 'team',
+    says: 'Every seat has fresh faces now. Go shopping.',
+    if: (v) => v.race === null,
+    closes: 'team',
+  },
+  {
     id: 'winter',
     at: 'winter',
     says: 'Winter. Parts rot, people age. Shop for staff.',

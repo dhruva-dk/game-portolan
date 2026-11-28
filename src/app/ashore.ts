@@ -15,11 +15,7 @@ import { shipView } from '../career/views/ship.ts';
 import { sponsorsView } from '../career/views/sponsors.ts';
 import { opponentsView, teamSheetView } from '../career/views/opponents.ts';
 import { paperView } from '../career/views/paper.ts';
-import {
-  peopleView,
-  tableView,
-  winterView,
-} from '../career/views/offseason.ts';
+import { offseasonPages } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
 import { dressOf, lookOf } from '../play/colors.ts';
 import { createGame } from '../play/game.ts';
@@ -321,7 +317,8 @@ export async function ashore(
   );
   const said = document.createElement('div');
   said.className = 'said-host';
-  said.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  said.style.cssText =
+    'position:absolute;inset:0;pointer-events:none;z-index:3';
   uiLayer().append(said);
   const uncle = createUncle({
     host: said,
@@ -565,7 +562,7 @@ export async function ashore(
       if (race && money) result.show(race, money, now.step);
     }
     if (now?.screen === 'offseason') {
-      const pages = winterPages();
+      const pages = offseasonPages(career);
       if (pages) offseason.show(pages, now.page);
     }
     if (now?.screen === 'paper' && was?.screen !== 'paper') {
@@ -573,15 +570,6 @@ export async function ashore(
       if (built) paper.ready();
     }
     if (was !== null && now === null) rise(lobby.el, true);
-  }
-
-  function winterPages() {
-    const career = world.career;
-    if (career.phase !== 'offseason') return null;
-    const table = tableView(career),
-      people = peopleView(career),
-      winter = winterView(career);
-    return table && people && winter ? { table, people, winter } : null;
   }
 
   // Draws every open screen from the world as the screens show it.
@@ -606,6 +594,23 @@ export async function ashore(
       if (top === null) hear('lobby', v, lobby.el);
     }
     if (nav.flow?.screen === 'paper') paper.update(sheetOf);
+    if (top === null)
+      switch (nav.flow?.screen) {
+        case 'result': {
+          const race = resultView(career),
+            money = moneyView(career);
+          if (race && money) hear('result', { race, money }, result.el);
+          break;
+        }
+        case 'offseason': {
+          const pages = offseasonPages(career);
+          if (pages) hear('offseason', pages, offseason.el);
+          break;
+        }
+        case 'paper':
+          hear('paper', paperView(career), paper.el);
+          break;
+      }
     for (const f of nav.stack)
       switch (f.screen) {
         case 'team': {
@@ -625,24 +630,32 @@ export async function ashore(
           if (v && f === top) hear('negotiation', v, negotiation.el);
           break;
         }
-        case 'ship':
-          ship.show((line) => shipView(career, line));
+        case 'ship': {
+          const v = ship.show((line) => shipView(career, line));
+          if (f === top) hear('ship', v, ship.el);
           break;
+        }
         case 'paint':
           paint.show((edit: PaintEdit | null) => paintView(career, edit));
           break;
-        case 'sponsors':
-          sponsors.show(sponsorsView(career));
+        case 'sponsors': {
+          const v = sponsorsView(career);
+          sponsors.show(v);
+          if (f === top) hear('sponsors', v, sponsors.el);
           break;
+        }
         case 'planet': {
           const v = planetView(career);
           planet.show(v);
           if (f === top) hear('planet', v, planet.el);
           break;
         }
-        case 'opponents':
-          opponents.show(opponentsView(career), sheetOf);
+        case 'opponents': {
+          const v = opponentsView(career);
+          opponents.show(v, sheetOf);
+          if (f === top) hear('opponents', v, opponents.el);
           break;
+        }
       }
     uncle.hear(
       top?.screen ?? nav.flow?.screen ?? 'lobby',

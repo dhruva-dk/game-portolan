@@ -107,3 +107,17 @@ export function winterView(state: CareerState): WinterView | null {
   if (report === null) return null;
   return { lines: LINES.map((line) => ({ line, bars: barsOf(report, line) })) };
 }
+
+export type OffseasonPages = {
+  table: TableView;
+  people: PeopleView;
+  winter: WinterView;
+};
+
+export function offseasonPages(state: CareerState): OffseasonPages | null {
+  if (state.phase !== 'offseason') return null;
+  const table = tableView(state),
+    people = peopleView(state),
+    winter = winterView(state);
+  return table && people && winter ? { table, people, winter } : null;
+}

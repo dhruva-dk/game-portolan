@@ -11,14 +11,36 @@ export type Anchor = (at: string) => Beside | null;
 
 export const nowhere: Anchor = () => null;
 
+const within = (x: number, y: number, b: DOMRect) =>
+  x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+
+function seen(el: Element, x: number, y: number) {
+  if (x < 0 || y < 0 || x > view.w || y > view.h) return false;
+  for (let up = el.parentElement; up; up = up.parentElement)
+    if (
+      getComputedStyle(up).overflow !== 'visible' &&
+      !within(x, y, up.getBoundingClientRect())
+    )
+      return false;
+  return true;
+}
+
 export const named =
   (root: ParentNode): Anchor =>
   (at) => {
-    const el = root.querySelector(`[data-tap="${at}"], [data-uncle="${at}"]`);
-    if (!el || el.closest('[hidden], .gone')) return null;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return null;
-    return { el, side: r.top + r.height / 2 > view.h / 2 ? 'down' : 'up' };
+    const all = root.querySelectorAll(
+      `[data-tap="${at}"], [data-uncle="${at}"]`
+    );
+    for (let i = 0; i < all.length; i++) {
+      const el = all[i];
+      if (el.closest('[hidden], .gone')) continue;
+      const r = el.getBoundingClientRect(),
+        y = r.top + r.height / 2;
+      if (r.width === 0 && r.height === 0) continue;
+      if (!seen(el, r.left + r.width / 2, y)) continue;
+      return { el, side: y > view.h / 2 ? 'down' : 'up' };
+    }
+    return null;
   };
 
 const ending = (a: Animation) => {
@@ -32,14 +54,7 @@ export const still = (el: Element) =>
     return a.playState === 'running' && ending(a) && !!target?.contains(el);
   });
 
-const SPOKEN = {
-  gap: 4,
-  edge: 10,
-  clear: 70,
-  every: 15,
-  tries: 4,
-  late: 8,
-} as const;
+const SPOKEN = { gap: 4, edge: 10, clear: 70, tries: 4, late: 8 } as const;
 
 type Placed = { left: number; top: number; html: string };
 
@@ -99,8 +114,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
   let up: Saying | null = null,
     said: HTMLDivElement | null = null,
     beside: Beside | null = null,
-    where = '',
-    frames = 0;
+    where = '';
 
   const place = () => {
     if (!said || !up || !beside) return;
@@ -152,15 +166,18 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     said = el;
     place();
     by.el.classList.add('beckon');
+    const follow = () => {
+      if (said !== el) return;
+      place();
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
   };
 
   return {
     say(next: Saying | null, by: Beside | null) {
       const same = next?.key === up?.key && by?.el === beside?.el;
-      if (same) {
-        if (++frames % SPOKEN.every === 0) place();
-        return;
-      }
+      if (same) return;
       if (said) fold();
       if (next !== null && by) open(next, by);
     },

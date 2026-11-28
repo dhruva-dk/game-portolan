@@ -1,4 +1,5 @@
 import type {
+  OffseasonPages,
   PeopleView,
   SeasonFace,
   TableEntry,
@@ -26,12 +27,6 @@ import { onTap } from '../base/touch.ts';
 import { piece, placed, screen } from '../base/ui.ts';
 import { fitted, label, measured, word } from '../base/word.ts';
 import type { LobbyPort } from './port.ts';
-
-type OffseasonPages = {
-  table: TableView;
-  people: PeopleView;
-  winter: WinterView;
-};
 
 const CONTINUE = { gap: 44, w: 176, size: TYPE.ribbon - 2 } as const;
 
@@ -417,7 +412,7 @@ export function createOffseason(port: LobbyPort) {
     window.setTimeout(() => old.remove(), MOTION.leafed.ms);
   }
 
-  function land(p: Page, instant: boolean) {
+  function land(p: Page, at: string, instant: boolean) {
     lift(node);
     const h = p.h + CONTINUE.gap + 26;
     body.style.width = `${p.w}px`;
@@ -426,7 +421,8 @@ export function createOffseason(port: LobbyPort) {
     const svg = svgNode(
       p.w,
       h,
-      p.art + continueFace(p.w / 2, p.h + CONTINUE.gap)
+      `<g data-uncle="${at}">${p.art}</g>` +
+        continueFace(p.w / 2, p.h + CONTINUE.gap)
     );
     next.append(svg);
     pressable(
@@ -449,9 +445,9 @@ export function createOffseason(port: LobbyPort) {
   function go(to: number, instant = false) {
     if (!pages) return;
     page = to;
-    if (to === 1) land(tableArt(pages.table), instant);
-    if (to === 2) land(peopleArt(pages.people), instant);
-    if (to === 3) land(winterArt(pages.winter), instant);
+    if (to === 1) land(tableArt(pages.table), 'season-table', instant);
+    if (to === 2) land(peopleArt(pages.people), 'people', instant);
+    if (to === 3) land(winterArt(pages.winter), 'winter-bars', instant);
     if (to === 4) port.open('paper');
   }
 

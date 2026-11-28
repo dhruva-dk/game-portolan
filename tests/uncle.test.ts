@@ -9,15 +9,22 @@ import {
   SPOKEN,
   type Spoken,
 } from '../src/career/uncle.ts';
+import { placePoints } from '../src/career/rules/standing.ts';
 import {
   CONTRACTS,
+  ECONOMY,
   LEAGUE,
   NEGOTIATION,
+  POINTS,
   RACE_MONEY,
+  REPAINT,
   REPOSSESSION,
   SCOUTING,
+  SPONSORS,
 } from '../src/career/tuning.ts';
-import { TRICKS } from '../src/sim/tuning.ts';
+import { LINES } from '../src/career/state.ts';
+import { KINDS } from '../src/sim/kinds.ts';
+import { MATCH_END, TRICKS } from '../src/sim/tuning.ts';
 import { lobbyView } from '../src/career/views/lobby.ts';
 import {
   PLAYER_SHIP,
@@ -110,8 +117,26 @@ test('every figure uncle quotes is the one the rules use', () => {
     ['deal', 'approach', `${SCOUTING.approach} puts anyone`],
     ['negotiation', 'tries', `${NUMBERS[NEGOTIATION.attempts]} tries`],
     ['negotiation', 'reserve', `${NUMBERS[CONTRACTS.reserveRaces]} races`],
+    ['ship', 'stops', `${NUMBERS[LINES.length]} parts`],
+    ['ship', 'kinds', `${NUMBERS[KINDS.length]} guns`],
+    ['ship', 'paint', REPAINT.cost.toLocaleString('en')],
+    [
+      'result',
+      'interest',
+      `${NUMBERS[Math.round(RACE_MONEY.interest * 100)]} percent`,
+    ],
+    ['sponsors', 'slots', `${NUMBERS[SPONSORS.slots]} slots`],
+    [
+      'opponents',
+      'points',
+      `top forty places score. plus ${NUMBERS[POINTS.perSinking]}`,
+    ],
   ];
   assert.equal(LEAGUE.teams, 40);
+  assert.equal(MATCH_END.afloatAt, 4);
+  assert.equal(POINTS.lastScoring, 40);
+  assert.equal(placePoints(POINTS.lastScoring), 1);
+  assert.equal(ECONOMY.winter, 0.2);
   assert.equal(CONTRACTS.releaseShare, 0.5);
   assert.equal(NEGOTIATION.feeWeight, 1.5);
   assert.equal(RACE_MONEY.interest, 0.05);

@@ -6,6 +6,7 @@ import {
   fitRefusal,
 } from '../development.ts';
 import { designOf, targetOf } from '../design.ts';
+import { nextRace } from '../fit.ts';
 import { seatHolder, seatStat } from '../lookup.ts';
 import { designGain, gainRate } from '../rules/development.ts';
 import {
@@ -58,6 +59,7 @@ export type ShipView = {
   focus: { on: boolean; gain: number; faint: boolean };
   kinds: KindView[] | null;
   pick: GunKind;
+  race: number | null;
 };
 
 export const shown = (level: number): number => Math.round(level * 10) / 10;
@@ -148,5 +150,6 @@ export function shipView(state: CareerState, line: Line): ShipView {
     },
     kinds: line === 'gun' ? kindsOf(team) : null,
     pick: team.pick,
+    race: state.phase === 'offseason' ? null : nextRace(state).race,
   };
 }

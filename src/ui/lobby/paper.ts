@@ -172,7 +172,7 @@ function set(
             lead = s.text.length - s.text.trimStart().length,
             skip = lead > 0 ? measured(' ', o.size, { weight: o.weight }) : 0;
           return (
-            `<g class="link" data-link="${id}">` +
+            `<g class="link" data-link="${id}" data-uncle="link">` +
             `<rect x="${r2(left + s.x)}" y="${r2(cy - HIT / 2)}" width="${r2(s.w)}" height="${HIT}" fill="transparent"/>` +
             text +
             `<path class="under" d="M${r2(left + s.x + skip)} ${r2(under)}H${r2(left + s.x + s.w)}" stroke="${INK.iron}" stroke-width="1.2" stroke-linecap="round"/>` +
@@ -372,7 +372,7 @@ function raceEdition(v: PaperView, links: Links) {
     });
     if (shop) {
       const top = stories.length === 0 ? y : at;
-      s += `<g class="printed" style="--i:${i++}">${strip(shop, x, top, colW)}`;
+      s += `<g class="printed" style="--i:${i++}"><g data-uncle="workshop">${strip(shop, x, top, colW)}</g>`;
       const after = top + STRIP.h + COLUMN.after,
         rows = Math.floor((bottom - after) / COLUMN.grey);
       s += greyed(x, after, colW, Math.min(rows, 9), c + 5) + '</g>';
