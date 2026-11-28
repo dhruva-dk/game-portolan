@@ -1,6 +1,6 @@
 import type { Command } from './commands.ts';
+import { SAID } from './uncle.ts';
 import {
-  BUBBLES,
   ROLES,
   STATS,
   type CareerState,
@@ -24,7 +24,7 @@ const isId = (state: CareerState, id: number): boolean =>
 export function known(state: CareerState, command: Command): boolean {
   switch (command.type) {
     case 'MarkSeen':
-      return BUBBLES.includes(command.id);
+      return SAID.has(command.id);
     case 'BuyReport':
     case 'Approach':
     case 'Offer':

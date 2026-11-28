@@ -184,6 +184,8 @@ function effect(state: CareerState, command: Command): Applied {
       return markRead(state);
     case 'MarkSeen':
       return markSeen(state, command.id);
+    case 'ForgetSeen':
+      return accepted({ ...state, seen: [] });
     case 'SetFocus':
       return unless(focusRefusal(state, command.team, command.focus), () =>
         setFocus(state, command.team, command.focus)

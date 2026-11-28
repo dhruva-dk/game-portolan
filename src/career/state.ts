@@ -298,17 +298,3 @@ export const NEWS_KINDS: readonly NewsKind[] = [
   'sponsorSigned',
   'lineLead',
 ];
-
-export const BUBBLES: readonly string[] = [
-  'steer',
-  'fire',
-  'gust',
-  'heal',
-  'home',
-  'storm',
-  'sunk',
-  'team',
-  'ship',
-  'sponsors',
-  'opponents',
-];

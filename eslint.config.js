@@ -161,7 +161,8 @@ export default [
     files: ['src/ui/**/*.ts'],
     ignores: [
       'src/ui/base/{trace,ui,slider}.ts',
-      'src/ui/sea/{juice,uncle}.ts',
+      'src/ui/base/said.ts',
+      'src/ui/sea/juice.ts',
     ],
     rules: {
       'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE, ...LAYOUT],

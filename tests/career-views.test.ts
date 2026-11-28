@@ -18,7 +18,7 @@ import {
 } from '../src/career/state.ts';
 import { updateTeam } from '../src/career/change.ts';
 import { CONTRACTS, STAND_IN } from '../src/career/tuning.ts';
-import { lobbyView, type LobbyButton } from '../src/career/views/lobby.ts';
+import { lobbyView } from '../src/career/views/lobby.ts';
 import { teamView, type SeatView } from '../src/career/views/team.ts';
 import { dealView, type CandidateView } from '../src/career/views/deal.ts';
 import { negotiationView, type Edit } from '../src/career/views/negotiation.ts';
@@ -26,7 +26,7 @@ import { NEGOTIATION } from '../src/career/tuning.ts';
 import { reportCost } from '../src/career/rules/knowledge.ts';
 import { stars } from '../src/career/rules/person.ts';
 import { SCOUTING } from '../src/career/tuning.ts';
-import { dismissed, haggled, owing, rehearsed } from '../src/app/rehearse.ts';
+import { haggled, owing, rehearsed } from '../src/app/rehearse.ts';
 import { talkWith } from '../src/career/hiring/sign.ts';
 import { dealAfterRace } from '../src/career/hiring/deal.ts';
 
@@ -44,8 +44,6 @@ function sent(state: CareerState, command: Command): CareerState {
 
 const mine = (state: CareerState, change: (team: Team) => Team) =>
   updateTeam(state, YOURS, change);
-
-const shown = (state: CareerState): LobbyButton[] => lobbyView(state).buttons;
 
 const seeing = (state: CareerState, ids: string[]): CareerState => ({
   ...state,
@@ -90,52 +88,20 @@ const noDeals = (state: CareerState): CareerState =>
     deals: { driver: null, designer: null, mechanic: null },
   }));
 
-test('a fresh lobby shows Team alone, with its bubble, and race one of ten', () => {
+test('a fresh lobby shows race one of ten, with nothing owed and nothing moved', () => {
   const view = lobbyView(FRESH);
-  assert.deepEqual(shown(FRESH), ['team']);
-  assert.equal(view.bubble, 'team');
   assert.deepEqual(view.race, { race: 1, of: 10 });
   assert.equal(view.money.interest, null);
   assert.equal(view.standing.moved, 0);
-  assert.equal(view.standing.opens, false);
   assert.equal(view.seed, FRESH.seed);
 });
 
-test('lobby buttons follow the seen list and stay once shown', () => {
-  const all = seeing(FRESH, ['team', 'ship', 'sponsors', 'opponents']);
-  assert.deepEqual(shown(all), ['ship', 'team', 'sponsors', 'opponents']);
-  assert.equal(lobbyView(all).bubble, null);
-  assert.equal(lobbyView(all).standing.opens, true);
-  assert.deepEqual(shown(seeing(FRESH, ['team'])), ['team']);
-  assert.deepEqual(shown(seeing(FRESH, ['team', 'sponsors'])), [
-    'team',
-    'sponsors',
-  ]);
-});
-
-test('a lobby bubble shows its button in step, one bubble at a time', () => {
-  const twoRaces = seeing(rehearsed('views', 2), ['team']);
-  const view = lobbyView(twoRaces);
-  const designer = twoRaces.teams[YOURS].seats.designer !== null;
-  assert.equal(view.bubble, designer ? 'ship' : 'sponsors');
-  assert.ok(shown(twoRaces).includes(view.bubble ?? 'team'));
-  assert.ok(!shown(twoRaces).includes('opponents'));
-  const after = dismissed(twoRaces);
-  assert.equal(lobbyView(after).bubble, null);
-  assert.ok(shown(after).includes('sponsors'));
-});
-
-test('the ship bubble waits for a designer', () => {
-  const seen = seeing(FRESH, ['team']);
-  assert.equal(lobbyView(seen).bubble, null);
-  const role = hiredRole(EARLY);
-  const someone = employee(EARLY, role);
-  const withDesigner = mine(seeing(FRESH, ['team']), (t) => ({
-    ...t,
-    seats: { ...t.seats, designer: someone.id },
-  }));
-  assert.equal(lobbyView(withDesigner).bubble, 'ship');
-  assert.ok(shown(withDesigner).includes('ship'));
+test('what Uncle has said changes nothing in the lobby', () => {
+  for (const state of [FRESH, EARLY])
+    assert.deepEqual(
+      lobbyView(seeing(state, ['team', 'ship', 'sponsors', 'opponents'])),
+      lobbyView(seeing(state, []))
+    );
 });
 
 test('the standing arrow counts the places moved since before the last race', () => {

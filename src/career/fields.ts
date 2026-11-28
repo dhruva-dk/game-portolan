@@ -109,6 +109,7 @@ export function fieldsValid(state: CareerState, command: Command): boolean {
     case 'StartRace':
     case 'FinishOffseason':
     case 'MarkRead':
+    case 'ForgetSeen':
       return true;
     case 'RecordRace':
       return (

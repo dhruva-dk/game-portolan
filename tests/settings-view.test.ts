@@ -29,14 +29,23 @@ test('the defaults are the plan’s: sound 0.8, music 0.6, right-handed, sensiti
   assert.deepEqual(RANGES.sensitivity, { least: 0.5, most: 2, step: 0.05 });
 });
 
-test('the lobby sheet has six rows in the plan’s order, the seed as text and New Career last', () => {
+test('the lobby sheet has seven rows in the plan’s order, the seed as text, Reset Uncle, and New Career last', () => {
   const v = settingsView(SETTINGS, { seed: 'pelican' });
   assert.deepEqual(
     v.rows.map((r) => r.word),
-    ['Sound', 'Music', 'Left-handed', 'Sensitivity', 'Seed', 'New Career']
+    [
+      'Sound',
+      'Music',
+      'Left-handed',
+      'Sensitivity',
+      'Seed',
+      'Reset Uncle',
+      'New Career',
+    ]
   );
   assert.deepEqual(v.rows[4], { kind: 'seed', word: 'Seed', seed: 'pelican' });
-  assert.deepEqual(v.rows[5], { kind: 'newCareer', word: 'New Career' });
+  assert.deepEqual(v.rows[5], { kind: 'forget', word: 'Reset Uncle' });
+  assert.deepEqual(v.rows[6], { kind: 'newCareer', word: 'New Career' });
 });
 
 test('the pause sheet is the same sheet without its last two rows', () => {

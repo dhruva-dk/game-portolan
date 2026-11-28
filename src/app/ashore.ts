@@ -71,6 +71,9 @@ import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './observe.ts';
 import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import { block } from '../ui/base/gate.ts';
+import { named, nowhere, type Anchor } from '../ui/base/said.ts';
+import { createUncle } from '../ui/base/uncle.ts';
+import { linesOf, type Line } from '../career/uncle.ts';
 import { play } from '../ui/base/play.ts';
 import {
   check,
@@ -236,6 +239,7 @@ export async function ashore(
       dispatch({ type: 'Close' });
     },
     enlarge: (card) => dispatch({ type: 'Enlarge', card }),
+    replay: () => uncle.replay(),
     scene: {
       stop(index) {
         if (index === null) game.stage(null, true);
@@ -307,8 +311,17 @@ export async function ashore(
     {
       seed: world.career.seed,
       newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
+      forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
     }
   );
+  const said = document.createElement('div');
+  said.className = 'said-host';
+  said.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  uiLayer().append(said);
+  const uncle = createUncle({
+    host: said,
+    mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
+  });
   const result = createResult(port);
   const offseason = createOffseason(port);
   const paper = createPaper(port);
@@ -571,7 +584,17 @@ export async function ashore(
     if (leaving) return;
     const { career, nav } = shown;
     trace('draw', 'redraw', { stack: nav.stack.map((f) => f.screen) });
-    if (nav.flow === null) lobby.show(lobbyView(career));
+    const top = nav.stack.at(-1) ?? null;
+    let heard: Line[] = [],
+      within: Anchor = nowhere;
+    if (nav.flow === null) {
+      const v = lobbyView(career);
+      lobby.show(v);
+      if (top === null) {
+        heard = linesOf('lobby', v);
+        within = named(lobby.el);
+      }
+    }
     if (nav.flow?.screen === 'paper') paper.update(sheetOf);
     for (const f of nav.stack)
       switch (f.screen) {
@@ -600,6 +623,12 @@ export async function ashore(
           opponents.show(opponentsView(career), sheetOf);
           break;
       }
+    uncle.hear(
+      top?.screen ?? nav.flow?.screen ?? 'lobby',
+      heard,
+      career.seen,
+      within
+    );
   }
 
   expose('redraw', () => redraw());

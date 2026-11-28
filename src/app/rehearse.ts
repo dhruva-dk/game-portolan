@@ -19,7 +19,6 @@ import {
 } from '../career/rules/hiring.ts';
 import { personOf } from '../career/lookup.ts';
 import { NEGOTIATION } from '../career/tuning.ts';
-import { lobbyView } from '../career/views/lobby.ts';
 
 const REHEARSAL = {
   seed: 'test',
@@ -36,15 +35,6 @@ function sent(state: CareerState, command: Command): CareerState {
 
 function ashore(state: CareerState, command: Command): CareerState {
   return sent(runPolicy(state, YOURS).state, command);
-}
-
-export function dismissed(state: CareerState): CareerState {
-  let now = state;
-  for (let bubble = lobbyView(now).bubble; bubble !== null; ) {
-    now = sent(now, { type: 'MarkSeen', team: YOURS, id: bubble });
-    bubble = lobbyView(now).bubble;
-  }
-  return now;
 }
 
 function approached(state: CareerState, roles: readonly Role[]) {
@@ -90,7 +80,7 @@ export function recorded(
   state: CareerState,
   approach: readonly Role[] = []
 ): CareerState {
-  let now = dismissed(state);
+  let now = state;
   if (now.phase === 'offseason')
     now = ashore(now, { type: 'FinishOffseason', team: YOURS });
   now = ashore(approached(now, approach), { type: 'StartRace', team: YOURS });
@@ -100,7 +90,7 @@ export function recorded(
 
 export function wintered(state: CareerState): CareerState {
   return state.phase === 'offseason'
-    ? ashore(dismissed(state), { type: 'FinishOffseason', team: YOURS })
+    ? ashore(state, { type: 'FinishOffseason', team: YOURS })
     : state;
 }
 

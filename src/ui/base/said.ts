@@ -1,11 +1,25 @@
-import { LINES, bubble, type Side } from '../base/bubble.ts';
-import { MOTION } from '../base/house.ts';
-import { svg } from '../base/ink.ts';
-import { onTap } from '../base/touch.ts';
-import { view } from '../base/ui.ts';
-import { trace } from '../base/trace.ts';
+import { bubble, type Side } from './bubble.ts';
+import { MOTION } from './house.ts';
+import { svg } from './ink.ts';
+import { onTap } from './touch.ts';
+import { view } from './ui.ts';
+import { trace } from './trace.ts';
 
 export type Beside = { el: Element; side: Side; aim?: number };
+
+export type Anchor = (at: string) => Beside | null;
+
+export const nowhere: Anchor = () => null;
+
+export const named =
+  (root: ParentNode): Anchor =>
+  (at) => {
+    const el = root.querySelector(`[data-tap="${at}"], [data-uncle="${at}"]`);
+    if (!el || el.closest('[hidden], .gone')) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
+    return { el, side: r.top + r.height / 2 > view.h / 2 ? 'down' : 'up' };
+  };
 
 const SPOKEN = {
   gap: 4,
@@ -66,38 +80,36 @@ function placeBubble(
   return { left, top, html: svg(b.w, b.h, b.svg) };
 }
 
-export function createUncleAtSea<Id extends string>(
-  host: HTMLElement,
-  seen: (id: Id) => void
-) {
-  let id: Id | null = null,
+type Saying = { key: string; says: string };
+
+export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
+  let up: Saying | null = null,
     said: HTMLDivElement | null = null,
     beside: Beside | null = null,
     where = '',
     frames = 0;
 
   const place = () => {
-    if (!said || !id || !beside) return;
+    if (!said || !up || !beside) return;
     const r = beside.el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;
     const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${beside.side},${view.w},${view.h}`;
     if (key === where) return;
     const first = where === '';
     where = key;
-    const p = placeBubble(LINES[id] ?? '', r, beside.side, view, beside.aim);
+    const p = placeBubble(up.says, r, beside.side, view, beside.aim);
     said.style.left = `${p.left.toFixed(1)}px`;
     said.style.top = `${p.top.toFixed(1)}px`;
     said.innerHTML = p.html;
     if (!first) said.querySelector('.said')?.classList.add('settled');
   };
 
-  const fold = (tapped: boolean) => {
-    const going = said,
-      was = id;
-    if (was) trace('sea', `uncle folds ${was}${tapped ? ' (tapped)' : ''}`);
+  const fold = () => {
+    const going = said;
+    if (up) trace('uncle', `folds ${up.key}`);
     beside?.el.classList.remove('beckon');
     said = null;
-    id = null;
+    up = null;
     beside = null;
     where = '';
     if (!going) return;
@@ -109,19 +121,18 @@ export function createUncleAtSea<Id extends string>(
       () => going.remove(),
       SPOKEN.late * (MOTION.uncle.fold + MOTION.uncle.away)
     );
-    if (tapped && was) seen(was);
   };
 
-  const open = (next: Id, by: Beside) => {
-    trace('sea', `uncle says ${next}`);
-    id = next;
+  const open = (next: Saying, by: Beside) => {
+    trace('uncle', `says ${next.key}`);
+    up = next;
     beside = by;
     const el = document.createElement('div');
     el.className = 'press';
     el.style.cssText = `position:absolute;transform-origin:0 0;scale:var(--k)`;
     el.setAttribute('data-tap', 'bubble');
     onTap(el, () => {
-      if (said === el) fold(true);
+      if (said === el) tapped(next.key);
     });
     host.appendChild(el);
     said = el;
@@ -130,16 +141,20 @@ export function createUncleAtSea<Id extends string>(
   };
 
   return {
-    say(next: Id | null, by: Beside | null) {
-      if (next === id && by?.el === beside?.el && by?.side === beside?.side) {
+    say(next: Saying | null, by: Beside | null) {
+      const same =
+        next?.key === up?.key &&
+        by?.el === beside?.el &&
+        by?.side === beside?.side;
+      if (same) {
         if (++frames % SPOKEN.every === 0) place();
         return;
       }
-      if (said) fold(false);
+      if (said) fold();
       if (next !== null && by) open(next, by);
     },
     get showing() {
-      return id;
+      return up?.key ?? null;
     },
   };
 }

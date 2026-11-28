@@ -17,7 +17,7 @@ import {
   type ResultView,
 } from '../src/career/views/result.ts';
 import { standInResult } from '../src/career/standin.ts';
-import { dismissed, owing, recorded, rehearsed } from '../src/app/rehearse.ts';
+import { owing, recorded, rehearsed } from '../src/app/rehearse.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('test', 0);
@@ -35,7 +35,7 @@ function sent(state: CareerState, command: Command): CareerState {
 type Ships = MatchResult['ships'];
 
 function raced(state: CareerState, change: (ships: Ships) => Ships) {
-  const started = sent(dismissed(state), { type: 'StartRace', team: YOURS });
+  const started = sent(state, { type: 'StartRace', team: YOURS });
   const result = standInResult(matchSetup(started, { hands: 'player' }));
   return sent(started, {
     type: 'RecordRace',
@@ -257,14 +257,10 @@ test('headline runs spell the chosen wording', () => {
   }
 });
 
-test('before Opponents appears every name is plain text', () => {
-  assert.ok(!SANK.seen.includes('opponents'));
-  const runs = paperView(SANK).headlines.flatMap((line) => line.runs);
-  assert.ok(runs.every((run) => run.team === null && run.person === null));
-});
-
-test('once Opponents appears names link to the sheet of their team', () => {
-  const runs = paperView(LINKED).headlines.flatMap((line) => line.runs);
+test('from the first paper names link to the sheet of their team', () => {
+  const runs = [FIRST, LINKED].flatMap((state) =>
+    paperView(state).headlines.flatMap((line) => line.runs)
+  );
   const links = runs.filter((run) => run.team !== null);
   assert.ok(links.length > 0);
   for (const run of links) {

@@ -9,7 +9,6 @@ import {
   type Reason,
 } from '../src/career/commands.ts';
 import {
-  BUBBLES,
   LINES,
   PHASES,
   ROLES,
@@ -26,9 +25,12 @@ import {
   RACE_MONEY,
   SPONSORS,
 } from '../src/career/tuning.ts';
+import { SAID } from '../src/career/uncle.ts';
 import type { MatchResult } from '../src/sim/result.ts';
 import { DYES, EMBLEMS, PATTERNS } from '../src/world/livery.ts';
 import { random } from '../src/world/random.ts';
+
+const SAYINGS = [...SAID];
 
 const TEAMS = LEAGUE.teams;
 const SHIPS = TEAMS * LEAGUE.shipsPerTeam;
@@ -154,11 +156,12 @@ function sample(type: CommandType, team: number): Command {
     case 'StartRace':
     case 'FinishOffseason':
     case 'MarkRead':
+    case 'ForgetSeen':
       return { type, team };
     case 'RecordRace':
       return { type, team, result: result() };
     case 'MarkSeen':
-      return { type, team, id: BUBBLES[0] };
+      return { type, team, id: SAYINGS[0] };
     case 'SetFocus':
       return { type, team, focus: { line: 'hull' } };
     case 'Build':
@@ -198,6 +201,7 @@ const TABLE: Record<CommandType, readonly string[]> = {
   FinishOffseason: ['offseason'],
   MarkRead: ASHORE,
   MarkSeen: ['lobby', 'racing', 'offseason'],
+  ForgetSeen: ASHORE,
   SetFocus: ASHORE,
   Build: ASHORE,
   FitGun: ASHORE,
@@ -217,10 +221,11 @@ const FIRST_FIVE: readonly CommandType[] = [
   'FinishOffseason',
   'MarkRead',
   'MarkSeen',
+  'ForgetSeen',
 ];
 
-test('there are sixteen commands and eleven reasons, each in its set order', () => {
-  assert.equal(COMMANDS.length, 17);
+test('there are eighteen commands and eleven reasons, each in its set order', () => {
+  assert.equal(COMMANDS.length, 18);
   assert.deepEqual(Object.keys(TABLE), [...COMMANDS]);
   assert.deepEqual(REASONS, [
     'team',
@@ -547,15 +552,18 @@ test('the state survives a JSON round trip before and after every command', () =
   }
 });
 
-test('MarkSeen adds a bubble id once, in any phase', () => {
+test("MarkSeen adds a line of Uncle's once, in any phase, and ForgetSeen clears them ashore", () => {
   for (const phase of PHASES) {
     let state = career(phase);
-    for (const id of [...BUBBLES, BUBBLES[0]]) {
+    for (const id of [...SAYINGS, SAYINGS[0]]) {
       const applied = apply(state, { type: 'MarkSeen', team: 0, id });
       assert.ok(applied.ok);
       state = applied.state;
     }
-    assert.deepEqual(state.seen, [...BUBBLES]);
+    assert.deepEqual(state.seen, [...SAYINGS]);
+    const forgot = apply(state, { type: 'ForgetSeen', team: 0 });
+    if (phase === 'racing') assert.equal(reasonOf(forgot), 'phase');
+    else assert.deepEqual(forgot.ok && forgot.state.seen, []);
   }
 });
 
@@ -563,5 +571,4 @@ test('the vocabulary lists are complete and distinct', () => {
   assert.equal(new Set(LINES).size, 7);
   assert.equal(new Set(ROLES).size, 3);
   assert.equal(new Set(PHASES).size, 3);
-  assert.equal(new Set(BUBBLES).size, 11);
 });

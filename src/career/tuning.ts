@@ -203,6 +203,4 @@ export const STAND_IN_RESULT = {
   sea: 0.8,
 };
 
-export const LOBBY_BUBBLES = { sponsorsAfter: 2, opponentsAfter: 3 };
-
 export const UNCLE = { name: 'Uncle' };

@@ -1,5 +1,9 @@
-import type { LobbyButton, LobbyView } from '../../career/views/lobby.ts';
-import { LINES, bubble } from '../base/bubble.ts';
+import {
+  LOBBY_BUTTONS,
+  type LobbyButton,
+  type LobbyView,
+} from '../../career/views/lobby.ts';
+import { uncleFace } from '../base/bubble.ts';
 import {
   bound,
   closeButton,
@@ -19,7 +23,7 @@ import { createOrb } from './orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
 import { grouped } from '../base/grouped.ts';
 import { region } from '../base/region.ts';
-import { later, trace } from '../base/trace.ts';
+import { trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
 const BUTTON = { r: SIZE.disc, step: 74, word: 13 } as const;
@@ -228,10 +232,8 @@ export function createLobby(port: LobbyPort) {
   nextFace.append(slipHost, orb.el);
   next.append(nextFace);
   pressable(nextFace, () => port.open('planet'), 'next');
-  const row = document.createElement('div'),
-    said = document.createElement('div');
-  said.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
-  buttons.append(row, said);
+  const row = document.createElement('div');
+  buttons.append(row);
   const placeOrb = () =>
     orb.place(SPACE.pad, NEXT.top + NEXT.h / 2 - NEXT.orb, NEXT.orb * 2, true);
   placeOrb();
@@ -256,10 +258,12 @@ export function createLobby(port: LobbyPort) {
     region(corner, key, () => {
       const slips = [moneySlip(v, shown), standingSlip(v), raceSlip(v)];
       const gap = SPACE.gap,
-        disc = SIZE.disc - 2;
-      const w = slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
-      let x = 0,
-        s = '';
+        disc = SIZE.disc - 2,
+        face = disc * 2;
+      const w =
+        face + gap + slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
+      let x = face + gap,
+        s = `<g id="uncle">${uncleFace(0, 0, face)}</g>`;
       const ids = ['money', 'standing', 'race'];
       slips.forEach((one, i) => {
         s += `<g id="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
@@ -277,19 +281,18 @@ export function createLobby(port: LobbyPort) {
       if (red && !wasRed)
         svg.querySelector('#money > g')?.classList.add('debt-in');
       wasRed = red;
-      if (v.standing.opens)
-        bound(svg, 'standing', () => port.open('opponents'), 'standing');
+      bound(svg, 'uncle', () => port.replay(), 'uncle');
+      bound(svg, 'standing', () => port.open('opponents'), 'standing');
       if (covered) bound(svg, 'close', () => port.close(), 'close');
       else bound(svg, 'settings', () => port.open('settings'), 'settings');
     });
   }
 
-  function drawButtons(v: LobbyView) {
+  function drawButtons() {
     const r = BUTTON.r,
       top = 26;
     let s = '';
-    let target: number | null = null;
-    v.buttons.forEach((id, i) => {
+    LOBBY_BUTTONS.forEach((id, i) => {
       const cx = r + 4 + i * BUTTON.step,
         cy = top + r;
       const look = BUTTONS[id];
@@ -301,59 +304,17 @@ export function createLobby(port: LobbyPort) {
           halo: 'rgba(247,238,219,.92)',
         }) +
         '</g>';
-      if (v.bubble === id) target = cx;
     });
-    const w = BUTTON.step * 4,
+    const w = BUTTON.step * LOBBY_BUTTONS.length,
       h = top + 2 * r + BUTTON.word + 14;
-    region(row, JSON.stringify(v.buttons), () => {
+    region(row, s, () => {
       const svg = svgNode(w, h, s);
       row.replaceChildren(svg);
       buttons.style.width = `${w}px`;
-      trace('draw', 'lobby buttons rebuilt', { buttons: v.buttons });
-      for (const id of v.buttons)
+      trace('draw', 'lobby buttons rebuilt');
+      for (const id of LOBBY_BUTTONS)
         bound(svg, `b-${id}`, () => port.open(BUTTONS[id].screen), id);
     });
-    const id = v.bubble;
-    region(
-      said,
-      id === null || target === null ? '' : `${id}@${target}`,
-      () => {
-        for (const old of Array.from(said.children)) fold(old);
-        if (id === null || target === null) return;
-        const line = LINES[id] ?? '',
-          wide = bubble(line, 0.5).w;
-        const b = bubble(line, Math.min(0.85, Math.max(0.08, target / wide)));
-        const dx = target - b.tip[0],
-          dy = top - 2 - b.tip[1];
-        const host = document.createElement('div'),
-          svg = svgNode(
-            w,
-            h,
-            `<g id="bubble"><g transform="translate(${r2(dx)} ${r2(dy)})">${b.svg}</g></g>`
-          );
-        host.style.cssText = 'position:absolute;left:0;top:0';
-        host.append(svg);
-        said.append(host);
-        svg
-          .querySelector<SVGElement>('#bubble')
-          ?.style.setProperty('pointer-events', 'auto');
-        bound(
-          svg,
-          'bubble',
-          () => port.send({ type: 'MarkSeen', team: 0, id }),
-          'bubble'
-        );
-      }
-    );
-  }
-
-  function fold(old: Element) {
-    if (!(old instanceof HTMLElement) || old.inert) return;
-    old.inert = true;
-    old.querySelector('#bubble')?.classList.add('folding');
-    later('uncle folds', MOTION.uncle.fold + MOTION.uncle.away, () =>
-      old.remove()
-    );
   }
 
   function drawSail(v: LobbyView) {
@@ -420,7 +381,7 @@ export function createLobby(port: LobbyPort) {
       if (first) shown = v.money.balance;
       drawNext(v);
       drawCorner(v);
-      drawButtons(v);
+      drawButtons();
       drawSail(v);
       if (!first && before !== v.money.balance) count(v.money.balance);
       layout();

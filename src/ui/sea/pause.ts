@@ -9,12 +9,14 @@ import {
   paperDisc,
   svgNode,
 } from '../base/ink.ts';
+import { uncleFace } from '../base/bubble.ts';
 import { createSettingsSheet, type SettingsPort } from '../base/settings.ts';
 import { rise, sheet } from '../base/sheet.ts';
 import { piece, screen } from '../base/ui.ts';
 import { word, type Word } from '../base/word.ts';
 
 const PAUSE = { w: 312, h: 156, r: 29, cy: 66, words: 118 } as const;
+const FACE = { x: -12, y: -12, size: 36 } as const;
 
 export type Paused = 'playing' | 'paused' | 'settings';
 
@@ -56,7 +58,7 @@ function centered(parent: HTMLElement, w: number, h: number) {
 
 export function createPause(
   port: SettingsPort,
-  act: { resume(): void; forfeit(): void }
+  act: { resume(): void; forfeit(): void; replay(): void }
 ) {
   const el = screen(true);
   const dim = document.createElement('div');
@@ -85,7 +87,8 @@ export function createPause(
         'Settings'
       ) +
       '</g>' +
-      forfeitFace(SPOTS[2])
+      forfeitFace(SPOTS[2]) +
+      `<g id="uncle">${uncleFace(FACE.x, FACE.y, FACE.size)}</g>`
   );
   card.append(art);
 
@@ -98,6 +101,7 @@ export function createPause(
 
   const forfeit = art.querySelector<SVGElement>('#forfeit'),
     pair = art.querySelector<SVGElement>('#pair'),
+    face = art.querySelector<SVGElement>('#uncle'),
     wide = art.querySelector<SVGElement>('#wide'),
     narrow = art.querySelector<SVGElement>('#narrow');
   const disarm = () => forfeit?.classList.remove('armed');
@@ -110,7 +114,8 @@ export function createPause(
     forfeit?.toggleAttribute('hidden', !o.forfeit);
     wide?.toggleAttribute('hidden', !o.forfeit);
     narrow?.toggleAttribute('hidden', o.forfeit);
-    pair?.setAttribute('transform', o.forfeit ? '' : `translate(${NARROW} 0)`);
+    for (const el of [pair, face])
+      el?.setAttribute('transform', o.forfeit ? '' : `translate(${NARROW} 0)`);
     el.hidden = false;
     void dim.offsetWidth;
     dim.style.opacity = '1';
@@ -158,6 +163,7 @@ export function createPause(
     'settings'
   );
   twoTap(forfeit, () => close(() => act.forfeit()), 'forfeit');
+  pressable(face, () => close(() => act.replay()), 'uncle');
 
   return {
     get state() {

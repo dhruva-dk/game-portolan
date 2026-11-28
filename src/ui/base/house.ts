@@ -79,6 +79,8 @@ export const MOTION = {
     shut: 0.06,
     tilt: 7200,
     turn: -8,
+    chain: 400,
+    linger: 5000,
   },
   beckon: { ms: 1500, glow: 9 },
   title: {

@@ -18,6 +18,7 @@ export type Command =
   | { type: 'FinishOffseason'; team: number }
   | { type: 'MarkRead'; team: number }
   | { type: 'MarkSeen'; team: number; id: string }
+  | { type: 'ForgetSeen'; team: number }
   | { type: 'SetFocus'; team: number; focus: Focus }
   | { type: 'Build'; team: number; slot: number; line: Line }
   | { type: 'FitGun'; team: number; slot: number; kind: GunKind }
@@ -70,6 +71,7 @@ export const VALID_IN: Record<CommandType, readonly Phase[]> = {
   FinishOffseason: ['offseason'],
   MarkRead: ASHORE,
   MarkSeen: PHASES,
+  ForgetSeen: ASHORE,
   SetFocus: ASHORE,
   Build: ASHORE,
   FitGun: ASHORE,
@@ -90,6 +92,7 @@ export const COMMANDS: readonly CommandType[] = [
   'FinishOffseason',
   'MarkRead',
   'MarkSeen',
+  'ForgetSeen',
   'SetFocus',
   'Build',
   'FitGun',
@@ -104,4 +107,4 @@ export const COMMANDS: readonly CommandType[] = [
   'SignSponsor',
 ];
 
-export const YOURS_ONLY: readonly CommandType[] = COMMANDS.slice(0, 5);
+export const YOURS_ONLY: readonly CommandType[] = COMMANDS.slice(0, 6);

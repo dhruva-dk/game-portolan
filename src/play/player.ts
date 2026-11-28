@@ -152,19 +152,8 @@ export interface Kit {
   blowing: boolean;
 }
 
-export const SEA_BUBBLES = [
-  'steer',
-  'fire',
-  'gust',
-  'heal',
-  'home',
-  'storm',
-  'sunk',
-] as const;
-export type SeaBubble = (typeof SEA_BUBBLES)[number];
-
 export interface Spoken {
-  bubble: SeaBubble | null;
+  bubble: string | null;
 }
 
 export interface End {

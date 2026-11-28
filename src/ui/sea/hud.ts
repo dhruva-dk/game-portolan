@@ -4,7 +4,6 @@ import {
   HEAL_SLOTS,
   type GunKind,
   type Kit,
-  type SeaBubble,
   type Spoken,
   type Status,
 } from '../../play/player.ts';
@@ -50,7 +49,7 @@ import {
 import { createReadings } from './readings.ts';
 import { VITALS, createVitals } from './vitals.ts';
 import { STICK } from './input.ts';
-import { createUncleAtSea, type Beside } from './uncle.ts';
+import { named, type Anchor } from '../base/said.ts';
 
 export type HudState = Status & Kit & Spoken;
 
@@ -74,12 +73,7 @@ const RIM = [0.35, 1] as const,
 const FADE = 0.25;
 const GHOST = { side: 90, up: 70 } as const;
 
-export function createHud(
-  layer: HTMLElement,
-  shores: Shores,
-  act: HudActions,
-  onBubbleSeen: (id: SeaBubble) => void = () => undefined
-) {
+export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
   const root = document.createElement('div');
   root.className = 'screen';
   root.hidden = true;
@@ -182,22 +176,21 @@ export function createHud(
   gust.innerHTML = svg(2 * GUST.r, 2 * GUST.r, gustButton(GUST_NOTCH));
   const meter = gust.querySelector('.meter');
   const juice = createJuice(body, { vitals: face, fire, gust, slots });
-  const uncle = createUncleAtSea<SeaBubble>(body, onBubbleSeen);
-  const elsewhere: Partial<Record<SeaBubble, Element>> = {};
-  const besideOf = (id: SeaBubble | null, s: HudState): Beside | null => {
+  const anywhere = named(layer);
+  const anchor: Anchor = (at) => {
     const inward = lefty ? 'left' : 'right';
-    switch (id) {
-      case 'steer':
+    switch (at) {
+      case 'stick':
         return { el: rest, side: 'down' };
       case 'fire':
         return { el: fire, side: inward };
       case 'gust':
         return { el: gust, side: inward };
       case 'heal': {
-        const at = s.heals.findIndex((h) => h !== null);
-        return { el: slots[at] ?? hotbar, side: 'down' };
+        const held = heals.findIndex((h) => h !== null);
+        return { el: slots[held] ?? hotbar, side: 'down' };
       }
-      case 'home':
+      case 'sea':
         return { el: face, side: 'up', aim: 0.12 };
       case 'storm':
         return {
@@ -205,10 +198,8 @@ export function createHud(
           side: 'up',
           aim: 0.08,
         };
-      case 'sunk':
-        return elsewhere.sunk ? { el: elsewhere.sunk, side: 'down' } : null;
       default:
-        return null;
+        return anywhere(at);
     }
   };
 
@@ -239,10 +230,9 @@ export function createHud(
 
   return {
     root,
+    host: body,
+    anchor,
     hand,
-    beside(id: SeaBubble, el: Element) {
-      elsewhere[id] = el;
-    },
     wingman: (seed: number | null) => drawReadings.portrait(seed),
     thumbed(on: boolean) {
       thumbed = on;
@@ -410,8 +400,7 @@ export function createHud(
       }
 
       juice.update(s, !watching && s.arriving <= 0);
-      show(rest, s.bubble === 'steer' && !watching && !thumbed);
-      uncle.say(s.bubble, besideOf(s.bubble, s));
+      show(rest, s.bubble === 'sea.steer' && !watching && !thumbed);
 
       const deep =
         s.outside > 0 && !watching

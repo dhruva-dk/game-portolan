@@ -31,6 +31,7 @@ type Act = (e: PointerEvent) => void;
 type Down = Spot & { el: Element };
 
 const acts = new WeakMap<Element, Act>();
+const hearing = new Set<(name: string | null) => void>();
 const owned = new WeakSet<Element>();
 const downs = new Map<number, Down>();
 const swallowed = new Set<number>();
@@ -124,6 +125,8 @@ function lifted(e: PointerEvent) {
     return;
   }
   last = { ...press, at: performance.now() };
+  const name = nameIn(el);
+  for (const heard of hearing) heard(name);
   trace(
     'tap',
     `fired ${nameOf(el)}${el !== press.el ? ' (redrawn under the finger)' : ''}`
@@ -165,3 +168,10 @@ export function block(skip: () => void): () => void {
 }
 
 export const blocked = () => holds.size > 0;
+
+export function onFired(heard: (name: string | null) => void): () => void {
+  hearing.add(heard);
+  return () => {
+    hearing.delete(heard);
+  };
+}

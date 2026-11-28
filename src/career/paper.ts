@@ -31,8 +31,6 @@ export type Edition = { kind: EditionKind; items: Headline[] };
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
-const OPPONENTS = 'opponents';
-
 const isSlot = (name: string): name is Slot =>
   SLOTS.some((slot) => slot === name);
 
@@ -54,41 +52,30 @@ const plain = (text: string): PaperValue => ({
   person: null,
 });
 
-const teamValue = (
-  state: CareerState,
-  team: number,
-  links: boolean
-): PaperValue => ({
+const teamValue = (state: CareerState, team: number): PaperValue => ({
   text: state.teams[team].name,
-  team: links ? team : null,
+  team,
   person: null,
 });
 
 function personValue(
   state: CareerState,
   name: string,
-  id: number | undefined,
-  links: boolean
+  id: number | undefined
 ): PaperValue {
-  if (!links || id === undefined) return plain(name);
+  if (id === undefined) return plain(name);
   const owned = state.teams.findIndex((team) => team.owner?.id === id);
   if (owned >= 0) return { text: name, team: owned, person: id };
   const team = personOf(state, id)?.contract?.team;
   return team === undefined ? plain(name) : { text: name, team, person: id };
 }
 
-export function valuesOf(
-  state: CareerState,
-  event: NewsEvent,
-  links: boolean
-): Values {
+export function valuesOf(state: CareerState, event: NewsEvent): Values {
   const values: Values = {};
-  if (event.team !== undefined)
-    values.team = teamValue(state, event.team, links);
-  if (event.team2 !== undefined)
-    values.team2 = teamValue(state, event.team2, links);
+  if (event.team !== undefined) values.team = teamValue(state, event.team);
+  if (event.team2 !== undefined) values.team2 = teamValue(state, event.team2);
   if (event.person !== undefined)
-    values.person = personValue(state, event.person, event.personId, links);
+    values.person = personValue(state, event.person, event.personId);
   if (event.place !== undefined) values.place = plain(ordinal(event.place));
   if (event.planet !== undefined) values.planet = plain(event.planet);
   if (event.sponsor !== undefined) values.sponsor = plain(event.sponsor);
@@ -188,14 +175,13 @@ export function edition(state: CareerState): Edition {
         },
       ],
     };
-  const links = state.seen.includes(OPPONENTS);
   const { season, race } = editionRace(state);
   const chosen = inImportance(state)
     .filter(
       (event) => kind !== 'season' || !SEASON_LEAVES_OUT.includes(event.kind)
     )
     .map((event) => {
-      const values = valuesOf(state, event, links);
+      const values = valuesOf(state, event);
       return {
         kind: event.kind,
         values,

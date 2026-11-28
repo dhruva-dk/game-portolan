@@ -3,8 +3,9 @@ import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/lookup.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { dressOf } from '../play/colors.ts';
-import { IDLE, type End, type SeaBubble } from '../play/player.ts';
-import { createUncle } from '../play/uncle.ts';
+import { linesOf } from '../career/uncle.ts';
+import { IDLE, type End } from '../play/player.ts';
+import { createSeaFacts } from './noticed.ts';
 import { createReferee } from '../play/referee.ts';
 import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
@@ -29,6 +30,7 @@ import type { Stage } from './debug.ts';
 import { pausable, seaScreen, teamWon, type SeaPhase } from './heard.ts';
 import { deviceStore, keepSettings, keptSettings } from './kept.ts';
 import { edge, watch } from '../ui/base/trace.ts';
+import { createUncle } from '../ui/base/uncle.ts';
 
 export const SETTLE = { slice: 12 } as const;
 
@@ -44,7 +46,7 @@ export async function voyage(
   o: {
     casting: boolean;
     staged?: (setup: MatchSetup) => MatchSetup;
-    seen(id: SeaBubble): readonly string[];
+    seen(key: string): readonly string[];
     ended(end: {
       result: MatchResult;
       forfeited: boolean;
@@ -69,7 +71,8 @@ export async function voyage(
     s.world.land.stats.summit
   );
   const globe = createGlobe(shores.coasts);
-  const uncle = createUncle(career.seen);
+  const seaFacts = createSeaFacts();
+  let seen: readonly string[] = career.seen;
   const status: HudState = Object.assign(
     { bubble: null },
     game.status(),
@@ -93,22 +96,33 @@ export async function voyage(
     input.fire(false);
     pause.open({ forfeit: phase === 'sailing' });
   };
-  const hud = createHud(
-    layer,
-    shores,
-    {
-      heal: input.heal,
-      gust: input.gust,
-      fire: input.fire,
-      aim: input.aim,
-      map: () => globe.show(hudState()),
-      pause() {
-        if (!paused && pausable(phase)) audio.cue('tap');
-        pauseMatch();
-      },
+  const hud = createHud(layer, shores, {
+    heal(slot) {
+      input.heal(slot);
+      uncle.acted('heal');
     },
-    (id) => uncle.seen(o.seen(id))
-  );
+    gust() {
+      input.gust();
+      uncle.acted('gust');
+    },
+    fire(down) {
+      input.fire(down);
+      if (down) uncle.acted('fire');
+    },
+    aim: input.aim,
+    map: () => globe.show(hudState()),
+    pause() {
+      if (!paused && pausable(phase)) audio.cue('tap');
+      pauseMatch();
+    },
+  });
+  const uncle = createUncle({
+    host: hud.host,
+    mark(key) {
+      seen = o.seen(key);
+    },
+    linger: true,
+  });
   fade(hud.root, false, 0);
   hud.wingman(seatHolder(career, YOURS, 'driver')?.portrait ?? null);
   document.addEventListener('visibilitychange', () => {
@@ -134,7 +148,6 @@ export async function voyage(
       settling.show(true);
     },
   });
-  if (after.result) hud.beside('sunk', after.result);
   const settling = createSettling();
   const pause = createPause(
     {
@@ -151,6 +164,11 @@ export async function voyage(
       resume() {
         paused = false;
         released = performance.now();
+      },
+      replay() {
+        paused = false;
+        released = performance.now();
+        uncle.replay();
       },
       forfeit() {
         paused = false;
@@ -268,6 +286,7 @@ export async function voyage(
       const held = game.steering() && !paused ? hands.stick : null;
       stick(held);
       hud.thumbed(!!held?.center);
+      if (held) uncle.acted('steer');
       edge('sea.steering', game.steering());
       edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
       edge('sea.paused', paused);
@@ -279,11 +298,13 @@ export async function voyage(
       if (end) ended(end);
       const scene = game.snapshot();
       const now = hudState();
-      now.bubble = uncle.update(dt, now, {
+      const facts = seaFacts(now, {
         live: begun && phase === 'sailing',
         rival: game.rival(),
         offered,
       });
+      uncle.hear('sea', linesOf('sea', facts), seen, hud.anchor);
+      now.bubble = uncle.showing;
       edge('sea.bubble', now.bubble);
       hud.update(now, scene.sea, scene.own, globe.open);
       globe.update(status);

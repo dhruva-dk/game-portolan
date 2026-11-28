@@ -1,4 +1,5 @@
-import { pressable, ribbon } from './button.ts';
+import { uncleFace } from './bubble.ts';
+import { pressable, ribbon, twoTap, twoTapFace } from './button.ts';
 import { MOTION, SPACE, TYPE } from './house.ts';
 import { WASH, glyph, slip, svgNode } from './ink.ts';
 import { sheet } from './sheet.ts';
@@ -40,6 +41,7 @@ type SettingsRow =
     }
   | { kind: 'switch'; id: 'leftHanded'; word: Word; on: boolean }
   | { kind: 'seed'; word: Word; seed: string }
+  | { kind: 'forget'; word: Word }
   | { kind: 'newCareer'; word: Word };
 
 type SettingsView = { rows: SettingsRow[] };
@@ -88,6 +90,7 @@ export function settingsView(
   if (lobby)
     rows.push(
       { kind: 'seed', word: 'Seed', seed: lobby.seed },
+      { kind: 'forget', word: 'Reset Uncle' },
       { kind: 'newCareer', word: 'New Career' }
     );
   return { rows };
@@ -114,18 +117,19 @@ export type SettingsPort = {
   heard?(id: Level): void;
 };
 
-export type LobbyRows = { seed: string; newCareer(): void };
+export type LobbyRows = { seed: string; newCareer(): void; forget(): void };
 
 const SETTINGS_SHEET = {
   w: 340,
   top: 42,
-  row: 50,
+  row: 47,
   ribbon: 36,
   foot: 42,
   below: 70,
   words: 28,
   control: 150,
   seed: 32,
+  face: 26,
   newCareer: 196,
 } as const;
 
@@ -138,7 +142,7 @@ const WASHES: Record<Level, string> = {
 const S = SETTINGS_SHEET;
 
 const sheetHeight = (lobby: boolean) =>
-  lobby ? S.top + 4 * S.row + S.below : S.top + 3 * S.row + S.foot;
+  lobby ? S.top + 5 * S.row + S.below : S.top + 3 * S.row + S.foot;
 
 const track = (): Track => ({
   x: S.control - 4,
@@ -180,6 +184,24 @@ function rowFace(row: SettingsRow, cy: number) {
         }) +
         '</g>' +
         `<g id="copied" class="answer" opacity="0">${glyph('tick', right - 13, cy, 18, { ink: 'green' })}</g>`
+      );
+    }
+    case 'forget': {
+      const w = right - S.control,
+        top = cy - S.seed / 2;
+      return (
+        word(S.words, cy, row.word, TYPE.name, {
+          anchor: 'start',
+          weight: 600,
+        }) +
+        twoTapFace(
+          'forget',
+          S.control,
+          top,
+          w,
+          S.seed,
+          uncleFace(S.control + w / 2 - S.face / 2, cy - S.face / 2, S.face)
+        )
       );
     }
     case 'newCareer': {
@@ -260,6 +282,11 @@ export function createSettingsSheet(
         svg.querySelector<SVGElement>('#new-career'),
         () => lobby.newCareer(),
         'new-career'
+      );
+      twoTap(
+        svg.querySelector<SVGElement>('#forget'),
+        () => lobby.forget(),
+        'forget'
       );
       if (clip)
         pressable(

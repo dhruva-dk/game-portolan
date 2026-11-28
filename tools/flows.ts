@@ -9,6 +9,7 @@ import {
   visibleScreens,
 } from './monkey.ts';
 import { loadCareer, memoryStore } from '../src/app/save.ts';
+import { UNCLE } from '../src/career/uncle.ts';
 import { dealView } from '../src/career/views/deal.ts';
 import { MOTION } from '../src/ui/base/house.ts';
 
@@ -34,7 +35,7 @@ async function driverAt(s: Steps, i: number): Promise<number> {
 }
 const address = (flow: Flow) =>
   `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}` +
-  (flow.start === 'sunk' ? '&ships=4' : '');
+  (flow.start === 'sunk' ? '&ships=4&bubble=sunk' : '');
 
 const server = await createServer({
   logLevel: 'error',
@@ -245,6 +246,22 @@ const flows: Flow[] = [
         await s.expect([]);
         await s.shown(screen, false);
       }
+    },
+  },
+  {
+    name: 'on a fresh career every lobby button and the standing badge open their screens',
+    races: 0,
+    async run(s) {
+      for (const screen of ['ship', 'team', 'sponsors', 'opponents']) {
+        await s.tap(`[data-ui="lobby"] [data-tap="${screen}"]`);
+        await s.expect([screen]);
+        await s.tap(X);
+        await s.expect([]);
+      }
+      await s.tap('[data-tap="standing"]');
+      await s.expect(['opponents']);
+      await s.tap(X);
+      await s.expect([]);
     },
   },
   {
@@ -469,18 +486,63 @@ const flows: Flow[] = [
     name: "uncle's bubble folds away on a tap and the lobby still works after",
     races: 2,
     async run(s) {
+      const first = await s.page.waitForSelector('[data-tap="bubble"]');
       await s.tap('[data-tap="bubble"]', 100);
-      // A second tap while it folds is no tap at all.
       await s.tap('[data-tap="bubble"]', 1400).catch(() => {});
       await s.page
-        .waitForFunction(() => !document.querySelector('#bubble'), null, {
-          timeout: 3000,
-        })
+        .waitForFunction((el) => !el.isConnected, first, { timeout: 3000 })
         .catch(() => s.fail('the bubble never left'));
+      await s.drew(/\[uncle\] folds lobby\.team/, 1);
       await s.tap('[data-ui="lobby"] [data-tap="sponsors"]');
       await s.expect(['sponsors']);
       await s.tap(X);
       await s.expect([]);
+    },
+  },
+  {
+    name: "every line of uncle's in the lobby has its anchor there",
+    races: 4,
+    async run(s) {
+      for (const line of UNCLE.lobby) {
+        const at = `[data-ui="lobby"] :is([data-tap="${line.at}"], [data-uncle="${line.at}"])`;
+        if ((await s.page.$(at)) === null)
+          s.fail(`lobby.${line.id} points at ${line.at}, which is not there`);
+      }
+    },
+  },
+  {
+    name: "uncle's first line points at Team, and opening Team puts it away for good",
+    races: 0,
+    async run(s) {
+      await s.page
+        .waitForSelector('[data-ui="lobby"] [data-tap="team"].beckon', {
+          timeout: 3000,
+        })
+        .catch(() => s.fail('uncle never pointed at Team'));
+      await s.tap('[data-ui="lobby"] [data-tap="team"]');
+      await s.expect(['team']);
+      await s.tap(X);
+      await s.expect([]);
+      await s.wait(900);
+      await s.drew(/\[uncle\] says lobby\.team/, 0);
+    },
+  },
+  {
+    name: "uncle's face says a line again, and Reset Uncle brings every line back",
+    races: 0,
+    async run(s) {
+      await s.tap('[data-tap="bubble"]', 1000);
+      await s.drew(/\[uncle\] folds lobby\.team/, 1);
+      await s.tap('[data-tap="uncle"]', 600);
+      await s.drew(/\[uncle\] says lobby\.team/, 1);
+      await s.tap('[data-tap="bubble"]', 1000);
+      await s.tap('[data-tap="settings"]');
+      await s.tap('[data-tap="forget"]', 300);
+      await s.tap('[data-tap="forget"]');
+      await s.tap(X);
+      await s.expect([]);
+      await s.wait(900);
+      await s.drew(/\[uncle\] says lobby\.team/, 1);
     },
   },
   {
@@ -683,6 +745,19 @@ const flows: Flow[] = [
         await s.tap('[data-tap="resume"]');
         await s.where('[data-tap="pause"]');
       }
+      await s.tap('[data-tap="settle"]');
+    },
+  },
+  {
+    name: "uncle's face on the pause card resumes and says his line again",
+    start: 'sunk',
+    async run(s) {
+      await s.tap('[data-tap="bubble"]', 1000);
+      await s.drew(/\[uncle\] folds sea\.sunk/, 1);
+      await s.tap('[data-tap="pause"]');
+      await s.tap('[data-tap="uncle"]');
+      await s.where('[data-tap="pause"]');
+      await s.drew(/\[uncle\] says sea\.sunk/, 1);
       await s.tap('[data-tap="settle"]');
     },
   },

@@ -59,6 +59,7 @@ export const WORDS = [
   'Sensitivity',
   'Seed',
   'New Career',
+  'Reset Uncle',
   'Name',
   'Start',
   'Age',

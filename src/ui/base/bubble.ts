@@ -3,20 +3,6 @@ import { INK, PAPER, r2, uid } from './ink.ts';
 import { uncle } from './gull.ts';
 import { measured, spoken } from './word.ts';
 
-export const LINES: Readonly<Record<string, string>> = {
-  steer: 'Thumb here. Point where you want to go.',
-  fire: 'Hold to fire. Drag to aim.',
-  gust: 'Tap for a sprint.',
-  heal: "That's a heal. Tap it when you're hurt.",
-  home: "That's our water. More water, faster shield.",
-  storm: "Storm's closing. Stay inside the ring.",
-  sunk: 'Happens to everyone. Mostly me.',
-  team: "Hire somebody. I can't do everything.",
-  ship: 'A designer makes the ship less bad.',
-  sponsors: 'Sponsors pay. Take the money.',
-  opponents: "That's everyone better than us.",
-};
-
 type Bubble = { svg: string; w: number; h: number; tip: [number, number] };
 
 const PORTRAIT = 40,

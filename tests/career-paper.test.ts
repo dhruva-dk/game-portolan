@@ -72,11 +72,6 @@ const withNews = (
   state: CareerState = AFTER_ONE
 ): CareerState => ({ ...state, news });
 
-const linked = (state: CareerState): CareerState => ({
-  ...state,
-  seen: [...state.seen, 'opponents'],
-});
-
 function rival(index: number) {
   const team = BASE.teams[index];
   const owner = team.owner;
@@ -219,11 +214,9 @@ test('raceWon with no person named takes only the wording without {person}', () 
     team: YOURS,
     planet: 'Port Drizzle',
   };
-  assert.deepEqual(usableVariants('raceWon', valuesOf(BASE, unnamed, false)), [
-    0,
-  ]);
+  assert.deepEqual(usableVariants('raceWon', valuesOf(BASE, unnamed)), [0]);
   assert.deepEqual(
-    usableVariants('raceWon', valuesOf(BASE, SAMPLE.raceWon, false)),
+    usableVariants('raceWon', valuesOf(BASE, SAMPLE.raceWon)),
     [0, 1]
   );
   for (let race = 1; race <= SEASON; race++) {
@@ -274,14 +267,11 @@ test('the same state gives the same paper; another race gives other wordings', (
   assert.ok(seen.size > 1, 'the wordings change from race to race');
 });
 
-test('links: only once the Opponents button is there; owners and people under contract open their team', () => {
-  const plainPaper = edition(withNews([SAMPLE.poached, SAMPLE.raceWon]));
-  for (const item of plainPaper.items)
-    for (const value of Object.values(item.values)) {
-      assert.equal(value.team, null);
-      assert.equal(value.person, null);
-    }
-  const values = (event: NewsEvent) => valuesOf(linked(AFTER_ONE), event, true);
+test('links from the first paper: teams open, and owners and people under contract open their team', () => {
+  const first = edition(withNews([SAMPLE.poached, SAMPLE.raceWon]));
+  assert.equal(first.items[0].values.team?.team, 4);
+  assert.equal(first.items[1].values.person?.team, 4);
+  const values = (event: NewsEvent) => valuesOf(AFTER_ONE, event);
   const poached = values(SAMPLE.poached);
   assert.deepEqual(poached.team, { text: R.name, team: 4, person: null });
   assert.deepEqual(poached.team2, { text: S.name, team: 17, person: null });
@@ -312,8 +302,6 @@ test('links: only once the Opponents button is there; owners and people under co
     team: null,
     person: null,
   });
-  const linkedPaper = edition(linked(withNews([SAMPLE.poached])));
-  assert.equal(linkedPaper.items[0].values.team?.team, 4);
 });
 
 test('your own repossession makes the special: one headline, plain, in the special wording', () => {
@@ -324,7 +312,7 @@ test('your own repossession makes the special: one headline, plain, in the speci
     SAMPLE.repossessed,
   ];
   for (const phase of ['lobby', 'offseason'] as const) {
-    const state = linked(withNews(news, { ...AFTER_ONE, phase }));
+    const state = withNews(news, { ...AFTER_ONE, phase });
     const paper = edition(state);
     assert.equal(paper.kind, 'special');
     assert.equal(paper.items.length, 1);
@@ -435,7 +423,7 @@ test('over three seasons from three seeds every wording of every event renders w
   const problems: string[] = [];
   let papers = 0;
   for (const seed of ['test', 'tide', 'squall']) {
-    let state = linked(careerOf(seed));
+    let state = careerOf(seed);
     for (let race = 0; race < 3 * SEASON; race++) {
       if (state.phase === 'offseason')
         state = send(runPolicy(state, YOURS).state, {
@@ -456,16 +444,14 @@ test('over three seasons from three seeds every wording of every event renders w
       renderAll(paper, problems);
       for (const event of state.news) {
         told.add(event.kind);
-        for (const links of [true, false]) {
-          const values = valuesOf(state, event, links);
-          const usable = usableVariants(event.kind, values);
-          assert.ok(usable.length > 0, event.kind);
-          for (const variant of usable)
-            renderAll(
-              { kind: 'race', items: [{ kind: event.kind, variant, values }] },
-              problems
-            );
-        }
+        const values = valuesOf(state, event);
+        const usable = usableVariants(event.kind, values);
+        assert.ok(usable.length > 0, event.kind);
+        for (const variant of usable)
+          renderAll(
+            { kind: 'race', items: [{ kind: event.kind, variant, values }] },
+            problems
+          );
       }
       state = send(state, { type: 'MarkRead', team: YOURS });
     }
@@ -476,9 +462,7 @@ test('over three seasons from three seeds every wording of every event renders w
       renderAll(
         {
           kind: 'race',
-          items: [
-            { kind, variant, values: valuesOf(AFTER_ONE, SAMPLE[kind], true) },
-          ],
+          items: [{ kind, variant, values: valuesOf(AFTER_ONE, SAMPLE[kind]) }],
         },
         problems
       );

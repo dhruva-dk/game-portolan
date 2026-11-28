@@ -37,6 +37,7 @@ export type LobbyPort = {
   close(): void;
   // Enlarges a card on the top screen: a seat's on the team, a person's on a deal.
   enlarge(card: Role | number | null): void;
+  replay(): void;
   scene: {
     stop(index: number | null): void;
     wear(livery: Livery | null, emblem: number | null): void;

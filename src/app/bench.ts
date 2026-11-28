@@ -1,7 +1,9 @@
 import { createAudio } from '../audio/audio.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { createGame } from '../play/game.ts';
-import { IDLE, type End, type SeaBubble } from '../play/player.ts';
+import { IDLE, type End } from '../play/player.ts';
+import { UNCLE, keyOf, type Line } from '../career/uncle.ts';
+import { createUncle } from '../ui/base/uncle.ts';
 import { createReferee } from '../play/referee.ts';
 import { watersOf } from '../play/setup.ts';
 import { loaded } from '../render/load.ts';
@@ -55,20 +57,21 @@ export async function bench(s: Stage): Promise<Played> {
     s.world.land.stats.summit
   );
   const globe = createGlobe(shores.coasts);
-  let said: SeaBubble | null = null,
+  let said: Line[] = [],
+    seen: readonly string[] = [],
     phase: SeaPhase = 'sailing',
     judged = false,
     paused = false,
     released = -Infinity,
     offered = false;
   const status: HudState = Object.assign(
-    { bubble: said },
+    { bubble: null },
     game.status(),
     game.kit()
   );
   const hudState = (): HudState =>
     Object.assign(status, game.status(view.w, view.h), game.kit(), {
-      bubble: said,
+      bubble: uncle.showing,
     });
   const map = () => globe.show(hudState());
   const pauseMatch = () => {
@@ -77,25 +80,24 @@ export async function bench(s: Stage): Promise<Played> {
     input.fire(false);
     pause.open({ forfeit: phase === 'sailing' });
   };
-  const hud = createHud(
-    layer,
-    shores,
-    {
-      heal: input.heal,
-      gust: input.gust,
-      fire: input.fire,
-      aim: input.aim,
-      map,
-      pause() {
-        if (!paused && pausable(phase)) audio.cue('tap');
-        pauseMatch();
-      },
+  const hud = createHud(layer, shores, {
+    heal: input.heal,
+    gust: input.gust,
+    fire: input.fire,
+    aim: input.aim,
+    map,
+    pause() {
+      if (!paused && pausable(phase)) audio.cue('tap');
+      pauseMatch();
     },
-    () => {
-      said = null;
+  });
+  const uncle = createUncle({
+    host: hud.host,
+    mark(key) {
+      seen = [...seen, key];
       if (phase === 'sailing') after.show(false);
-    }
-  );
+    },
+  });
   const after = createAfter({
     watch() {
       if (phase !== 'sunk') return;
@@ -115,7 +117,6 @@ export async function bench(s: Stage): Promise<Played> {
       settling.show(true);
     },
   });
-  if (after.result) hud.beside('sunk', after.result);
   const settling = createSettling();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseMatch();
@@ -137,6 +138,11 @@ export async function bench(s: Stage): Promise<Played> {
       resume() {
         paused = false;
         released = performance.now();
+      },
+      replay() {
+        paused = false;
+        released = performance.now();
+        uncle.replay();
       },
       forfeit() {
         paused = false;
@@ -200,8 +206,19 @@ export async function bench(s: Stage): Promise<Played> {
     pause: pauseMatch,
     hand: (on: boolean) => (forced = on),
     wingman: (seed: number | null) => hud.wingman(seed),
-    say(id: SeaBubble | null) {
-      said = id;
+    say(id: string) {
+      said = UNCLE.sea.flatMap((line) =>
+        line.id === id
+          ? [
+              {
+                key: keyOf('sea', id),
+                at: line.at,
+                says: line.says,
+                closes: null,
+              },
+            ]
+          : []
+      );
       after.show(id === 'sunk');
     },
     go(to: 'match' | 'sunk' | 'spectate' | 'over') {
@@ -241,6 +258,7 @@ export async function bench(s: Stage): Promise<Played> {
       if (end) ended(end);
       const scene = game.snapshot();
       if (phase !== 'over') {
+        uncle.hear('sea', said, seen, hud.anchor);
         hud.update(hudState(), scene.sea, scene.own, globe.open);
         globe.update(status);
       }
