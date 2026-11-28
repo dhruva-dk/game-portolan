@@ -7,7 +7,6 @@ import {
   POLICY,
   SHIPS,
   STAT_SPAN,
-  UNLOCK,
 } from '../tuning.ts';
 import { levelMerit, parLevel } from './money.ts';
 
@@ -50,11 +49,8 @@ export const buildCost = (
       (1 - BUILD.thriftCut * (thrift ?? BUILD.noThrift))
   );
 
-export const fitCost = (
-  design: number,
-  fitted: number,
-  thrift: number | null
-): number => Math.max(BUILD.leastFit, buildCost(design, fitted, thrift));
+export const fitCost = (design: number, thrift: number | null): number =>
+  Math.max(BUILD.leastFit, buildCost(design, SHIPS.leastLevel, thrift));
 
 export const fittedWinter = (upkeep: number | null): number =>
   upkeep === null
@@ -74,20 +70,8 @@ export const winteredFitted = (
     wintered(design, ECONOMY.winter)
   );
 
-export const unlockGain = (gunSkill: number): number =>
-  gunSkill / UNLOCK.perSkill;
-
-export const advancedUnlock = (progress: number, gunSkill: number): number =>
-  Math.min(UNLOCK.needed, progress + unlockGain(gunSkill));
-
-export const unlockDone = (progress: number): boolean =>
-  progress >= UNLOCK.needed;
-
 export const focusWeight = (level: number, mean: number): number =>
   level < mean ? POLICY.behindWeight : POLICY.aheadWeight;
 
 export const focusValue = (skill: number, weight: number): number =>
   skill * weight;
-
-export const wantsGun = (gunLevel: number, unlockedKinds: number): boolean =>
-  gunLevel >= POLICY.gunPerKind * unlockedKinds;

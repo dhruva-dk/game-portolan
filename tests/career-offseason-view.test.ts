@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../src/career/apply.ts';
 import type { Command } from '../src/career/commands.ts';
+import { designOf } from '../src/career/design.ts';
 import { seasonPrize } from '../src/career/rules/money.ts';
 import { standingOrder, standings } from '../src/career/rules/standing.ts';
 import { stars } from '../src/career/rules/person.ts';
@@ -297,7 +298,7 @@ test('winter levels match the team as the off-season left it', () => {
   const v = winter(FIRST),
     team = FIRST.teams[YOURS];
   for (const line of v.lines) {
-    assert.equal(line.bars[0].after, Math.round(team.design[line.line]));
+    assert.equal(line.bars[0].after, Math.round(designOf(team, line.line)));
     assert.equal(
       line.bars[1].after,
       Math.round(team.ships[0].fitted[line.line])

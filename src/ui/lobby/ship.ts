@@ -1,4 +1,4 @@
-import type { GunKind, Line } from '../../career/commands.ts';
+import type { Command, GunKind, Line } from '../../career/commands.ts';
 import type {
   BuildView,
   KindView,
@@ -31,7 +31,7 @@ const SIDE = { w: 216, h: 360 } as const;
 const PAD = SPACE.pad;
 const INNER = SIDE.w - 2 * PAD;
 const HEAD = { y: 27, glyph: 28, size: 34, bar: 56, barH: 9 } as const;
-const KINDS = { y: 80, glyph: 24, progress: 100, h: 44 } as const;
+const KINDS = { y: 80, glyph: 24, level: 100, h: 44, portrait: 14 } as const;
 const PLAIN = { top: 76, h: 116, line: 16, build: 40, buildH: 40 } as const;
 const GUNNED = {
   top: 110,
@@ -44,7 +44,7 @@ const GUNNED = {
   build: 60,
   buildH: 32,
 } as const;
-const ROW = { sailor: 24, numeral: 66, barX: 76, barH: 8 } as const;
+const ROW = { sailor: 24, numeral: 80, barX: 88, barH: 8 } as const;
 const FOCUS = { h: 42, portrait: 24 } as const;
 const ARROW = { r: 20, size: 22 } as const;
 const STOPS = { r: 18, step: 46, glyph: 22, portrait: 18 } as const;
@@ -75,7 +75,13 @@ function tile(seed: number | null, cx: number, cy: number, size: number) {
 const outline = (cx: number, cy: number, size: number) =>
   `<rect x="${r2(cx - size / 2 - 2)}" y="${r2(cy - size / 2 - 2)}" width="${size + 4}" height="${size + 4}" fill="none" stroke="${INK.iron}" stroke-width="1" stroke-dasharray="3 2.4" opacity=".75"/>`;
 
-type Bar = { value: number; most: number; tick?: number; ghost?: number };
+type Bar = {
+  value: number;
+  most: number;
+  tick?: number;
+  ghost?: number;
+  loss?: number;
+};
 
 function levelBar(
   id: string,
@@ -83,19 +89,24 @@ function levelBar(
   cy: number,
   w: number,
   h: number,
-  { value, most, tick, ghost }: Bar
+  { value, most, tick, ghost, loss }: Bar
 ) {
   const top = cy - h / 2,
     inset = 1.5,
     inner = w - 2 * inset,
-    fill = (to: number) =>
-      `x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2((inner * to) / most)}" height="${r2(h - 2 * inset)}"`;
+    span = (from: number, to: number) =>
+      `x="${r2(x + inset + (inner * from) / most)}" y="${r2(top + inset)}" width="${r2((inner * (to - from)) / most)}" height="${r2(h - 2 * inset)}"`,
+    fill = (to: number) => span(0, to);
   let s = `<rect x="${r2(x)}" y="${r2(top)}" width="${r2(w)}" height="${r2(h)}" fill="${GILT}" fill-opacity=".45" stroke="${INK.iron}" stroke-width=".9"/>`;
   if (ghost !== undefined)
     s +=
       `<g id="${id}-ghost"><rect ${fill(ghost)} fill="${WASH.ochre}" opacity=".35"/>` +
       `<rect ${fill(ghost)} fill="url(#h-open)" opacity=".55"/></g>`;
   s += `<rect id="${id}" class="bar level" x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2(inner)}" height="${r2(h - 2 * inset)}" fill="${WASH.ochre}" opacity=".9" style="transform:scaleX(${r2(value / most)})"/>`;
+  if (loss !== undefined && loss < value)
+    s +=
+      `<g id="${id}-loss"><rect ${span(loss, value)} fill="${WASH.vermilion}" opacity=".4"/>` +
+      `<rect ${span(loss, value)} fill="url(#h-loss)"/></g>`;
   for (let i = 1; i < 4; i++)
     s += `<path d="M${r2(x + (w * i) / 4)} ${r2(top)}v${r2(h * 0.35)}" stroke="${INK.iron}" stroke-width=".6" opacity=".5"/>`;
   if (tick !== undefined) {
@@ -135,7 +146,11 @@ function buildFace(b: BuildView, y: number, h: number) {
     glyph('coin', cx + coin / 2, cy, coin) +
     figure(cx + costW, cy, cost, size, { anchor: 'end', weight: 600 }) +
     glyph('arrow', ax, cy, pointer, { opacity: 0.85 }) +
-    figure(right, cy, to, size, { anchor: 'end', weight: 700 });
+    figure(right, cy, to, size, {
+      anchor: 'end',
+      weight: 700,
+      fill: b.down ? INK.rubric : INK.iron,
+    });
   return (
     slip(x, y, w, h, b.faint ? {} : { fill: GILT }) +
     (b.faint ? `<g opacity="${FAINT + 0.1}">${body}</g>` : body) +
@@ -169,7 +184,7 @@ function burstArt() {
   );
 }
 
-type Act = { slot: 0 | 1; build: BuildView } | 'focus' | null;
+type Act = { slot: 0 | 1; build: BuildView } | 'focus' | 'pick' | null;
 
 type ShipPricing = (line: Line) => ShipView;
 
@@ -223,6 +238,11 @@ export function createShip(port: LobbyPort) {
   function effective(row: ShipRowView): BuildView {
     const kind = chosen[row.slot];
     return row.fits?.find((f) => f.kind === kind)?.build ?? row.build;
+  }
+
+  function aimed(v: ShipView, row: ShipRowView): number {
+    const kind = chosen[row.slot] ?? row.fits?.find((f) => f.fitted)?.kind;
+    return v.kinds?.find((k) => k.kind === kind)?.design ?? v.design;
   }
 
   function designerAt(v: ShipView) {
@@ -303,10 +323,7 @@ export function createShip(port: LobbyPort) {
         anchor: 'start',
         weight: 600,
       }) +
-      figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, {
-        anchor: 'end',
-        weight: 700,
-      }) +
+      `<g id="design-figure">${figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, { anchor: 'end', weight: 700 })}</g>` +
       levelBar('design-bar', PAD, HEAD.bar, INNER, HEAD.barH, {
         value: v.design,
         most: v.scale.most,
@@ -314,24 +331,25 @@ export function createShip(port: LobbyPort) {
     );
   }
 
+  const kindX = (i: number, n: number) => PAD + (INNER / n) * (i + 0.5);
+
+  function pickAt(v: ShipView, kind = v.pick) {
+    const n = v.kinds?.length ?? 1,
+      at = Math.max(0, v.kinds?.findIndex((k) => k.kind === kind) ?? 0);
+    return `transform:translateX(${r2(kindX(at, n) - kindX(0, n))}px)`;
+  }
+
   function kindCell(v: ShipView, k: KindView, i: number, n: number) {
     const cw = INNER / n,
-      cx = PAD + cw * (i + 0.5);
+      cx = kindX(i, n),
+      picked = k.kind === v.pick;
     return (
       `<g id="kind-${i}"><rect x="${r2(cx - cw / 2)}" y="${KINDS.y - KINDS.h / 2 + 8}" width="${r2(cw)}" height="${KINDS.h}" fill="transparent"/><g class="face">` +
-      `<g opacity="${k.faint ? FAINT + 0.12 : 1}">${glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph)}</g>` +
-      (k.unlocked
-        ? ''
-        : figure(
-            cx,
-            KINDS.progress,
-            `${grouped(k.progress)}/${grouped(k.needed)}`,
-            TYPE.small + 1,
-            { weight: 600, fill: k.unlocking ? INK.iron : INK.sepia }
-          )) +
-      (k.unlocking && v.designer !== null
-        ? `<g class="pop">${tile(v.designer, cx + 14, KINDS.y - 8, 14)}</g>`
-        : '') +
+      glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph) +
+      figure(cx, KINDS.level, grouped(k.design, 1), TYPE.small + 1, {
+        weight: picked ? 700 : 600,
+        fill: picked ? INK.iron : INK.sepia,
+      }) +
       '</g></g>'
     );
   }
@@ -339,9 +357,16 @@ export function createShip(port: LobbyPort) {
   function kindsRow(v: ShipView) {
     const kinds = v.kinds;
     if (!kinds) return '';
+    const px = kindX(0, kinds.length) + 14,
+      py = KINDS.y - 8;
     return (
       `<path d="M${PAD} ${HEAD.bar + 12}H${SIDE.w - PAD}" stroke="${INK.iron}" stroke-width=".5" opacity=".45"/>` +
-      kinds.map((k, i) => kindCell(v, k, i, kinds.length)).join('')
+      kinds.map((k, i) => kindCell(v, k, i, kinds.length)).join('') +
+      `<g id="kind-designer" class="picked" style="${pickAt(v)}">` +
+      (v.designer === null
+        ? outline(px, py, KINDS.portrait)
+        : tile(v.designer, px, py, KINDS.portrait)) +
+      '</g>'
     );
   }
 
@@ -383,6 +408,25 @@ export function createShip(port: LobbyPort) {
     return s;
   }
 
+  function barArt(v: ShipView, row: ShipRowView) {
+    const L = layout(v),
+      b = effective(row);
+    return levelBar(
+      `fitted-bar-${row.slot}`,
+      PAD + ROW.barX,
+      L.top + row.slot * L.h + L.line,
+      INNER - ROW.barX,
+      ROW.barH,
+      {
+        value: row.fitted,
+        most: v.scale.most,
+        tick: aimed(v, row),
+        ghost: b.to,
+        loss: b.down ? b.to : undefined,
+      }
+    );
+  }
+
   function rowArt(v: ShipView, row: ShipRowView) {
     const L = layout(v),
       top = L.top + row.slot * L.h,
@@ -391,19 +435,7 @@ export function createShip(port: LobbyPort) {
       `<g id="row-${row.slot}">` +
       sailor(row, PAD + ROW.sailor / 2 + 2, ly) +
       `<g id="fitted-${row.slot}">${figure(PAD + ROW.numeral, ly + 1, grouped(row.fitted, 1), TYPE.figure - 2, { anchor: 'end', weight: 600 })}</g>` +
-      levelBar(
-        `fitted-bar-${row.slot}`,
-        PAD + ROW.barX,
-        ly,
-        INNER - ROW.barX,
-        ROW.barH,
-        {
-          value: row.fitted,
-          most: v.scale.most,
-          tick: v.design,
-          ghost: effective(row).to,
-        }
-      ) +
+      `<g id="bar-${row.slot}">${barArt(v, row)}</g>` +
       fitsArt(row, top) +
       `<g id="build-${row.slot}"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
       '</g>'
@@ -474,7 +506,7 @@ export function createShip(port: LobbyPort) {
     bindFocus();
     v.kinds?.forEach((k, i) => {
       const target = part(`kind-${i}`);
-      pressable(target, () => unlock(k, target), `kind-${i}`);
+      pressable(target, () => pickKind(k, target), `kind-${i}`);
     });
   }
 
@@ -518,14 +550,17 @@ export function createShip(port: LobbyPort) {
   }
 
   function fit(slot: 0 | 1, kind: GunKind) {
-    const row = view?.rows[slot],
+    const v = view,
+      row = v?.rows[slot],
       fits = row?.fits;
-    if (!row || !fits) return;
+    if (!v || !row || !fits) return;
     const fitted = fits.find((f) => f.fitted)?.kind ?? null;
     chosen[slot] = kind === fitted ? null : kind;
     const index = fits.findIndex((f) => f.kind === kind),
       mark = part(`fit-mark-${slot}`);
     if (mark) mark.style.transform = `translateX(${r2(index * GUNNED.fitW)}px)`;
+    const bar = part(`bar-${slot}`);
+    if (bar) bar.innerHTML = barArt(v, row);
     const face = part(`build-${slot}`)?.querySelector<SVGElement>('.face');
     if (!face) return;
     face.innerHTML = buildFace(
@@ -537,28 +572,25 @@ export function createShip(port: LobbyPort) {
     replay(part(`fit-${slot}-${index}`)?.querySelector('.face'), 'answer');
   }
 
-  function setFocus(focus: { line: Line } | { gun: GunKind } | null) {
-    acted = 'focus';
-    if (port.send({ type: 'SetFocus', team: 0, focus })) {
+  function sent(did: Act, command: Command) {
+    acted = did;
+    if (port.send(command)) {
       acted = null;
       return false;
     }
     return true;
   }
 
-  function unlock(k: KindView, target: SVGElement | null) {
-    if (k.unlocked) return;
-    if (
-      view?.designer == null ||
-      !setFocus(k.unlocking ? null : { gun: k.kind })
-    )
+  function pickKind(k: KindView, target: SVGElement | null) {
+    if (!sent('pick', { type: 'PickGun', team: 0, kind: k.kind }))
       refuse(target);
   }
 
   function focusOn(target: SVGElement | null) {
     const v = view;
     if (!v) return;
-    if (v.focus.faint || !setFocus(v.focus.on ? null : { line }))
+    const focus = v.focus.on ? null : { line };
+    if (v.focus.faint || !sent('focus', { type: 'SetFocus', team: 0, focus }))
       refuse(target);
   }
 
@@ -655,6 +687,22 @@ export function createShip(port: LobbyPort) {
     port.scene.jolt('focused');
   }
 
+  function landPick(v: ShipView, before: ShipView) {
+    draw(v, null);
+    const marker = part('kind-designer');
+    if (marker) {
+      marker.style.transition = 'none';
+      marker.setAttribute('style', pickAt(v, before.pick));
+      void marker.getBoundingClientRect();
+      marker.setAttribute('style', pickAt(v));
+    }
+    countUp('design-figure', before.design, v.design);
+    grow('design-bar', before.design, v.design, v.scale.most);
+    const at = v.kinds?.findIndex((k) => k.kind === v.pick) ?? -1;
+    replay(part(`kind-${at}`)?.querySelector('.face'), 'answer');
+    port.scene.jolt('focused');
+  }
+
   function go(index: number) {
     const to = LINES[(index + LINES.length) % LINES.length];
     if (!price || to === line) return;
@@ -698,14 +746,17 @@ export function createShip(port: LobbyPort) {
         return;
       }
       if (JSON.stringify(before) === JSON.stringify(v)) return;
-      if (did && did !== 'focus') {
-        chosen[did.slot] = null;
-        landBuild(v, before, did.slot, did.build);
+      if (did === 'pick') {
+        landPick(v, before);
         return;
       }
       if (did === 'focus') {
-        if (v.kinds) draw(v, null);
         landFocus(v, before);
+        return;
+      }
+      if (did) {
+        chosen[did.slot] = null;
+        landBuild(v, before, did.slot, did.build);
         return;
       }
       draw(v, null);

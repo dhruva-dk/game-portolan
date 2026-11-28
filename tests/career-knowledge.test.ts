@@ -424,10 +424,7 @@ test('at the off-season stop the rival ranges are redrawn after winter for the n
 });
 
 test('a rival’s build or gun fitting redraws that one range with width 20', () => {
-  const rich = changeTeam(funded(BASE, RIVAL, 1000000), RIVAL, (t) => ({
-    ...t,
-    unlocked: t.taste,
-  }));
+  const rich = funded(BASE, RIVAL, 1000000);
   const built = send(rich, {
     type: 'Build',
     team: RIVAL,

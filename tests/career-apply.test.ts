@@ -101,7 +101,7 @@ function ready(team: Team): Team {
     balance: 1000000,
     focus: null,
     design: { ...team.design, keel: 60 },
-    unlocked: ['cannon', 'scatter'],
+    pick: 'cannon',
     ships: [
       { ...team.ships[0], gun: 'cannon' },
       { ...ship, fitted: { ...ship.fitted, keel: 20 } },
@@ -165,6 +165,8 @@ function sample(type: CommandType, team: number): Command {
       return { type, team, slot: 1, line: 'keel' };
     case 'FitGun':
       return { type, team, slot: 0, kind: 'scatter' };
+    case 'PickGun':
+      return { type, team, kind: 'mortar' };
     case 'Repaint':
       return { type, team, livery: UNWORN, emblem: 3 };
     case 'SetScoutSeat':
@@ -199,6 +201,7 @@ const TABLE: Record<CommandType, readonly string[]> = {
   SetFocus: ASHORE,
   Build: ASHORE,
   FitGun: ASHORE,
+  PickGun: ASHORE,
   Repaint: ASHORE,
   SetScoutSeat: ASHORE,
   BuyReport: ASHORE,
@@ -217,7 +220,7 @@ const FIRST_FIVE: readonly CommandType[] = [
 ];
 
 test('there are sixteen commands and eleven reasons, each in its set order', () => {
-  assert.equal(COMMANDS.length, 16);
+  assert.equal(COMMANDS.length, 17);
   assert.deepEqual(Object.keys(TABLE), [...COMMANDS]);
   assert.deepEqual(REASONS, [
     'team',

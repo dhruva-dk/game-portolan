@@ -1,8 +1,9 @@
 import type { Command } from '../commands.ts';
+import { designOf, targetOf } from '../design.ts';
 import { buildPrice, fitPrice, sameFocus } from '../development.ts';
 import { draw, raceKey } from '../draw.ts';
 import { employees, personOf, seatHolder } from '../lookup.ts';
-import { focusValue, focusWeight, wantsGun } from '../rules/development.ts';
+import { focusValue, focusWeight } from '../rules/development.ts';
 import { ownerNerve, stars } from '../rules/person.ts';
 import { reputationOf, standings } from '../rules/standing.ts';
 import {
@@ -22,17 +23,14 @@ import { meansOf, purchasable, signableTerms, type Means } from './means.ts';
 export function wantedFocus(state: CareerState, team: number): Focus {
   const designer = seatHolder(state, team, 'designer');
   if (designer === null) return null;
-  const { design, taste, unlocked } = state.teams[team];
-  const locked = taste.filter((kind) => !unlocked.includes(kind));
-  if (locked.length > 0 && wantsGun(design.gun, unlocked.length))
-    return { gun: locked[0] };
-  const mean =
-    LINES.reduce((sum, line) => sum + design[line], 0) / LINES.length;
+  const yard = state.teams[team];
+  const level = (line: Line): number => designOf(yard, line);
+  const mean = LINES.reduce((sum, line) => sum + level(line), 0) / LINES.length;
   let best = LINES[0];
   let top = -Infinity;
   for (const line of LINES) {
     const skill = designer.stats[STATS.designer.indexOf(line)];
-    const value = focusValue(skill, focusWeight(design[line], mean));
+    const value = focusValue(skill, focusWeight(level(line), mean));
     if (value > top) {
       top = value;
       best = line;
@@ -172,6 +170,11 @@ function approach(deciding: Deciding): Command | null {
   return { type: 'Approach', team, person: choice.person.id };
 }
 
+function pick({ state, team }: Deciding): Command | null {
+  const { pick, taste } = state.teams[team];
+  return pick === taste[0] ? null : { type: 'PickGun', team, kind: taste[0] };
+}
+
 function focus({ state, team }: Deciding): Command | null {
   const wanted = wantedFocus(state, team);
   return sameFocus(state.teams[team].focus, wanted)
@@ -182,13 +185,12 @@ function focus({ state, team }: Deciding): Command | null {
 const SLOTS = Array.from({ length: LEAGUE.shipsPerTeam }, (_, slot) => slot);
 
 function fit({ state, team, means }: Deciding): Command | null {
-  const { taste, unlocked, ships } = state.teams[team];
-  const kind = taste.find((k) => unlocked.includes(k));
-  if (kind === undefined) return null;
+  const { taste, ships } = state.teams[team];
+  const kind = taste[0];
   for (const slot of SLOTS)
     if (
       ships[slot].gun !== kind &&
-      purchasable(state, team, fitPrice(state, team, slot), means)
+      purchasable(state, team, fitPrice(state, team, kind), means)
     )
       return { type: 'FitGun', team, slot, kind };
   return null;
@@ -199,7 +201,8 @@ function build({ state, team, means }: Deciding): Command | null {
   let chosen: { slot: number; line: Line; gap: number } | null = null;
   for (const slot of SLOTS)
     for (const line of LINES) {
-      const gap = design[line] - ships[slot].fitted[line];
+      const gap =
+        targetOf(design, ships[slot], line) - ships[slot].fitted[line];
       if (gap < means.build || (chosen !== null && gap <= chosen.gap)) continue;
       if (purchasable(state, team, buildPrice(state, team, slot, line), means))
         chosen = { slot, line, gap };
@@ -222,7 +225,7 @@ function sponsor({ state, team }: Deciding): Command | null {
   return { type: 'SignSponsor', team, offer: chosen, slot };
 }
 
-const STEPS = [marker, renew, sign, approach, focus, fit, build, sponsor];
+const STEPS = [marker, renew, sign, approach, pick, focus, fit, build, sponsor];
 
 export function policy(
   state: CareerState,

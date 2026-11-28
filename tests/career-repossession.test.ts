@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, newCareer, type Applied } from '../src/career/apply.ts';
+import { designOf } from '../src/career/design.ts';
 import { draw, knowledgeYear } from '../src/career/draw.ts';
 import { matchSetup } from '../src/career/fit.ts';
 import { redrawRepossessed } from '../src/career/knowledge/ships.ts';
@@ -23,6 +24,7 @@ import {
   type Team,
 } from '../src/career/state.ts';
 import { REPOSSESSION, RIVAL_SHIPS } from '../src/career/tuning.ts';
+import { perKind } from '../src/sim/kinds.ts';
 import type { MatchResult } from '../src/sim/result.ts';
 
 const YOURS = 0;
@@ -59,9 +61,12 @@ function busy(state: CareerState, index: number): CareerState {
   if (driver === undefined) throw new Error('no free driver');
   return changeTeam(state, index, (t) => ({
     ...t,
-    focus: { gun: 'mortar' },
-    unlocked: ['cannon', 'scatter', 'harpoon'],
-    unlockProgress: { ...t.unlockProgress, mortar: 7, repeater: 3 },
+    focus: { line: 'gun' },
+    pick: 'mortar',
+    design: {
+      ...t.design,
+      guns: { ...t.design.guns, mortar: 30, harpoon: 20 },
+    },
     ships: [
       { ...t.ships[0], gun: 'scatter' },
       { ...t.ships[1], gun: 'harpoon' },
@@ -157,15 +162,19 @@ test('after the race’s money, −10,000 stays, −10,001 is repossessed and �
   assert.deepEqual(repossess(paid).teams, [RIVAL]);
 });
 
-test('repossession resets levels, guns, unlocks, staff, hiring and sponsors', () => {
+test('repossession resets levels, guns, the pick, staff, hiring and sponsors', () => {
   const state = withBalance(busy(BASE, RIVAL), RIVAL, -30000);
   const staff = ROLES.map((role) => state.teams[RIVAL].seats[role]);
   assert.ok(staff.every((id) => id !== null));
   const { state: next, teams } = repossess(state);
   assert.deepEqual(teams, [RIVAL]);
   const team = next.teams[RIVAL];
+  assert.deepEqual(
+    team.design.guns,
+    perKind(() => 5)
+  );
   for (const line of LINES) {
-    assert.equal(team.design[line], 5);
+    assert.equal(designOf(team, line), 5);
     assert.equal(team.ships[0].fitted[line], 5);
     assert.equal(team.ships[1].fitted[line], 5);
   }
@@ -173,8 +182,7 @@ test('repossession resets levels, guns, unlocks, staff, hiring and sponsors', ()
     team.ships.map((ship) => ship.gun),
     ['cannon', 'cannon']
   );
-  assert.deepEqual(team.unlocked, ['cannon']);
-  assert.ok(Object.values(team.unlockProgress).every((p) => p === 0));
+  assert.equal(team.pick, 'cannon');
   assert.equal(team.focus, null);
   assert.deepEqual(team.seats, {
     driver: null,
@@ -323,7 +331,7 @@ test('through RecordRace a repossessed team keeps no gains and every other team 
   });
   for (const t of [RIVAL, OTHER]) {
     const team = next.teams[t];
-    for (const line of LINES) assert.equal(team.design[line], 5);
+    for (const line of LINES) assert.equal(designOf(team, line), 5);
     assert.deepEqual(team.seats, {
       driver: null,
       designer: null,

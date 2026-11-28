@@ -1,20 +1,12 @@
-import { perKind, type GunKind } from '../../sim/kinds.ts';
 import type { MatchResult, ShipResult } from '../../sim/result.ts';
-import { announce } from '../change.ts';
 import { seatHolder } from '../lookup.ts';
-import {
-  advancedUnlock,
-  gainRate,
-  gainedLevel,
-  unlockDone,
-} from '../rules/development.ts';
+import { developed } from '../design.ts';
+import { gainRate, gainedLevel } from '../rules/development.ts';
 import { standings, teamPoints } from '../rules/standing.ts';
 import {
   STATS,
-  perLine,
   type CareerState,
   type Line,
-  type NewsEvent,
   type Phase,
   type Team,
 } from '../state.ts';
@@ -52,50 +44,24 @@ export const scoreRace = (
   ),
 });
 
-type Developed = { team: Team; unlocked: GunKind | null };
-
-function developTeam(state: CareerState, index: number): Developed {
+function developTeam(state: CareerState, index: number): Team {
   const team = state.teams[index];
   const designer = seatHolder(state, index, 'designer');
-  if (designer === null) return { team, unlocked: null };
+  if (designer === null) return team;
   const skill = (line: Line): number =>
     designer.stats[STATS.designer.indexOf(line)];
-  const design = perLine((line) =>
-    gainedLevel(team.design[line], skill(line), gainRate(team.focus, line))
-  );
-  const { focus } = team;
-  if (focus === null || !('gun' in focus))
-    return { team: { ...team, design }, unlocked: null };
-  const progress = advancedUnlock(team.unlockProgress[focus.gun], skill('gun'));
-  const done = unlockDone(progress);
   return {
-    team: {
-      ...team,
-      design,
-      unlockProgress: perKind((kind) =>
-        kind === focus.gun ? progress : team.unlockProgress[kind]
-      ),
-      unlocked: done
-        ? team.taste.filter(
-            (kind) => kind === focus.gun || team.unlocked.includes(kind)
-          )
-        : team.unlocked,
-      focus: done ? null : focus,
-    },
-    unlocked: done ? focus.gun : null,
+    ...team,
+    design: developed(team, (level, line) =>
+      gainedLevel(level, skill(line), gainRate(team.focus, line))
+    ),
   };
 }
 
-export function develop(state: CareerState): CareerState {
-  const developed = state.teams.map((_, index) => developTeam(state, index));
-  const unlocks = developed.flatMap(({ unlocked }, team): NewsEvent[] =>
-    unlocked === null ? [] : [{ kind: 'unlocked', team, gun: unlocked }]
-  );
-  return announce(
-    { ...state, teams: developed.map(({ team }) => team) },
-    ...unlocks
-  );
-}
+export const develop = (state: CareerState): CareerState => ({
+  ...state,
+  teams: state.teams.map((_, index) => developTeam(state, index)),
+});
 
 export const seasonOver = (state: CareerState): boolean =>
   state.race >= LEAGUE.racesPerSeason;

@@ -131,8 +131,6 @@ export const CONTRACTS = {
   reserveRaces: 3,
 };
 
-export const UNLOCK = { perSkill: 4, needed: 20 };
-
 export const BUILD = { thriftCut: 0.02, noThrift: 0, leastFit: 200 };
 
 export const START = { level: 5 };
@@ -162,7 +160,6 @@ export const LEAGUE_START = {
   staffJitter: 2,
   contractRaces: [10, 20, 30],
   balanceRaces: 2,
-  unlocksAtTop: 4,
   sponsorRaces: { lo: 5, hi: 10 },
 };
 
@@ -173,7 +170,6 @@ export const POLICY = {
   approachChance: 0.1,
   signMargin: 0.5,
   approachMargin: 1,
-  gunPerKind: 25,
   behindWeight: 1.5,
   aheadWeight: 1,
   sponsorBonusWeight: 0.5,

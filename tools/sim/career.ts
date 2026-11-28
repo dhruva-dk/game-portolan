@@ -1,5 +1,6 @@
 import { apply, newCareer, runPolicy } from '../../src/career/apply.ts';
 import type { Command, Refusal } from '../../src/career/commands.ts';
+import { designOf } from '../../src/career/design.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { personOf } from '../../src/career/lookup.ts';
 import { stars } from '../../src/career/rules/person.ts';
@@ -150,7 +151,7 @@ function spread(xs: readonly number[]): Spread {
 }
 
 export const designLevel = (team: Team): number =>
-  mean(LINES.map((line) => team.design[line]));
+  mean(LINES.map((line) => designOf(team, line)));
 
 const fittedGuns = (state: CareerState): Record<GunKind, number> => {
   const guns = Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<

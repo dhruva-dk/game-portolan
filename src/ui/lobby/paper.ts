@@ -268,9 +268,9 @@ function greyed(x: number, y: number, w: number, rows: number, seed: number) {
 
 function strip(shop: WorkshopStrip, x: number, y: number, w: number) {
   const g =
-      'line' in shop.focus
-        ? STAT[shop.focus.line].glyph
-        : (`weapon.${shop.focus.gun}` as const),
+      shop.focus.line === 'gun'
+        ? (`weapon.${shop.pick}` as const)
+        : STAT[shop.focus.line].glyph,
     cy = y + 30,
     arrowX = x + w / 2 + 10,
     barY = y + STRIP.h - 18,

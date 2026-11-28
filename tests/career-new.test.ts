@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newCareer, type CareerOptions } from '../src/career/apply.ts';
+import { designFrom, designLevels, designOf } from '../src/career/design.ts';
 import { TEAM_NAMES } from '../src/career/names.ts';
 import { ask, standardClause } from '../src/career/rules/hiring.ts';
 import {
@@ -8,7 +9,6 @@ import {
   startDesign,
   startFitted,
   staffLevel,
-  unlockCount,
 } from '../src/career/rules/league.ts';
 import { income, parLevel, standingMerit } from '../src/career/rules/money.ts';
 import { lineLeader } from '../src/career/rules/standing.ts';
@@ -36,7 +36,7 @@ import {
   WANTS,
   YOUR_START,
 } from '../src/career/tuning.ts';
-import { KINDS } from '../src/sim/kinds.ts';
+import { KINDS, perKind } from '../src/sim/kinds.ts';
 import { DYES, EMBLEMS, PATTERNS } from '../src/world/livery.ts';
 
 const RIVALS = LEAGUE.teams - 1;
@@ -196,12 +196,16 @@ test('your team starts with its options, no owner, the starting balance and ever
     assert.equal(mine.emblem, options(seed).emblem);
     assert.equal(mine.owner, null);
     assert.equal(mine.balance, YOUR_START.balance);
-    assert.deepEqual(mine.design, fives);
+    assert.deepEqual(designLevels(mine), fives);
+    assert.deepEqual(
+      mine.design.guns,
+      perKind(() => 5)
+    );
+    assert.equal(mine.pick, 'cannon');
     for (const ship of mine.ships) {
       assert.deepEqual(ship.fitted, fives);
       assert.equal(ship.gun, 'cannon');
     }
-    assert.deepEqual(mine.unlocked, ['cannon']);
     assert.deepEqual(mine.seats, {
       driver: null,
       designer: null,
@@ -233,29 +237,29 @@ test('every rival team is generated from the merit of its standing', () => {
     for (const [team, index] of rivals(state)) {
       const merit = standingMerit(index);
       for (const line of LINES) {
+        const design = designOf(team, line);
         within(
-          team.design[line],
+          design,
           startDesign(merit, -jitter),
           startDesign(merit, jitter),
           line
         );
         for (const ship of team.ships) {
-          assert.ok(ship.fitted[line] <= team.design[line]);
+          assert.ok(ship.fitted[line] <= design);
           within(
             ship.fitted[line],
-            startFitted(team.design[line], LEAGUE_START.fittedShortfall.hi),
-            team.design[line]
+            startFitted(design, LEAGUE_START.fittedShortfall.hi),
+            design
           );
           assert.ok(ship.fitted[line] >= SHIPS.leastLevel);
         }
       }
       assert.equal(team.balance, startBalance(merit));
       assert.deepEqual([...team.taste].sort(), [...KINDS].sort());
-      const others = team.taste.filter((k) => k !== 'cannon');
-      const expected = ['cannon', ...others.slice(0, unlockCount(merit))];
-      assert.deepEqual([...team.unlocked].sort(), expected.sort());
-      const first = team.taste.find((k) => team.unlocked.includes(k));
-      for (const ship of team.ships) assert.equal(ship.gun, first);
+      assert.equal(team.pick, team.taste[0]);
+      for (const ship of team.ships) assert.equal(ship.gun, team.taste[0]);
+      for (const kind of team.taste.slice(1))
+        assert.equal(team.design.guns[kind], SHIPS.leastLevel);
       assert.equal(team.sponsors.length, 3);
       assert.ok(team.sponsors.every((sponsor) => sponsor !== null));
       assert.deepEqual(team.offers, []);
@@ -336,7 +340,13 @@ test('the line leaders are the single highest design level, or none on a tie', (
   for (const state of CAREERS)
     for (const line of LINES)
       assert.equal(state.lineLeaders[line], lineLeader(state.teams, line));
-  const design = (n: number) => ({ design: perLine(() => n) });
+  const design = (n: number) => ({
+    design: designFrom(
+      () => n,
+      () => n
+    ),
+    pick: 'cannon' as const,
+  });
   assert.equal(lineLeader([design(5), design(9), design(7)], 'hull'), 1);
   assert.equal(lineLeader([design(9), design(9), design(7)], 'hull'), null);
   assert.equal(lineLeader([design(9), design(9), design(12)], 'hull'), 2);
@@ -372,10 +382,6 @@ test('the league-start formulas at their ends', () => {
   });
   assert.equal(startBalance(1), balanceRaces * income(1));
   assert.equal(startBalance(0), balanceRaces * income(0));
-  assert.equal(unlockCount(1), KINDS.length - 1);
-  assert.equal(unlockCount(0), 0);
-  assert.equal(unlockCount(standingMerit(20)), 2);
-  assert.equal(unlockCount(standingMerit(21)), 1);
 });
 
 test('the league-start formulas at hand-worked points', () => {
@@ -392,10 +398,6 @@ test('the league-start formulas at hand-worked points', () => {
   assert.equal(startBalance(0.5), 9500);
   assert.equal(startBalance(0), 2000);
   assert.equal(startBalance(standingMerit(2)), 30481);
-  assert.equal(unlockCount(1), 4);
-  assert.equal(unlockCount(0.75), 3);
-  assert.equal(unlockCount(0.5), 2);
-  assert.equal(unlockCount(0.24), 0);
 });
 
 test('a ship range is width wide from true − width × u, clamped to 0 to 100', () => {

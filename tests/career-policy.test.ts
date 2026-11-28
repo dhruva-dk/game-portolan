@@ -8,6 +8,12 @@ import {
   type Applied,
 } from '../src/career/apply.ts';
 import type { Command } from '../src/career/commands.ts';
+import {
+  designFrom,
+  designLevels,
+  targetLevels,
+  targetOf,
+} from '../src/career/design.ts';
 import { buildPrice, fitPrice } from '../src/career/development.ts';
 import { draw } from '../src/career/draw.ts';
 import { matchSetup } from '../src/career/fit.ts';
@@ -26,11 +32,7 @@ import { runTeam, worstFirst, type Send } from '../src/career/policy/run.ts';
 import { moneyTotal, teamMoney, wageBill } from '../src/career/record/pay.ts';
 import { scoreRace } from '../src/career/record/race.ts';
 import { ask, standardClause } from '../src/career/rules/hiring.ts';
-import {
-  focusValue,
-  focusWeight,
-  wantsGun,
-} from '../src/career/rules/development.ts';
+import { focusValue, focusWeight } from '../src/career/rules/development.ts';
 import { affordablePurchase, seasonPrize } from '../src/career/rules/money.ts';
 import { reputations, standings } from '../src/career/rules/standing.ts';
 import { ownerNerve, stars } from '../src/career/rules/person.ts';
@@ -53,6 +55,7 @@ import {
   SCOUTING,
   STAT_SPAN,
 } from '../src/career/tuning.ts';
+import { perKind } from '../src/sim/kinds.ts';
 
 const YOURS = 0;
 const QUIET = 20;
@@ -145,13 +148,22 @@ function withNerve(state: CareerState, team: number, nerve: number) {
   );
 }
 
+const levelled = (
+  team: Team,
+  n: number,
+  at: Partial<Record<Line, number>> = {}
+): Team['design'] =>
+  designFrom(
+    (line) => at[line] ?? n,
+    (kind) => (kind === team.pick ? (at.gun ?? n) : team.design.guns[kind])
+  );
+
 function quiet(start: CareerState, team: number): CareerState {
   const settled = changeTeam(start, team, (t) => {
-    const kind = t.taste.find((k) => t.unlocked.includes(k)) ?? 'cannon';
-    const ship = { fitted: { ...t.design }, gun: kind };
+    const ship = { fitted: designLevels(t), gun: t.taste[0] };
     return {
       ...t,
-      ships: [ship, { ...ship, fitted: { ...t.design } }],
+      ships: [ship, { ...ship, fitted: designLevels(t) }],
       deals: { driver: null, designer: null, mechanic: null },
       approached: { driver: null, designer: null, mechanic: null },
       talks: [],
@@ -255,9 +267,6 @@ test('the focus value is skill × w, w 1.5 below the mean', () => {
   assert.equal(focusWeight(40, 50), 1.5);
   assert.equal(focusWeight(50, 50), 1);
   assert.equal(focusWeight(60, 50), 1);
-  assert.equal(wantsGun(50, 2), true);
-  assert.equal(wantsGun(49.9, 2), false);
-  assert.equal(wantsGun(100, 4), true);
 });
 
 test('minimum terms: preferred seasons, no fee, the standard clause and the lowest signing wage', () => {
@@ -486,17 +495,9 @@ test('step 5, focus: the line with the best weighted gain, or nothing without a 
   const designer = holder(BASE, QUIET, 'designer');
   let state = evenStats(QUIET_BASE, designer, 10);
   state = changeTeam(state, QUIET, (t) => {
-    const design = { ...t.design };
-    for (const line of LINES) design[line] = 50;
-    design.gun = 24;
-    const ship = { ...t.ships[0], fitted: { ...design } };
-    return {
-      ...t,
-      design,
-      unlocked: ['cannon'],
-      ships: [ship, { ...ship, fitted: { ...design } }],
-      focus: null,
-    };
+    const design = levelled(t, 50, { gun: 24 });
+    const ship = { ...t.ships[0], fitted: designLevels({ ...t, design }) };
+    return { ...t, design, ships: [ship, { ...ship }], focus: null };
   });
   state = changeTeam(state, QUIET, (t) => ({
     ...t,
@@ -509,7 +510,7 @@ test('step 5, focus: the line with the best weighted gain, or nothing without a 
   });
   const hullBehind = changeTeam(state, QUIET, (t) => ({
     ...t,
-    design: { ...t.design, gun: 24, hull: 20 },
+    design: levelled(t, 50, { gun: 24, hull: 20 }),
   }));
   assert.deepEqual(policy(hullBehind, QUIET), {
     type: 'SetFocus',
@@ -518,28 +519,24 @@ test('step 5, focus: the line with the best weighted gain, or nothing without a 
   });
   const even = changeTeam(state, QUIET, (t) => ({
     ...t,
-    design: { ...t.design, hull: 50, gun: 24 },
+    design: levelled(t, 24),
   }));
-  const levelled = changeTeam(even, QUIET, (t) => {
-    const design = { ...t.design };
-    for (const line of LINES) design[line] = 24;
-    return { ...t, design };
-  });
-  assert.deepEqual(policy(levelled, QUIET), {
+  assert.deepEqual(policy(even, QUIET), {
     type: 'SetFocus',
     team: QUIET,
     focus: { line: 'sails' },
   });
-  const gunReady = changeTeam(state, QUIET, (t) => ({
+  const otherGuns = changeTeam(state, QUIET, (t) => ({
     ...t,
-    design: { ...t.design, gun: 25 },
+    design: {
+      ...t.design,
+      guns: perKind((kind) => (kind === t.pick ? 24 : 90)),
+    },
   }));
-  const firstLocked = state.teams[QUIET].taste.find((k) => k !== 'cannon');
-  assert.ok(firstLocked);
-  assert.deepEqual(policy(gunReady, QUIET), {
+  assert.deepEqual(policy(otherGuns, QUIET), {
     type: 'SetFocus',
     team: QUIET,
-    focus: { gun: firstLocked },
+    focus: { line: 'gun' },
   });
   const noDesigner = changeTeam(QUIET_BASE, QUIET, (t) => ({
     ...t,
@@ -554,11 +551,24 @@ test('step 5, focus: the line with the best weighted gain, or nothing without a 
   });
 });
 
-test('step 6, fit: each ship gets the favorite unlocked gun when affordable', () => {
+test('a rival develops its favourite kind, and picks it again after losing it', () => {
+  const taste = QUIET_BASE.teams[QUIET].taste;
+  assert.equal(QUIET_BASE.teams[QUIET].pick, taste[0]);
+  const moved = changeTeam(QUIET_BASE, QUIET, (t) => ({
+    ...t,
+    pick: taste[3],
+  }));
+  assert.deepEqual(policy(moved, QUIET), {
+    type: 'PickGun',
+    team: QUIET,
+    kind: taste[0],
+  });
+});
+
+test('step 6, fit: each ship gets the favourite gun when affordable', () => {
   const taste = QUIET_BASE.teams[QUIET].taste;
   const state = changeTeam(QUIET_BASE, QUIET, (t) => ({
     ...t,
-    unlocked: [...taste],
     ships: [
       { ...t.ships[0], gun: taste[1] },
       { ...t.ships[1], gun: taste[2] },
@@ -582,7 +592,7 @@ test('step 6, fit: each ship gets the favorite unlocked gun when affordable', ()
     slot: 1,
     kind: taste[0],
   });
-  const price = fitPrice(state, QUIET, 0);
+  const price = fitPrice(state, QUIET, taste[0]);
   const poor = funded(state, QUIET, Math.floor(price / meansOf(TEN).share) - 1);
   assert.equal(policy(poor, QUIET, TEN), null);
 });
@@ -593,11 +603,11 @@ function gapped(
 ): CareerState {
   return changeTeam(state, QUIET, (t) => {
     const ships: Team['ships'] = [
-      { ...t.ships[0], fitted: { ...t.design } },
-      { ...t.ships[1], fitted: { ...t.design } },
+      { ...t.ships[0], fitted: targetLevels(t.design, t.ships[0]) },
+      { ...t.ships[1], fitted: targetLevels(t.design, t.ships[1]) },
     ];
     for (const [slot, line, gap] of gaps)
-      ships[slot].fitted[line] = t.design[line] - gap;
+      ships[slot].fitted[line] = targetOf(t.design, ships[slot], line) - gap;
     return { ...t, ships };
   });
 }
@@ -877,7 +887,7 @@ function expectedDelta(before: CareerState, command: Command): number[] {
       );
       break;
     case 'FitGun':
-      delta[command.team] -= fitPrice(before, command.team, command.slot);
+      delta[command.team] -= fitPrice(before, command.team, command.kind);
       break;
     case 'Offer': {
       const who = person(before, command.person);

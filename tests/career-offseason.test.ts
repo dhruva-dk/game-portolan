@@ -7,6 +7,12 @@ import {
   type Applied,
 } from '../src/career/apply.ts';
 import type { Command } from '../src/career/commands.ts';
+import {
+  designFrom,
+  designLevels,
+  everyDesign,
+  targetOf,
+} from '../src/career/design.ts';
 import { matchSetup } from '../src/career/fit.ts';
 import { personOf } from '../src/career/lookup.ts';
 import {
@@ -37,9 +43,11 @@ import {
   ROLES,
   perLine,
   type CareerState,
+  type Design,
   type Levels,
   type Person,
   type Role,
+  type Ship,
 } from '../src/career/state.ts';
 import {
   AGEING,
@@ -156,7 +164,10 @@ function withYourStaff(state: CareerState): CareerState {
         ? {
             ...team,
             seats: { driver: driver.id, designer: null, mechanic: mechanic.id },
-            design: STOCKED,
+            design: designFrom(
+              (line) => STOCKED[line],
+              () => STOCKED.gun
+            ),
             ships: [
               { ...team.ships[0], fitted: { ...STOCKED, sails: 6 } },
               { ...team.ships[1], fitted: { ...STOCKED, keel: 9 } },
@@ -299,12 +310,15 @@ function shareOf(state: CareerState, team: number): number {
 const keep = (level: number, share: number): number =>
   SHIPS.leastLevel + (level - SHIPS.leastLevel) * (1 - share);
 
-const designAfter = (design: Levels): Levels =>
-  perLine((line) => keep(design[line], ECONOMY.winter));
+const designAfter = (design: Design): Design =>
+  everyDesign(design, (level) => keep(level, ECONOMY.winter));
 
-const fittedAfter = (fitted: Levels, design: Levels, share: number): Levels =>
+const fittedAfter = (ship: Ship, design: Design, share: number): Levels =>
   perLine((line) =>
-    Math.min(keep(fitted[line], share), keep(design[line], ECONOMY.winter))
+    Math.min(
+      keep(ship.fitted[line], share),
+      keep(targetOf(design, ship, line), ECONOMY.winter)
+    )
   );
 
 test('step 2 keeps four fifths of every design level above 5, and less of each fitted level by the mechanic’s Upkeep, never above its design', () => {
@@ -321,20 +335,19 @@ test('step 2 keeps four fifths of every design level above 5, and less of each f
     const { design, ships } = unmanned.teams[team];
     assert.deepEqual(after.teams[team].design, designAfter(design));
     for (let slot = 0; slot < 2; slot++) {
-      assert.deepEqual(
-        after.teams[team].ships[slot].fitted,
-        fittedAfter(ships[slot].fitted, design, share)
-      );
-      assert.equal(after.teams[team].ships[slot].gun, ships[slot].gun);
+      const ship = after.teams[team].ships[slot];
+      assert.deepEqual(ship.fitted, fittedAfter(ships[slot], design, share));
+      assert.equal(ship.gun, ships[slot].gun);
       for (const line of LINES)
         assert.ok(
-          after.teams[team].ships[slot].fitted[line] <=
-            after.teams[team].design[line]
+          ship.fitted[line] <= targetOf(after.teams[team].design, ship, line)
         );
     }
+    const before = designLevels(unmanned.teams[team]);
+    const wintered = designLevels(after.teams[team]);
     for (const line of LINES) {
-      assert.ok(after.teams[team].design[line] >= SHIPS.leastLevel);
-      assert.ok(after.teams[team].design[line] <= design[line]);
+      assert.ok(wintered[line] >= SHIPS.leastLevel);
+      assert.ok(wintered[line] <= before[line]);
     }
   }
   assert.equal(shareOf(unmanned, RIVAL), fittedWinter(null));
@@ -410,7 +423,7 @@ test('winter uses the mechanic in the seat before that mechanic retires', () => 
   for (let slot = 0; slot < 2; slot++)
     assert.deepEqual(
       stop.teams[YOURS].ships[slot].fitted,
-      fittedAfter(ships[slot].fitted, design, share)
+      fittedAfter(ships[slot], design, share)
     );
   assert.equal(stop.teams[YOURS].seats.mechanic, null);
   assert.equal(
@@ -472,8 +485,8 @@ test('the off-season report holds the table, your prize, seats and winter', () =
     });
     const mine = (s: CareerState) => s.teams[YOURS];
     assert.deepEqual(report.design, {
-      before: mine(ready).design,
-      after: mine(stop).design,
+      before: designLevels(mine(ready)),
+      after: designLevels(mine(stop)),
     });
     for (let slot = 0; slot < 2; slot++)
       assert.deepEqual(report.fitted[slot], {

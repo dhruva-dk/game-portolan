@@ -13,6 +13,8 @@ import {
   fitGun,
   fitRefusal,
   focusRefusal,
+  pickGun,
+  pickRefusal,
   setFocus,
 } from './development.ts';
 import { fieldsValid, isIndex } from './fields.ts';
@@ -207,6 +209,10 @@ function effect(state: CareerState, command: Command): Applied {
             command.slot,
             'gun'
           )
+      );
+    case 'PickGun':
+      return unless(pickRefusal(state, command.team, command.kind), () =>
+        pickGun(state, command.team, command.kind)
       );
     case 'Repaint':
       return unless(

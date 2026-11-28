@@ -2,34 +2,41 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, newCareer, type Applied } from '../src/career/apply.ts';
 import type { Command, Reason } from '../src/career/commands.ts';
+import {
+  designFrom,
+  designLevels,
+  designOf,
+  targetOf,
+} from '../src/career/design.ts';
 import { buildPrice, fitPrice } from '../src/career/development.ts';
 import { matchSetup } from '../src/career/fit.ts';
+import { winter } from '../src/career/offseason.ts';
 import { develop } from '../src/career/record/race.ts';
 import {
-  advancedUnlock,
   buildCost,
   designGain,
   fitCost,
   focusedRate,
   gainRate,
   gainedLevel,
-  unlockDone,
   unfocusedRate,
-  unlockGain,
+  wintered,
 } from '../src/career/rules/development.ts';
 import { standInResult } from '../src/career/standin.ts';
 import {
   LINES,
   MECHANIC_STATS,
   type CareerState,
+  type Design,
   type Focus,
   type Levels,
   type Line,
+  type Part,
   type Role,
   type Team,
 } from '../src/career/state.ts';
-import { LEAGUE } from '../src/career/tuning.ts';
-import type { GunKind } from '../src/sim/kinds.ts';
+import { ECONOMY, LEAGUE } from '../src/career/tuning.ts';
+import { KINDS, type GunKind } from '../src/sim/kinds.ts';
 import type { MatchResult } from '../src/sim/result.ts';
 
 const YOURS = 0;
@@ -139,10 +146,20 @@ const levels = (n: number): Levels => ({
   gun: n,
 });
 
+const designed = (
+  n: number,
+  parts: Partial<Record<Part, number>> = {},
+  guns: Partial<Record<GunKind, number>> = {}
+): Design =>
+  designFrom(
+    (line) => parts[line] ?? n,
+    (kind) => guns[kind] ?? n
+  );
+
 function shaped(
   state: CareerState,
   team: number,
-  shape: Partial<Pick<Team, 'balance' | 'design' | 'unlocked' | 'focus'>> & {
+  shape: Partial<Pick<Team, 'balance' | 'design' | 'pick' | 'focus'>> & {
     fitted?: Levels;
   }
 ): CareerState {
@@ -150,7 +167,7 @@ function shaped(
     ...t,
     balance: shape.balance ?? t.balance,
     design: shape.design ?? t.design,
-    unlocked: shape.unlocked ?? t.unlocked,
+    pick: shape.pick ?? t.pick,
     focus: shape.focus === undefined ? t.focus : shape.focus,
     ships: [
       { ...t.ships[0], fitted: shape.fitted ?? t.ships[0].fitted },
@@ -195,18 +212,7 @@ test('the design gain at hand-worked points', () => {
   assert.equal(gainRate({ line: 'hull' }, 'hull'), focusedRate());
   assert.equal(gainRate({ line: 'hull' }, 'keel'), unfocusedRate());
   assert.equal(gainRate(null, 'hull'), unfocusedRate());
-  assert.equal(gainRate({ gun: 'mortar' }, 'gun'), unfocusedRate());
-});
-
-test('unlock progress at hand-worked points', () => {
-  assert.equal(unlockGain(20), 5);
-  assert.equal(unlockGain(1), 0.25);
-  assert.equal(unlockGain(8), 2);
-  assert.equal(advancedUnlock(0, 8), 2);
-  assert.equal(advancedUnlock(18, 8), 20);
-  assert.equal(advancedUnlock(19, 20), 20);
-  assert.equal(unlockDone(19.75), false);
-  assert.equal(unlockDone(20), true);
+  assert.equal(gainRate({ line: 'gun' }, 'gun'), focusedRate());
 });
 
 test('the build and fit costs at hand-worked points', () => {
@@ -219,30 +225,22 @@ test('the build and fit costs at hand-worked points', () => {
   assert.equal(buildCost(100, 5, 1), 6746);
   assert.equal(buildCost(100, 5, 20), 4131);
   assert.equal(buildCost(40, 40, null), 0);
-  assert.equal(fitCost(5, 5, null), 200);
-  assert.equal(fitCost(6, 5, null), 200);
-  assert.equal(fitCost(20, 10, null), 200);
-  assert.equal(fitCost(50, 5, null), 1081);
-  assert.equal(fitCost(100, 5, 20), 4131);
+  assert.equal(fitCost(5, null), 200);
+  assert.equal(fitCost(6, null), 200);
+  assert.equal(fitCost(20, null), 200);
+  assert.equal(fitCost(40, null), 647);
+  assert.equal(fitCost(50, null), 1081);
+  assert.equal(fitCost(100, 20), 4131);
   assert.ok(buildCost(60, 10, 20) < buildCost(60, 10, 1));
   assert.ok(buildCost(60, 10, 1) < buildCost(60, 10, null));
 });
 
-test('SetFocus sets a line, a locked kind or nothing, and only that', () => {
+test('SetFocus sets a line or nothing, and only that', () => {
   for (const phase of ['lobby', 'offseason'] as const) {
     const state = { ...BASE, phase };
-    const focuses: Focus[] = [
-      { line: 'hull' },
-      { line: 'gun' },
-      { gun: 'mortar' },
-    ];
-    for (const team of [YOURS, RIVAL]) {
-      const locked = state.teams[team].taste.find(
-        (kind) => !state.teams[team].unlocked.includes(kind)
-      );
-      for (const focus of locked === undefined
-        ? focuses.slice(0, 2)
-        : [...focuses.slice(0, 2), { gun: locked }]) {
+    const focuses: Focus[] = [{ line: 'hull' }, { line: 'gun' }];
+    for (const team of [YOURS, RIVAL])
+      for (const focus of focuses) {
         const next = acceptedPlain(state, { type: 'SetFocus', team, focus });
         assert.deepEqual(
           next,
@@ -255,47 +253,66 @@ test('SetFocus sets a line, a locked kind or nothing, and only that', () => {
         });
         assert.deepEqual(cleared, state);
       }
-    }
   }
 });
 
-test('SetFocus is refused for the cannon, an unlocked kind, the same focus and a bad field', () => {
-  const state = shaped(BASE, YOURS, {
-    unlocked: ['cannon', 'harpoon'],
-    focus: { line: 'keel' },
-  });
+test('SetFocus is refused for the same focus, a gun kind and a bad field', () => {
+  const state = shaped(BASE, YOURS, { focus: { line: 'keel' } });
   const focus = (f: Focus): Command => ({
     type: 'SetFocus',
     team: YOURS,
     focus: f,
   });
   const raw = (f: unknown) => ({ type: 'SetFocus', team: YOURS, focus: f });
-  refusedUntouched(state, focus({ gun: 'cannon' }), 'locked');
-  refusedUntouched(state, focus({ gun: 'harpoon' }), 'locked');
   refusedUntouched(state, focus({ line: 'keel' }), 'same');
   refusedUntouched(shaped(state, YOURS, { focus: null }), focus(null), 'same');
-  refusedUntouched(
-    shaped(state, YOURS, { focus: { gun: 'mortar' } }),
-    focus({ gun: 'mortar' }),
-    'same'
-  );
+  refusedUntouched(state, raw({ gun: 'mortar' }), 'invalid');
   refusedUntouched(state, raw({ line: 'deck' }), 'invalid');
-  refusedUntouched(state, raw({ gun: 'musket' }), 'invalid');
   refusedUntouched(
     { ...state, phase: 'racing' },
     focus({ line: 'hull' }),
     'phase'
   );
-  const switched = acceptedPlain(state, focus({ gun: 'mortar' }));
-  assert.deepEqual(switched.teams[YOURS].focus, { gun: 'mortar' });
+  const switched = acceptedPlain(state, focus({ line: 'gun' }));
+  assert.deepEqual(switched.teams[YOURS].focus, { line: 'gun' });
   const back = acceptedPlain(switched, focus({ line: 'keel' }));
   assert.deepEqual(back, state);
+});
+
+test('PickGun moves the designer to any kind, with or without a designer, and only that', () => {
+  const pick = (team: number, kind: unknown) => ({
+    type: 'PickGun',
+    team,
+    kind,
+  });
+  for (const team of [YOURS, RIVAL]) {
+    const from = BASE.teams[team].pick;
+    for (const kind of KINDS) {
+      if (kind === from) {
+        refusedUntouched(BASE, pick(team, kind), 'same');
+        continue;
+      }
+      const next = acceptedPlain(BASE, { type: 'PickGun', team, kind });
+      assert.deepEqual(
+        next,
+        changeTeam(BASE, team, (t) => ({ ...t, pick: kind }))
+      );
+    }
+  }
+  assert.equal(BASE.teams[YOURS].seats.designer, null);
+  assert.equal(BASE.teams[YOURS].pick, 'cannon');
+  refusedUntouched(BASE, pick(YOURS, 'musket'), 'invalid');
+  refusedUntouched(
+    { ...BASE, phase: 'racing' },
+    pick(YOURS, 'mortar'),
+    'phase'
+  );
 });
 
 test('Build sets the fitted level to the design level and charges the build cost', () => {
   const state = shaped(BASE, YOURS, {
     balance: 5000,
-    design: { ...levels(5), hull: 15, keel: 50 },
+    design: designed(5, { hull: 15, keel: 50 }),
     fitted: levels(5),
   });
   const built = acceptedPlain(state, {
@@ -332,7 +349,7 @@ test('Build sets the fitted level to the design level and charges the build cost
 test('a mechanic’s Thrift makes building cheaper, and none counts as 0', () => {
   const base = shaped(BASE, YOURS, {
     balance: 5000,
-    design: { ...levels(5), keel: 25 },
+    design: designed(5, { keel: 25 }),
     fitted: levels(5),
   });
   const thrifty = hire(base, YOURS, 'mechanic', mechanicWithThrift(10));
@@ -350,7 +367,7 @@ test('a mechanic’s Thrift makes building cheaper, and none counts as 0', () =>
 test('Build is refused when nothing would change, when short of funds and for a bad field', () => {
   const state = shaped(BASE, YOURS, {
     balance: 106,
-    design: { ...levels(5), hull: 15 },
+    design: designed(5, { hull: 15 }),
     fitted: levels(5),
   });
   const build = (slot: number, line: Line): Command => ({
@@ -382,13 +399,16 @@ test('Build is refused when nothing would change, when short of funds and for a 
 test('a rival builds by the same rules', () => {
   const team = BASE.teams[RIVAL];
   const slot = 1;
-  const line = LINES.find((l) => team.ships[slot].fitted[l] < team.design[l]);
+  const ship = team.ships[slot];
+  const line = LINES.find(
+    (l) => ship.fitted[l] < targetOf(team.design, ship, l)
+  );
   assert.ok(line);
   const price = buildPrice(BASE, RIVAL, slot, line);
   assert.equal(
     price,
     buildCost(
-      team.design[line],
+      targetOf(team.design, ship, line),
       team.ships[slot].fitted[line],
       BASE.people.find((p) => p.id === team.seats.mechanic)?.stats[
         MECHANIC_STATS.indexOf('thrift')
@@ -397,19 +417,47 @@ test('a rival builds by the same rules', () => {
   );
   const built = acceptedPlain(BASE, { type: 'Build', team: RIVAL, slot, line });
   assert.equal(built.teams[RIVAL].balance, team.balance - price);
-  assert.equal(built.teams[RIVAL].ships[slot].fitted[line], team.design[line]);
+  assert.equal(
+    built.teams[RIVAL].ships[slot].fitted[line],
+    targetOf(team.design, ship, line)
+  );
   const broke = shaped(BASE, RIVAL, { balance: price - 1 });
   refusedUntouched(broke, { type: 'Build', team: RIVAL, slot, line }, 'funds');
 });
 
-test('FitGun changes the gun, fits the gun line to the design level and charges at least 200', () => {
+test('Build on the Gun line reaches the design of the kind the ship carries, not the pick', () => {
   const state = shaped(BASE, YOURS, {
-    balance: 1000,
-    unlocked: ['cannon', 'scatter', 'mortar'],
-    design: { ...levels(5), gun: 40 },
+    balance: 5000,
+    design: designed(5, {}, { cannon: 15, mortar: 50 }),
+    pick: 'mortar',
+    fitted: levels(5),
+  });
+  assert.equal(state.teams[YOURS].ships[0].gun, 'cannon');
+  assert.equal(buildPrice(state, YOURS, 0, 'gun'), 107);
+  const built = acceptedPlain(state, {
+    type: 'Build',
+    team: YOURS,
+    slot: 0,
+    line: 'gun',
+  });
+  assert.equal(built.teams[YOURS].ships[0].fitted.gun, 15);
+  assert.equal(built.teams[YOURS].balance, 5000 - 107);
+  refusedUntouched(
+    built,
+    { type: 'Build', team: YOURS, slot: 0, line: 'gun' },
+    'same'
+  );
+});
+
+test('FitGun fits the kind at its own design, priced as a build from 5 with a 200 floor, and swapping back costs again', () => {
+  const state = shaped(BASE, YOURS, {
+    balance: 2000,
+    design: designed(5, {}, { scatter: 40, mortar: 12 }),
     fitted: { ...levels(5), gun: 10 },
   });
-  assert.equal(fitPrice(state, YOURS, 0), 596);
+  assert.equal(fitPrice(state, YOURS, 'scatter'), 647);
+  assert.equal(fitPrice(state, YOURS, 'mortar'), 200);
+  assert.equal(fitPrice(state, YOURS, 'cannon'), 200);
   const fitted = acceptedPlain(state, {
     type: 'FitGun',
     team: YOURS,
@@ -418,26 +466,29 @@ test('FitGun changes the gun, fits the gun line to the design level and charges 
   });
   const ship = fitted.teams[YOURS].ships[0];
   assert.equal(ship.gun, 'scatter');
-  assert.equal(ship.fitted.gun, 40);
   assert.deepEqual(ship.fitted, { ...levels(5), gun: 40 });
-  assert.equal(fitted.teams[YOURS].balance, 404);
+  assert.equal(fitted.teams[YOURS].balance, 2000 - 647);
   assert.deepEqual(fitted.teams[YOURS].ships[1], state.teams[YOURS].ships[1]);
-  assert.equal(fitPrice(fitted, YOURS, 0), 200);
-  const again = acceptedPlain(fitted, {
+  const back = acceptedPlain(fitted, {
     type: 'FitGun',
     team: YOURS,
     slot: 0,
-    kind: 'mortar',
+    kind: 'cannon',
   });
-  assert.equal(again.teams[YOURS].balance, 204);
-  assert.equal(again.teams[YOURS].ships[0].gun, 'mortar');
+  assert.equal(back.teams[YOURS].ships[0].fitted.gun, 5);
+  assert.equal(back.teams[YOURS].balance, 2000 - 647 - 200);
+  const again = acceptedPlain(back, {
+    type: 'FitGun',
+    team: YOURS,
+    slot: 0,
+    kind: 'scatter',
+  });
+  assert.equal(again.teams[YOURS].ships[0].fitted.gun, 40);
+  assert.equal(again.teams[YOURS].balance, 2000 - 647 - 200 - 647);
 });
 
-test('FitGun is refused for a locked kind, the fitted kind, short funds and a bad field', () => {
-  const state = shaped(BASE, YOURS, {
-    balance: 199,
-    unlocked: ['cannon', 'scatter'],
-  });
+test('FitGun is refused for the fitted kind, short funds and a bad field, and any kind fits', () => {
+  const state = shaped(BASE, YOURS, { balance: 199 });
   const fit = (slot: number, kind: GunKind): Command => ({
     type: 'FitGun',
     team: YOURS,
@@ -450,14 +501,14 @@ test('FitGun is refused for a locked kind, the fitted kind, short funds and a ba
     slot,
     kind,
   });
-  refusedUntouched(state, fit(0, 'mortar'), 'locked');
   refusedUntouched(state, fit(1, 'cannon'), 'same');
   refusedUntouched(state, fit(1, 'scatter'), 'funds');
   refusedUntouched(state, raw(2, 'scatter'), 'invalid');
   refusedUntouched(state, raw(0, 'musket'), 'invalid');
   refusedUntouched({ ...state, phase: 'racing' }, fit(0, 'scatter'), 'phase');
   const exact = shaped(state, YOURS, { balance: 200 });
-  assert.equal(acceptedPlain(exact, fit(1, 'scatter')).teams[YOURS].balance, 0);
+  for (const kind of KINDS.filter((k) => k !== 'cannon'))
+    assert.equal(acceptedPlain(exact, fit(1, kind)).teams[YOURS].balance, 0);
 });
 
 function placed(state: CareerState): MatchResult {
@@ -483,20 +534,20 @@ function sailOn(state: CareerState): CareerState {
 test('step 4 gains every line at the focused or unfocused rate, only with a designer', () => {
   const skills = designerWith({ sails: 20, hull: 8, gun: 4 });
   const start = shaped(hire(BASE, YOURS, 'designer', skills), YOURS, {
-    design: { ...levels(5), hull: 55 },
+    design: designed(5, { hull: 55 }),
     focus: { line: 'hull' },
   });
   const developed = develop(start);
   const design = developed.teams[YOURS].design;
   close(design.hull, 55 + 8 * focusedRate());
   close(design.sails, 5 + 20 * unfocusedRate());
-  close(design.gun, 5 + 4 * unfocusedRate());
+  close(design.guns.cannon, 5 + 4 * unfocusedRate());
   close(design.keel, 5 + 10 * unfocusedRate());
   for (const line of LINES)
     assert.equal(
-      design[line],
+      designOf(developed.teams[YOURS], line),
       gainedLevel(
-        start.teams[YOURS].design[line],
+        designOf(start.teams[YOURS], line),
         skills[LINES.indexOf(line)],
         gainRate({ line: 'hull' }, line)
       )
@@ -512,9 +563,9 @@ test('step 4 gains every line at the focused or unfocused rate, only with a desi
     assert.ok(designer);
     for (const line of LINES)
       assert.equal(
-        after.design[line],
+        designOf(after, line),
         gainedLevel(
-          before.design[line],
+          designOf(before, line),
           designer.stats[LINES.indexOf(line)],
           gainRate(before.focus, line)
         ),
@@ -525,70 +576,50 @@ test('step 4 gains every line at the focused or unfocused rate, only with a desi
 
 test('step 4 caps design levels at 100', () => {
   const start = shaped(hire(BASE, YOURS, 'designer', designerAt(20)), YOURS, {
-    design: { ...levels(99.9), hull: 100 },
+    design: designed(99.9, { hull: 100 }),
     focus: { line: 'sails' },
   });
-  assert.deepEqual(develop(start).teams[YOURS].design, levels(100));
+  assert.deepEqual(
+    develop(start).teams[YOURS].design,
+    designed(
+      100,
+      {},
+      { scatter: 99.9, repeater: 99.9, harpoon: 99.9, mortar: 99.9 }
+    )
+  );
 });
 
-test('a gun focus raises its progress by Gun / 4, gives no line the focused rate, and unlocks at 20', () => {
+test('only the pick grows, at Gun × the rate, doubled by the Gun focus, and nothing grows without a designer', () => {
   const skills = designerWith({ gun: 8 });
   const start = shaped(hire(BASE, YOURS, 'designer', skills), YOURS, {
-    design: levels(5),
-    focus: { gun: 'harpoon' },
+    design: designed(5, {}, { mortar: 20 }),
+    pick: 'harpoon',
   });
-  const once = develop(start).teams[YOURS];
-  assert.equal(once.unlockProgress.harpoon, 2);
-  assert.equal(once.unlockProgress.mortar, 0);
-  for (const line of LINES)
-    assert.equal(
-      once.design[line],
-      gainedLevel(5, skills[LINES.indexOf(line)], unfocusedRate())
-    );
-  assert.deepEqual(once.focus, { gun: 'harpoon' });
-  assert.deepEqual(once.unlocked, ['cannon']);
-  let state = start;
-  for (let n = 1; n <= 10; n++) {
-    state = develop(state);
-    const team = state.teams[YOURS];
-    if (n < 10) {
-      assert.equal(team.unlockProgress.harpoon, 2 * n);
-      assert.deepEqual(team.focus, { gun: 'harpoon' });
-      assert.ok(!team.unlocked.includes('harpoon'));
-    } else {
-      assert.equal(team.unlockProgress.harpoon, 20);
-      assert.equal(team.focus, null);
-      assert.ok(team.unlocked.includes('harpoon'));
-      assert.ok(team.unlocked.includes('cannon'));
-      assert.equal(team.unlocked.length, 2);
-    }
-  }
-  const further = develop(state).teams[YOURS];
-  assert.equal(further.unlockProgress.harpoon, 20);
-  assert.equal(further.unlocked.length, 2);
+  const once = develop(start).teams[YOURS].design.guns;
+  close(once.harpoon, 5 + 8 * unfocusedRate());
+  for (const kind of KINDS.filter((k) => k !== 'harpoon'))
+    assert.equal(once[kind], start.teams[YOURS].design.guns[kind], kind);
+  const focused = develop(shaped(start, YOURS, { focus: { line: 'gun' } }));
+  close(focused.teams[YOURS].design.guns.harpoon, 5 + 8 * focusedRate());
+  const moved = develop(shaped(start, YOURS, { pick: 'mortar' }));
+  close(moved.teams[YOURS].design.guns.mortar, 20 + 8 * unfocusedRate());
+  assert.equal(moved.teams[YOURS].design.guns.harpoon, 5);
   const unmanned = fire(start, YOURS, 'designer');
   assert.deepEqual(develop(unmanned).teams[YOURS], unmanned.teams[YOURS]);
 });
 
-test('an unlocked kind can then be fitted and no longer focused', () => {
-  let state = shaped(hire(BASE, YOURS, 'designer', designerAt(20)), YOURS, {
-    balance: 10000,
-    focus: { gun: 'repeater' },
+test('winter rots every kind’s design like any part, and the fitted gun toward its own kind', () => {
+  const state = shaped(BASE, YOURS, {
+    design: designed(5, { hull: 45 }, { cannon: 25, mortar: 65 }),
+    fitted: { ...levels(5), gun: 25, hull: 45 },
   });
-  for (let n = 0; n < 4; n++) state = develop(state);
-  assert.ok(state.teams[YOURS].unlocked.includes('repeater'));
-  refusedUntouched(
-    state,
-    { type: 'SetFocus', team: YOURS, focus: { gun: 'repeater' } },
-    'locked'
+  const cold = winter(state).teams[YOURS];
+  const rot = (n: number) => wintered(n, ECONOMY.winter);
+  assert.deepEqual(
+    cold.design,
+    designed(5, { hull: rot(45) }, { cannon: rot(25), mortar: rot(65) })
   );
-  const fitted = acceptedPlain(state, {
-    type: 'FitGun',
-    team: YOURS,
-    slot: 1,
-    kind: 'repeater',
-  });
-  assert.equal(fitted.teams[YOURS].ships[1].gun, 'repeater');
+  assert.ok(cold.ships[0].fitted.gun <= rot(25));
 });
 
 function season(state: CareerState): CareerState[] {
@@ -602,7 +633,7 @@ function season(state: CareerState): CareerState[] {
 }
 
 const raced = (state: CareerState): Levels =>
-  state.lastOffseason?.design.before ?? state.teams[YOURS].design;
+  state.lastOffseason?.design.before ?? designLevels(state.teams[YOURS]);
 
 const gainOver = (states: readonly CareerState[], line: Line): number =>
   raced(states[states.length - 1])[line] - raced(states[0])[line];
@@ -640,18 +671,9 @@ test('over a season the focus changes which line gains most', () => {
   assert.ok(gainOver(sails, 'sails') > gainOver(sails, 'hull'));
   assert.ok(gainOver(hull, 'hull') > gainOver(hull, 'sails'));
   close(gainOver(sails, 'keel'), gainOver(hull, 'keel'));
-  const gun = season(withDesigner(designerAt(12), { gun: 'mortar' }));
-  assert.ok(gainOver(gun, 'sails') < gainOver(sails, 'sails'));
-  close(gainOver(gun, 'sails'), gainOver(gun, 'hull'));
-  const unlockedAt = gun.findIndex((s) =>
-    s.teams[YOURS].unlocked.includes('mortar')
-  );
-  assert.equal(unlockedAt, 7);
-  assert.equal(gun[unlockedAt].teams[YOURS].focus, null);
-  assert.ok(
-    gainOver(gun.slice(unlockedAt), 'sails') <
-      gainOver(sails.slice(unlockedAt), 'sails')
-  );
+  const gun = season(withDesigner(designerAt(12), { line: 'gun' }));
+  assert.ok(gainOver(gun, 'gun') > gainOver(sails, 'gun'));
+  close(gainOver(gun, 'gun'), gainOver(sails, 'sails'));
 });
 
 test('the workshop strip shows the real before and after of the race', () => {
@@ -661,20 +683,26 @@ test('the workshop strip shows the real before and after of the race', () => {
     assert.ok(report);
     assert.deepEqual(report.workshop, {
       focus: { line: 'mounts' },
+      pick: 'cannon',
       before: raced(states[n - 1]).mounts,
       after: raced(states[n]).mounts,
     });
     assert.ok(report.workshop.after > report.workshop.before);
   }
-  const gun = season(withDesigner(designerAt(8), { gun: 'scatter' }));
-  const progress = gun.slice(1).map((s) => s.lastRace?.workshop);
-  progress.forEach((strip, n) =>
-    assert.deepEqual(strip, {
-      focus: { gun: 'scatter' },
-      before: 2 * n,
-      after: 2 * (n + 1),
+  const gun = season(
+    send(withDesigner(designerAt(8), { line: 'gun' }), {
+      type: 'PickGun',
+      team: YOURS,
+      kind: 'scatter',
     })
   );
+  for (let n = 1; n < gun.length; n++)
+    assert.deepEqual(gun[n].lastRace?.workshop, {
+      focus: { line: 'gun' },
+      pick: 'scatter',
+      before: raced(gun[n - 1]).gun,
+      after: raced(gun[n]).gun,
+    });
   const none = season(BASE);
   for (const state of none.slice(1))
     assert.equal(state.lastRace?.workshop, null);
@@ -687,15 +715,15 @@ test('rivals gain from their own designers in a real season', () => {
     for (const line of LINES)
       if (designer !== null)
         assert.ok(
-          states[SEASON - 1].teams[team].design[line] >
-            BASE.teams[team].design[line],
+          designOf(states[SEASON - 1].teams[team], line) >
+            designOf(BASE.teams[team], line),
           `team ${team} ${line}`
         );
   }
 });
 
 test('development is deterministic and plain data throughout', () => {
-  const start = withDesigner(designerAt(15), { gun: 'repeater' });
+  const start = withDesigner(designerAt(15), { line: 'gun' });
   const first = season(start);
   const second = season(structuredClone(start));
   assert.deepEqual(first, second);
@@ -703,21 +731,12 @@ test('development is deterministic and plain data throughout', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(state)), state);
 });
 
-test('commands from every team are judged by that team’s own workshop', () => {
-  const kinds: GunKind[] = ['scatter', 'repeater', 'harpoon', 'mortar'];
+test('rivals start developing and fitting their favourite kind', () => {
   for (let team = 1; team < LEAGUE.teams; team++) {
     const t = BASE.teams[team];
-    for (const kind of kinds) {
-      const applied = apply(BASE, {
-        type: 'SetFocus',
-        team,
-        focus: { gun: kind },
-      });
-      assert.equal(
-        applied.ok,
-        !t.unlocked.includes(kind),
-        `team ${team} ${kind}`
-      );
-    }
+    assert.equal(t.pick, t.taste[0], `team ${team}`);
+    for (const ship of t.ships) assert.equal(ship.gun, t.taste[0]);
+    for (const kind of KINDS.filter((k) => k !== t.pick))
+      assert.equal(t.design.guns[kind], 5);
   }
 });

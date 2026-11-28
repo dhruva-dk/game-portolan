@@ -34,7 +34,7 @@ import {
   type Sponsor,
   type Team,
 } from '../src/career/state.ts';
-import { LEAGUE, NEWS, UNLOCK } from '../src/career/tuning.ts';
+import { LEAGUE, NEWS } from '../src/career/tuning.ts';
 import type { MatchResult } from '../src/sim/result.ts';
 
 const YOURS = 0;
@@ -432,43 +432,6 @@ test('streak: winStreak runs across races and across the season’s turn', () =>
   ]);
 });
 
-test('unlocked: an unlock completed by the race names the team and the kind', () => {
-  const kind = BASE.teams[RIVAL].taste.find(
-    (k) => !BASE.teams[RIVAL].unlocked.includes(k)
-  );
-  assert.ok(kind);
-  const near = (progress: number) =>
-    racing(
-      changeTeam(BASE, RIVAL, (t) => ({
-        ...t,
-        focus: { gun: kind },
-        unlockProgress: { ...t.unlockProgress, [kind]: progress },
-      }))
-    );
-  const done = record(near(UNLOCK.needed - 0.01), resultOf(near(0)));
-  assert.ok(done.teams[RIVAL].unlocked.includes(kind));
-  assert.deepEqual(
-    ofKind(done.news, 'unlocked').filter((e) => e.team === RIVAL),
-    [{ kind: 'unlocked', team: RIVAL, gun: kind }]
-  );
-  const short = record(near(0), resultOf(near(0)));
-  assert.ok(!short.teams[RIVAL].unlocked.includes(kind));
-  assert.deepEqual(
-    ofKind(short.news, 'unlocked').filter((e) => e.team === RIVAL),
-    []
-  );
-  const unstaffed = changeTeam(near(UNLOCK.needed - 0.01), RIVAL, (t) => ({
-    ...t,
-    seats: { ...t.seats, designer: null },
-  }));
-  assert.deepEqual(
-    ofKind(record(unstaffed, resultOf(near(0))).news, 'unlocked').filter(
-      (e) => e.team === RIVAL
-    ),
-    []
-  );
-});
-
 test('lineLead: a new single leader in a line is told and kept', () => {
   const state = racing(
     withLine(noDesigners(BASE), 'keel', { [RIVAL]: 60, [OTHER]: 80 })
@@ -592,7 +555,6 @@ test('retired and rookie: one retirement at the stop tells the person, age and t
 
 const ORDER_IN_RECORD: readonly NewsKind[] = [
   'repossessed',
-  'unlocked',
   'yourFinish',
   'raceWon',
   'streak',
@@ -604,10 +566,6 @@ const ORDER_IN_RECORD: readonly NewsKind[] = [
 ];
 
 test('news: the lobby’s events, then RecordRace’s in their set order, and pending is emptied', () => {
-  const kind = BASE.teams[OTHER].taste.find(
-    (k) => !BASE.teams[OTHER].unlocked.includes(k)
-  );
-  assert.ok(kind);
   let state = changeTeam(
     youngLeague({ ...BASE, race: SEASON }),
     YOURS,
@@ -622,11 +580,6 @@ test('news: the lobby’s events, then RecordRace’s in their set order, and pe
   assert.deepEqual(started.pendingEvents.slice(0, 1), [
     { kind: 'sponsorSigned', team: YOURS, sponsor: SPONSOR_ROSTER[33].name },
   ]);
-  started = changeTeam(started, OTHER, (t) => ({
-    ...t,
-    focus: { gun: kind },
-    unlockProgress: { ...t.unlockProgress, [kind]: UNLOCK.needed - 0.01 },
-  }));
   const leaving = person(started, started.teams[OTHER].seats.mechanic);
   started = changePerson(started, leaving.id, (p) => ({
     ...p,
@@ -690,7 +643,6 @@ const KEYS: Record<NewsKind, readonly string[]> = {
   streak: ['kind', 'team', 'n'],
   title: ['kind', 'team'],
   sponsorSigned: ['kind', 'team', 'sponsor'],
-  unlocked: ['kind', 'team', 'gun'],
   lineLead: ['kind', 'team', 'line'],
 };
 

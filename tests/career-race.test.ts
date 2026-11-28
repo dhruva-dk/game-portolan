@@ -466,19 +466,45 @@ test('the workshop strip shows the focus before and after, only with a designer'
   };
   assert.deepEqual(workshop(focused, later), {
     focus: { line: 'keel' },
+    pick: 'cannon',
     before: focused.teams[YOURS].design.keel,
     after: focused.teams[YOURS].design.keel + 2,
   });
   const gun: CareerState = {
     ...focused,
     teams: focused.teams.map((team, t) =>
-      t === YOURS ? { ...team, focus: { gun: 'mortar' } } : team
+      t === YOURS
+        ? {
+            ...team,
+            focus: { line: 'gun' },
+            pick: 'mortar',
+            design: {
+              ...team.design,
+              guns: { ...team.design.guns, cannon: 40, mortar: 12 },
+            },
+          }
+        : team
     ),
   };
-  assert.deepEqual(workshop(gun, gun), {
-    focus: { gun: 'mortar' },
-    before: 0,
-    after: 0,
+  const grown: CareerState = {
+    ...gun,
+    teams: gun.teams.map((team, t) =>
+      t === YOURS
+        ? {
+            ...team,
+            design: {
+              ...team.design,
+              guns: { ...team.design.guns, mortar: 15 },
+            },
+          }
+        : team
+    ),
+  };
+  assert.deepEqual(workshop(gun, grown), {
+    focus: { line: 'gun' },
+    pick: 'mortar',
+    before: 12,
+    after: 15,
   });
   const alone: CareerState = {
     ...focused,

@@ -7,7 +7,7 @@ import { founding } from './new-career.ts';
 import {
   haggled,
   owing,
-  armed,
+  gunned,
   recorded,
   rehearsed,
   sponsored,
@@ -448,12 +448,15 @@ async function harbor(
     signed = params.has('signed') ? wintered(sailed) : sailed,
     owed = params.get('balance');
   const owes = owed === null ? signed : owing(signed, Number(owed));
-  const kinds = (params.get('unlocked') ?? '')
-    .split(',')
-    .flatMap((k) => KINDS.filter((kind) => kind === k));
-  const fitted = params.has('unlocked')
-    ? armed(owes, kinds, number('progress', 0))
-    : owes;
+  const guns = (params.get('guns') ?? '').split(',').flatMap((pair) => {
+    const [k, level] = pair.split(':');
+    return KINDS.filter((kind) => kind === k).map((kind) => [
+      kind,
+      Number(level),
+    ]);
+  });
+  const fitted =
+    guns.length > 0 ? gunned(owes, Object.fromEntries(guns)) : owes;
   const priced = params.has('sponsors')
     ? sponsored(fitted, Math.floor(number('sponsors', 0)))
     : fitted;

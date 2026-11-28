@@ -36,7 +36,6 @@ export const WORDINGS: Record<NewsKind, readonly string[]> = {
   sponsorSigned: [
     "{sponsor} back {team}, citing 'brand alignment with sinking'.",
   ],
-  unlocked: ['{team} unveil a {gun}. Nobody is reassured.'],
   lineLead: ["{team} now have the league's best {line}."],
 };
 

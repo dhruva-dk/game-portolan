@@ -287,6 +287,7 @@ test('the workshop strip shows the focused line before and after', () => {
   assert.ok(shop);
   assert.deepEqual(v.workshop, {
     focus: shop.focus,
+    pick: shop.pick,
     before: Math.round(shop.before),
     after: Math.round(shop.after),
     whole: 100,

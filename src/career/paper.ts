@@ -17,7 +17,6 @@ export const SLOTS = [
   'place',
   'planet',
   'sponsor',
-  'gun',
   'line',
   'n',
   'age',
@@ -93,7 +92,6 @@ export function valuesOf(
   if (event.place !== undefined) values.place = plain(ordinal(event.place));
   if (event.planet !== undefined) values.planet = plain(event.planet);
   if (event.sponsor !== undefined) values.sponsor = plain(event.sponsor);
-  if (event.gun !== undefined) values.gun = plain(event.gun.toLowerCase());
   if (event.line !== undefined) values.line = plain(event.line.toLowerCase());
   if (event.n !== undefined) values.n = plain(String(event.n));
   if (event.age !== undefined) values.age = plain(String(event.age));
@@ -124,7 +122,6 @@ const IMPORTANCE: readonly Rank[] = [
   { kind: 'poached', yours: false },
   { kind: 'retired' },
   { kind: 'hired' },
-  { kind: 'unlocked' },
   { kind: 'lineLead' },
   { kind: 'sponsorSigned' },
   { kind: 'rookie' },

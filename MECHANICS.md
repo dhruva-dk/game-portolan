@@ -20,7 +20,7 @@ Contents
 1. [The season loop](#1-the-season-loop)
 2. [The focus system (design development)](#2-the-focus-system-design-development)
 3. [Design, building and the ship's parts](#3-design-building-and-the-ships-parts)
-4. [Gun unlocks and fitting](#4-gun-unlocks-and-fitting)
+4. [Gun kinds and fitting](#4-gun-kinds-and-fitting)
 5. [Staff: drivers, designers, mechanics](#5-staff-drivers-designers-mechanics)
 6. [Hiring and contracts](#6-hiring-and-contracts)
 7. [Scouting and knowledge](#7-scouting-and-knowledge)
@@ -55,7 +55,7 @@ race starts (`startRace`, `src/career/apply.ts`).
 1. Score the race: points, best place and last standing (`scoreRace`).
 2. Work out every team's money and pay it (`raceMoney`, `payRace`).
 3. Repossess any team whose balance is below −10,000.
-4. **Develop**: designers raise design levels and unlock progress. This is the step where focus applies.
+4. **Develop**: designers raise design levels. This is the step where focus applies.
 5. Count down contracts and sponsor deals by one race.
 6. Narrow your knowledge of rival ships.
 7. Write news events and the race report.
@@ -65,7 +65,7 @@ race starts (`startRace`, `src/career/apply.ts`).
 contracts are released, and the season turns over.
 
 Most career commands work in both the `lobby` and `offseason` phases
-(`VALID_IN`). These are: SetFocus, Build, FitGun, Repaint, SetScoutSeat,
+(`VALID_IN`). These are: SetFocus, Build, FitGun, PickGun, Repaint, SetScoutSeat,
 BuyReport, Approach, Offer, AcceptCounter, Release and SignSponsor.
 
 ---
@@ -73,13 +73,12 @@ BuyReport, Approach, Offer, AcceptCounter, Release and SignSponsor.
 ## 2. The focus system (design development)
 
 **What it is.** Focus tells your **designer** what to work on between races. A
-team has exactly one focus at a time (`Focus` in `src/career/state.ts:21`). It
-takes one of three values:
+team has exactly one focus at a time (`Focus` in `src/career/state.ts`). It
+takes one of two values:
 
 | Focus         | Meaning                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | `{ line: L }` | Develop part line `L` (sails, rigging, rudder, hull, keel, mounts or gun) at **double** speed |
-| `{ gun: K }`  | Research gun kind `K` to unlock it                                                            |
 | `null`        | No focus. Every line still develops at the base rate                                          |
 
 ### When it runs
@@ -118,34 +117,26 @@ off-season decay at the top par level of 90 (see [§11](#11-the-off-season)).
 Unfocused development therefore only holds a team in place. **Focus is how a
 team climbs a line.**
 
-### Gun focus (unlocking)
+### The Gun line: the pick
 
-With `{ gun: K }`, all seven lines still develop at the unfocused rate, and
-research on gun `K` also advances:
+The Gun line has one design level **per gun kind**, and the designer develops
+one of them: the team's **pick** (`pick` on `Team`, set with **PickGun**). The
+pick grows like any line, at `rate × designerGunSkill`, doubled when the Gun
+line is focused. **The other four kinds stand still.** Everything that reads
+"the Gun line's design" (the Ship screen's head, line leaders, rival focus, the
+off-season report) reads the pick's level through one helper (`designOf`,
+`src/career/design.ts`).
 
-```
-unlockProgress[K] += designerGunSkill / 4      (UNLOCK.perSkill = 4)
-unlocked when progress ≥ 20                     (UNLOCK.needed = 20)
-```
-
-That works out to `ceil(80 / gunSkill)` races. A gun skill of 20 takes 4 races,
-10 takes 8 races, and 4 takes 20 races (two seasons). When the unlock completes:
-
-- the gun joins `unlocked`, which is kept in the team's taste order,
-- **focus resets to `null` automatically** (`focus: done ? null : focus`),
-- an `unlocked` news item runs in the paper.
-
-Progress on each gun is saved separately (`unlockProgress` is per kind). If you
-switch focus away from a gun and come back later, the progress is still there.
+- Every kind starts at 5. The pick starts as cannon.
+- PickGun works with or without a designer. With no designer nothing grows,
+  whatever the pick.
+- Refusals: `same` if that kind is already the pick.
 
 ### The trade-off
 
 Because the base rate always applies, the only real choice is **which line gets
-the second 0.085 × skill, or whether to spend it on a gun**. A gun focus gives up
-that bonus on one line. A `null` focus gives up the bonus and buys nothing, so it
-is never the best choice. The lobby therefore marks the Ship tab with a dot
-whenever you have a designer and no focus (`shipDot`,
-`src/career/views/lobby.ts:63`).
+the second 0.085 × skill**. A `null` focus gives up the bonus and buys nothing,
+so it is never the best choice.
 
 The best line to focus is usually the line where your designer is strongest
 (gain scales with skill) or the line that matters most for how you race. The
@@ -162,24 +153,25 @@ levels. Development is free. Turning it into speed or hull costs money.
 ### Setting focus (rules and UI)
 
 - Command: `{ type: 'SetFocus', team, focus }`, valid in the lobby and the off-season.
-- Refusals (`focusRefusal`, `src/career/development.ts:97`):
-  - `same`: that focus is already set.
-  - `locked`: you tried to research a gun that is **already unlocked**.
+- Refusals (`focusRefusal`, `src/career/development.ts`): `same` if that focus
+  is already set.
 - On the **Ship** screen (`src/ui/lobby/ship.ts`), each line page has a **Focus**
   slip. It shows your designer's portrait and the focused gain per race,
-  `+designGain(skill, focusedRate)`. Tap it to focus that line. Tap it again to
-  clear the focus. The slip is faded and refuses taps when you have no designer.
-- On the **Gun** page, each locked gun kind shows progress `x / 20`. Tap one to
-  research it. Tap the one being researched to stop.
-- Focus lasts across races and across the off-season until you change it or an
-  unlock completes.
+  growth per race running now: the unfocused rate when off, the doubled one when
+  on. Tap it to focus that line. Tap it again to clear the focus. The slip is
+  faded and refuses taps when you have no designer.
+- On the **Gun** page, the kinds row shows every kind with its design level.
+  The designer's portrait (a dashed frame with no designer) sits on the pick.
+  Tap another kind to move it there.
+- Focus lasts across races and across the off-season until you change it.
 
 ### Feedback
 
 The race report records a **workshop** entry for your team when you had a focus
 and a designer (`workshop`, `src/career/record/report.ts:37`). The entry is the
-focused line's design level before and after the race (out of 100), or the gun's
-unlock progress before and after (out of 20). The newspaper shows it as a strip
+focused line's design level before and after the race (out of 100). For the Gun
+line it is the pick's level, drawn with the pick's glyph. The newspaper shows it
+as a strip
 (`src/career/views/paper.ts`).
 
 ### How rivals choose focus
@@ -187,10 +179,7 @@ unlock progress before and after (out of 20). The newspaper shows it as a strip
 `wantedFocus` (`src/career/policy/policy.ts:22`):
 
 1. If no designer is seated, the focus is `null`.
-2. If some gun in the team's taste is still locked **and** `design.gun ≥ 25 ×
-(guns unlocked)`, research the first locked gun in taste order. Teams unlock
-   more guns as their gun line grows.
-3. Otherwise focus the line with the highest `skill × weight`. The weight is 1.5
+2. Otherwise focus the line with the highest `skill × weight`. The weight is 1.5
    when that line is below the team's average design level and 1 otherwise. Rivals
    prefer their designer's strengths but pull weak lines back up.
 
@@ -198,9 +187,11 @@ unlock progress before and after (out of 20). The newspaper shows it as a strip
 
 ## 3. Design, building and the ship's parts
 
-Each team has a **design** level from 0 to 100 for each of seven lines. Each of
-its two ships has a **fitted** level per line plus a fitted gun kind
-(`Ship = { fitted, gun }`). New teams start every line at 5 (`START.level`).
+Each team has a **design** level from 0 to 100 for each of six part lines and
+for each of the five gun kinds (`Design`). Each of its two ships has a
+**fitted** level per line plus a fitted gun kind (`Ship = { fitted, gun }`): the
+ship's Gun line is its own kind's level. New teams start every level at 5
+(`START.level`).
 `SHIPS.leastLevel = 5` is the floor that the off-season decay works toward.
 
 ### What each line does in the race
@@ -225,7 +216,8 @@ using `LEVEL_VALUES`:
 ### Building
 
 **Build** `{ slot, line }` raises one ship's fitted level in one line **all the
-way up to the current design level**. You cannot build part of the way. The
+way up to the current design level**. On the Gun line that is the design level
+of the kind the ship carries, not the pick. You cannot build part of the way. The
 price is the difference in a convex cost curve (`buildCost`,
 `src/career/rules/development.ts`):
 
@@ -245,25 +237,28 @@ price    = ceil(0.01 · (B(design) − B(fitted)) · (1 − 0.02 · thrift))
 | 90 → 100 | 1,784               | 1,071          |
 
 Refusals: `same` if the ship is already at the design level, and `funds` if you
-cannot pay. The lobby dot also lights when some line is 8 or more levels behind
-design and you can afford to build it (`DOTS.buildGap`).
+cannot pay.
 
 ---
 
-## 4. Gun unlocks and fitting
+## 4. Gun kinds and fitting
 
 Gun kinds (`src/sim/kinds.ts`): **cannon, scatter, repeater, harpoon, mortar**.
 [§13](#13-the-race) describes how each one behaves in the race.
 
-- Every new team, yours included, starts with **cannon only**. Rival teams start
-  with up to 4 extra guns, more for higher standings (`unlockCount`).
-- Each team has a **taste**: a seeded order of all five kinds. It sets the order
-  rivals research and fit guns in, and the order your unlocked list is shown in.
-- Unlock a gun through gun focus ([§2](#gun-focus-unlocking)).
-- **FitGun** `{ slot, kind }` swaps a ship's gun to an unlocked kind and **also
-  brings that ship's gun level up to the gun design level**. The price is
-  `max(200, buildCost(design.gun, fitted.gun))`, so a swap costs at least 200.
-  Refusals: `locked` (kind not unlocked), `same` (already fitted), `funds`.
+- **All five are available from the start**, each with its own design level
+  ([§2](#the-gun-line-the-pick)). A ship carries one kind at one fitted level.
+- Each team has a **taste**: a seeded order of all five kinds. Rivals develop
+  and fit their first kind (`taste[0]`) for the whole career.
+- **FitGun** `{ slot, kind }` swaps a ship's gun to any kind and fits it at that
+  kind's design level. The price is the build from the floor,
+  `max(200, buildCost(design[kind], 5))`, so a swap costs at least 200. The ship
+  forgets the kind it took off, so swapping back costs again.
+  Refusals: `same` (already fitted), `funds`.
+- On the **Gun** page each ship lists all five kinds. The ring marks the fitted
+  one, the gilt mark the selected one. The bar's tick shows the selected kind's
+  design. A kind below the fitted level is a downgrade: the stretch it would
+  lose is hatched in red, and the button's target level is red.
 
 ---
 
@@ -475,7 +470,7 @@ These steps run in order when race 10 is recorded (`enterOffseason`):
 1. **Title and season news.**
 2. **Season prize** paid ([§9](#9-money)).
 3. **Winter** (`winter`, `src/career/offseason.ts`):
-   - Every **design** level loses 20% of its distance above 5. For example, 90 → 73.
+   - Every **design** level, all five gun kinds included, loses 20% of its distance above 5. For example, 90 → 73.
    - Every **fitted** level loses 20% + 20%·(1 − upkeep/20) of its distance
      above 5. That is 40% with no mechanic, so 90 → 56. A fitted level also can
      never end above the wintered design level.
@@ -500,10 +495,11 @@ it takes the first of these that applies:
 2. **Renew** (off-season only) an expiring employee, unless a better signable candidate is in the deal.
 3. **Sign** the best signable candidate rated at least 0.5★ above the current seat holder.
 4. **Approach** (only when reputation ≤ 10, 10% chance) a person on a team ranked below, rated ≥ 1★ better than the current holder.
-5. **Focus** ([§2](#how-rivals-choose-focus)).
-6. **Fit** the first unlocked gun in taste order.
-7. **Build** the line with the biggest gap between design and fitted level, if the gap is at least `means.build`.
-8. **Sponsor**: sign the offer with the highest fee + 0.5 × bonus.
+5. **Pick** the first kind in taste order, if it isn't already the pick.
+6. **Focus** ([§2](#how-rivals-choose-focus)).
+7. **Fit** the first kind in taste order.
+8. **Build** the line with the biggest gap between design and fitted level, if the gap is at least `means.build`.
+9. **Sponsor**: sign the offer with the highest fee + 0.5 × bonus.
 
 The owner's **nerve** (1–20) sets the team's spending style (`meansOf`):
 
@@ -517,7 +513,8 @@ Teams without an owner use a nerve of 10. Rivals always offer the minimum terms
 that sign: the person's preferred length, no fee and the standard clause.
 
 Rival teams start with design near the par level for their standing (`5 + 85 ×
-merit`, ±8), fitted levels 0–6 below design, staff matched to their standing, a
+merit`, ±8) in every part and in their first kind (the others start at 5),
+fitted levels 0–6 below design, staff matched to their standing, a
 balance worth two races of income and 5–10-race sponsors.
 
 ---

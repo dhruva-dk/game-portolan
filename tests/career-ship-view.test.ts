@@ -12,11 +12,12 @@ import {
 import {
   LINES,
   type CareerState,
-  type Levels,
+  type Part,
   type Team,
 } from '../src/career/state.ts';
 import { updateShip, updateTeam } from '../src/career/change.ts';
-import { BUILD, REPAINT, UNLOCK } from '../src/career/tuning.ts';
+import { BUILD, REPAINT } from '../src/career/tuning.ts';
+import { KINDS, type GunKind } from '../src/sim/kinds.ts';
 import { paintView } from '../src/career/views/paint.ts';
 import { shipView } from '../src/career/views/ship.ts';
 import { rehearsed } from '../src/app/rehearse.ts';
@@ -28,7 +29,11 @@ const MID = rehearsed('views', 14);
 const yours = (state: CareerState, change: (team: Team) => Team) =>
   updateTeam(state, YOURS, change);
 
-const levels = (state: CareerState, design: Partial<Levels>, fitted = 5) =>
+const levels = (
+  state: CareerState,
+  design: Partial<Record<Part, number>>,
+  fitted = 5
+) =>
   yours(state, (t) => ({
     ...t,
     design: { ...t.design, ...design },
@@ -70,6 +75,7 @@ test('a new career: seven stops, every level at 5, Build faint with a tick, Uncl
       fit: null,
       cost: 0,
       to: 5,
+      down: false,
       faint: true,
       why: 'same',
     });
@@ -160,54 +166,104 @@ test('Focus: the growth running now to one decimal, the unfocused rate when off 
   assert.equal(shipView(focused.state, 'hull').focus.on, false);
 });
 
-test('the gun stop: kinds with unlock progress, the one being unlocked, and fit rows priced as FitGun, at least 200', () => {
-  const unlocking = yours(rich(levels(FRESH, { gun: 30 })), (t) => ({
+const gunned = (
+  state: CareerState,
+  guns: Partial<Record<GunKind, number>>,
+  fitted: number
+) =>
+  yours(state, (t) => ({
     ...t,
-    unlocked: ['cannon', 'mortar'],
-    unlockProgress: { ...t.unlockProgress, scatter: 7.75, harpoon: 19.5 },
-    focus: { gun: 'scatter' },
-  }));
-  const view = shipView(unlocking, 'gun');
-  assert.equal(view.unlocking, 'scatter');
-  const kinds = Object.fromEntries((view.kinds ?? []).map((k) => [k.kind, k]));
-  assert.deepEqual(kinds.cannon, {
-    kind: 'cannon',
-    unlocked: true,
-    progress: UNLOCK.needed,
-    needed: 20,
-    unlocking: false,
-    faint: false,
-  });
-  assert.equal(kinds.scatter.progress, 7);
-  assert.equal(kinds.scatter.unlocking, true);
-  assert.equal(kinds.scatter.faint, true);
-  assert.equal(kinds.harpoon.progress, 19);
-  assert.equal(kinds.mortar.faint, false);
-  const row = view.rows[0];
-  assert.deepEqual(
-    row.fits?.map((f) => [f.kind, f.fitted]),
-    [
-      ['cannon', true],
-      ['mortar', false],
-    ]
-  );
-  const mortar = row.fits?.[1].build;
-  assert.equal(mortar?.fit, 'mortar');
-  assert.equal(mortar?.cost, fitCost(30, 5, thrift(unlocking)));
-  assert.equal(row.fits?.[0].build, row.build);
-  const level = yours(unlocking, (t) => ({
-    ...t,
+    design: { ...t.design, guns: { ...t.design.guns, ...guns } },
     ships: updateShip(t.ships, 0, (s) => ({
       ...s,
-      fitted: { ...s.fitted, gun: 30 },
+      fitted: { ...s.fitted, gun: fitted },
     })),
   }));
-  const cheap = shipView(level, 'gun').rows[0].fits?.[1].build;
-  assert.equal(cheap?.cost, BUILD.leastFit);
-  assert.equal(cheap?.to, 30);
-  assert.equal(cheap?.faint, false);
-  const poor = yours(level, (t) => ({ ...t, balance: BUILD.leastFit - 1 }));
-  assert.equal(shipView(poor, 'gun').rows[0].fits?.[1].build.why, 'funds');
+
+test('the gun stop: all five kinds with their design levels, the head on the pick, and the pick moves', () => {
+  const state = gunned(FRESH, { cannon: 12.34, mortar: 30 }, 5);
+  const view = shipView(state, 'gun');
+  assert.equal(view.pick, 'cannon');
+  assert.equal(view.design, 12.3);
+  assert.deepEqual(view.kinds, [
+    { kind: 'cannon', design: 12.3 },
+    { kind: 'scatter', design: 5 },
+    { kind: 'repeater', design: 5 },
+    { kind: 'harpoon', design: 5 },
+    { kind: 'mortar', design: 30 },
+  ]);
+  const picked = apply(state, { type: 'PickGun', team: YOURS, kind: 'mortar' });
+  assert.ok(picked.ok);
+  if (!picked.ok) return;
+  const moved = shipView(picked.state, 'gun');
+  assert.equal(moved.pick, 'mortar');
+  assert.equal(moved.design, 30);
+  assert.deepEqual(moved.kinds, view.kinds);
+  assert.equal(moved.rows[0].build.to, 12.3);
+});
+
+test('the gun stop: every ship lists all five kinds, priced from 5 at least 200, with a downgrade marked', () => {
+  const state = rich(
+    gunned(FRESH, { cannon: 40, scatter: 12, mortar: 30 }, 40)
+  );
+  const row = shipView(state, 'gun').rows[0];
+  assert.deepEqual(
+    row.fits?.map((f) => [f.kind, f.fitted]),
+    KINDS.map((kind) => [kind, kind === 'cannon'])
+  );
+  assert.equal(row.fits?.[0].build, row.build);
+  assert.equal(row.build.why, 'same');
+  const fit = (kind: GunKind) => row.fits?.find((f) => f.kind === kind)?.build;
+  assert.deepEqual(fit('mortar'), {
+    fit: 'mortar',
+    cost: fitCost(30, thrift(state)),
+    to: 30,
+    down: true,
+    faint: false,
+    why: null,
+  });
+  assert.equal(fit('scatter')?.cost, BUILD.leastFit);
+  assert.equal(fit('scatter')?.to, 12);
+  assert.equal(fit('scatter')?.down, true);
+  const low = shipView(gunned(state, {}, 5), 'gun').rows[0];
+  assert.equal(low.fits?.find((f) => f.kind === 'mortar')?.build.down, false);
+  assert.equal(low.fits?.find((f) => f.kind === 'harpoon')?.build.down, false);
+  const poor = yours(state, (t) => ({ ...t, balance: BUILD.leastFit - 1 }));
+  assert.equal(
+    shipView(poor, 'gun').rows[0].fits?.find((f) => f.kind === 'scatter')?.build
+      .why,
+    'funds'
+  );
+});
+
+test('the gun stop: Build tops the ship up to its own kind, not the pick', () => {
+  const state = rich(
+    yours(gunned(FRESH, { cannon: 20, mortar: 60 }, 5), (t) => ({
+      ...t,
+      pick: 'mortar',
+    }))
+  );
+  const row = shipView(state, 'gun').rows[0];
+  assert.equal(row.build.to, 20);
+  assert.equal(row.build.cost, buildCost(20, 5, thrift(state)));
+});
+
+test('the gun stop: Focus doubles the pick', () => {
+  const skill = seatStat(MID, YOURS, 'designer', 'gun') ?? 0;
+  const tenth = (n: number) => Math.round(n * 10) / 10;
+  const off = shipView(MID, 'gun');
+  assert.equal(off.focus.gain, tenth(designGain(skill, unfocusedRate())));
+  const on = apply(MID, {
+    type: 'SetFocus',
+    team: YOURS,
+    focus: { line: 'gun' },
+  });
+  assert.ok(on.ok);
+  if (!on.ok) return;
+  assert.equal(
+    shipView(on.state, 'gun').focus.gain,
+    tenth(designGain(skill, focusedRate()))
+  );
 });
 
 test('the second ship is sailed by your driver once one is seated', () => {

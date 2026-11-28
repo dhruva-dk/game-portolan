@@ -16,9 +16,11 @@ export type Line =
   | 'keel'
   | 'mounts'
   | 'gun';
+export type Part = Exclude<Line, 'gun'>;
 export type Role = 'driver' | 'designer' | 'mechanic';
 export type Levels = Record<Line, number>;
-export type Focus = { line: Line } | { gun: GunKind } | null;
+export type Design = Record<Part, number> & { guns: Record<GunKind, number> };
+export type Focus = { line: Line } | null;
 export type Terms = {
   wage: number;
   seasons: 1 | 2 | 3;
@@ -81,9 +83,8 @@ export type Team = {
   taste: GunKind[];
   owner: Owner | null;
   balance: number;
-  design: Levels;
-  unlocked: GunKind[];
-  unlockProgress: Record<GunKind, number>;
+  design: Design;
+  pick: GunKind;
   focus: Focus;
   ships: [Ship, Ship];
   seats: Record<Role, number | null>;
@@ -126,7 +127,8 @@ export type MoneyRows = {
 };
 
 export type Workshop = {
-  focus: { line: Line } | { gun: GunKind };
+  focus: { line: Line };
+  pick: GunKind;
   before: number;
   after: number;
 };
@@ -181,7 +183,6 @@ export type NewsKind =
   | 'streak'
   | 'title'
   | 'sponsorSigned'
-  | 'unlocked'
   | 'lineLead';
 
 export type NewsEvent = {
@@ -192,7 +193,6 @@ export type NewsEvent = {
   personId?: number;
   sponsor?: string;
   line?: Line;
-  gun?: GunKind;
   place?: number;
   n?: number;
   age?: number;
@@ -296,7 +296,6 @@ export const NEWS_KINDS: readonly NewsKind[] = [
   'streak',
   'title',
   'sponsorSigned',
-  'unlocked',
   'lineLead',
 ];
 

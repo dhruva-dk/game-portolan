@@ -18,6 +18,3 @@ export function staffLevel(merit: number): Span {
 
 export const startBalance = (merit: number): number =>
   Math.round(LEAGUE_START.balanceRaces * income(merit));
-
-export const unlockCount = (merit: number): number =>
-  Math.floor(LEAGUE_START.unlocksAtTop * merit);

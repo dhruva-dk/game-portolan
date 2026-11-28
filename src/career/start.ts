@@ -1,5 +1,6 @@
-import { KINDS, perKind, type GunKind } from '../sim/kinds.ts';
+import { KINDS, type GunKind } from '../sim/kinds.ts';
 import { DYES, EMBLEMS, PATTERNS, type Livery } from '../world/livery.ts';
+import { designFrom, designOf } from './design.ts';
 import {
   knowledgeYear,
   ordered,
@@ -16,7 +17,6 @@ import {
   startDesign,
   startFitted,
   staffLevel,
-  unlockCount,
 } from './rules/league.ts';
 import { standingMerit } from './rules/money.ts';
 import { lineLeader } from './rules/standing.ts';
@@ -29,7 +29,7 @@ import {
   perLine,
   perRole,
   type CareerState,
-  type Levels,
+  type Line,
   type Person,
   type Role,
   type Ship,
@@ -73,7 +73,6 @@ function distinct<T>(
 }
 
 type Untouched =
-  | 'unlockProgress'
   | 'focus'
   | 'scoutSeat'
   | 'approached'
@@ -83,7 +82,6 @@ type Untouched =
   | 'offers';
 
 export const emptyTeam = (): Pick<Team, Untouched> => ({
-  unlockProgress: perKind(() => 0),
   focus: null,
   scoutSeat: 'designer',
   approached: perRole(() => null),
@@ -96,14 +94,19 @@ export const emptyTeam = (): Pick<Team, Untouched> => ({
 const tasteOf = (seed: string, team: number): GunKind[] =>
   ordered(KINDS, (kind) => kind, seed, 'team', team, 'taste');
 
-type Yard = 'design' | 'unlocked' | 'ships' | 'seats';
+type Yard = 'design' | 'pick' | 'ships' | 'seats';
 
 export function newYard(): Pick<Team, Yard> {
-  const level = (): Levels => perLine(() => START.level);
-  const ship = (): Ship => ({ fitted: level(), gun: CANNON });
+  const ship = (): Ship => ({
+    fitted: perLine(() => START.level),
+    gun: CANNON,
+  });
   return {
-    design: level(),
-    unlocked: [CANNON],
+    design: designFrom(
+      () => START.level,
+      () => START.level
+    ),
+    pick: CANNON,
     ships: [ship(), ship()],
     seats: perRole(() => null),
   };
@@ -130,28 +133,25 @@ type Identity = {
 function rivalTeam(seed: string, index: number, identity: Identity): Team {
   const merit = standingMerit(index);
   const jitter = LEAGUE_START.designJitter;
-  const design = perLine((line) =>
+  const taste = tasteOf(seed, index);
+  const pick = taste[0];
+  const drawn = (line: Line): number =>
     startDesign(
       merit,
       uniform(-jitter, jitter, seed, 'team', index, 'design', line)
-    )
-  );
-  const taste = tasteOf(seed, index);
-  const others = taste
-    .filter((kind) => kind !== CANNON)
-    .slice(0, unlockCount(merit));
-  const unlocked = taste.filter(
-    (kind) => kind === CANNON || others.includes(kind)
+    );
+  const design = designFrom(drawn, (kind) =>
+    kind === pick ? drawn('gun') : START.level
   );
   const { lo, hi } = LEAGUE_START.fittedShortfall;
   const ship = (slot: number): Ship => ({
     fitted: perLine((line) =>
       startFitted(
-        design[line],
+        designOf({ design, pick }, line),
         uniform(lo, hi, seed, 'team', index, 'fitted', slot, line)
       )
     ),
-    gun: unlocked[0],
+    gun: pick,
   });
   return {
     ...emptyTeam(),
@@ -162,7 +162,7 @@ function rivalTeam(seed: string, index: number, identity: Identity): Team {
     owner: generateOwner(seed, identity.ownerId),
     balance: startBalance(merit),
     design,
-    unlocked,
+    pick,
     ships: [ship(0), ship(1)],
     seats: identity.seats,
     sponsors: slotsOf(

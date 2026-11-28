@@ -5,6 +5,7 @@ import {
   fitPrice,
   fitRefusal,
 } from '../development.ts';
+import { designOf, targetOf } from '../design.ts';
 import { seatHolder, seatStat } from '../lookup.ts';
 import { designGain, gainRate } from '../rules/development.ts';
 import {
@@ -14,7 +15,7 @@ import {
   type Line,
   type Team,
 } from '../state.ts';
-import { LEVEL_SPAN, UNLOCK } from '../tuning.ts';
+import { LEVEL_SPAN } from '../tuning.ts';
 
 export type Sailor =
   | { who: 'you' }
@@ -27,6 +28,7 @@ export type BuildView = {
   fit: GunKind | null;
   cost: number;
   to: number;
+  down: boolean;
   faint: boolean;
   why: BuildWhy | null;
 };
@@ -41,14 +43,7 @@ export type ShipRowView = {
   fits: FitView[] | null;
 };
 
-export type KindView = {
-  kind: GunKind;
-  unlocked: boolean;
-  progress: number;
-  needed: number;
-  unlocking: boolean;
-  faint: boolean;
-};
+export type KindView = { kind: GunKind; design: number };
 
 type StopView = { line: Line; focused: boolean };
 
@@ -62,16 +57,12 @@ export type ShipView = {
   rows: [ShipRowView, ShipRowView];
   focus: { on: boolean; gain: number; faint: boolean };
   kinds: KindView[] | null;
-  unlocking: GunKind | null;
+  pick: GunKind;
 };
 
 export const shown = (level: number): number => Math.round(level * 10) / 10;
 
-const lineFocused = (team: Team, line: Line) =>
-  team.focus !== null && 'line' in team.focus && team.focus.line === line;
-
-const unlockingOf = (team: Team): GunKind | null =>
-  team.focus !== null && 'gun' in team.focus ? team.focus.gun : null;
+const lineFocused = (team: Team, line: Line) => team.focus?.line === line;
 
 function sailorOf(state: CareerState, slot: 0 | 1): Sailor {
   if (slot === 0) return { who: 'you' };
@@ -87,7 +78,13 @@ function buildOf(state: CareerState, slot: 0 | 1, line: Line): BuildView {
   return {
     fit: null,
     cost: why === 'same' ? 0 : buildPrice(state, YOURS, slot, line),
-    to: shown(Math.max(team.design[line], team.ships[slot].fitted[line])),
+    to: shown(
+      Math.max(
+        targetOf(team.design, team.ships[slot], line),
+        team.ships[slot].fitted[line]
+      )
+    ),
+    down: false,
     faint: why !== null,
     why: why === 'same' || why === 'funds' ? why : null,
   };
@@ -95,11 +92,13 @@ function buildOf(state: CareerState, slot: 0 | 1, line: Line): BuildView {
 
 function fitOf(state: CareerState, slot: 0 | 1, kind: GunKind): BuildView {
   const team = state.teams[YOURS],
-    why = fitRefusal(state, YOURS, slot, kind);
+    why = fitRefusal(state, YOURS, slot, kind),
+    to = shown(team.design.guns[kind]);
   return {
     fit: kind,
-    cost: fitPrice(state, YOURS, slot),
-    to: shown(team.design.gun),
+    cost: fitPrice(state, YOURS, kind),
+    to,
+    down: to < shown(team.ships[slot].fitted.gun),
     faint: why !== null,
     why: why === 'same' || why === 'funds' ? why : null,
   };
@@ -116,7 +115,7 @@ function rowOf(state: CareerState, slot: 0 | 1, line: Line): ShipRowView {
     build,
     fits:
       line === 'gun'
-        ? KINDS.filter((k) => team.unlocked.includes(k)).map((kind) => ({
+        ? KINDS.map((kind) => ({
             kind,
             fitted: ship.gun === kind,
             build: ship.gun === kind ? build : fitOf(state, slot, kind),
@@ -125,22 +124,8 @@ function rowOf(state: CareerState, slot: 0 | 1, line: Line): ShipRowView {
   };
 }
 
-function kindsOf(team: Team): KindView[] {
-  const unlocking = unlockingOf(team);
-  return KINDS.map((kind) => {
-    const unlocked = team.unlocked.includes(kind);
-    return {
-      kind,
-      unlocked,
-      progress: unlocked
-        ? UNLOCK.needed
-        : Math.floor(Math.min(UNLOCK.needed, team.unlockProgress[kind])),
-      needed: UNLOCK.needed,
-      unlocking: unlocking === kind,
-      faint: !unlocked,
-    };
-  });
-}
+const kindsOf = (team: Team): KindView[] =>
+  KINDS.map((kind) => ({ kind, design: shown(team.design.guns[kind]) }));
 
 export function shipView(state: CareerState, line: Line): ShipView {
   const team = state.teams[YOURS],
@@ -153,7 +138,7 @@ export function shipView(state: CareerState, line: Line): ShipView {
     stop: LINES.indexOf(line),
     stops: LINES.map((l) => ({ line: l, focused: lineFocused(team, l) })),
     designer: designer?.portrait ?? null,
-    design: shown(team.design[line]),
+    design: shown(designOf(team, line)),
     scale: LEVEL_SPAN,
     rows: [rowOf(state, 0, line), rowOf(state, 1, line)],
     focus: {
@@ -162,6 +147,6 @@ export function shipView(state: CareerState, line: Line): ShipView {
       faint: designer === null,
     },
     kinds: line === 'gun' ? kindsOf(team) : null,
-    unlocking: unlockingOf(team),
+    pick: team.pick,
   };
 }

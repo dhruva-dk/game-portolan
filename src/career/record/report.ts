@@ -1,4 +1,5 @@
 import type { MatchResult, ShipResult } from '../../sim/result.ts';
+import { designOf } from '../design.ts';
 import { planetName } from '../fit.ts';
 import { seatHolder } from '../lookup.ts';
 import { meanShare } from '../rules/money.ts';
@@ -38,19 +39,14 @@ export function workshop(
   before: CareerState,
   after: CareerState
 ): Workshop | null {
-  const { focus, design, unlockProgress } = before.teams[YOURS];
+  const { focus, pick } = before.teams[YOURS];
   if (focus === null || seatHolder(before, YOURS, 'designer') === null)
     return null;
-  if ('line' in focus)
-    return {
-      focus,
-      before: design[focus.line],
-      after: after.teams[YOURS].design[focus.line],
-    };
   return {
     focus,
-    before: unlockProgress[focus.gun],
-    after: after.teams[YOURS].unlockProgress[focus.gun],
+    pick,
+    before: designOf(before.teams[YOURS], focus.line),
+    after: designOf(after.teams[YOURS], focus.line),
   };
 }
 

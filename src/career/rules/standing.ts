@@ -1,3 +1,4 @@
+import { designOf } from '../design.ts';
 import type { CareerState, Line, Team } from '../state.ts';
 import { LEAGUE, NEWS, POINTS } from '../tuning.ts';
 
@@ -83,16 +84,17 @@ export const nextStreak = (
 export const isStreak = (n: number): boolean => n >= NEWS.streak;
 
 export function lineLeader(
-  teams: readonly Pick<Team, 'design'>[],
+  teams: readonly Pick<Team, 'design' | 'pick'>[],
   line: Line
 ): number | null {
   let leader: number | null = null;
   let best = -Infinity;
-  teams.forEach(({ design }, team) => {
-    if (design[line] > best) {
-      best = design[line];
+  teams.forEach((designing, team) => {
+    const level = designOf(designing, line);
+    if (level > best) {
+      best = level;
       leader = team;
-    } else if (design[line] === best) leader = null;
+    } else if (level === best) leader = null;
   });
   return leader;
 }

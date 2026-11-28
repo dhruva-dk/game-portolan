@@ -21,6 +21,7 @@ export type Command =
   | { type: 'SetFocus'; team: number; focus: Focus }
   | { type: 'Build'; team: number; slot: number; line: Line }
   | { type: 'FitGun'; team: number; slot: number; kind: GunKind }
+  | { type: 'PickGun'; team: number; kind: GunKind }
   | { type: 'Repaint'; team: number; livery: Livery; emblem: number }
   | { type: 'SetScoutSeat'; team: number; role: Role }
   | { type: 'BuyReport'; team: number; person: number }
@@ -72,6 +73,7 @@ export const VALID_IN: Record<CommandType, readonly Phase[]> = {
   SetFocus: ASHORE,
   Build: ASHORE,
   FitGun: ASHORE,
+  PickGun: ASHORE,
   Repaint: ASHORE,
   SetScoutSeat: ASHORE,
   BuyReport: ASHORE,
@@ -91,6 +93,7 @@ export const COMMANDS: readonly CommandType[] = [
   'SetFocus',
   'Build',
   'FitGun',
+  'PickGun',
   'Repaint',
   'SetScoutSeat',
   'BuyReport',

@@ -5,16 +5,15 @@ import {
   type EditionKind,
   type Run,
 } from '../paper.ts';
-import type { CareerState, Focus, NewsKind } from '../state.ts';
-import { LEVEL_SPAN, UNLOCK } from '../tuning.ts';
+import type { CareerState, NewsKind, Workshop } from '../state.ts';
+import { LEVEL_SPAN } from '../tuning.ts';
 import { DATELINES, MASTHEAD } from '../wordings.ts';
 
 export type { EditionKind, Run };
 
 export type PaperHeadline = { kind: NewsKind; runs: Run[] };
 
-export type WorkshopStrip = {
-  focus: NonNullable<Focus>;
+export type WorkshopStrip = Pick<Workshop, 'focus' | 'pick'> & {
   before: number;
   after: number;
   whole: number;
@@ -33,9 +32,10 @@ function workshopOf(state: CareerState): WorkshopStrip | null {
   if (shop === null) return null;
   return {
     focus: shop.focus,
+    pick: shop.pick,
     before: Math.round(shop.before),
     after: Math.round(shop.after),
-    whole: 'line' in shop.focus ? LEVEL_SPAN.most : UNLOCK.needed,
+    whole: LEVEL_SPAN.most,
   };
 }
 

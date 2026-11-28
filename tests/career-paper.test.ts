@@ -127,7 +127,6 @@ const SAMPLE: Record<NewsKind, NewsEvent> = {
   streak: { kind: 'streak', team: 4, n: 3 },
   title: { kind: 'title', team: 17 },
   sponsorSigned: { kind: 'sponsorSigned', team: 4, sponsor: 'Dinghy Co' },
-  unlocked: { kind: 'unlocked', team: 4, gun: 'harpoon' },
   lineLead: { kind: 'lineLead', team: 17, line: 'rudder' },
 };
 
@@ -188,7 +187,7 @@ test('ordinal: 1st, 2nd, 3rd, 4th, the teens, and on', () => {
 test('every wording uses only the known placeholders, and every kind has its wordings', () => {
   assert.deepEqual(Object.keys(WORDINGS).sort(), [...NEWS_KINDS].sort());
   const counts = NEWS_KINDS.map((kind) => WORDINGS[kind].length);
-  assert.deepEqual(counts, [3, 2, 2, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1]);
+  assert.deepEqual(counts, [3, 2, 2, 2, 2, 2, 1, 2, 1, 1, 1, 1]);
   for (const kind of NEWS_KINDS)
     for (const template of WORDINGS[kind]) {
       const named = [...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
@@ -353,7 +352,6 @@ test('the order of importance, yours first within a kind, then better standing',
     SAMPLE.poached,
     SAMPLE.retired,
     SAMPLE.hired,
-    SAMPLE.unlocked,
     SAMPLE.lineLead,
     SAMPLE.sponsorSigned,
     SAMPLE.rookie,

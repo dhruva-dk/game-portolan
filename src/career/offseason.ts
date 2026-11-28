@@ -1,4 +1,5 @@
 import { announce, named, vacate } from './change.ts';
+import { designLevels, everyDesign, targetOf } from './design.ts';
 import { seatHolder, seatStat } from './lookup.ts';
 import { wintered, winteredFitted } from './rules/development.ts';
 import { seasonPrize } from './rules/money.ts';
@@ -10,7 +11,7 @@ import {
   perLine,
   perRole,
   type CareerState,
-  type Levels,
+  type Design,
   type NewsEvent,
   type OffseasonReport,
   type Person,
@@ -96,12 +97,12 @@ export function payPrizes(state: CareerState): CareerState {
 
 const winterShip = (
   ship: Ship,
-  design: Levels,
+  design: Design,
   upkeep: number | null
 ): Ship => ({
   ...ship,
   fitted: perLine((line) =>
-    winteredFitted(ship.fitted[line], design[line], upkeep)
+    winteredFitted(ship.fitted[line], targetOf(design, ship, line), upkeep)
   ),
 });
 
@@ -112,7 +113,9 @@ export function winter(state: CareerState): CareerState {
       const upkeep = seatStat(state, index, 'mechanic', 'upkeep');
       return {
         ...team,
-        design: perLine((line) => wintered(team.design[line], ECONOMY.winter)),
+        design: everyDesign(team.design, (level) =>
+          wintered(level, ECONOMY.winter)
+        ),
         ships: [
           winterShip(team.ships[0], team.design, upkeep),
           winterShip(team.ships[1], team.design, upkeep),
@@ -151,8 +154,8 @@ export function offseasonReport(
       return person === null ? null : seasonCard(person);
     }),
     design: {
-      before: before.teams[YOURS].design,
-      after: after.teams[YOURS].design,
+      before: designLevels(before.teams[YOURS]),
+      after: designLevels(after.teams[YOURS]),
     },
     fitted: [
       { before: ships(before)[0].fitted, after: ships(after)[0].fitted },

@@ -40,9 +40,7 @@ const shipSlot = (n: unknown): boolean => isIndex(n, LEAGUE.shipsPerTeam);
 function focus(value: unknown): boolean {
   if (value === null) return true;
   if (keyCount(value) !== 1) return false;
-  return (
-    oneOf(LINES, field(value, 'line')) || oneOf(KINDS, field(value, 'gun'))
-  );
+  return oneOf(LINES, field(value, 'line'));
 }
 
 const livery = (value: unknown): boolean =>
@@ -125,6 +123,8 @@ export function fieldsValid(state: CareerState, command: Command): boolean {
       return shipSlot(command.slot) && oneOf(LINES, command.line);
     case 'FitGun':
       return shipSlot(command.slot) && oneOf(KINDS, command.kind);
+    case 'PickGun':
+      return oneOf(KINDS, command.kind);
     case 'Repaint':
       return livery(command.livery) && isIndex(command.emblem, EMBLEMS);
     case 'SetScoutSeat':
