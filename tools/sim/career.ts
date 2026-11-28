@@ -15,6 +15,7 @@ import {
 } from '../../src/career/state.ts';
 import { LEAGUE } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
+import { KINDS, type GunKind } from '../../src/sim/kinds.ts';
 import { STILL } from '../../src/sim/hands.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type { DriverStats, MatchSetup } from '../../src/sim/setup.ts';
@@ -129,6 +130,7 @@ export type SeasonFigures = {
   repossessions: number;
   rivals: number;
   acted: { hired: number; built: number; signed: number };
+  guns: Record<GunKind, number>;
 };
 
 export type Told =
@@ -149,6 +151,16 @@ function spread(xs: readonly number[]): Spread {
 
 export const designLevel = (team: Team): number =>
   mean(LINES.map((line) => team.design[line]));
+
+const fittedGuns = (state: CareerState): Record<GunKind, number> => {
+  const guns = Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<
+    GunKind,
+    number
+  >;
+  for (const team of state.teams)
+    for (const ship of team.ships) guns[ship.gun]++;
+  return guns;
+};
 
 const seatStars = (state: CareerState, team: Team): (number | null)[] =>
   ROLES.map((role) => {
@@ -197,6 +209,7 @@ function seasonFigures(
       built: acted.built.length,
       signed: acted.signed.length,
     },
+    guns: fittedGuns(state),
   };
 }
 

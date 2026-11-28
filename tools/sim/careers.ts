@@ -39,11 +39,17 @@ const spreadOf = (s: Spread, f: (x: number) => string) =>
 const raceText = (l: RaceLine) =>
   `season ${l.season} race ${String(l.race).padStart(2)} · ${l.planet.padEnd(24)} · places ${l.places.map((p) => String(p).padStart(2)).join(', ')} · balance ${coins(l.balance).padStart(8)} · standing ${String(l.standing).padStart(2)}   (${one(l.ms / 1000)} s)`;
 
+const gunsText = (guns: Record<string, number>) =>
+  Object.entries(guns)
+    .map(([kind, n]) => `${kind} ${n}`)
+    .join(' · ');
+
 const seasonText = (f: SeasonFigures) =>
   [
     `season ${f.season}: you ${ordinal(f.standing)} · balance ${coins(f.balance)} · mean design level ${one(f.level)} · staff stars ${f.stars.map((s) => (s === null ? '-' : String(s))).join(', ')}`,
     `  league (least / median / most): balances ${spreadOf(f.balances, coins)} · design levels ${spreadOf(f.levels, one)} · staff stars ${spreadOf(f.staff, one)} · repossessions ${f.repossessions}`,
     `  teams that have hired / built / signed a sponsor: ${f.acted.hired} / ${f.acted.built} / ${f.acted.signed} of ${LEAGUE.teams} · policy commands refused: 0`,
+    `  ships fitted with each gun: ${gunsText(f.guns)}`,
   ].join('\n');
 
 const targetLines = (t: Targets) => [
@@ -55,6 +61,7 @@ const targetLines = (t: Targets) => [
   `  richest team's balance: ${t.richest.each.map(coins).join(', ')} · most ${coins(t.richest.most)}`,
   `  mean design level: top five ${one(t.levels.top)} · bottom five ${one(t.levels.bottom)}`,
   `  mean staff stars: top five ${t.stars.top.toFixed(2)}`,
+  `  ships fitted with each gun at the end: ${gunsText(t.guns)}`,
 ];
 
 function printTable(state: CareerState) {

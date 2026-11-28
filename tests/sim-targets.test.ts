@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runCareer, table, type Told } from '../tools/sim/career.ts';
+import {
+  runCareer,
+  table,
+  type SeasonFigures,
+  type Told,
+} from '../tools/sim/career.ts';
 import { targets, type CareerRecord } from '../tools/sim/targets.ts';
 
 const YOU = {
@@ -77,26 +82,48 @@ test('the tuning figures compare the top five of the table with the bottom five'
   assert.equal(t.rivals, 0);
 });
 
+const season = (o: Partial<SeasonFigures>): Told => ({
+  kind: 'season',
+  figures: {
+    season: 1,
+    standing: 40,
+    balance: 0,
+    level: 5,
+    stars: [null, null, null],
+    balances: { least: 0, median: 0, most: 0 },
+    levels: { least: 0, median: 0, most: 0 },
+    staff: { least: 0, median: 0, most: 0 },
+    repossessions: 0,
+    rivals: 0,
+    acted: { hired: 0, built: 0, signed: 0 },
+    guns: { cannon: 0, scatter: 0, repeater: 0, harpoon: 0, mortar: 0 },
+    ...o,
+  },
+});
+
 test('rival repossessions are counted apart from your own', () => {
-  const season = (rivals: number, repossessions: number): Told => ({
-    kind: 'season',
-    figures: {
-      season: 1,
-      standing: 40,
-      balance: 0,
-      level: 5,
-      stars: [null, null, null],
-      balances: { least: 0, median: 0, most: 0 },
-      levels: { least: 0, median: 0, most: 0 },
-      staff: { least: 0, median: 0, most: 0 },
-      repossessions,
-      rivals,
-      acted: { hired: 0, built: 0, signed: 0 },
-    },
-  });
   const t = targets([
-    { told: [season(2, 3)], table: [] },
-    { told: [season(0, 0)], table: [] },
+    { told: [season({ rivals: 2, repossessions: 3 })], table: [] },
+    { told: [season({})], table: [] },
   ]);
   assert.equal(t.rivals, 1);
+});
+
+test('the guns fitted at the end are summed over the careers', () => {
+  const guns = (cannon: number, mortar: number) => ({
+    cannon,
+    scatter: 0,
+    repeater: 0,
+    harpoon: 0,
+    mortar,
+  });
+  const t = targets([
+    {
+      told: [season({ guns: guns(1, 0) }), season({ guns: guns(70, 10) })],
+      table: [],
+    },
+    { told: [season({ guns: guns(78, 2) })], table: [] },
+  ]);
+  assert.equal(t.guns.cannon, 148);
+  assert.equal(t.guns.mortar, 12);
 });

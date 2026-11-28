@@ -15,6 +15,7 @@ export type Targets = {
   richest: { each: number[]; most: number };
   levels: { top: number; bottom: number };
   stars: { top: number };
+  guns: Record<string, number>;
 };
 
 const FIVE = 5,
@@ -28,6 +29,14 @@ const seasonsOf = (r: CareerRecord) =>
 
 const racesOf = (r: CareerRecord) =>
   r.told.flatMap((t) => (t.kind === 'race' ? [t.line] : []));
+
+function summed(each: readonly Record<string, number>[]) {
+  const total: Record<string, number> = {};
+  for (const guns of each)
+    for (const [kind, n] of Object.entries(guns))
+      total[kind] = (total[kind] ?? 0) + n;
+  return total;
+}
 
 export function targets(records: readonly CareerRecord[]): Targets {
   const seasons = Math.min(...records.map((r) => seasonsOf(r).length));
@@ -66,5 +75,6 @@ export function targets(records: readonly CareerRecord[]): Targets {
       bottom: mean(bottom.map((row) => row.level)),
     },
     stars: { top: mean(top.map((row) => row.stars)) },
+    guns: summed(records.map((r) => seasonsOf(r).at(-1)?.guns ?? {})),
   };
 }
