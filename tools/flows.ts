@@ -9,7 +9,7 @@ import {
   visibleScreens,
 } from './monkey.ts';
 import { loadCareer, memoryStore } from '../src/app/save.ts';
-import { linesOf, type Line } from '../src/career/uncle.ts';
+import { UNCLE, linesOf, type Line } from '../src/career/uncle.ts';
 import { lobbyView } from '../src/career/views/lobby.ts';
 import { dealView } from '../src/career/views/deal.ts';
 import { MOTION } from '../src/ui/base/house.ts';
@@ -555,6 +555,18 @@ const flows: Flow[] = [
       },
     })
   ),
+  {
+    name: 'on the planet uncle says each of its lines once',
+    races: 1,
+    async run(s) {
+      await talkedThrough(s);
+      await s.tap('[data-ui="lobby"] [data-tap="next"]', 1500);
+      const due = UNCLE.planet.map((line) => `planet.${line.id}`).sort();
+      const said = (await talkedThrough(s)).sort();
+      if (said.join() !== due.join())
+        s.fail(`uncle said ${said.join(' ')}, not ${due.join(' ')}`);
+    },
+  },
   {
     name: "uncle's designer line points at Team, and opening Team puts it away for good",
     races: 0,

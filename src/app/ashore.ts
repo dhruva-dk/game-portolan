@@ -73,7 +73,12 @@ import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import { block } from '../ui/base/gate.ts';
 import { named, nowhere, type Anchor } from '../ui/base/said.ts';
 import { createUncle } from '../ui/base/uncle.ts';
-import { linesOf, type Line } from '../career/uncle.ts';
+import {
+  linesOf,
+  type Facts,
+  type Line,
+  type Spoken,
+} from '../career/uncle.ts';
 import { play } from '../ui/base/play.ts';
 import {
   check,
@@ -587,13 +592,18 @@ export async function ashore(
     const top = nav.stack.at(-1) ?? null;
     let heard: Line[] = [],
       within: Anchor = nowhere;
+    const hear = <S extends Spoken>(
+      screen: S,
+      facts: Facts[S],
+      el: ParentNode
+    ) => {
+      heard = linesOf(screen, facts);
+      within = named(el);
+    };
     if (nav.flow === null) {
       const v = lobbyView(career);
       lobby.show(v);
-      if (top === null) {
-        heard = linesOf('lobby', v);
-        within = named(lobby.el);
-      }
+      if (top === null) hear('lobby', v, lobby.el);
     }
     if (nav.flow?.screen === 'paper') paper.update(sheetOf);
     for (const f of nav.stack)
@@ -616,9 +626,12 @@ export async function ashore(
         case 'sponsors':
           sponsors.show(sponsorsView(career));
           break;
-        case 'planet':
-          planet.show(planetView(career));
+        case 'planet': {
+          const v = planetView(career);
+          planet.show(v);
+          if (f === top) hear('planet', v, planet.el);
           break;
+        }
         case 'opponents':
           opponents.show(opponentsView(career), sheetOf);
           break;

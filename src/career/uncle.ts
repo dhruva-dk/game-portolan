@@ -1,6 +1,8 @@
 import { LOBBY } from './uncle/lobby.ts';
+import { PLANET } from './uncle/planet.ts';
 import { SEA, type SeaFacts } from './uncle/sea.ts';
 import type { LobbyView } from './views/lobby.ts';
+import type { PlanetView } from './views/planet.ts';
 
 export type Said<F> = {
   id: string;
@@ -10,9 +12,9 @@ export type Said<F> = {
   closes?: string;
 };
 
-export const SPOKEN = ['lobby', 'sea'] as const;
+export const SPOKEN = ['lobby', 'planet', 'sea'] as const;
 export type Spoken = (typeof SPOKEN)[number];
-type Facts = { lobby: LobbyView; sea: SeaFacts };
+export type Facts = { lobby: LobbyView; planet: PlanetView; sea: SeaFacts };
 
 export type Line = {
   key: string;
@@ -23,6 +25,7 @@ export type Line = {
 
 export const UNCLE: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   lobby: LOBBY,
+  planet: PLANET,
   sea: SEA,
 };
 

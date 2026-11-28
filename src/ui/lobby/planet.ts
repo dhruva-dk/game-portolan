@@ -41,6 +41,8 @@ const SLIP = { h: 96, rows: [24, 54, 78], gap: 1.02 } as const;
 const BANDS = 6;
 const WEATHER = { reach: 0.3, swirl: 0.25, ripple: 1.9, pulse: 2.6 } as const;
 const BERTH = { r: 7, ripple: 15 } as const;
+const PIN = 8,
+  SHOWN = 0.3;
 
 type Phase = 'shut' | 'rising' | 'open' | 'falling';
 
@@ -104,6 +106,7 @@ function planetSlip(v: PlanetView, inking: boolean) {
       slip(1, 1, w, SLIP.h) +
       label(SPACE.pad, ny, v.name, nameSize, { anchor: 'start' }) +
       `<path d="M${SPACE.pad} ${ny + 14}H${w - SPACE.pad}" stroke="${INK.iron}" stroke-width=".6" opacity=".45"/>` +
+      '<g data-uncle="storm">' +
       ratingRow(
         sx,
         sy,
@@ -114,6 +117,7 @@ function planetSlip(v: PlanetView, inking: boolean) {
         0,
         inking
       ) +
+      '</g><g data-uncle="heals">' +
       ratingRow(
         sx,
         hy,
@@ -123,7 +127,8 @@ function planetSlip(v: PlanetView, inking: boolean) {
         'Heals',
         v.storm,
         inking
-      ),
+      ) +
+      '</g>',
   };
 }
 
@@ -137,6 +142,21 @@ export function createPlanet(port: LobbyPort) {
   el.append(canvas);
   const ctx = canvas.getContext('2d')!;
   const card = piece(el, 'top left', false, true);
+  const pin = (name: string) => {
+    const at = document.createElement('div');
+    at.dataset.uncle = name;
+    at.style.cssText = `position:absolute;width:${PIN}px;height:${PIN}px;translate:-50% -50%;pointer-events:none`;
+    at.hidden = true;
+    el.append(at);
+    return at;
+  };
+  const pins = { ring: pin('ring'), berths: pin('berths') };
+  const pinAt = (at: HTMLElement, shown: boolean, x: number, y: number) => {
+    at.hidden = !shown;
+    if (!shown) return;
+    at.style.left = `${x.toFixed(1)}px`;
+    at.style.top = `${y.toFixed(1)}px`;
+  };
 
   const lay: {
     r: number;
@@ -221,7 +241,15 @@ export function createPlanet(port: LobbyPort) {
       ctx.stroke(SWIRL);
       ctx.restore();
     }
-    trace(e, rings(center, radius * R));
+    const ring = rings(center, radius * R);
+    let x = 0,
+      y = Infinity;
+    for (const q of ring) {
+      const p = project(e, q, seen);
+      if (p.facing > SHOWN && p.y < y) [x, y] = [p.x, p.y];
+    }
+    pinAt(pins.ring, y < Infinity, x, y);
+    trace(e, ring);
     ctx.strokeStyle = alpha(INK.white, 0.8);
     ctx.lineWidth = 6 * k;
     ctx.stroke();
@@ -236,6 +264,12 @@ export function createPlanet(port: LobbyPort) {
   function berths(e: Sight, marks: PlanetMarks, k: number, dye: string) {
     const beat = (clock % WEATHER.pulse) / WEATHER.pulse,
       swell = 1 + 0.12 * Math.sin(beat * Math.PI * 2);
+    const mid = project(
+      e,
+      normalize(add(normalize(marks.berths[0]), normalize(marks.berths[1]))),
+      seen
+    );
+    pinAt(pins.berths, mid.facing > SHOWN, mid.x, mid.y);
     marks.berths.forEach((at, i) => {
       const p = project(e, at, seen);
       if (p.facing <= 0) return;
