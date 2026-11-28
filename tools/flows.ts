@@ -662,6 +662,26 @@ const flows: Flow[] = [
     },
   },
   {
+    name: 'pause still works once the ship is sunk, and offers no forfeit',
+    start: 'sunk',
+    async run(s) {
+      for (const watching of [false, true]) {
+        if (watching) await s.tap('[data-tap="watch"]');
+        await s.tap('[data-tap="pause"]');
+        await s.where('[data-tap="resume"]');
+        const forfeit = await s.page.evaluate(() => {
+          const el = document.querySelector('[data-tap="forfeit"]');
+          return el !== null && el.closest('[hidden]') === null;
+        });
+        if (forfeit)
+          s.fail(`forfeit offered while ${watching ? 'watching' : 'sunk'}`);
+        await s.tap('[data-tap="resume"]');
+        await s.where('[data-tap="pause"]');
+      }
+      await s.tap('[data-tap="settle"]');
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {

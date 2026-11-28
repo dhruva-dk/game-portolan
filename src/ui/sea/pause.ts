@@ -19,6 +19,7 @@ const PAUSE = { w: 312, h: 156, r: 29, cy: 66, words: 118 } as const;
 export type Paused = 'playing' | 'paused' | 'settings';
 
 const SPOTS = [62, 156, 250] as const;
+const NARROW = (SPOTS[2] - SPOTS[1]) / 2;
 
 function button(id: string, cx: number, mark: string, said: Word) {
   return (
@@ -68,7 +69,9 @@ export function createPause(
   const art = svgNode(
     PAUSE.w,
     PAUSE.h,
-    sheet(0, 0, PAUSE.w, PAUSE.h, { seed: 43 }) +
+    `<g id="wide">${sheet(0, 0, PAUSE.w, PAUSE.h, { seed: 43 })}</g>` +
+      `<g id="narrow">${sheet(NARROW, 0, PAUSE.w - NARROW * 2, PAUSE.h, { seed: 43 })}</g>` +
+      '<g id="pair">' +
       button(
         'resume',
         SPOTS[0],
@@ -81,6 +84,7 @@ export function createPause(
         glyph('wheel', SPOTS[1], PAUSE.cy, 30),
         'Settings'
       ) +
+      '</g>' +
       forfeitFace(SPOTS[2])
   );
   card.append(art);
@@ -92,14 +96,21 @@ export function createPause(
   let state: Paused = 'playing',
     timer = 0;
 
-  const forfeit = art.querySelector<SVGElement>('#forfeit');
+  const forfeit = art.querySelector<SVGElement>('#forfeit'),
+    pair = art.querySelector<SVGElement>('#pair'),
+    wide = art.querySelector<SVGElement>('#wide'),
+    narrow = art.querySelector<SVGElement>('#narrow');
   const disarm = () => forfeit?.classList.remove('armed');
 
-  function open() {
+  function open(o: { forfeit: boolean }) {
     if (state !== 'playing') return;
     state = 'paused';
     window.clearTimeout(timer);
     disarm();
+    forfeit?.toggleAttribute('hidden', !o.forfeit);
+    wide?.toggleAttribute('hidden', !o.forfeit);
+    narrow?.toggleAttribute('hidden', o.forfeit);
+    pair?.setAttribute('transform', o.forfeit ? '' : `translate(${NARROW} 0)`);
     el.hidden = false;
     void dim.offsetWidth;
     dim.style.opacity = '1';

@@ -3,6 +3,9 @@ import type { Paused } from '../ui/sea/pause.ts';
 
 export type SeaPhase = 'sailing' | 'sunk' | 'watching' | 'settling' | 'over';
 
+export const pausable = (phase: SeaPhase): boolean =>
+  phase === 'sailing' || phase === 'sunk' || phase === 'watching';
+
 export function seaScreen(
   phase: SeaPhase,
   o: { offered: boolean; paused: Paused }

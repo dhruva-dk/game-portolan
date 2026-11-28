@@ -26,7 +26,7 @@ import { createStick } from '../ui/sea/stick.ts';
 import { clamp, lerp } from '../world/scalar.ts';
 import type { Crew } from './ashore.ts';
 import type { Stage } from './debug.ts';
-import { seaScreen, teamWon, type SeaPhase } from './heard.ts';
+import { pausable, seaScreen, teamWon, type SeaPhase } from './heard.ts';
 import { deviceStore, keepSettings, keptSettings } from './kept.ts';
 import { edge, watch } from '../ui/base/trace.ts';
 
@@ -88,10 +88,10 @@ export async function voyage(
     stats: boolean | null = null;
 
   const pauseMatch = () => {
-    if (paused || phase !== 'sailing') return;
+    if (paused || !pausable(phase)) return;
     paused = true;
     input.fire(false);
-    pause.open();
+    pause.open({ forfeit: phase === 'sailing' });
   };
   const hud = createHud(
     layer,
@@ -103,7 +103,7 @@ export async function voyage(
       aim: input.aim,
       map: () => globe.show(hudState()),
       pause() {
-        if (!paused && phase === 'sailing') audio.cue('tap');
+        if (!paused && pausable(phase)) audio.cue('tap');
         pauseMatch();
       },
     },
@@ -115,6 +115,27 @@ export async function voyage(
     if (document.hidden) pauseMatch();
   });
   const referee = createReferee(game);
+  const after = createAfter({
+    watch() {
+      if (phase !== 'sunk') return;
+      phase = 'watching';
+      referee.watch(() => game.leader());
+      after.show(true, true);
+    },
+    switch(by) {
+      if (phase === 'watching') referee.switch(by);
+    },
+    result() {
+      if (phase !== 'sunk' && phase !== 'watching') return;
+      phase = 'settling';
+      after.show(false);
+      globe.close();
+      fade(hud.root, false);
+      settling.show(true);
+    },
+  });
+  if (after.result) hud.beside('sunk', after.result);
+  const settling = createSettling();
   const pause = createPause(
     {
       get: () => settings,
@@ -139,27 +160,6 @@ export async function voyage(
       },
     }
   );
-  const after = createAfter({
-    watch() {
-      if (phase !== 'sunk') return;
-      phase = 'watching';
-      referee.watch(() => game.leader());
-      after.show(true, true);
-    },
-    switch(by) {
-      if (phase === 'watching') referee.switch(by);
-    },
-    result() {
-      if (phase !== 'sunk' && phase !== 'watching') return;
-      phase = 'settling';
-      after.show(false);
-      globe.close();
-      fade(hud.root, false);
-      settling.show(true);
-    },
-  });
-  if (after.result) hud.beside('sunk', after.result);
-  const settling = createSettling();
   const veil = createVeil();
 
   const begin = () => {

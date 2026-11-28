@@ -21,7 +21,7 @@ import { createSettling } from '../ui/sea/settling.ts';
 import { createStick } from '../ui/sea/stick.ts';
 import { clamp, lerp } from '../world/scalar.ts';
 import type { Played, Stage } from './debug.ts';
-import { seaScreen, teamWon, type SeaPhase } from './heard.ts';
+import { pausable, seaScreen, teamWon, type SeaPhase } from './heard.ts';
 import { deviceStore, keepSettings, keptSettings } from './kept.ts';
 import { RACE_SHIP, raceSetup } from './race.ts';
 import { SETTLE } from './voyage.ts';
@@ -72,10 +72,10 @@ export async function bench(s: Stage): Promise<Played> {
     });
   const map = () => globe.show(hudState());
   const pauseMatch = () => {
-    if (paused || phase !== 'sailing') return;
+    if (paused || !pausable(phase)) return;
     paused = true;
     input.fire(false);
-    pause.open();
+    pause.open({ forfeit: phase === 'sailing' });
   };
   const hud = createHud(
     layer,
@@ -87,7 +87,7 @@ export async function bench(s: Stage): Promise<Played> {
       aim: input.aim,
       map,
       pause() {
-        if (!paused && phase === 'sailing') audio.cue('tap');
+        if (!paused && pausable(phase)) audio.cue('tap');
         pauseMatch();
       },
     },
