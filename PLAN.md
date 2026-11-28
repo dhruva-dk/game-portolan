@@ -134,7 +134,8 @@ No new words. Existing elements change meaning:
 | Designer's portrait in the kinds row | only while researching | **always** on the pick. Tapping another glyph moves it, the same gesture as today's research tap |
 | Head figure and bar | the gun line's design | the pick's design, so the head means "what's being developed", as on every page |
 | A ship's kind strip | unlocked kinds only | all five. The ring means fitted, the gilt mark means selected (`chosen`, `effective()` already do this) |
-| A ship bar's tick | the gun line's design | the **selected** kind's design, so the ghost previews a gain or a loss |
+| A ship bar's tick | the gun line's design | the **selected** kind's design, so the bar previews a gain or a loss |
+| The bar on a downgrade | n/a | the stretch of fill between the selected kind's design and the fitted level is **hatched in red**: what the fit would lose. It's the mirror of the ghost segment. Selecting the fitted kind again clears it |
 | Build or fit button | `◎ cost +N` | `◎ cost → level`, the level **in red** when it's a downgrade |
 | Focus slip | the research focus took it over | doubles the pick, figures as in 2.2 |
 
