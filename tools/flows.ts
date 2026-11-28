@@ -721,6 +721,21 @@ async function attempt(flow: Flow): Promise<string[]> {
         ? '[data-tap="watch"]'
         : '[data-ui="lobby"] [data-tap="team"]'
   );
+  if (flow.start === 'sunk')
+    await page.waitForFunction(
+      () => {
+        const hook: unknown = Reflect.get(window, 'portolan');
+        return (
+          typeof hook === 'object' &&
+          hook !== null &&
+          'log' in hook &&
+          typeof hook.log === 'function' &&
+          String(hook.log(4000)).includes('[edge] sea.phase')
+        );
+      },
+      null,
+      { timeout: 30000 }
+    );
   await page.waitForTimeout(1500);
   await clearTrace(page);
   const failures: string[] = [],
