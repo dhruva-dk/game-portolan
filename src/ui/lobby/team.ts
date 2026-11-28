@@ -337,6 +337,5 @@ export function createTeam(port: LobbyPort) {
       shrink(true);
       dealt = null;
     },
-    state: () => ({ enlarged, pile: dealt }),
   };
 }

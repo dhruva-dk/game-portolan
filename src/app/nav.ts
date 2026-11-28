@@ -116,8 +116,8 @@ const stillShown = (career: CareerState, f: Frame) =>
   f.enlarged === null ||
   cardOn(career, f.enlarged) === f.holder;
 
-const candidates = (career: CareerState, role: Role) =>
-  dealView(career, role).candidates.length;
+const candidate = (career: CareerState, role: Role, person: number) =>
+  dealView(career, role).candidates.some((c) => c.card.person === person);
 
 function valid(career: CareerState, f: Frame): boolean {
   switch (f.screen) {
@@ -144,7 +144,7 @@ export function fit(world: World): World {
     else if (
       f.screen === 'deal' &&
       f.enlarged !== null &&
-      f.enlarged >= candidates(career, f.role)
+      !candidate(career, f.role, f.enlarged)
     )
       kept.push({ ...f, enlarged: null });
     else kept.push(f);
@@ -362,8 +362,7 @@ function step(world: World, event: NavEvent): Outcome {
       if (
         top.screen === 'deal' &&
         typeof card === 'number' &&
-        card >= 0 &&
-        card < candidates(world.career, top.role)
+        candidate(world.career, top.role, card)
       )
         return done(
           replaceTop(world, { ...top, enlarged: card }),

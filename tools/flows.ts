@@ -8,6 +8,8 @@ import {
   monkey,
   visibleScreens,
 } from './monkey.ts';
+import { loadCareer, memoryStore } from '../src/app/save.ts';
+import { dealView } from '../src/career/views/deal.ts';
 
 // Taps through the lobby on a touch screen, the way a player would, and checks
 // after every step that the screens open are the ones expected. A flow fails
@@ -18,6 +20,17 @@ const VIEW = { width: 1180, height: 820 } as const;
 const MONKEY = Number(process.env.MONKEY ?? 90),
   SEEDS = (process.env.MONKEY_SEEDS ?? '1,2,3').split(',').map(Number);
 const navOfStep = (s: Steps) => navOf(s.page);
+
+async function driverAt(s: Steps, i: number): Promise<number> {
+  const saved = await careerOf(s.page),
+    career =
+      saved === null ? null : await loadCareer(memoryStore({ career: saved }));
+  const person = career
+    ? dealView(career, 'driver').candidates[i]?.card.person
+    : undefined;
+  if (person === undefined) s.fail(`no driver candidate ${i}`);
+  return person ?? -1;
+}
 const address = (flow: Flow) =>
   `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}`;
 
@@ -274,7 +287,7 @@ const flows: Flow[] = [
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="candidate-1"]');
-      await s.expect(['team', 'deal'], { enlarged: 1 });
+      await s.expect(['team', 'deal'], { enlarged: await driverAt(s, 1) });
       await s.tap(X);
       await s.expect(['team', 'deal'], { enlarged: null });
       await s.tap(X);
@@ -289,11 +302,11 @@ const flows: Flow[] = [
       await s.tap('[data-ui="lobby"] [data-tap="team"]');
       await s.tap('[data-tap="deal-driver"]', 1200);
       await s.tap('[data-tap="candidate-0"]');
-      await s.expect(['team', 'deal'], { enlarged: 0 });
+      await s.expect(['team', 'deal'], { enlarged: await driverAt(s, 0) });
       await s.tap('[data-ui="deal"] [data-tap="large"]');
       await s.expect(['team', 'deal'], { enlarged: null });
       await s.tap('[data-tap="candidate-2"]');
-      await s.expect(['team', 'deal'], { enlarged: 2 });
+      await s.expect(['team', 'deal'], { enlarged: await driverAt(s, 2) });
     },
   },
   {
@@ -485,7 +498,7 @@ const flows: Flow[] = [
       await s.press('[data-ui="lobby"] [data-tap="team"]', 250);
       await s.press('[data-tap="deal-driver"]', 250, 1200);
       await s.press('[data-tap="candidate-1"]', 250);
-      await s.expect(['team', 'deal'], { enlarged: 1 });
+      await s.expect(['team', 'deal'], { enlarged: await driverAt(s, 1) });
       for (const left of [['team', 'deal'], ['team'], []]) {
         await s.press(X, 300);
         await s.expect(left);

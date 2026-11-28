@@ -35,7 +35,7 @@ export type LobbyPort = {
   send(command: Command): Refusal | null;
   open(screen: ScreenName, argument?: ScreenArgument): void;
   close(): void;
-  // Enlarges a card on the top screen: a seat's on the team, an index on a deal.
+  // Enlarges a card on the top screen: a seat's on the team, a person's on a deal.
   enlarge(card: Role | number | null): void;
   scene: {
     stop(index: number | null): void;

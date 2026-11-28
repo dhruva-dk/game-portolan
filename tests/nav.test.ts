@@ -27,6 +27,7 @@ const worldOf = (career: CareerState): World => ({
 // A lobby one race in: an empty team and a deal for the driver's seat.
 const FIRST = rehearsed('test', 1);
 const DRIVER = FIRST.teams[0].deals.driver?.candidates[0] ?? -1;
+const SECOND = FIRST.teams[0].deals.driver?.candidates[1] ?? -1;
 
 const screens = (w: World) => w.nav.stack.map((f) => f.screen);
 
@@ -116,12 +117,12 @@ test('the X steps back one layer at a time: card, deal, team, then nothing', () 
   const steps = run(worldOf(FIRST), [
     open('team'),
     open('deal', { role: 'driver' }),
-    { type: 'Enlarge', card: 1 },
+    { type: 'Enlarge', card: SECOND },
   ]);
   assert.deepEqual(topOf(steps.world.nav), {
     screen: 'deal',
     role: 'driver',
-    enlarged: 1,
+    enlarged: SECOND,
   });
   const said: string[] = [];
   let w = steps.world;
@@ -143,13 +144,13 @@ test('closing a negotiation goes back to the deal it came from, its card still e
   const w = run(worldOf(FIRST), [
     open('team'),
     open('deal', { role: 'driver' }),
-    { type: 'Enlarge', card: 0 },
+    { type: 'Enlarge', card: DRIVER },
     open('negotiation', { person: DRIVER }),
     CLOSE,
   ]).world;
   assert.deepEqual(w.nav.stack, [
     { screen: 'team', enlarged: null, holder: null },
-    { screen: 'deal', role: 'driver', enlarged: 0 },
+    { screen: 'deal', role: 'driver', enlarged: DRIVER },
   ]);
 });
 
@@ -341,6 +342,40 @@ test('the camera framing follows the highest screen that has one', () => {
   assert.equal(at(open('planet')), null);
 });
 
+test('an enlarged deal card names its person: it stays with them if the pile reorders and shrinks if they leave it', () => {
+  const w = run(worldOf(FIRST), [
+    open('team'),
+    open('deal', { role: 'driver' }),
+    { type: 'Enlarge', card: SECOND },
+  ]).world;
+  const dealt = (candidates: number[]): CareerState => ({
+    ...FIRST,
+    teams: FIRST.teams.map((t, i) =>
+      i === 0
+        ? {
+            ...t,
+            deals: {
+              ...t.deals,
+              driver: t.deals.driver && { ...t.deals.driver, candidates },
+            },
+          }
+        : t
+    ),
+  });
+  const pile = FIRST.teams[0].deals.driver?.candidates ?? [];
+  const reordered = fit({ career: dealt([...pile].reverse()), nav: w.nav });
+  assert.equal(reordered.nav, w.nav);
+  const without = fit({
+    career: dealt(pile.filter((p) => p !== SECOND)),
+    nav: w.nav,
+  });
+  assert.deepEqual(topOf(without.nav), {
+    screen: 'deal',
+    role: 'driver',
+    enlarged: null,
+  });
+});
+
 test('fit drops what the career no longer has and leaves a sound world untouched', () => {
   const w = run(worldOf(FIRST), [
     open('team'),
@@ -429,7 +464,7 @@ function randomEvent(w: World, pick: () => number): NavEvent {
   if (roll < 0.55)
     return {
       type: 'Enlarge',
-      card: one<Role | number | null>([...ROLES, 0, 1, 2, 3, -1, null]),
+      card: one<Role | number | null>([...ROLES, ...people(w), 0, null]),
     };
   const view = negotiationView(w.career, person);
   const wage = view

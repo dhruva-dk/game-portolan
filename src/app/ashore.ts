@@ -328,13 +328,6 @@ export async function ashore(
     paper: paper.el,
   }))
     el.dataset.ui = name;
-  watch('screens', () => ({
-    team: team.state(),
-    deal: deal.state(),
-    negotiation: negotiation.state(),
-    lobby: lobby.state(),
-  }));
-
   function foundingScreen(): HTMLElement {
     const ncPort: NewCareerPort = {
       start(options) {

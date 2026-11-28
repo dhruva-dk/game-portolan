@@ -60,7 +60,7 @@ export function createDeal(port: LobbyPort) {
 
   let view: DealView | null = null,
     columns: HTMLElement[] = [],
-    enlarged: number | null = null,
+    showing: number | null = null,
     dealing = false,
     tweens = new Map<number, () => void>();
 
@@ -91,7 +91,7 @@ export function createDeal(port: LobbyPort) {
     col.append(svg);
     pressable(
       svg.querySelector<SVGElement>('#card'),
-      () => port.enlarge(i),
+      () => port.enlarge(c.card.person),
       `candidate-${i}`
     );
     bindActsOf(svg, c, `${i}`);
@@ -110,7 +110,7 @@ export function createDeal(port: LobbyPort) {
   }
 
   function drawLarge() {
-    const c = enlarged === null ? null : view?.candidates[enlarged];
+    const c = view?.candidates.find((c) => c.card.person === showing);
     if (!c) return;
     region(large, JSON.stringify([c, view?.holder ?? null]), () => {
       const drawn = largeArt(c, c.card);
@@ -130,9 +130,9 @@ export function createDeal(port: LobbyPort) {
     });
   }
 
-  function enlarge(i: number) {
+  function enlarge(person: number, i: number) {
     trace('screen', `deal enlarge ${i}`);
-    enlarged = i;
+    showing = person;
     drawLarge();
     const n = view?.candidates.length ?? 3;
     growFrom(
@@ -143,10 +143,10 @@ export function createDeal(port: LobbyPort) {
   }
 
   function shrink(instant = false) {
-    if (enlarged === null) return;
-    trace('screen', `deal shrink ${enlarged}${instant ? ' instant' : ''}`);
-    enlarged = null;
-    shrinkBack(enlarging, CANDIDATE.w, instant, () => enlarged !== null);
+    if (showing === null) return;
+    trace('screen', `deal shrink ${showing}${instant ? ' instant' : ''}`);
+    showing = null;
+    shrinkBack(enlarging, CANDIDATE.w, instant, () => showing !== null);
   }
 
   function resolve(i: number, c: CandidateView, from: CardView) {
@@ -156,7 +156,7 @@ export function createDeal(port: LobbyPort) {
       resolving(from, c.card, (face) => {
         const small = columns[i]?.querySelector('#card .art');
         if (small) small.innerHTML = art(c, face, i);
-        if (enlarged === i) {
+        if (showing === c.card.person) {
           const big = large.querySelector('#large .art');
           if (big) big.innerHTML = largeArt(c, face).svg;
         }
@@ -164,19 +164,20 @@ export function createDeal(port: LobbyPort) {
     );
   }
 
-  function stamp(i: number) {
-    for (const host of [columns[i], enlarged === i ? large : null])
+  function stamp(i: number, c: CandidateView) {
+    for (const host of [columns[i], showing === c.card.person ? large : null])
       host?.querySelector('#pin')?.classList.add('stamp');
   }
 
   return {
     el,
-    // Draws the deal, with candidate `want` enlarged or none.
+    // Draws the deal, with the card of person `want` enlarged or none.
     show(v: DealView, want: number | null) {
       const before = view?.role === v.role ? view : null;
-      const shown = enlarged;
+      const shown = showing;
       view = v;
-      const n = v.candidates.length;
+      const n = v.candidates.length,
+        at = v.candidates.findIndex((c) => c.card.person === want);
       region(hand, JSON.stringify(v), () => {
         for (const stop of tweens.values()) stop();
         tweens.clear();
@@ -194,8 +195,9 @@ export function createDeal(port: LobbyPort) {
           c.style.pointerEvents = 'none';
         }
       } else {
-        if (shown !== null) shrink(want !== null || shown >= n);
-        if (want !== null && want < n) enlarge(want);
+        const gone = !v.candidates.some((c) => c.card.person === shown);
+        if (shown !== null) shrink(want !== null || gone);
+        if (want !== null && at >= 0) enlarge(want, at);
       }
       v.candidates.forEach((c, i) => {
         const was = before?.candidates.find(
@@ -203,7 +205,7 @@ export function createDeal(port: LobbyPort) {
         );
         if (!was) return;
         if (!was.exact && c.exact) resolve(i, c, was.card);
-        if (!was.pinned && c.pinned) stamp(i);
+        if (!was.pinned && c.pinned) stamp(i, c);
       });
     },
     open() {
@@ -212,6 +214,5 @@ export function createDeal(port: LobbyPort) {
       dealing = true;
       redrawNext(hand);
     },
-    state: () => ({ role: view?.role ?? null, enlarged, dealing }),
   };
 }

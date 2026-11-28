@@ -436,7 +436,6 @@ export function createLobby(port: LobbyPort) {
         slip.classList.add('debt-in');
       }, MOTION.loading.fade);
     },
-    state: () => ({ covered, shown }),
     cover(on: boolean) {
       if (on === covered) return;
       trace('screen', `lobby ${on ? 'covered' : 'uncovered'}`);

@@ -491,6 +491,5 @@ export function createNegotiation(port: LobbyPort) {
       edit = null;
       svg = null;
     },
-    state: () => ({ person, done, revealing, answer: view?.answer }),
   };
 }
