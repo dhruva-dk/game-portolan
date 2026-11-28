@@ -25,6 +25,8 @@ export const SIZE = {
   dot: 5.5,
 } as const;
 
+export const ONWARD = { w: 232, h: 96 } as const;
+
 const OUT = 'cubic-bezier(.22,.8,.3,1)',
   IN = 'cubic-bezier(.5,0,.75,.2)',
   POP = 'cubic-bezier(.3,1.5,.6,1)';

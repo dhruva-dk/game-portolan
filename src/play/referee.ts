@@ -31,9 +31,11 @@ export function createReferee(game: Table) {
     share: 0,
     race: { teams: [], over: false, place: 0 },
   };
+  const watched = (s: MatchState) =>
+    watching ? (followed ?? s.watch) : PLAYER;
   const aim = (s: MatchState) =>
     game.view({
-      watch: watching ? (followed ?? s.watch) : PLAYER,
+      watch: watched(s),
       hands: s.phase === 'fighting',
       look: s.phase === 'fighting' || watching,
       end:
@@ -55,6 +57,7 @@ export function createReferee(game: Table) {
     end() {
       m = null;
     },
+    watched: () => (m ? watched(m) : PLAYER),
     watch(chosen?: () => number | null) {
       if (!m || m.phase !== 'spectating') return;
       watching = true;

@@ -272,6 +272,7 @@ export async function voyage(
       edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
       edge('sea.paused', paused);
       edge('sea.phase', phase);
+      edge('sea.watched', referee.watched());
       edge('sea.map', globe.open);
       game.step(dt, hands);
       const end = referee.update(dt);

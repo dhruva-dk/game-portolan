@@ -1,13 +1,13 @@
-import { pressable, ribbon, roundButton } from '../base/button.ts';
-import { TYPE } from '../base/house.ts';
+import { onward, pressable, ribbon, roundButton } from '../base/button.ts';
+import { ONWARD, TYPE } from '../base/house.ts';
 import { glyph, slip, svgNode } from '../base/ink.ts';
 import { spyglass } from '../base/marks.ts';
 import { rise } from '../base/sheet.ts';
 import { piece, screen } from '../base/ui.ts';
 import { word } from '../base/word.ts';
 
-export const AFTER = { w: 380, h: 84, ribbon: 170, cy: 42 } as const;
-const SWITCH = { r: 22, arrow: 22, spread: 58, glass: 46, slip: 64 } as const;
+const LOOK = { w: 236, h: 84, ribbon: 170 } as const;
+const SWITCH = { r: 22, arrow: 22, spread: 64, glass: 46, slip: 72 } as const;
 
 export function createAfter(act: {
   watch(): void;
@@ -15,14 +15,12 @@ export function createAfter(act: {
   switch(by: number): void;
 }) {
   const el = screen();
-  const body = piece(el, 'bottom center', false, true);
-  body.style.width = `${AFTER.w}px`;
-  body.style.height = `${AFTER.h}px`;
-  const { w, ribbon: rw, cy } = AFTER,
-    left = rw / 2 + 4,
-    right = w - rw / 2 - 4;
+  const look = piece(el, 'bottom center', false, true),
+    leave = piece(el, 'bottom right', false, true);
+  const cx = LOOK.w / 2,
+    cy = LOOK.h / 2;
   const arrow = (by: number) => {
-    const x = left + by * SWITCH.spread,
+    const x = cx + by * SWITCH.spread,
       art = glyph('arrow', x, cy, SWITCH.arrow);
     return `<g id="${by < 0 ? 'previous' : 'next'}-ship">${roundButton(
       x,
@@ -31,26 +29,35 @@ export function createAfter(act: {
       by < 0 ? `<g transform="rotate(180 ${x} ${cy})">${art}</g>` : art
     )}</g>`;
   };
-  const art = svgNode(
-    w,
-    AFTER.h,
-    `<g id="watch">${ribbon(left, cy, rw, word(left, cy + 1, 'Watch', TYPE.ribbon, { weight: 700 }))}</g>` +
-      `<g id="switch" class="gone" opacity="0">${slip(left - SWITCH.slip / 2, cy - 19, SWITCH.slip, 38)}${spyglass(left, cy, SWITCH.glass)}${arrow(-1)}${arrow(1)}</g>` +
-      `<g id="result">${ribbon(right, cy, rw, word(right, cy + 1, 'Result', TYPE.ribbon, { weight: 700 }), true)}</g>`
+  const looking = svgNode(
+    LOOK.w,
+    LOOK.h,
+    `<g id="watch">${ribbon(cx, cy, LOOK.ribbon, word(cx, cy + 1, 'Watch', TYPE.ribbon, { weight: 700 }))}</g>` +
+      `<g id="switch" class="gone" opacity="0">${slip(cx - SWITCH.slip / 2, cy - 19, SWITCH.slip, 38)}${spyglass(cx, cy, SWITCH.glass)}${arrow(-1)}${arrow(1)}</g>`
   );
-  body.append(art);
-  const watch = art.querySelector<SVGGElement>('#watch');
+  look.append(looking);
+  const { w, h } = ONWARD,
+    rw = LOOK.ribbon + 14,
+    rx = w - rw / 2 - 4,
+    ry = h - cy;
+  const leaving = svgNode(
+    w,
+    h,
+    `<g id="result">${onward(rx, ry, rw, word(rx - 6, ry + 1, 'Result', TYPE.ribbon, { weight: 700 }))}</g>`
+  );
+  leave.append(leaving);
+  const watch = looking.querySelector<SVGGElement>('#watch');
   pressable(watch, () => act.watch(), 'watch');
-  const switcher = art.querySelector<SVGGElement>('#switch');
+  const switcher = looking.querySelector<SVGGElement>('#switch');
   for (const by of [-1, 1]) {
     const id = `${by < 0 ? 'previous' : 'next'}-ship`;
     pressable(
-      art.querySelector<SVGGElement>(`#${id}`),
+      looking.querySelector<SVGGElement>(`#${id}`),
       () => act.switch(by),
       id
     );
   }
-  const result = art.querySelector<SVGGElement>('#result');
+  const result = leaving.querySelector<SVGGElement>('#result');
   pressable(result, () => act.result(), 'settle');
   let shown = false;
   return {

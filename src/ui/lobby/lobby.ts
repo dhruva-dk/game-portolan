@@ -9,7 +9,7 @@ import {
   roundButton,
 } from '../base/button.ts';
 import { gullHead } from '../base/gull.ts';
-import { FAINT, MOTION, SIZE, SPACE, TYPE } from '../base/house.ts';
+import { FAINT, MOTION, ONWARD, SIZE, SPACE, TYPE } from '../base/house.ts';
 import { INK, figure, galleon, glyph, r2, slip, svgNode } from '../base/ink.ts';
 import { least } from '../base/lexicon.ts';
 import { laurel } from '../base/marks.ts';
@@ -24,7 +24,7 @@ import { later, trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
 const BUTTON = { r: SIZE.disc, step: 74, word: 13 } as const;
-const SAIL = { w: 232, h: 96, ship: 58 } as const;
+const SAIL = { ...ONWARD, ship: 58 } as const;
 const STARS = 5;
 
 const BUTTONS: Record<

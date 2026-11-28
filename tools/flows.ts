@@ -33,7 +33,8 @@ async function driverAt(s: Steps, i: number): Promise<number> {
   return person ?? -1;
 }
 const address = (flow: Flow) =>
-  `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}`;
+  `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}` +
+  (flow.start === 'sunk' ? '&ships=4' : '');
 
 const server = await createServer({
   logLevel: 'error',
@@ -654,10 +655,14 @@ const flows: Flow[] = [
     async run(s) {
       await s.drew(/fired \S*@(next|previous)-ship/, 0);
       await s.tap('[data-tap="watch"]');
+      await s.drew(/fired \S*@watch/, 1);
       await s.tap('[data-tap="next-ship"]');
+      await s.drew(/\[edge\] sea\.watched/, 1);
       await s.tap('[data-tap="next-ship"]');
+      await s.drew(/\[edge\] sea\.watched/, 1);
       await s.tap('[data-tap="previous-ship"]');
-      await s.drew(/fired \S*@(next|previous)-ship/, 3);
+      await s.drew(/\[edge\] sea\.watched/, 1);
+      await s.drew(/fired \S*@(next|previous)-ship/, 0);
       await s.tap('[data-tap="settle"]');
     },
   },

@@ -3,13 +3,22 @@ import { GILT, INK, PAPER, glyph, paperDisc, r2, slip } from './ink.ts';
 import { onTap } from './touch.ts';
 import { measured, word } from './word.ts';
 
-function banner(x: number, y: number, w: number, mark: string, gilt = false) {
+function banner(
+  x: number,
+  y: number,
+  w: number,
+  mark: string,
+  gilt: boolean,
+  pointed = false
+) {
   const k = w / 210,
     l = x - w / 2,
     r = x + w / 2,
     t = y - 40 * k,
-    b = y + 42 * k;
-  const d = `M${l} ${t + 4 * k}Q${x} ${t - 8 * k} ${r} ${t}L${r - 26 * k} ${y}L${r} ${b}Q${x} ${b - 6 * k} ${l} ${b + 2 * k}L${l + 26 * k} ${y}Z`;
+    b = y + 42 * k,
+    end = pointed ? r - 26 * k : r,
+    tip = pointed ? r : r - 26 * k;
+  const d = `M${l} ${t + 4 * k}Q${x} ${t - 8 * k} ${end} ${t}L${tip} ${y}L${end} ${b}Q${x} ${b - 6 * k} ${l} ${b + 2 * k}L${l + 26 * k} ${y}Z`;
   return (
     `<path d="${d}" fill="${gilt ? GILT : 'url(#pg)'}" stroke="${INK.iron}" stroke-width="1.6" filter="url(#sh)"/>` +
     `<path d="${d}" fill="none" stroke="${INK.iron}" stroke-width=".5" opacity=".5" transform="translate(${x} ${y}) scale(.93) translate(${-x} ${-y})"/>` +
@@ -44,6 +53,9 @@ export const ribbon = (
   inner: string,
   gilt = false
 ) => banner(cx, cy, w, inner, gilt);
+
+export const onward = (cx: number, cy: number, w: number, inner: string) =>
+  banner(cx, cy, w, inner, true, true);
 
 export function pressable(
   el: HTMLElement | SVGElement | null,
