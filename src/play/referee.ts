@@ -5,12 +5,21 @@ import {
   switched,
   type MatchState,
   type Report,
+  type Sunk,
 } from '../sim/match.ts';
 import type { End } from './player.ts';
 import { FINALE } from './finale.ts';
 import type { Game } from './game.ts';
 
-export function createReferee(game: Game) {
+export type Table = {
+  view: Game['view'];
+  alive(): readonly number[];
+  race(): Report['race'] | null;
+  sinkings(): readonly Sunk[];
+  share(): number;
+};
+
+export function createReferee(game: Table) {
   let m: MatchState | null = null,
     of = 0,
     watching = false,
@@ -55,6 +64,9 @@ export function createReferee(game: Game) {
     },
     switch(by: number) {
       if (!m || !watching) return;
+      if (followed !== null) m = { ...m, watch: followed };
+      pick = null;
+      followed = null;
       m = switched(m, game.alive(), by);
       aim(m);
     },

@@ -103,6 +103,9 @@ export async function bench(s: Stage): Promise<Played> {
       referee.watch();
       after.show(true, true);
     },
+    switch(by) {
+      if (phase === 'watching') referee.switch(by);
+    },
     result() {
       if (phase !== 'sunk' && phase !== 'watching') return;
       phase = 'settling';

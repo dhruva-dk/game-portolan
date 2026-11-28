@@ -146,6 +146,9 @@ export async function voyage(
       referee.watch(() => game.leader());
       after.show(true, true);
     },
+    switch(by) {
+      if (phase === 'watching') referee.switch(by);
+    },
     result() {
       if (phase !== 'sunk' && phase !== 'watching') return;
       phase = 'settling';

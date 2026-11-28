@@ -199,8 +199,9 @@ type Flow = {
   name: string;
   // Races already sailed in the career it starts from: four shows every button.
   races?: number;
-  // The screen it starts on: the lobby, or the result of the race just sailed.
-  start?: 'lobby' | 'result';
+  // The screen it starts on: the lobby, the result of the race just sailed, or
+  // a race at sea with the player's ship just sunk.
+  start?: 'lobby' | 'result' | 'sunk';
   run(step: Steps): Promise<void>;
 };
 
@@ -637,6 +638,19 @@ const flows: Flow[] = [
     })
   ),
   {
+    name: 'watching after the ship sinks offers arrows that switch between the ships still afloat',
+    start: 'sunk',
+    async run(s) {
+      await s.drew(/fired \S*@(next|previous)-ship/, 0);
+      await s.tap('[data-tap="watch"]');
+      await s.tap('[data-tap="next-ship"]');
+      await s.tap('[data-tap="next-ship"]');
+      await s.tap('[data-tap="previous-ship"]');
+      await s.drew(/fired \S*@(next|previous)-ship/, 3);
+      await s.tap('[data-tap="settle"]');
+    },
+  },
+  {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
     async run(s) {
@@ -667,13 +681,16 @@ async function attempt(flow: Flow): Promise<string[]> {
     page,
     flow.start === 'result'
       ? '[data-ui="result"]'
-      : '[data-ui="lobby"] [data-tap="team"]'
+      : flow.start === 'sunk'
+        ? '[data-tap="watch"]'
+        : '[data-ui="lobby"] [data-tap="team"]'
   );
   await page.waitForTimeout(1500);
   await clearTrace(page);
   const failures: string[] = [];
   let counted = (await traceOf(page)).length;
   const steady = async (when: string) => {
+    if (flow.start === 'sunk') return;
     for (const churn of (await churnOf(page)).slice(0, 4))
       failures.push(`drawing again changed ${churn}, ${when}`);
   };
