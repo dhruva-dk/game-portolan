@@ -9,6 +9,7 @@ export const TRACE = {
   saveMs: 2000,
   deadMs: 350,
   tap: 8,
+  edge: 4,
   shown: 600,
 } as const;
 
@@ -43,7 +44,8 @@ export function trace(channel: string, event: string, data?: unknown): void {
   lines.push(line);
   if (lines.length > TRACE.most) lines.splice(0, lines.length - TRACE.most);
   if (mirror) console.info(line);
-  if (channel === 'tap' && /^(fired|guarded|skipped)/.test(event)) fired++;
+  if (channel === 'tap' && /^(fired|guarded|skipped|refused)/.test(event))
+    fired++;
   if (started && saving === 0) saving = window.setTimeout(save, TRACE.saveMs);
 }
 
@@ -131,7 +133,22 @@ export function nameOf(target: unknown, own = false): string {
   return `${ui ?? ''}${tap ? `@${tap}` : ''}${own && !named ? `/${self}` : ''}`;
 }
 
-const hiddenUp = (el: Element) => el.closest('[hidden]') !== null;
+const hiddenUp = (el: Element) => el.closest('[hidden], [inert]') !== null;
+
+const inside = (r: DOMRect, x: number, y: number, by = 0) =>
+  r.width > 2 * by &&
+  x >= r.left + by &&
+  x <= r.right - by &&
+  y >= r.top + by &&
+  y <= r.bottom - by;
+
+const clippedAt = (el: Element, x: number, y: number) =>
+  [...ancestors(el)].some(
+    (a) =>
+      a !== el &&
+      getComputedStyle(a).overflow !== 'visible' &&
+      !inside(a.getBoundingClientRect(), x, y)
+  );
 
 function why(el: Element) {
   const style = getComputedStyle(el),
@@ -154,9 +171,9 @@ function* ancestors(el: Element) {
 const targetsAt = (x: number, y: number) =>
   Array.from(document.querySelectorAll('.ui [data-tap]')).filter((el) => {
     if (hiddenUp(el)) return false;
-    const r = el.getBoundingClientRect();
     return (
-      r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+      inside(el.getBoundingClientRect(), x, y, TRACE.edge) &&
+      !clippedAt(el, x, y)
     );
   });
 
@@ -224,6 +241,7 @@ type Press = {
   el: Element | null;
   name: string;
   fired: number;
+  under: Element[];
 };
 
 function touches() {
@@ -246,6 +264,7 @@ function touches() {
         el,
         name,
         fired,
+        under: el?.closest('[data-tap]') ? [] : targetsAt(e.clientX, e.clientY),
       });
       const under = document.elementFromPoint(e.clientX, e.clientY);
       trace('touch', `down ${name}`, {
@@ -273,7 +292,9 @@ function touches() {
       if (moved > TRACE.tap) return;
       const tapped = p.el?.closest('[data-tap]') ?? null;
       if (!tapped) {
-        const missed = targetsAt(e.clientX, e.clientY);
+        const missed = targetsAt(e.clientX, e.clientY).filter((t) =>
+          p.under.includes(t)
+        );
         if (missed.length > 0) {
           trace(
             'touch',

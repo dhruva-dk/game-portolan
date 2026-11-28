@@ -1,5 +1,13 @@
+import { writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright';
 import { createServer } from 'vite';
+import {
+  careerOf,
+  keep,
+  lobbySignature,
+  monkey,
+  visibleScreens,
+} from './monkey.ts';
 
 // Taps through the lobby on a touch screen, the way a player would, and checks
 // after every step that the screens open are the ones expected. A flow fails
@@ -7,6 +15,9 @@ import { createServer } from 'vite';
 // rule, or an error. `npm run flows`, or `npm run flows -- <name>` for one.
 
 const VIEW = { width: 1180, height: 820 } as const;
+const MONKEY = Number(process.env.MONKEY ?? 90),
+  SEEDS = (process.env.MONKEY_SEEDS ?? '1,2,3').split(',').map(Number);
+const navOfStep = (s: Steps) => navOf(s.page);
 const address = (flow: Flow) =>
   `?debug&screen=${flow.start ?? 'lobby'}&seed=test&races=${flow.races ?? 1}`;
 
@@ -196,6 +207,8 @@ type Steps = {
   fail(why: string): void;
   // Expects `times` trace lines matching since the last call (or the start).
   drew(line: RegExp, times: number): Promise<void>;
+  steady(when: string): Promise<void>;
+  settled(when: string): Promise<void>;
   shown(ui: string, on: boolean): Promise<void>;
   page: Page;
 };
@@ -553,6 +566,58 @@ const flows: Flow[] = [
       }
     },
   },
+  ...SEEDS.map(
+    (seed): Flow => ({
+      name: `a monkey's moves (seed ${seed}) settle to what a cold load draws`,
+      races: 4,
+      async run(s) {
+        const moves: string[] = [];
+        const lately = () => moves.slice(-8).join('; ');
+        await monkey(s.page, {
+          seed,
+          moves: MONKEY,
+          log: (move) => moves.push(move),
+          async checked(when) {
+            await s.steady(`${when} (${lately()})`);
+            if (moves.length % 15 === 0)
+              await s.settled(`${when} (${lately()})`);
+          },
+        });
+        for (let i = 0; i < 12; i++) {
+          const { stack, flow } = await navOfStep(s);
+          if (stack.length === 0 && flow === null) break;
+          await s.tap('[data-tap="close"], [data-tap="back"]', 900);
+        }
+        await s.settled('back in the lobby');
+        await s.expect([]);
+        const career = await careerOf(s.page);
+        if (career === null) {
+          s.fail('no career hook');
+          return;
+        }
+        const warm = await lobbySignature(s.page);
+        await keep(s.page, career);
+        await s.page.goto(url);
+        await s.where('[data-ui="lobby"] [data-tap="team"]');
+        await s.wait(2500);
+        const cold = await lobbySignature(s.page);
+        if (warm !== cold) {
+          const a = warm.split('\n'),
+            b = cold.split('\n');
+          s.fail(
+            `the lobby after the monkey differs from a cold load: ${a
+              .filter((l) => !b.includes(l))
+              .map((l) => `-${l.trim()}`)
+              .concat(
+                b.filter((l) => !a.includes(l)).map((l) => `+${l.trim()}`)
+              )
+              .join(' ')
+              .slice(0, 600)} (${lately()})`
+          );
+        }
+      },
+    })
+  ),
   {
     name: 'paint closes to the ship and the ship to the lobby',
     races: 4,
@@ -658,6 +723,30 @@ async function attempt(flow: Flow): Promise<string[]> {
       if (n !== times)
         failures.push(`drew ${line.source} ${n} times, expected ${times}`);
     },
+    steady,
+    async settled(when) {
+      await page.waitForTimeout(2500);
+      await steady(when);
+      const nav = await navOf(page),
+        seen = await visibleScreens(page);
+      const ui = (screen: string) =>
+        screen === 'newCareer' ? 'new-career' : screen;
+      const open = new Set(nav.stack.map(ui)),
+        top = nav.stack.at(-1);
+      for (const [name, how] of Object.entries(seen)) {
+        if (['lobby', 'result', 'offseason', 'paper'].includes(name)) continue;
+        if (top !== undefined && name === ui(top) && how !== 'shown')
+          failures.push(`${name} is on top but ${how}, ${when}`);
+        if (!open.has(name) && how === 'shown')
+          failures.push(`${name} is shown but not open, ${when}`);
+      }
+      if (nav.flow === null && nav.stack.length === 0 && seen.lobby !== 'shown')
+        failures.push(`the lobby is ${seen.lobby} with nothing open, ${when}`);
+      if (nav.stack.length > 0)
+        await centerOf(page, '[data-tap="close"], [data-tap="back"]').catch(
+          () => failures.push(`nothing closes ${top}, ${when}`)
+        );
+    },
     async shown(ui, on) {
       const is = await page.evaluate((name) => {
         const el = document.querySelector<HTMLElement>(`[data-ui="${name}"]`);
@@ -682,6 +771,12 @@ async function attempt(flow: Flow): Promise<string[]> {
   failures.push(...errors.map((e) => `page error: ${e}`));
   if (failures.length > 0) {
     console.log(lines.slice(-60).join('\n'));
+    const dir = process.env.FLOWS_TRACE;
+    if (dir)
+      await writeFile(
+        `${dir}/${flow.name.replace(/[^a-z0-9]+/gi, '-')}.txt`,
+        lines.join('\n')
+      );
   }
   await page.close();
   return failures;

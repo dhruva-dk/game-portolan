@@ -19,12 +19,12 @@ export function guarded(
 }
 
 export function landed(
-  down: Spot & { el: unknown },
-  up: (Spot & { el: unknown }) | null
-): 'fire' | 'dragged' | 'moved off' {
-  if (up === null) return 'moved off';
+  down: Spot & { el: unknown; live: boolean },
+  up: Spot & { el: unknown | null }
+): 'down' | 'redrawn' | 'dragged' | 'moved off' {
   if (Math.hypot(up.x - down.x, up.y - down.y) > GATE.slop) return 'dragged';
-  return same(down, up) ? 'fire' : 'moved off';
+  if (down.live) return 'down';
+  return up.el !== null && same(down, up) ? 'redrawn' : 'moved off';
 }
 
 type Act = (e: PointerEvent) => void;
@@ -109,11 +109,15 @@ function lifted(e: PointerEvent) {
   if (!press) return;
   downs.delete(e.pointerId);
   press.el.classList.remove('down');
-  const el = under(e.clientX, e.clientY),
-    up = el && { name: nameIn(el), x: e.clientX, y: e.clientY, el };
-  const verdict = landed(press, up);
-  const act = el && acts.get(el);
-  if (verdict !== 'fire' || !el || !act) {
+  const below = under(e.clientX, e.clientY),
+    live = press.el.isConnected && tappableFrom(press.el) === press.el;
+  const verdict = landed(
+    { ...press, live },
+    { name: below && nameIn(below), x: e.clientX, y: e.clientY, el: below }
+  );
+  const el = verdict === 'down' ? press.el : below,
+    act = el && acts.get(el);
+  if ((verdict !== 'down' && verdict !== 'redrawn') || !el || !act) {
     trace('tap', `refused ${nameOf(press.el)}: ${verdict}`, {
       by: Math.round(Math.hypot(e.clientX - press.x, e.clientY - press.y)),
     });

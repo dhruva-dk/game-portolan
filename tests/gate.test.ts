@@ -26,11 +26,17 @@ test('buttons without a name are told apart by the element itself', () => {
   assert.equal(guarded(fired, at(null, 100, 100, other), 10), true);
 });
 
-test('a tap lands on the button it went down on, or on a button redrawn with its name', () => {
-  const down = at('offer', 100, 100, 'old');
-  assert.equal(landed(down, at('offer', 104, 100, 'old')), 'fire');
-  assert.equal(landed(down, at('offer', 104, 100, 'new')), 'fire');
+test('a still finger taps the button it went down on, even if that button slid away under it', () => {
+  const down = { ...at('card', 100, 100, 'old'), live: true };
+  assert.equal(landed(down, at('card', 104, 100, 'old')), 'down');
+  assert.equal(landed(down, at(null, 100, 100, null)), 'down');
+  assert.equal(landed(down, at('sheet', 100, 100)), 'down');
+  assert.equal(landed(down, at('card', 100 + GATE.slop + 1, 100)), 'dragged');
+});
+
+test('a button redrawn under a still finger taps when the new one has its name', () => {
+  const down = { ...at('offer', 100, 100, 'old'), live: false };
+  assert.equal(landed(down, at('offer', 104, 100, 'new')), 'redrawn');
   assert.equal(landed(down, at('accept', 100, 100)), 'moved off');
-  assert.equal(landed(down, null), 'moved off');
-  assert.equal(landed(down, at('offer', 100 + GATE.slop + 1, 100)), 'dragged');
+  assert.equal(landed(down, at(null, 100, 100, null)), 'moved off');
 });

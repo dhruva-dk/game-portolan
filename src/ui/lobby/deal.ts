@@ -62,7 +62,7 @@ export function createDeal(port: LobbyPort) {
     columns: HTMLElement[] = [],
     enlarged: number | null = null,
     dealing = false,
-    tweens: (() => void)[] = [];
+    tweens = new Map<number, () => void>();
 
   const enlarging = { large, under: () => columns };
 
@@ -150,14 +150,18 @@ export function createDeal(port: LobbyPort) {
   }
 
   function resolve(i: number, c: CandidateView, from: CardView) {
-    tweens[i] = resolving(from, c.card, (face) => {
-      const small = columns[i]?.querySelector('#card .art');
-      if (small) small.innerHTML = art(c, face, i);
-      if (enlarged === i) {
-        const big = large.querySelector('#large .art');
-        if (big) big.innerHTML = largeArt(c, face).svg;
-      }
-    });
+    tweens.get(i)?.();
+    tweens.set(
+      i,
+      resolving(from, c.card, (face) => {
+        const small = columns[i]?.querySelector('#card .art');
+        if (small) small.innerHTML = art(c, face, i);
+        if (enlarged === i) {
+          const big = large.querySelector('#large .art');
+          if (big) big.innerHTML = largeArt(c, face).svg;
+        }
+      })
+    );
   }
 
   function stamp(i: number) {
@@ -174,8 +178,8 @@ export function createDeal(port: LobbyPort) {
       view = v;
       const n = v.candidates.length;
       region(hand, JSON.stringify(v), () => {
-        for (const stop of tweens) stop();
-        tweens = [];
+        for (const stop of tweens.values()) stop();
+        tweens.clear();
         columns = v.candidates.map((c, i) => column(c, i, n));
         hand.replaceChildren(...columns);
         trace('draw', `deal ${v.role} columns rebuilt`, {

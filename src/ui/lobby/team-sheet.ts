@@ -343,6 +343,7 @@ export function createTeamSheet(
 
   function away(s: Shown, how: 'swap-out' | 'swap-away') {
     s.tween?.();
+    s.node.inert = true;
     s.node.classList.remove('swap-in');
     s.node.classList.add(how);
     window.setTimeout(() => s.node.remove(), MOTION.swap.leave);

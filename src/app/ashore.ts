@@ -552,6 +552,7 @@ export async function ashore(
   }
 
   expose('redraw', () => redraw());
+  expose('career', () => JSON.stringify(world.career));
   present(
     { career: world.career, nav: startNav({ ...world.career, unread: false }) },
     world

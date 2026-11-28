@@ -222,13 +222,13 @@ export function createTeam(port: LobbyPort) {
         )
       );
     const scout = tabs.querySelector<SVGElement>('#scout');
-    if (seat.scouting) scout?.setAttribute('data-tap', `scout-${seat.role}`);
-    else
-      pressable(
-        scout,
-        () => port.send({ type: 'SetScoutSeat', team: 0, role: seat.role }),
-        `scout-${seat.role}`
-      );
+    pressable(
+      scout,
+      seat.scouting
+        ? () => undefined
+        : () => port.send({ type: 'SetScoutSeat', team: 0, role: seat.role }),
+      `scout-${seat.role}`
+    );
   }
 
   let dealt: string | null = null;
