@@ -49,7 +49,7 @@ import {
 import { createReadings } from './readings.ts';
 import { VITALS, createVitals } from './vitals.ts';
 import { STICK } from './input.ts';
-import { named, type Anchor } from '../base/said.ts';
+import { named, type Anchor, type Beside } from '../base/said.ts';
 
 export type HudState = Status & Kit & Spoken;
 
@@ -67,7 +67,8 @@ const MINIMAP = 198;
 const RETICLE = 10,
   LOCKED = 0.75,
   FALL = 4,
-  SPREAD = 48;
+  SPREAD = 48,
+  CRATE = 28;
 const RIM = [0.35, 1] as const,
   RIM_DEEP = 80;
 const FADE = 0.25;
@@ -120,6 +121,11 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
   const reticle = piece(body, 'mark');
   reticle.style.cssText = 'left:50%;top:50%';
   const fall = piece(body, 'mark');
+  const crate = piece(body, 'mark');
+  crate.style.cssText = `width:${CRATE}px;height:${CRATE}px`;
+  crate.hidden = true;
+  let crateX = 0,
+    crateY = 0;
   const rim = document.createElement('div');
   rim.style.cssText =
     'position:absolute;inset:0;pointer-events:none;opacity:0;' +
@@ -177,6 +183,10 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
   const meter = gust.querySelector('.meter');
   const juice = createJuice(body, { vitals: face, fire, gust, slots });
   const anywhere = named(layer);
+  const reading = (id: string): Beside | null => {
+    const el = readings.querySelector(id);
+    return el ? { el, side: 'up' } : null;
+  };
   const anchor: Anchor = (at) => {
     const inward = lefty ? 'left' : 'right';
     switch (at) {
@@ -190,14 +200,29 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         const held = heals.findIndex((h) => h !== null);
         return { el: slots[held] ?? hotbar, side: 'down' };
       }
-      case 'sea':
-        return { el: face, side: 'up', aim: 0.12 };
       case 'storm':
         return {
           el: readings.querySelector('#r-storm') ?? readings,
           side: 'up',
           aim: 0.08,
         };
+      case 'afloat':
+      case 'sea':
+        return reading(`#r-${at}`);
+      case 'wingman':
+        return reading('#r-wing');
+      case 'vitals':
+        return { el: face, side: 'up', aim: 0.12 };
+      case 'shield':
+        return { el: face.querySelector('#v-shield') ?? face, side: 'up' };
+      case 'map':
+        return { el: map, side: 'up' };
+      case 'reticle':
+        return reticle.firstElementChild ? { el: reticle, side: 'down' } : null;
+      case 'crate':
+        return crate.hidden
+          ? null
+          : { el: crate, side: crateY > view.h / 2 ? 'down' : 'up' };
       default:
         return anywhere(at);
     }
@@ -353,6 +378,16 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
           );
         }
         reticle.innerHTML = html;
+      }
+      show(crate, !!s.crate && !watching);
+      if (
+        s.crate &&
+        (Math.round(s.crate.x) !== crateX || Math.round(s.crate.y) !== crateY)
+      ) {
+        crateX = Math.round(s.crate.x);
+        crateY = Math.round(s.crate.y);
+        crate.style.left = `${crateX}px`;
+        crate.style.top = `${crateY}px`;
       }
       const f = s.reticle?.fall,
         lob = !!s.reticle?.lob;

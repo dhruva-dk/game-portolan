@@ -212,7 +212,14 @@ export async function bench(s: Stage): Promise<Played> {
       const line = lineOf(
         'sea',
         id,
-        seaFacts(hudState(), { live: true, rival: game.rival(), offered })
+        seaFacts(hudState(), {
+          live: true,
+          rival: game.rival(),
+          offered,
+          watching: phase === 'watching',
+          refused: false,
+          clock: game.snapshot().clock,
+        })
       );
       said = line ? [{ ...line, closes: null }] : [];
       after.show(id === 'sunk');

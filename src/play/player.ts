@@ -41,9 +41,12 @@ export interface Status {
   sunk: boolean;
   storm: number;
   closing: boolean;
+  final: boolean;
   eye: { center: Vec3; radius: number };
   next: { center: Vec3; radius: number } | null;
   outside: number;
+  cut: boolean;
+  crate: { x: number; y: number } | null;
   reticle: {
     fall: { x: number; y: number } | null;
     reach: boolean;

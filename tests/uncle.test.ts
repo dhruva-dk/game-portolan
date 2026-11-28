@@ -46,28 +46,46 @@ const calm = (over: Partial<Now> = {}): Now =>
     sunk: false,
     sea: 0,
     closing: false,
+    final: false,
+    outside: 0,
+    cut: false,
+    crate: null,
+    hull: 100,
+    hullMax: 100,
+    gun: null,
+    reticle: null,
     moments: [],
     gust: 0,
     heals: [null, null, null],
+    using: null,
     ...over,
   }) as Now;
 
-const sailing: Around = { live: true, rival: null, offered: false };
+const sailing: Around = {
+  live: true,
+  rival: null,
+  offered: false,
+  watching: false,
+  refused: false,
+  clock: 0,
+};
 
-const took = (ship: number): Moment =>
+let seq = 0;
+const moment = (deed: Partial<Moment>): Moment =>
   ({
-    seq: 1,
+    seq: ++seq,
     time: 0,
     at: [0, 0, 1],
-    ship,
-    kind: 'took',
-    heal: 'common',
-    slot: 0,
+    ship: PLAYER_SHIP,
     seen: null,
     bearing: 0,
     meters: 0,
     whence: null,
+    ...deed,
   }) as Moment;
+
+const took = (ship: number): Moment =>
+  moment({ ship, kind: 'took', heal: 'common', slot: 0 });
 
 const due = (facts: ReturnType<ReturnType<typeof createSeaFacts>>): string[] =>
   linesOf('sea', facts).map((line) => line.key);
@@ -131,7 +149,10 @@ test('every figure uncle quotes is the one the rules use', () => {
       'points',
       `top forty places score. plus ${NUMBERS[POINTS.perSinking]}`,
     ],
+    ['sea', 'final', `${NUMBERS[MATCH_END.overtime / 60]} minutes`],
   ];
+  assert.equal(LEAGUE.teams * LEAGUE.shipsPerTeam, 80);
+  assert.match(says('sea', 'goal'), /^Eighty ships/);
   assert.equal(LEAGUE.teams, 40);
   assert.equal(MATCH_END.afloatAt, 4);
   assert.equal(POINTS.lastScoring, 40);
@@ -207,6 +228,73 @@ test('once sunk only the sunk line is due, and only when the bar is offered', ()
   assert.deepEqual(due(facts(calm({ sunk: true }), sailing)), []);
   assert.deepEqual(
     due(facts(calm({ sunk: true }), { ...sailing, offered: true })),
-    ['sea.sunk']
+    ['sea.sunk', 'sea.watch']
+  );
+  assert.deepEqual(
+    due(
+      facts(calm({ sunk: true }), { ...sailing, offered: true, watching: true })
+    ),
+    ['sea.sunk', 'sea.watch', 'sea.switch']
+  );
+});
+
+test('the timed lines count from when the hands go live, not from the start', () => {
+  const facts = createSeaFacts();
+  facts(calm({ arriving: 0.5 }), { ...sailing, live: false, clock: 30 });
+  facts(calm(), { ...sailing, clock: 40 });
+  assert.ok(
+    !due(facts(calm(), { ...sailing, clock: 49 })).includes('sea.goal')
+  );
+  assert.ok(due(facts(calm(), { ...sailing, clock: 50 })).includes('sea.goal'));
+});
+
+test('paint gives way to home once a loop is closed, for good', () => {
+  const facts = createSeaFacts();
+  facts(calm(), sailing);
+  const late = { ...sailing, clock: 20 };
+  assert.ok(due(facts(calm(), late)).includes('sea.paint'));
+  const home = due(facts(calm({ sea: 0.01 }), late));
+  assert.ok(home.includes('sea.home') && !home.includes('sea.paint'));
+  assert.ok(!due(facts(calm(), late)).includes('sea.paint'));
+});
+
+test('a shot of ours out of reach is too far; a rival firing is not', () => {
+  const facts = createSeaFacts();
+  const short = { fall: null, reach: false, spread: 0, lob: false };
+  facts(
+    calm({
+      reticle: short,
+      moments: [moment({ ship: PLAYER_SHIP + 1, kind: 'fired' })],
+    }),
+    sailing
+  );
+  assert.ok(
+    !due(facts(calm({ reticle: short }), sailing)).includes('sea.range')
+  );
+  const ours = facts(
+    calm({ reticle: short, moments: [moment({ kind: 'fired' })] }),
+    sailing
+  );
+  assert.ok(due(ours).includes('sea.range'));
+});
+
+test('a ram counts whether we struck or were struck, a ball does not', () => {
+  const facts = createSeaFacts();
+  const ball = moment({ kind: 'struck', ship: PLAYER_SHIP, by: 9, ram: false });
+  const hit = due(facts(calm({ moments: [ball] }), sailing));
+  assert.ok(hit.includes('sea.shield') && !hit.includes('sea.ram'));
+  const ram = moment({ kind: 'struck', ship: 9, by: PLAYER_SHIP, ram: true });
+  assert.ok(due(facts(calm({ moments: [ram] }), sailing)).includes('sea.ram'));
+});
+
+test('water lost only counts as the storm eating it once the storm closes', () => {
+  const facts = createSeaFacts();
+  facts(calm({ sea: 0.2 }), sailing);
+  assert.ok(!due(facts(calm({ sea: 0.1 }), sailing)).includes('sea.wiped'));
+  facts(calm({ sea: 0.1, closing: true }), sailing);
+  assert.ok(
+    due(facts(calm({ sea: 0.05, closing: true }), sailing)).includes(
+      'sea.wiped'
+    )
   );
 });

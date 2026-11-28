@@ -4,7 +4,7 @@ import { seatHolder } from '../career/lookup.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { dressOf } from '../play/colors.ts';
 import { linesOf } from '../career/uncle.ts';
-import { IDLE, type End } from '../play/player.ts';
+import { GUST_NOTCH, IDLE, type End } from '../play/player.ts';
 import { createSeaFacts } from './noticed.ts';
 import { createReferee } from '../play/referee.ts';
 import { loaded } from '../render/load.ts';
@@ -87,6 +87,7 @@ export async function voyage(
     judged = false,
     forfeited = false,
     begun = false,
+    refused = false,
     left: boolean | null = null,
     stats: boolean | null = null;
 
@@ -102,6 +103,7 @@ export async function voyage(
       uncle.acted('heal');
     },
     gust() {
+      refused ||= game.kit().gust < GUST_NOTCH;
       input.gust();
       uncle.acted('gust');
     },
@@ -302,6 +304,9 @@ export async function voyage(
         live: begun && phase === 'sailing',
         rival: game.rival(),
         offered,
+        watching: phase === 'watching',
+        refused,
+        clock: scene.clock,
       });
       uncle.hear('sea', linesOf('sea', facts), seen, hud.anchor);
       now.bubble = uncle.showing;

@@ -179,9 +179,12 @@ export function createGame(
     sunk: false,
     storm: 0,
     closing: false,
+    final: false,
     eye: calm,
     next: null,
     outside: 0,
+    cut: false,
+    crate: null,
     reticle: null,
     moments: [],
     race: null,
@@ -200,6 +203,7 @@ export function createGame(
     lob: false,
   };
   const fallAt: Point = { x: 0, y: 0 },
+    crateAt: Point = { x: 0, y: 0 },
     screen: Viewport = { width: 0, height: 0 };
   const closesTo: { center: Vec3; radius: number } = {
     center: start.at,
@@ -224,6 +228,25 @@ export function createGame(
     aim.spread = spread;
     aim.lob = GUNS[g.kind].lob > 0;
     return aim;
+  };
+  const crateOf = (eye: Eye, from: Vec3) => {
+    let best = Infinity,
+      x = 0,
+      y = 0;
+    for (const l of state.loot().pieces) {
+      const d = distance(from, l.at);
+      if (d >= best) continue;
+      const p = placed(crateAt, eye, l.at, 0, screen);
+      if (!p || p.x < 0 || p.y < 0 || p.x > screen.width || p.y > screen.height)
+        continue;
+      best = d;
+      x = p.x;
+      y = p.y;
+    }
+    if (best === Infinity) return null;
+    crateAt.x = x;
+    crateAt.y = y;
+    return crateAt;
   };
   const nextOf = (next: { center: Vec3; radius: number }) => {
     closesTo.center = next.center;
@@ -514,12 +537,15 @@ export function createGame(
           0;
       report.storm = Number.isFinite(s.secondsToNext) ? s.secondsToNext : 0;
       report.closing = s.closing;
+      report.final = s.final;
       report.eye = calm;
       report.next =
         !s.final && (s.closing || s.next.radius < s.radius)
           ? nextOf(s.next)
           : null;
       report.outside = v ? Math.max(0, -toEdge(v.ship.at, s)) : 0;
+      report.cut = c.cut > 0;
+      report.crate = v && screen.width > 0 ? crateOf(eye, v.ship.at) : null;
       const spread =
         (off * height) /
         (2 * Math.max(1, seen) * Math.tan((eye.fov * Math.PI) / 360));
