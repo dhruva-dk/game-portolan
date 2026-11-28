@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../src/career/apply.ts';
 import type { Command } from '../src/career/commands.ts';
-import { buildCost } from '../src/career/rules/development.ts';
 import { interestOn } from '../src/career/rules/money.ts';
 import {
   askingWage,
@@ -18,7 +17,7 @@ import {
   type Team,
 } from '../src/career/state.ts';
 import { updateTeam } from '../src/career/change.ts';
-import { CONTRACTS, DOTS, STAND_IN } from '../src/career/tuning.ts';
+import { CONTRACTS, STAND_IN } from '../src/career/tuning.ts';
 import { lobbyView, type LobbyButton } from '../src/career/views/lobby.ts';
 import { teamView, type SeatView } from '../src/career/views/team.ts';
 import { dealView, type CandidateView } from '../src/career/views/deal.ts';
@@ -46,11 +45,7 @@ function sent(state: CareerState, command: Command): CareerState {
 const mine = (state: CareerState, change: (team: Team) => Team) =>
   updateTeam(state, YOURS, change);
 
-const shown = (state: CareerState): LobbyButton[] =>
-  lobbyView(state).buttons.map((b) => b.id);
-
-const dot = (state: CareerState, id: LobbyButton): boolean | undefined =>
-  lobbyView(state).buttons.find((b) => b.id === id)?.dot;
+const shown = (state: CareerState): LobbyButton[] => lobbyView(state).buttons;
 
 const seeing = (state: CareerState, ids: string[]): CareerState => ({
   ...state,
@@ -168,103 +163,6 @@ test('the race slip shows the next race, and nothing but winter at the stop', ()
   assert.equal(lobbyView(STOP).race, null);
   assert.equal(MID.phase, 'lobby');
   assert.deepEqual(lobbyView(MID).race, { race: MID.race, of: 10 });
-});
-
-test('the Team dot: an empty seat with candidates, or a contract nearly run', () => {
-  const quiet = noDeals(seeing(FRESH, ['team']));
-  assert.equal(dot(quiet, 'team'), false);
-  const dealt = mine(quiet, (t) => ({
-    ...t,
-    deals: { ...t.deals, mechanic: { candidates: [1], locked: null } },
-  }));
-  assert.equal(dot(dealt, 'team'), true);
-  const empty = mine(quiet, (t) => ({
-    ...t,
-    deals: { ...t.deals, mechanic: { candidates: [], locked: null } },
-  }));
-  assert.equal(dot(empty, 'team'), false);
-  const role = hiredRole(MID);
-  const hired = noDeals(
-    mine(MID, (t) => ({
-      ...t,
-      seats: {
-        driver: null,
-        designer: null,
-        mechanic: null,
-        [role]: t.seats[role],
-      },
-    }))
-  );
-  const id = employee(hired, role).id;
-  assert.equal(dot(withContract(hired, id, DOTS.racesLeft + 1), 'team'), false);
-  assert.equal(dot(withContract(hired, id, DOTS.racesLeft), 'team'), true);
-});
-
-test('an employee in a filled seat with a deal for it raises no Team dot', () => {
-  const role = hiredRole(MID);
-  const id = employee(MID, role).id;
-  const filled = withContract(
-    mine(noDeals(MID), (t) => ({
-      ...t,
-      seats: { driver: null, designer: null, mechanic: null, [role]: id },
-      deals: {
-        driver: null,
-        designer: null,
-        mechanic: null,
-        [role]: { candidates: [1], locked: null },
-      },
-    })),
-    id,
-    20
-  );
-  assert.equal(dot(filled, 'team'), false);
-});
-
-test('the Ship dot: a designer and no focus, or a build of 8 or more you can afford', () => {
-  const seen = seeing(FRESH, ['team', 'ship']);
-  assert.equal(dot(seen, 'ship'), false);
-  const designer = employee(MID, 'designer');
-  const unfocused = mine(seen, (t) => ({
-    ...t,
-    focus: null,
-    seats: { ...t.seats, designer: designer.id },
-  }));
-  assert.equal(dot(unfocused, 'ship'), true);
-  const focused = mine(unfocused, (t) => ({ ...t, focus: { line: 'hull' } }));
-  assert.equal(dot(focused, 'ship'), false);
-  const ahead = (gap: number, balance: number) =>
-    mine(seen, (t) => ({
-      ...t,
-      balance,
-      design: { ...t.design, keel: t.ships[1].fitted.keel + gap },
-    }));
-  const fitted = seen.teams[YOURS].ships[1].fitted.keel;
-  const cost = buildCost(fitted + DOTS.buildGap, fitted, null);
-  assert.equal(dot(ahead(DOTS.buildGap, cost), 'ship'), true);
-  assert.equal(dot(ahead(DOTS.buildGap, cost - 1), 'ship'), false);
-  assert.equal(dot(ahead(DOTS.buildGap - 1, cost * 10), 'ship'), false);
-});
-
-test('the Sponsors dot: an empty slot and an offer waiting', () => {
-  const seen = seeing(MID, ['team', 'sponsors']);
-  const offer = {
-    sponsor: 1,
-    fee: 100,
-    bonus: 200,
-    objective: 'place',
-    target: 10,
-    racesLeft: 5,
-  } as const;
-  const open = mine(seen, (t) => ({
-    ...t,
-    sponsors: [null, t.sponsors[1], t.sponsors[2]],
-    offers: [offer],
-  }));
-  assert.equal(dot(open, 'sponsors'), true);
-  const none = mine(open, (t) => ({ ...t, offers: [] }));
-  assert.equal(dot(none, 'sponsors'), false);
-  const full = mine(open, (t) => ({ ...t, sponsors: [offer, offer, offer] }));
-  assert.equal(dot(full, 'sponsors'), false);
 });
 
 test('Uncle sits in the empty driver seat with the stand-in stats and no age, wage or contract', () => {

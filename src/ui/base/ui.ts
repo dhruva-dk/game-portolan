@@ -98,7 +98,7 @@ const STYLE = `
 .ui .tap.down { transform: scale(${MOTION.press.scale}); filter: brightness(.93);
   transition-duration: ${MOTION.press.ms}ms; }
 .ui .pop { transform-box: fill-box; transform-origin: center;
-  animation: pop ${MOTION.dot.ms}ms ${MOTION.dot.ease} both; }
+  animation: pop ${MOTION.pop.ms}ms ${MOTION.pop.ease} both; }
 @keyframes pop { from { transform: scale(0); opacity: 0 } }
 @keyframes uncle-in { from { transform: translateY(${MOTION.uncle.bob}px) scale(0); opacity: 0 }
   55% { transform: translateY(-${MOTION.uncle.bob}px) scale(${MOTION.uncle.swell}); opacity: 1 }
@@ -151,7 +151,7 @@ const STYLE = `
 .ui .bar { transform-box: fill-box; transform-origin: left center; transition: transform ${MOTION.bar.ms}ms ${MOTION.bar.ease}; }
 .ui .ticked { animation: ticked ${MOTION.tick.ms}ms ${MOTION.tick.ease}; }
 @keyframes ticked { from { transform: translateY(-${MOTION.tick.rise}px); opacity: .55 } }
-.ui .ping { transform-box: fill-box; transform-origin: center; animation: ping ${MOTION.dot.ms}ms ${MOTION.dot.ease}; }
+.ui .ping { transform-box: fill-box; transform-origin: center; animation: ping ${MOTION.pop.ms}ms ${MOTION.pop.ease}; }
 @keyframes ping { 40% { transform: scale(1.5, 1.25) } }
 .ui .sealed { transform-box: view-box; transform: rotate(${MOTION.seal.rest}deg);
   animation: sealed ${MOTION.seal.ms}ms ${MOTION.seal.ease} ${MOTION.seal.after}ms both; }

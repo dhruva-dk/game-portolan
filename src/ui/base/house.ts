@@ -22,7 +22,6 @@ export const SIZE = {
   close: 19,
   rule: 3,
   corner: 7,
-  dot: 5.5,
 } as const;
 
 export const ONWARD = { w: 232, h: 96 } as const;
@@ -36,7 +35,7 @@ export const MOTION = {
   card: { ms: 240, ease: OUT },
   press: { ms: 80, release: 160, scale: 0.94, ease: OUT },
   number: { ms: 450 },
-  dot: { ms: 220, ease: POP },
+  pop: { ms: 220, ease: POP },
   deal: { ms: 240, ease: OUT, after: 100, stagger: 70 },
   fan: { ms: 320, ease: POP, after: 90 },
   glide: { ms: 300, ease: OUT },

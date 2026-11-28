@@ -1,11 +1,9 @@
 import type { Command } from '../commands.ts';
 import { healRating, nextRace, planetName, stormRating } from '../fit.ts';
-import { seatHolder, seatStat } from '../lookup.ts';
-import { buildCost } from '../rules/development.ts';
 import { interestOn } from '../rules/money.ts';
 import { standings } from '../rules/standing.ts';
-import { LINES, ROLES, YOURS, type CareerState } from '../state.ts';
-import { DOTS, LEAGUE, LOBBY_BUBBLES } from '../tuning.ts';
+import { YOURS, type CareerState } from '../state.ts';
+import { LEAGUE, LOBBY_BUBBLES } from '../tuning.ts';
 
 export type LobbyButton = 'ship' | 'team' | 'sponsors' | 'opponents';
 
@@ -17,7 +15,7 @@ export type LobbyView = {
   money: { balance: number; interest: number | null };
   standing: { place: number; moved: number; opens: boolean };
   race: { race: number; of: number } | null;
-  buttons: { id: LobbyButton; dot: boolean }[];
+  buttons: LobbyButton[];
   sail: Command[];
   bubble: LobbyBubble | null;
 };
@@ -43,48 +41,6 @@ function bubbleOf(state: CareerState): LobbyBubble | null {
     return 'opponents';
   return null;
 }
-
-function teamDot(state: CareerState): boolean {
-  const team = state.teams[YOURS];
-  const waiting = ROLES.some(
-    (role) =>
-      team.seats[role] === null &&
-      (team.deals[role]?.candidates.length ?? 0) > 0
-  );
-  const ending = ROLES.some((role) => {
-    const contract = seatHolder(state, YOURS, role)?.contract;
-    return contract != null && contract.racesLeft <= DOTS.racesLeft;
-  });
-  return waiting || ending;
-}
-
-function shipDot(state: CareerState): boolean {
-  const team = state.teams[YOURS];
-  if (hasDesigner(state) && team.focus === null) return true;
-  const thrift = seatStat(state, YOURS, 'mechanic', 'thrift');
-  return team.ships.some((ship) =>
-    LINES.some((line) => {
-      const design = team.design[line],
-        fitted = ship.fitted[line];
-      return (
-        design - fitted >= DOTS.buildGap &&
-        buildCost(design, fitted, thrift) <= team.balance
-      );
-    })
-  );
-}
-
-function sponsorsDot(state: CareerState): boolean {
-  const team = state.teams[YOURS];
-  return team.sponsors.some((s) => s === null) && team.offers.length > 0;
-}
-
-const DOT: Record<LobbyButton, (state: CareerState) => boolean> = {
-  ship: shipDot,
-  team: teamDot,
-  sponsors: sponsorsDot,
-  opponents: () => false,
-};
 
 export function lobbyView(state: CareerState): LobbyView {
   const team = state.teams[YOURS];
@@ -113,7 +69,7 @@ export function lobbyView(state: CareerState): LobbyView {
       state.phase === 'offseason'
         ? null
         : { race: nextRace(state).race, of: LEAGUE.racesPerSeason },
-    buttons: ORDER.filter(present).map((id) => ({ id, dot: DOT[id](state) })),
+    buttons: ORDER.filter(present),
     bubble,
   };
 }

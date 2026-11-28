@@ -1,5 +1,5 @@
 import { FAINT, SIZE, SPACE, TYPE } from './house.ts';
-import { GILT, INK, PAPER, glyph, paperDisc, r2, slip } from './ink.ts';
+import { GILT, INK, glyph, paperDisc, r2, slip } from './ink.ts';
 import { onTap } from './touch.ts';
 import { measured, word } from './word.ts';
 
@@ -38,10 +38,6 @@ export function roundButton(
     : '';
   return `<g${o.faint ? ` opacity="${FAINT + 0.1}"` : ''}>${paperDisc(cx, cy, r)}${sunk}${inner}</g>`;
 }
-
-export const dot = (cx: number, cy: number, r: number = SIZE.dot) =>
-  `<g class="pop"><circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r + 1.6)}" fill="${PAPER}"/>` +
-  `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${INK.rubric}" stroke="${INK.iron}" stroke-width=".8"/></g>`;
 
 export const closeButton = (cx: number, cy: number, r: number = SIZE.close) =>
   roundButton(cx, cy, r, glyph('cross', cx, cy, Math.round(r * 0.95)));

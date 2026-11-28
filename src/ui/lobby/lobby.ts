@@ -3,7 +3,6 @@ import { LINES, bubble } from '../base/bubble.ts';
 import {
   bound,
   closeButton,
-  dot,
   pressable,
   ribbon,
   roundButton,
@@ -290,20 +289,19 @@ export function createLobby(port: LobbyPort) {
       top = 26;
     let s = '';
     let target: number | null = null;
-    v.buttons.forEach((b, i) => {
+    v.buttons.forEach((id, i) => {
       const cx = r + 4 + i * BUTTON.step,
         cy = top + r;
-      const look = BUTTONS[b.id];
+      const look = BUTTONS[id];
       s +=
-        `<g id="b-${b.id}">` +
+        `<g id="b-${id}">` +
         roundButton(cx, cy, r, look.mark(cx, cy)) +
         word(cx, cy + r + BUTTON.word, look.word, TYPE.word, {
           weight: 600,
           halo: 'rgba(247,238,219,.92)',
         }) +
-        (b.dot ? dot(cx + r * 0.74, cy - r * 0.74) : '') +
         '</g>';
-      if (v.bubble === b.id) target = cx;
+      if (v.bubble === id) target = cx;
     });
     const w = BUTTON.step * 4,
       h = top + 2 * r + BUTTON.word + 14;
@@ -311,11 +309,9 @@ export function createLobby(port: LobbyPort) {
       const svg = svgNode(w, h, s);
       row.replaceChildren(svg);
       buttons.style.width = `${w}px`;
-      trace('draw', 'lobby buttons rebuilt', {
-        buttons: v.buttons.map((b) => b.id),
-      });
-      for (const b of v.buttons)
-        bound(svg, `b-${b.id}`, () => port.open(BUTTONS[b.id].screen), b.id);
+      trace('draw', 'lobby buttons rebuilt', { buttons: v.buttons });
+      for (const id of v.buttons)
+        bound(svg, `b-${id}`, () => port.open(BUTTONS[id].screen), id);
     });
     const id = v.bubble;
     region(
