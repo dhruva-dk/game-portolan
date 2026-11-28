@@ -246,7 +246,16 @@ test('a stat that rose and a stat that fell show as changes', () => {
 });
 
 test('a contract with no races left shows none', () => {
-  for (const state of [FIRST, SECOND]) {
+  const nineteenth = rehearsed('test', 19);
+  const lapsing = recorded({
+    ...nineteenth,
+    people: nineteenth.people.map((p) =>
+      p.id === nineteenth.teams[YOURS].seats.driver && p.contract !== null
+        ? { ...p, contract: { ...p.contract, racesLeft: 1 } }
+        : p
+    ),
+  });
+  for (const state of [FIRST, SECOND, lapsing]) {
     const faces = people(state).seats.map(held);
     assert.deepEqual(
       faces.map((p) => p.racesLeft),
@@ -256,11 +265,7 @@ test('a contract with no races left shows none', () => {
       })
     );
   }
-  assert.ok(
-    people(SECOND)
-      .seats.map(held)
-      .some((p) => p.racesLeft === 0)
-  );
+  assert.equal(held(people(lapsing).seats[0]).racesLeft, 0);
 });
 
 test('a seat that was empty is an empty seat, and Uncle is not drawn', () => {

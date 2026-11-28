@@ -308,11 +308,11 @@ scale with team standing.
 
 ### Candidates (deals)
 
-You cannot sign just anyone. After each race, each role gets a **deal** of
-candidates (`src/career/hiring/deal.ts`):
+You cannot sign just anyone. At the start of a career and after each race, each
+role gets a **deal** of candidates (`src/career/hiring/deal.ts`):
 
-- **Scout seat.** One role is your scout seat (**SetScoutSeat**). After each race
-  only that role gets a full deal of **3 candidates**, drawn from free agents
+- **Scout seat.** One role is your scout seat (**SetScoutSeat**), Designer at
+  the start. At the start and after each race only that role gets a full deal of **3 candidates**, drawn from free agents
   who are _eligible_ for your reputation. In the off-season every role gets a
   full deal.
 - **Approach** (500). Pay to put one specific person, even someone under
@@ -439,8 +439,8 @@ You start with a balance of **1,500**, an empty staff and a level-5 ship.
 
 ## 10. Sponsors
 
-You have three sponsor slots. After each race (and in the off-season), **3 new
-offers** are drawn from sponsors you do not already hold (`drawOffers`,
+You have three sponsor slots. At the start of a career, after each race and in
+the off-season, **3 new offers** are drawn from sponsors you do not already hold (`drawOffers`,
 `src/career/sponsors.ts`).
 
 - **Fee** per race ≈ `0.05 × income(reputation merit) × wealth`, rounded to 10.

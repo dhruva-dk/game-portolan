@@ -58,6 +58,7 @@ const bothAfloat = (ships: Ships): Ships =>
       : ship
   );
 
+const UNTOUCHED = raced(FRESH, (ships) => ships);
 const WON = raced(rehearsed('test', 41), firstPlace);
 const BOTH_AFLOAT = raced(rehearsed('test6', 19), bothAfloat);
 const FIFTH = rehearsed('test', 5);
@@ -173,9 +174,9 @@ test('the podium holds the teams of the first three ships', () => {
   );
 });
 
-test('the money of a first race is place, sinkings and sea, with no wages', () => {
-  const v = moneyOf(FIRST),
-    report = reportOf(FIRST);
+test('the money of a first race with nobody hired is place, sinkings and sea', () => {
+  const v = moneyOf(UNTOUCHED),
+    report = reportOf(UNTOUCHED);
   assert.deepEqual(kinds(v), ['place', 'sinkings', 'sea']);
   assert.equal(v.total, moneyTotal(report.money));
   assert.equal(v.balance.after, v.balance.before + v.total);
@@ -295,8 +296,8 @@ test('the workshop strip shows the focused line before and after', () => {
 });
 
 test('without a designer there is no workshop strip', () => {
-  assert.equal(reportOf(FIRST).workshop, null);
-  assert.equal(paperView(FIRST).workshop, null);
+  assert.equal(reportOf(UNTOUCHED).workshop, null);
+  assert.equal(paperView(UNTOUCHED).workshop, null);
 });
 
 test('the season edition is dated by season alone and has no strip', () => {

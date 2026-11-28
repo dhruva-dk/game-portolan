@@ -34,16 +34,16 @@ const signed = (state: CareerState, offerAt: number, slot: number) => {
   return done.state;
 };
 
-test('a new career has three empty slots and no offers', () => {
+test('a new career has three empty slots and offers to fill them', () => {
   const view = sponsorsView(FRESH);
   assert.deepEqual(view.slots, [null, null, null]);
-  assert.deepEqual(view.offers, []);
+  assert.equal(view.offers.length, SPONSORS.offers);
   assert.deepEqual(view.open, [0, 1, 2]);
 });
 
-test('offers dealt after a race carry the roster name, emblem and terms', () => {
-  const team = DEALT.teams[YOURS];
-  const view = sponsorsView(DEALT);
+test('dealt offers carry the roster name, emblem and terms', () => {
+  const team = FRESH.teams[YOURS];
+  const view = sponsorsView(FRESH);
   assert.equal(view.offers.length, SPONSORS.offers);
   view.offers.forEach((card, index) => {
     const held = team.offers[index];
@@ -87,8 +87,8 @@ test('each objective carries its own figure, the one it was dealt with', () => {
 });
 
 test('signing fills the slot and leaves the other offers', () => {
-  const first = sponsorsView(DEALT).offers[1];
-  const state = signed(DEALT, 1, 2);
+  const first = sponsorsView(FRESH).offers[1];
+  const state = signed(FRESH, 1, 2);
   const view = sponsorsView(state);
   assert.equal(view.slots[2]?.name, first.name);
   assert.equal(view.slots[2]?.fee, first.fee);
@@ -99,7 +99,7 @@ test('signing fills the slot and leaves the other offers', () => {
 });
 
 test('with every slot filled the offers wait but cannot be signed', () => {
-  const full = signed(signed(signed(DEALT, 0, 0), 0, 1), 0, 2);
+  const full = signed(signed(signed(FRESH, 0, 0), 0, 1), 0, 2);
   const refreshed = yours(full, (t) => ({
     ...t,
     offers: [offer(40, 'sea'), offer(41, 'place')],

@@ -280,11 +280,29 @@ test('a sponsor’s wealth is the same for the whole career, and differs between
   assert.notEqual(sponsorWealth('pennant', 0), sponsorWealth('gullet', 0));
 });
 
-test('newCareer gives each rival three sponsors dealt as offers for a reputation of its index', () => {
+const firstOffers = (state: CareerState, team: number): Sponsor[] =>
+  drawOffers({
+    seed: state.seed,
+    season: 1,
+    race: 1,
+    team,
+    reputation: reputations(state)[team],
+    held: signedSponsors(state.teams[team]).map((s) => s.sponsor),
+    races: { lo: 5, hi: 10 },
+  });
+
+test('newCareer gives each rival three sponsors dealt as offers for a reputation of its index, and every team three offers for the first lobby', () => {
   for (const seed of SEEDS) {
     const state = careerOf(seed);
+    const reputation = reputations(state);
     assert.deepEqual(state.teams[YOURS].sponsors, [null, null, null]);
-    assert.deepEqual(state.teams[YOURS].offers, []);
+    checkOffers(
+      seed,
+      state.teams[YOURS],
+      state.teams[YOURS].offers,
+      reputation[YOURS]
+    );
+    assert.deepEqual(state.teams[YOURS].offers, firstOffers(state, YOURS));
     for (let index = 1; index < TEAMS; index++) {
       const team = state.teams[index];
       const sponsors = signedSponsors(team);
@@ -307,7 +325,8 @@ test('newCareer gives each rival three sponsors dealt as offers for a reputation
           races: { lo: 5, hi: 10 },
         })
       );
-      assert.deepEqual(team.offers, []);
+      checkOffers(seed, team, team.offers, reputation[index]);
+      assert.deepEqual(team.offers, firstOffers(state, index));
     }
     const strong = state.teams.slice(1, 6).flatMap(signedSponsors);
     const weak = state.teams.slice(35).flatMap(signedSponsors);
@@ -416,7 +435,7 @@ test('SignSponsor is refused into a filled slot, for no such offer, a bad field 
   refusedUntouched(state, sign(-1, 0), 'invalid');
   refusedUntouched(state, sign(0.5, 0), 'invalid');
   refusedUntouched({ ...state, phase: 'racing' }, sign(0, 0), 'phase');
-  refusedUntouched(BASE, sign(0, 0), 'unknown');
+  refusedUntouched(withOffers(BASE, []), sign(0, 0), 'unknown');
   const rival = changeTeam(BASE, RIVAL, (t) => ({ ...t, offers }));
   refusedUntouched(
     rival,

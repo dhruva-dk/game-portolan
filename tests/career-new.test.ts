@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newCareer, type CareerOptions } from '../src/career/apply.ts';
 import { designFrom, designLevels, designOf } from '../src/career/design.ts';
 import { TEAM_NAMES } from '../src/career/names.ts';
-import { ask, standardClause } from '../src/career/rules/hiring.ts';
+import { ask, eligible, standardClause } from '../src/career/rules/hiring.ts';
 import {
   startBalance,
   startDesign,
@@ -11,17 +11,20 @@ import {
   staffLevel,
 } from '../src/career/rules/league.ts';
 import { income, parLevel, standingMerit } from '../src/career/rules/money.ts';
-import { lineLeader } from '../src/career/rules/standing.ts';
+import { stars } from '../src/career/rules/person.ts';
+import { lineLeader, reputations } from '../src/career/rules/standing.ts';
 import { shipRange } from '../src/career/rules/knowledge.ts';
 import {
   LINES,
   ROLES,
   STATS,
+  YOURS,
   perLine,
   type CareerState,
   type Team,
 } from '../src/career/state.ts';
 import {
+  DEAL,
   HEADCOUNT,
   LEAGUE,
   LEAGUE_START,
@@ -212,12 +215,10 @@ test('your team starts with its options, no owner, the starting balance and ever
       mechanic: null,
     });
     assert.deepEqual(mine.sponsors, [null, null, null]);
-    assert.deepEqual(mine.offers, []);
-    assert.deepEqual(mine.deals, {
-      driver: null,
-      designer: null,
-      mechanic: null,
-    });
+    assert.equal(mine.offers.length, 3);
+    assert.equal(mine.deals.driver, null);
+    assert.equal(mine.deals.mechanic, null);
+    assert.equal(mine.deals.designer?.candidates.length, DEAL.size);
     assert.deepEqual(mine.approached, {
       driver: null,
       designer: null,
@@ -262,13 +263,33 @@ test('every rival team is generated from the merit of its standing', () => {
         assert.equal(team.design.guns[kind], SHIPS.leastLevel);
       assert.equal(team.sponsors.length, 3);
       assert.ok(team.sponsors.every((sponsor) => sponsor !== null));
-      assert.deepEqual(team.offers, []);
+      assert.equal(team.offers.length, 3);
       assert.equal(team.focus, null);
       assert.equal(team.scoutSeat, 'designer');
       assert.deepEqual(team.talks, []);
       assert.ok(team.owner !== null);
       assert.equal(team.owner.stats.length, STATS.driver.length);
     }
+});
+
+test('the first lobby deals every team designer candidates: free agents within its reach', () => {
+  for (const state of CAREERS) {
+    const reputation = reputations(state);
+    state.teams.forEach((team, index) => {
+      const deal = team.deals.designer;
+      assert.ok(deal !== null, `team ${index}`);
+      assert.equal(deal.locked, null);
+      assert.ok(deal.candidates.length <= DEAL.size);
+      for (const id of deal.candidates) {
+        const person = state.people.find((p) => p.id === id);
+        assert.ok(person !== undefined);
+        assert.equal(person.role, 'designer');
+        assert.equal(person.contract, null);
+        assert.ok(eligible(stars(person.stats), reputation[index]));
+      }
+    });
+    assert.equal(state.teams[YOURS].deals.designer?.candidates.length, 3);
+  }
 });
 
 test('every contract and wage is within the plan ranges', () => {

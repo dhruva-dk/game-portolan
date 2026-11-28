@@ -1,6 +1,7 @@
 import { KINDS, type GunKind } from '../sim/kinds.ts';
 import { DYES, EMBLEMS, PATTERNS, type Livery } from '../world/livery.ts';
 import { designFrom, designOf } from './design.ts';
+import { dealAfterRace } from './hiring/deal.ts';
 import {
   knowledgeYear,
   ordered,
@@ -21,7 +22,7 @@ import {
 import { standingMerit } from './rules/money.ts';
 import { lineLeader } from './rules/standing.ts';
 import { generateOwner, generatePerson, type Origin } from './rules/person.ts';
-import { drawOffers, slotsOf } from './sponsors.ts';
+import { dealOffers, drawOffers, slotsOf } from './sponsors.ts';
 import {
   FIRST_RACE,
   FIRST_SEASON,
@@ -246,7 +247,7 @@ export function newCareer(options: CareerOptions): CareerState {
   const standing = teams.map((_, index) =>
     index === 0 ? LEAGUE.teams : index
   );
-  return {
+  const started: CareerState = {
     seed,
     season: FIRST_SEASON,
     race: FIRST_RACE,
@@ -275,4 +276,5 @@ export function newCareer(options: CareerOptions): CareerState {
     news: [],
     seen: [],
   };
+  return dealOffers(dealAfterRace(started));
 }
