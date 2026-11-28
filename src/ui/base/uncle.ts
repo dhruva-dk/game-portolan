@@ -42,7 +42,7 @@ export function createUncle(o: {
   function tick() {
     timer = 0;
     show();
-    if (!up && due()) soon();
+    if (up || due()) soon();
   }
 
   function hush() {
@@ -116,7 +116,7 @@ export function createUncle(o: {
       lines = heard;
       anchor = at;
       if (up) hold();
-      else if (timer === 0 && due()) soon();
+      if (timer === 0 && (up || due())) soon();
     },
     acted(name: string) {
       if (closing(name)) close(true);
