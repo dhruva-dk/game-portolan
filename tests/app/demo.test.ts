@@ -26,7 +26,7 @@ test('the demo opens in the lobby before race 6 of season 1, the team 21st of 40
   assert.equal(standings(career)[YOURS], 21);
 });
 
-test('the demo has no driver signed, so the uncle sails the second ship', () => {
+test('the demo has no driver signed, so the stand-in sails the second ship', () => {
   assert.equal(career.teams[YOURS].seats.driver, null);
   const second = matchSetup(career, { hands: 'player' }).ships.find(
     (s) => s.team === YOURS && s.slot === 1

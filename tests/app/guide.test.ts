@@ -115,7 +115,7 @@ const NUMBERS = [
 const says = (screen: Spoken, id: string) =>
   GUIDE_LINES[screen].find((line) => line.id === id)?.says ?? '';
 
-test('every figure uncle quotes is the one the rules use', () => {
+test('every figure the guide quotes is the one the rules use', () => {
   const quoted: [Spoken, string, string][] = [
     ['lobby', 'welcome', 'Forty teams'],
     ['lobby', 'race', `${NUMBERS[LEAGUE.racesPerSeason]} races a season`],
@@ -165,8 +165,8 @@ test('every figure uncle quotes is the one the rules use', () => {
 });
 
 test('lines come in the order of the table, with only those whose condition holds', () => {
-  const fresh = linesOf('lobby', lobbyView(rehearsed('uncle', 0)));
-  const later = linesOf('lobby', lobbyView(rehearsed('uncle', 3)));
+  const fresh = linesOf('lobby', lobbyView(rehearsed('guide', 0)));
+  const later = linesOf('lobby', lobbyView(rehearsed('guide', 3)));
   const order = (keys: string[]) =>
     keys.map((key) =>
       GUIDE_LINES.lobby.findIndex((l) => keyOf('lobby', l.id) === key)

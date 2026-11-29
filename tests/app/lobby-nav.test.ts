@@ -299,7 +299,7 @@ test('a repaint closes the paint screen to the ship; a plain X does too', () => 
   assert.deepEqual(screens(run(w0, [CLOSE]).world), ['ship']);
 });
 
-test("a line of uncle's is marked seen the moment it is tapped", () => {
+test('a guide line is marked seen the moment it is tapped', () => {
   const seen = run(worldOf(FIRST), [
     send({ type: 'MarkSeen', team: 0, id: 'lobby.sail' }),
   ]);
