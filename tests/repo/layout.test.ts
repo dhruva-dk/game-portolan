@@ -14,6 +14,13 @@ function lowerThan(): Map<string, Set<string>> {
   const out = new Map(TOPS.map((t) => [t, new Set([t])]));
   for (const [box, row] of Object.entries(boxesTable()))
     for (const to of Object.keys(row)) out.get(topOf(box))?.add(topOf(to));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const beneath of out.values())
+      for (const box of [...beneath])
+        for (const lower of out.get(box) ?? [])
+          if (!beneath.has(lower)) grew = !!beneath.add(lower);
+  }
   return out;
 }
 

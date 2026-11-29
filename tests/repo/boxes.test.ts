@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, boxesTable } from './tree.ts';
+import { ALL, boxOf, boxesTable, codeIn, importsOf } from './tree.ts';
 
 const MOST_FILES = 9;
 const GENERIC = ['ui/draw', 'ui/base'];
@@ -46,4 +46,31 @@ test(`a box takes the whole of another only when it is ${GENERIC.join(' or ')}`,
       .map(([from, to]) => `${from} -> ${to}`),
     []
   );
+});
+
+test('every entry of every row is imported by some file of its box', () => {
+  const taken = new Map<string, Set<string>>();
+  for (const file of codeIn('src')) {
+    const from = boxOf(file);
+    for (const target of importsOf(file)) {
+      const to = boxOf(target);
+      if (!from || !to || to === from) continue;
+      const key = `${from} -> ${to}`,
+        seen = taken.get(key) ?? new Set();
+      seen.add(target.slice(`src/${to}/`.length));
+      taken.set(key, seen);
+    }
+  }
+  const stale = arrows().flatMap(([from, to, files]) => {
+    const seen = [...(taken.get(`${from} -> ${to}`) ?? [])];
+    if (files === ALL) return seen.length > 0 ? [] : [`${from} -> ${to}`];
+    return files
+      .filter((entry) =>
+        entry.endsWith('/')
+          ? !seen.some((f) => f.startsWith(entry))
+          : !seen.includes(entry)
+      )
+      .map((entry) => `${from} -> ${to}: ${entry}`);
+  });
+  assert.deepEqual(stale, []);
 });

@@ -125,7 +125,6 @@ const BOXES = {
   },
   app: {
     math: ['scalar.ts', 'sphere.ts'],
-    livery: ['livery.ts'],
     planet: [
       'lattice.ts',
       'seeds.ts',
