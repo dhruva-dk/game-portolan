@@ -57,16 +57,27 @@ export function outDir(subject: string, what: Record<string, unknown>): string {
 export const writeJson = (path: string, value: unknown) =>
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 
-export function lines(path: string) {
-  const fd = openSync(path, 'w');
-  let count = 0;
+interface Written {
+  fd: number;
+  count: number;
+}
+
+function writeLine(w: Written, value: unknown): void {
+  writeSync(w.fd, JSON.stringify(value) + '\n');
+  w.count++;
+}
+
+export interface Lines {
+  write(value: unknown): void;
+  count(): number;
+  close(): void;
+}
+
+export function lines(path: string): Lines {
+  const w: Written = { fd: openSync(path, 'w'), count: 0 };
   return {
-    write(value: unknown) {
-      writeSync(fd, JSON.stringify(value) + '\n');
-      count++;
-    },
-    count: () => count,
-    close: () => closeSync(fd),
+    write: (value) => writeLine(w, value),
+    count: () => w.count,
+    close: () => closeSync(w.fd),
   };
 }
-export type Lines = ReturnType<typeof lines>;
