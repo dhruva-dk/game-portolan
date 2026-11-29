@@ -6,7 +6,8 @@ import {
   resetChase,
 } from '../../src/play/chase-camera.ts';
 import { battleOf, crewOf, stepBattle } from '../../src/sim/battle.ts';
-import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../src/sim/collision.ts';
+import { stepFleet } from '../../src/sim/fleet-step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { gunOf, laid, spreadOf } from '../../src/sim/gun.ts';
 import { spreadBy } from '../../src/sim/bot/aim.ts';

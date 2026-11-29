@@ -9,12 +9,8 @@ import {
   type Order,
   type Strike,
 } from '../../src/sim/battle.ts';
-import {
-  afloat,
-  stepFleet,
-  type Blow,
-  type Vessel,
-} from '../../src/sim/collision.ts';
+import { afloat, type Blow, type Vessel } from '../../src/sim/collision.ts';
+import { stepFleet } from '../../src/sim/fleet-step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { chosen, gunOf, laid, muzzle, spreadOf } from '../../src/sim/gun.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';

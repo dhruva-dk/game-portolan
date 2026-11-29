@@ -15,7 +15,8 @@ import {
   think,
   type Memory,
 } from '../../../src/sim/bot/bot.ts';
-import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../../src/sim/collision.ts';
+import { stepFleet } from '../../../src/sim/fleet-step.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { asked, type Ask } from '../../../src/sim/heal-use.ts';
 import { spreadBy } from '../../../src/sim/bot/aim.ts';

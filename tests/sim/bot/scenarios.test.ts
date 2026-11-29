@@ -9,7 +9,8 @@ import {
   type Own,
   type Seen,
 } from '../../../src/sim/bot/bot.ts';
-import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../../src/sim/collision.ts';
+import { stepFleet } from '../../../src/sim/fleet-step.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { build, building, downField } from '../../../src/sim/distance-field.ts';
 import { navGridOf, openAt } from '../../../src/sim/nav-grid.ts';

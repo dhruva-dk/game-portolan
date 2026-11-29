@@ -6,12 +6,8 @@ import {
   think,
   type Memory,
 } from '../../../src/sim/bot/bot.ts';
-import {
-  afloat,
-  stepFleet,
-  type Blow,
-  type Vessel,
-} from '../../../src/sim/collision.ts';
+import { afloat, type Blow, type Vessel } from '../../../src/sim/collision.ts';
+import { stepFleet } from '../../../src/sim/fleet-step.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { clearance, type Depth } from '../../../src/sim/grounding.ts';
 import { shipAt, type Helm } from '../../../src/sim/ship.ts';

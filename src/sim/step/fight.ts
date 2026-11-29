@@ -3,7 +3,7 @@ import { bruised, shot } from '../bot/bot.ts';
 import { STEP } from '../fixed-step.ts';
 import { stored } from '../heal-use.ts';
 import type { Storm } from '../storm.ts';
-import type { Met } from '../collision.ts';
+import type { Met } from '../fleet-step.ts';
 import type { SimState } from '../match-state.ts';
 
 export function fightPhase(

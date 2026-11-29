@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {
   afloat,
   gap,
-  stepFleet,
   type Blow,
   type Vessel,
 } from '../../src/sim/collision.ts';
+import { stepFleet } from '../../src/sim/fleet-step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { RAM, SHIP } from '../../src/sim/tuning.ts';
 import { knocked, ride, settled } from '../../src/sim/ride.ts';

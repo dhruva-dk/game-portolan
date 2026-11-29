@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshMemory, think, type Memory } from '../../../src/sim/bot/bot.ts';
-import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../../src/sim/collision.ts';
+import { stepFleet } from '../../../src/sim/fleet-step.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt, type Helm } from '../../../src/sim/ship.ts';

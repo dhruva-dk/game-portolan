@@ -1,5 +1,5 @@
 import { rammed } from '../bot/bot.ts';
-import { stepFleet } from '../collision.ts';
+import { stepFleet } from '../fleet-step.ts';
 import { STEP } from '../fixed-step.ts';
 import { asked, crewed, type Ask } from '../heal-use.ts';
 import type { Helm } from '../ship.ts';

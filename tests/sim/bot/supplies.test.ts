@@ -14,7 +14,8 @@ import {
   type Memory,
   type Own,
 } from '../../../src/sim/bot/bot.ts';
-import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../../src/sim/collision.ts';
+import { stepFleet } from '../../../src/sim/fleet-step.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { emptyHealSlots, type HealSlots } from '../../../src/sim/heal-slots.ts';
 import type { Rarity } from '../../../src/sim/gun-kinds.ts';

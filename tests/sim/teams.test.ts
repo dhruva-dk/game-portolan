@@ -20,7 +20,8 @@ import {
 import { freshMemory, think } from '../../src/sim/bot/bot.ts';
 import { mates, over } from '../../src/sim/teams.ts';
 import { MATCH_END, SHIP, SHIELD, TERRITORY } from '../../src/sim/tuning.ts';
-import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
+import { afloat, type Vessel } from '../../src/sim/collision.ts';
+import { stepFleet } from '../../src/sim/fleet-step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { gunOf, laid } from '../../src/sim/gun.ts';
 import { startMatch, stepMatch, type Report } from '../../src/sim/match.ts';
