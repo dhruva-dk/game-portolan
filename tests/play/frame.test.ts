@@ -267,7 +267,8 @@ function drawScript() {
       bolt: false,
       extras: () => [probe],
     },
-    async () => undefined
+    async () => undefined,
+    () => 0
   );
   const game = made(),
     lines: string[] = [];

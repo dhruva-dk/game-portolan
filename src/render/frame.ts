@@ -153,7 +153,8 @@ export function createFrame(
   renderer: WebGPURenderer,
   world: World,
   options: FrameOptions,
-  nextFrame: () => Promise<void>
+  nextFrame: () => Promise<void>,
+  now: () => number
 ) {
   renderer.setPixelRatio(SCALE);
   renderer.toneMapping = NoToneMapping;
@@ -163,7 +164,7 @@ export function createFrame(
   const { grade, gain } = createGrade(rise, east > 0, sky.light.open);
   const scene = new Scene();
   scene.backgroundNode = sky.background;
-  const ground = createGround(world.seed, world.land);
+  const ground = createGround(world.seed, world.land, now);
   const ships = buildShips();
   const water = createWater(
     view,
@@ -379,15 +380,15 @@ export function createFrame(
         cameraFor(eye);
         eyes[eye.kind].pipeline.render();
       }
-      loaded(`posts drawn ${k + 1}`);
+      loaded(`posts drawn ${k + 1}`, now);
     }
     for (const eye of WARM) {
       cameraFor(eye);
       await buildPass(eyes[eye.kind].scene);
-      loaded(`built ${eye.kind}`);
+      loaded(`built ${eye.kind}`, now);
     }
     await build(water.marks);
-    loaded('built marks');
+    loaded('built marks', now);
   }
 
   function render(s: Snapshot, dt: number) {
@@ -430,7 +431,7 @@ export function createFrame(
     resize,
     render,
     ready: ground.ready.then(
-      async (ms) => (loaded('baked'), await prime(), ms)
+      async (ms) => (loaded('baked', now), await prime(), ms)
     ),
     anchors: water.anchors,
   };

@@ -1,5 +1,5 @@
 import { stopwatch } from '../stopwatch.ts';
-import { settleSlice } from '../../src/ui/base/frames.ts';
+import { pageHost, settleSlice } from '../../src/ui/base/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame, type Game } from '../../src/play/game.ts';
 import { IDLE } from '../../src/play/thumbs.ts';
@@ -72,7 +72,7 @@ export async function seaParts(s: Sea['stage']): Promise<HeldParts> {
   const measuring = stopwatch();
   const { waters } = await watersOf(s.world.seed, s.world.land);
   console.info(`water sounded in ${measuring.took().toFixed(0)} ms`);
-  loaded('sounded');
+  loaded('sounded', pageHost.now);
   return heldParts(s.world, s.anchors, waters, s.start, IDLE_SHIP);
 }
 
@@ -230,8 +230,8 @@ export function bench(
     screen: 'match',
     map: false,
   };
-  void s.ready.then(() => loaded('title'));
-  loaded('play');
+  void s.ready.then(() => loaded('title', pageHost.now));
+  loaded('play', pageHost.now);
 
   let damage: DebugDamage | null = null;
   const settle = (real: number): Snapshot => {

@@ -1,3 +1,4 @@
+import { pageHost } from '../ui/base/frames.ts';
 import { planetSeed } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { Edit } from '../career/views/negotiation.ts';
@@ -146,7 +147,7 @@ export function runLobby(
   });
 
   present();
-  if (now().nav.flow !== null) loaded('result flow');
+  if (now().nav.flow !== null) loaded('result flow', pageHost.now);
 
   const marked = planetMarks(s, now().career, play.place).then((m) => {
     marks = m;

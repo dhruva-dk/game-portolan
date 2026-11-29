@@ -39,7 +39,11 @@ function layers(data: Uint16Array | Uint8Array, rgba: boolean) {
   return t;
 }
 
-export function createGround(seed: number, land: Land): Ground {
+export function createGround(
+  seed: number,
+  land: Land,
+  now: () => number
+): Ground {
   const heights = layers(new Uint16Array(CUBE_FACES * NODES * NODES), false);
   const covers = layers(
     new Uint8Array(CUBE_FACES * NODES * NODES * RGBA),
@@ -50,16 +54,17 @@ export function createGround(seed: number, land: Land): Ground {
   });
   const ready = new Promise<number>((resolve, reject) => {
     worker.onmessage = (
-      e: MessageEvent<{ height: Uint16Array; cover: Uint8Array; ms: number }>
+      e: MessageEvent<{ height: Uint16Array; cover: Uint8Array }>
     ) => {
       heights.image.data = e.data.height;
       covers.image.data = e.data.cover;
       heights.needsUpdate = covers.needsUpdate = true;
       worker.terminate();
-      resolve(e.data.ms);
+      resolve(now() - from);
     };
     worker.onerror = (e) => reject(new Error(e.message));
   });
+  const from = now();
   worker.postMessage({ seed, land, n: NODES });
 
   const at = (p: Vec3Node) => {

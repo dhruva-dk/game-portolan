@@ -22,13 +22,13 @@ import { specimen } from './specimen.ts';
 const COVER_MS = 250;
 
 startTrace();
-loaded('script');
+loaded('script', pageHost.now);
 
 const frames = createFrames(pageHost);
 const cover = createLoading();
 void cover.show(true, true);
 await wait('cover hold', COVER_MS);
-loaded('cover shown');
+loaded('cover shown', pageHost.now);
 
 async function run(plan: Plan) {
   const shown = await createStage(plan.setup, frames);

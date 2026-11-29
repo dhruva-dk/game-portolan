@@ -1,4 +1,4 @@
-import { settleSlice } from '../ui/base/frames.ts';
+import { pageHost, settleSlice } from '../ui/base/frames.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/people.ts';
@@ -201,7 +201,7 @@ export async function runRace(
         taken.abort();
         after.show(false);
         const result = game.result();
-        loaded('race ended');
+        loaded('race ended', pageHost.now);
         o.ended({
           result,
           forfeited: f.forfeited,

@@ -10,7 +10,7 @@ import type { Snapshot } from '../render/snapshot.ts';
 import { FLEET_SIZE } from '../sim/tuning.ts';
 import { onResize, uiLayer, viewport } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
-import { stopwatch, type Frames } from '../ui/base/frames.ts';
+import { pageHost, stopwatch, type Frames } from '../ui/base/frames.ts';
 
 interface Setup {
   seed: number;
@@ -73,12 +73,18 @@ export async function createStage(
   await renderer.init();
   if (renderer.coordinateSystem !== WebGPUCoordinateSystem)
     throw refuse('no WebGPU', 'WebGPU unavailable: three fell back to WebGL');
-  loaded('gpu');
+  loaded('gpu', pageHost.now);
 
   const world = createWorld(setup.seed, setup.mean, setup.swing, setup.hours);
-  loaded('world');
-  const frame = createFrame(renderer, world, setup.drawing, frames.next);
-  loaded('frame');
+  loaded('world', pageHost.now);
+  const frame = createFrame(
+    renderer,
+    world,
+    setup.drawing,
+    frames.next,
+    pageHost.now
+  );
+  loaded('frame', pageHost.now);
   const meter = createMeter(renderer, meterEl, setup.meter);
   meter.show(setup.meter);
 
@@ -100,7 +106,7 @@ export async function createStage(
       const rendered = rendering();
       drawn(renderer.domElement);
       meter.sample(whole(), rendered);
-      if (first) loaded('first frame');
+      if (first) loaded('first frame', pageHost.now);
       first = false;
     });
     frames.drive(renderer);

@@ -23,7 +23,7 @@ import { RELEASE, createStage } from './stage.ts';
 const RETRY = { first: 500, most: 8000 } as const;
 
 startTrace();
-loaded('script');
+loaded('script', pageHost.now);
 
 const frames = createFrames(pageHost);
 const loading = createLoading();

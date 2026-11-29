@@ -1,3 +1,3 @@
-export function loaded(stage: string) {
-  console.info(`load ${stage} ${performance.now().toFixed(0)} ms`);
+export function loaded(stage: string, now: () => number) {
+  console.info(`load ${stage} ${now().toFixed(0)} ms`);
 }
