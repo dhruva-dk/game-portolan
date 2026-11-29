@@ -18,7 +18,7 @@ import { PLAYER, type Report } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import { RIDE } from '../sim/tuning.ts';
-import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
+import type { Eye, Look, Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell, type Swell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
@@ -44,7 +44,14 @@ import {
 } from './chase-camera.ts';
 import { endingShot } from './ending-camera.ts';
 import { seenOf } from './moments.ts';
-import { answerTo, createShake } from './camera-shake.ts';
+import {
+  answerTo,
+  clearShake,
+  playShake,
+  shakeOf,
+  shakenEye,
+  stepShake,
+} from './camera-shake.ts';
 import {
   clearStops,
   requestStop,
@@ -77,7 +84,7 @@ import {
   type GameState,
   type View,
 } from './frame-state.ts';
-import { createStatusReport } from './status-report.ts';
+import { statusAt, statusReportOf } from './status-report.ts';
 import type { Kit, Status } from './status.ts';
 import type { Livery } from '../livery/livery.ts';
 
@@ -156,11 +163,12 @@ export function createGame(
   const clock = fixedClock();
   let g: GameState = gameStateAt(start);
   const seat = lobbySeatOf(ground, sea.at);
-  const shake = createShake(),
+  const shake = shakeOf(),
+    shakeOn = (eye: Eye) => shakenEye(shake, eye),
     stops = stopsOf();
 
   const lootDrawn = lootDrawnOf({ rise: sea.at, born: state.born });
-  const statusOf = createStatusReport(
+  const statusReport = statusReportOf(
     state,
     start,
     idle,
@@ -185,7 +193,7 @@ export function createGame(
 
   const restart = (pose: ShipPose, anchor = false) => {
     resetSeat(seat);
-    shake.clear();
+    clearShake(shake);
     clearStops(stops);
     g = restarted(g, pose, anchor, state.deeds().at(-1)?.seq);
     resetChase(chase, g.last, state.clock(1));
@@ -199,7 +207,8 @@ export function createGame(
       const a = unanswering(g) ? null : answerTo(d, me);
       if (!a) continue;
       const seen = seenOf(d, eyeNow, 0, 0);
-      shake.play(
+      playShake(
+        shake,
         a.answer,
         a.strength,
         d.ship === me ? undefined : seen.bearing,
@@ -218,7 +227,7 @@ export function createGame(
     paint: state.paint,
     arm: state.arm,
     jolt(kind: Jolt) {
-      shake.play(CAMERA[kind], 1);
+      playShake(shake, CAMERA[kind], 1);
     },
     stage: (to: Staging | null, eased?: boolean) => stageSeat(seat, to, eased),
     hasten(within: () => boolean): number {
@@ -233,7 +242,7 @@ export function createGame(
       const hands = handsIn(g, read);
       g = touched(g, hands);
       answer();
-      shake.update(dt);
+      stepShake(shake, dt);
       const time = clock(slowed(stops, dt));
       for (let i = 0; i < time.steps; i++) {
         const v = state.mine();
@@ -274,9 +283,9 @@ export function createGame(
         time = state.clock(g.between),
         near = normalize(g.last.position);
       const seen = g.anchored
-        ? seatEye(seat, g.last, time, shake.on)
+        ? seatEye(seat, g.last, time, shakeOn)
         : (g.arrival !== null && arriving(g.arrival, g.last, eye)) ||
-          shake.on(eye);
+          shakeOn(eye);
       drawn.loot = drawLoot(
         lootDrawn,
         state.loot().pieces,
@@ -298,7 +307,8 @@ export function createGame(
     },
     kit: () => kitOf(state.crew(PLAYER)),
     status: (width = 0, height = 0) =>
-      statusOf(
+      statusAt(
+        statusReport,
         {
           watch: g.view.watch,
           steering: steering(g),

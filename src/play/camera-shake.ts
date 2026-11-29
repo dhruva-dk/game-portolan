@@ -94,38 +94,43 @@ export function noise(x: number, seed: number): number {
   return lerp(a, b, smoother(f)) * 2;
 }
 
-function spring(freq = SHAKE_SPRING.freq, damping = SHAKE_SPRING.damping) {
-  let x = 0,
-    v = 0;
-  const w = 2 * Math.PI * freq,
-    k = w * w,
-    c = 2 * damping * w;
-  const step = (dt: number) => {
-    for (
-      let left = Math.min(dt, LONGEST_STEP);
-      left > EPSILON;
-      left -= 1 / SPRING_RATE
-    ) {
-      const h = Math.min(1 / SPRING_RATE, left);
-      v += (-k * x - c * v) * h;
-      x += v * h;
-    }
-    return x;
-  };
-  const peak = (() => {
-    let p = 0;
-    v = 1;
-    for (let i = 0; i < PEAK_STEPS && v > 0; i++)
-      p = Math.max(p, step(1 / PEAK_RATE));
-    x = v = 0;
-    return p;
-  })();
-  return {
-    step,
-    kick: (amount: number) => (v += amount / peak),
-    clear: () => (x = v = 0),
-  };
+interface Spring {
+  readonly k: number;
+  readonly c: number;
+  peak: number;
+  x: number;
+  v: number;
 }
+
+function stepSpring(s: Spring, dt: number) {
+  for (
+    let left = Math.min(dt, LONGEST_STEP);
+    left > EPSILON;
+    left -= 1 / SPRING_RATE
+  ) {
+    const h = Math.min(1 / SPRING_RATE, left);
+    s.v += (-s.k * s.x - s.c * s.v) * h;
+    s.x += s.v * h;
+  }
+  return s.x;
+}
+
+function springOf(
+  freq = SHAKE_SPRING.freq,
+  damping = SHAKE_SPRING.damping
+): Spring {
+  const w = 2 * Math.PI * freq;
+  const s: Spring = { k: w * w, c: 2 * damping * w, peak: 0, x: 0, v: 0 };
+  let p = 0;
+  s.v = 1;
+  for (let i = 0; i < PEAK_STEPS && s.v > 0; i++)
+    p = Math.max(p, stepSpring(s, 1 / PEAK_RATE));
+  s.x = s.v = 0;
+  s.peak = p;
+  return s;
+}
+
+const kick = (s: Spring, amount: number) => (s.v += amount / s.peak);
 
 export function envelope(p: Pulse, age: number): number {
   if (age < p.attack) return 1 - Math.pow(2, (-ATTACK_CURVE * age) / p.attack);
@@ -155,121 +160,155 @@ const shook = (
     seed + axis * AXIS_SALT + (band === 'hit' ? 0 : RUMBLE_SALT)
   ) * amount;
 
-export function createShake(seed = 1) {
-  const trauma: Record<Band, number> = { hit: 0, rumble: 0 };
-  const springs = {
-    x: spring(),
-    y: spring(),
-    z: spring(),
-    pitch: spring(),
-    yaw: spring(),
-    roll: spring(),
-  };
-  const all = Object.values(springs),
-    pulses: (Pulse & { age: number })[] = [];
-  let t = 0;
-  const o = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, fov: 0 };
-  const shaken: Eye & { position: Out3; orientation: Out4 } = {
-    kind: 'air',
-    position: [0, 0, 0],
-    orientation: [0, 0, 0, 1],
-    fov: 0,
-  };
-  const axis: Out3 = [0, 0, 0],
-    about: Out4 = [0, 0, 0, 1];
+type Axes = 'x' | 'y' | 'z' | 'pitch' | 'yaw' | 'roll';
+type Offset = Record<Axes | 'fov', number>;
 
-  return {
-    play(a: Answer, strength: number, bearing?: number, meters?: number) {
-      let k = strength * SHAKE.gentle;
-      if (a.falloff && meters !== undefined)
-        k *= clamp((a.falloff[1] - meters) / (a.falloff[1] - a.falloff[0]));
-      if (k <= 0) return;
-      if (a.shake)
-        trauma[a.band ?? 'hit'] = Math.min(
-          1,
-          trauma[a.band ?? 'hit'] + a.shake * k
-        );
-      if (a.kick) {
-        const s = a.kick,
-          side = bearing === undefined ? 0 : Math.sin(bearing),
-          ahead = bearing === undefined ? 0 : Math.cos(bearing);
-        springs.x.kick(((s.right ?? 0) - side * (s.away ?? 0)) * k);
-        springs.y.kick((s.up ?? 0) * k);
-        springs.z.kick(((s.back ?? 0) + ahead * (s.away ?? 0)) * k);
-        springs.pitch.kick((s.pitch ?? 0) * k);
-        springs.yaw.kick((s.yaw ?? 0) * k);
-        springs.roll.kick(((s.roll ?? 0) - side * (s.tilt ?? 0)) * k);
-      }
-      if (a.fov)
-        pulses.push({
-          ...a.fov,
-          deg: clamp(a.fov.deg * k, -SHAKE.pulse, SHAKE.pulse),
-          age: 0,
-        });
-    },
-    update(dt: number) {
-      t += dt;
-      o.x = o.y = o.z = o.pitch = o.yaw = o.roll = 0;
-      for (const band of BAND_NAMES) {
-        const tr = trauma[band];
-        if (tr <= 0) continue;
-        const b = SHAKE_BANDS[band],
-          amount = tr * tr,
-          f = t * b.freq;
-        o.x += shook(f, 0, seed, band, amount) * b.pos[0];
-        o.y += shook(f, 1, seed, band, amount) * b.pos[1];
-        o.z += shook(f, 2, seed, band, amount) * b.pos[2];
-        o.pitch += shook(f, PITCH_AXIS, seed, band, amount) * b.rot[0];
-        o.yaw += shook(f, YAW_AXIS, seed, band, amount) * b.rot[1];
-        o.roll += shook(f, ROLL_AXIS, seed, band, amount) * b.rot[2];
-        trauma[band] = Math.max(0, tr - b.decay * dt);
-      }
-      o.x += springs.x.step(dt);
-      o.y += springs.y.step(dt);
-      o.z += springs.z.step(dt);
-      o.pitch += springs.pitch.step(dt);
-      o.yaw += springs.yaw.step(dt);
-      o.roll += springs.roll.step(dt);
-      o.fov = 0;
-      let n = 0;
-      for (const p of pulses) {
-        o.fov += p.deg * envelope(p, (p.age += dt));
-        if (p.age < p.attack + p.hold + p.release) pulses[n++] = p;
-      }
-      pulses.length = n;
-    },
-    on(eye: Eye): Eye {
-      const q = eye.orientation,
-        p = shaken.position,
-        t = shaken.orientation;
-      add(
-        add(
-          add(eye.position, rotate(X, q, axis), o.x, p),
-          rotate(Y, q, axis),
-          o.y,
-          p
-        ),
-        rotate(Z, q, axis),
-        o.z,
-        p
-      );
-      turned(
-        turned(turned(q, Y, o.yaw * DEG, about, t), X, o.pitch * DEG, about, t),
-        Z,
-        -o.roll * DEG,
-        about,
-        t
-      );
-      shaken.kind = eye.kind;
-      shaken.fov = eye.fov + o.fov;
-      return shaken;
-    },
-    offset: () => ({ ...o }),
-    trauma: () => ({ ...trauma }),
-    clear() {
-      trauma.hit = trauma.rumble = 0;
-      pulses.length = 0;
-      for (const s of all) s.clear();
-    },
+export interface Shake {
+  readonly seed: number;
+  readonly trauma: Record<Band, number>;
+  readonly springs: Record<Axes, Spring>;
+  readonly all: readonly Spring[];
+  readonly pulses: (Pulse & { age: number })[];
+  readonly o: Offset;
+  readonly shaken: Eye & { position: Out3; orientation: Out4 };
+  readonly axis: Out3;
+  readonly about: Out4;
+  t: number;
+}
+
+export function shakeOf(seed = 1): Shake {
+  const springs = {
+    x: springOf(),
+    y: springOf(),
+    z: springOf(),
+    pitch: springOf(),
+    yaw: springOf(),
+    roll: springOf(),
   };
+  return {
+    seed,
+    trauma: { hit: 0, rumble: 0 },
+    springs,
+    all: Object.values(springs),
+    pulses: [],
+    o: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, fov: 0 },
+    shaken: {
+      kind: 'air',
+      position: [0, 0, 0],
+      orientation: [0, 0, 0, 1],
+      fov: 0,
+    },
+    axis: [0, 0, 0],
+    about: [0, 0, 0, 1],
+    t: 0,
+  };
+}
+
+export function playShake(
+  sh: Shake,
+  a: Answer,
+  strength: number,
+  bearing?: number,
+  meters?: number
+) {
+  const { trauma, springs } = sh;
+  let k = strength * SHAKE.gentle;
+  if (a.falloff && meters !== undefined)
+    k *= clamp((a.falloff[1] - meters) / (a.falloff[1] - a.falloff[0]));
+  if (k <= 0) return;
+  if (a.shake)
+    trauma[a.band ?? 'hit'] = Math.min(
+      1,
+      trauma[a.band ?? 'hit'] + a.shake * k
+    );
+  if (a.kick) {
+    const s = a.kick,
+      side = bearing === undefined ? 0 : Math.sin(bearing),
+      ahead = bearing === undefined ? 0 : Math.cos(bearing);
+    kick(springs.x, ((s.right ?? 0) - side * (s.away ?? 0)) * k);
+    kick(springs.y, (s.up ?? 0) * k);
+    kick(springs.z, ((s.back ?? 0) + ahead * (s.away ?? 0)) * k);
+    kick(springs.pitch, (s.pitch ?? 0) * k);
+    kick(springs.yaw, (s.yaw ?? 0) * k);
+    kick(springs.roll, ((s.roll ?? 0) - side * (s.tilt ?? 0)) * k);
+  }
+  if (a.fov)
+    sh.pulses.push({
+      ...a.fov,
+      deg: clamp(a.fov.deg * k, -SHAKE.pulse, SHAKE.pulse),
+      age: 0,
+    });
+}
+
+export function stepShake(sh: Shake, dt: number) {
+  const { trauma, springs, pulses, o, seed } = sh;
+  sh.t += dt;
+  o.x = o.y = o.z = o.pitch = o.yaw = o.roll = 0;
+  for (const band of BAND_NAMES) {
+    const tr = trauma[band];
+    if (tr <= 0) continue;
+    const b = SHAKE_BANDS[band],
+      amount = tr * tr,
+      f = sh.t * b.freq;
+    o.x += shook(f, 0, seed, band, amount) * b.pos[0];
+    o.y += shook(f, 1, seed, band, amount) * b.pos[1];
+    o.z += shook(f, 2, seed, band, amount) * b.pos[2];
+    o.pitch += shook(f, PITCH_AXIS, seed, band, amount) * b.rot[0];
+    o.yaw += shook(f, YAW_AXIS, seed, band, amount) * b.rot[1];
+    o.roll += shook(f, ROLL_AXIS, seed, band, amount) * b.rot[2];
+    trauma[band] = Math.max(0, tr - b.decay * dt);
+  }
+  o.x += stepSpring(springs.x, dt);
+  o.y += stepSpring(springs.y, dt);
+  o.z += stepSpring(springs.z, dt);
+  o.pitch += stepSpring(springs.pitch, dt);
+  o.yaw += stepSpring(springs.yaw, dt);
+  o.roll += stepSpring(springs.roll, dt);
+  o.fov = 0;
+  let n = 0;
+  for (const p of pulses) {
+    o.fov += p.deg * envelope(p, (p.age += dt));
+    if (p.age < p.attack + p.hold + p.release) pulses[n++] = p;
+  }
+  pulses.length = n;
+}
+
+export function shakenEye(sh: Shake, eye: Eye): Eye {
+  const { o, shaken, axis, about } = sh;
+  const q = eye.orientation,
+    p = shaken.position,
+    t = shaken.orientation;
+  add(
+    add(
+      add(eye.position, rotate(X, q, axis), o.x, p),
+      rotate(Y, q, axis),
+      o.y,
+      p
+    ),
+    rotate(Z, q, axis),
+    o.z,
+    p
+  );
+  turned(
+    turned(turned(q, Y, o.yaw * DEG, about, t), X, o.pitch * DEG, about, t),
+    Z,
+    -o.roll * DEG,
+    about,
+    t
+  );
+  shaken.kind = eye.kind;
+  shaken.fov = eye.fov + o.fov;
+  return shaken;
+}
+
+export const shakeOffset = (sh: Shake): Offset => ({ ...sh.o });
+
+export const shakeTrauma = (sh: Shake): Record<Band, number> => ({
+  ...sh.trauma,
+});
+
+export function clearShake(sh: Shake) {
+  sh.trauma.hit = sh.trauma.rumble = 0;
+  sh.pulses.length = 0;
+  for (const s of sh.all) s.x = s.v = 0;
 }

@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createShake } from '../../src/play/camera-shake.ts';
+import {
+  playShake,
+  shakeOf,
+  shakenEye,
+  stepShake,
+} from '../../src/play/camera-shake.ts';
 import { LOOSE, eyeOut, lobbyEye } from '../../src/play/lobby-camera.ts';
 import { sinking } from '../../src/play/sinking.ts';
 import { CAMERA } from '../../src/play/tuning.ts';
@@ -38,13 +43,13 @@ const pose = (i: number): ShipPose => {
 };
 
 test('a shaken eye moves and turns to the bit', () => {
-  const shake = createShake(3),
+  const shake = shakeOf(3),
     blows = [CAMERA.hit, CAMERA.sink, CAMERA.fire, CAMERA.shieldBreak];
   assert.equal(
     hashed((take, i) => {
       if (i % 75 === 0)
-        shake.play(blows[(i / 75) % 4], 1, i * 0.01, 30 + i / 10);
-      shake.update(1 / 60);
+        playShake(shake, blows[(i / 75) % 4], 1, i * 0.01, 30 + i / 10);
+      stepShake(shake, 1 / 60);
       const a = i * 0.013;
       const eye: Eye = {
         kind: 'air',
@@ -52,7 +57,7 @@ test('a shaken eye moves and turns to the bit', () => {
         orientation: [0, Math.sin(a / 2), 0, Math.cos(a / 2)],
         fov: 50,
       };
-      const seen = shake.on(eye);
+      const seen = shakenEye(shake, eye);
       take(seen.position);
       take(seen.orientation);
       take([seen.fov]);

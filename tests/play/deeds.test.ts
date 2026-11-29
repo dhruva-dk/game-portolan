@@ -16,7 +16,11 @@ import {
 } from '../../src/play/deeds.ts';
 import {
   answerTo,
-  createShake,
+  playShake,
+  shakeOf,
+  shakeOffset,
+  shakeTrauma,
+  stepShake,
   envelope,
   noise,
 } from '../../src/play/camera-shake.ts';
@@ -310,19 +314,19 @@ test("the camera answers: its blows, the blows on it, its sinking of one; others
 });
 
 test('shake: trauma drains, the shake is bounded and at rest after; a pulse rises, holds and falls to nothing', () => {
-  const s = createShake(7);
-  s.play(CAMERA.sink, 1);
+  const s = shakeOf(7);
+  playShake(s, CAMERA.sink, 1);
   let most = 0;
   for (let i = 0; i < 120; i++) {
-    s.update(1 / 60);
-    const o = s.offset();
+    stepShake(s, 1 / 60);
+    const o = shakeOffset(s);
     most = Math.max(most, Math.abs(o.roll), Math.abs(o.pitch));
     assert.ok(o.fov <= 0 && o.fov >= -6.0001, `${o.fov}`);
   }
   assert.ok(most > 0.05 && most < 5, `${most}`);
-  for (let i = 0; i < 120; i++) s.update(1 / 60);
-  const o = s.offset();
-  assert.equal(s.trauma().hit, 0);
+  for (let i = 0; i < 120; i++) stepShake(s, 1 / 60);
+  const o = shakeOffset(s);
+  assert.equal(shakeTrauma(s).hit, 0);
   assert.ok(
     Math.abs(o.roll) < 0.01 && Math.abs(o.fov) < 1e-9,
     JSON.stringify(o)
@@ -333,9 +337,9 @@ test('shake: trauma drains, the shake is bounded and at rest after; a pulse rise
   assert.ok(envelope(p, 0.3) > 0 && envelope(p, 0.3) < 1);
   assert.equal(envelope(p, 0.5), 0);
   for (let x = 0; x < 20; x += 0.37) assert.ok(Math.abs(noise(x, 3)) <= 1.01);
-  const far = createShake(1);
-  far.play(CAMERA.near, 1, 0, 400);
-  assert.equal(far.trauma().rumble, 0);
+  const far = shakeOf(1);
+  playShake(far, CAMERA.near, 1, 0, 400);
+  assert.equal(shakeTrauma(far).rumble, 0);
 });
 
 test("hit-stop: held, then eased back; a sinking's outlasts a hit's; a run of hits is budgeted", () => {

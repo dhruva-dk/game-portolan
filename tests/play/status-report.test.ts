@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStatusReport } from '../../src/play/status-report.ts';
+import { statusAt, statusReportOf } from '../../src/play/status-report.ts';
 import { createState } from '../../src/play/matches.ts';
 import { ARRIVAL_CAMERA } from '../../src/play/tuning.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
@@ -32,14 +32,19 @@ const last = { position: scale(start.at, R), forward: ahead, up: start.at };
 function reportAt(arrival: number | null, steering: boolean) {
   const state = createState(waters, start, EVEN_SHIP, createMatch);
   state.anchor(start);
-  const statusOf = createStatusReport(
+  const sr = statusReportOf(
     state,
     start,
     EVEN_SHIP,
     { depth: waters.depth, rises: waters.rises },
     lens
   );
-  return statusOf({ watch: 0, steering, last, arrival, between: 0 }, 1180, 820);
+  return statusAt(
+    sr,
+    { watch: 0, steering, last, arrival, between: 0 },
+    1180,
+    820
+  );
 }
 
 test("at anchor the report is the player's own ship: whole, its shield's most, its camera's heading, no reticle unless steering", () => {
@@ -65,7 +70,7 @@ test('arriving counts down over the arrival camera, and a steering player is sho
 
 test('the same report is filled each call, not made anew', () => {
   const state = createState(waters, start, EVEN_SHIP, createMatch);
-  const statusOf = createStatusReport(
+  const sr = statusReportOf(
     state,
     start,
     EVEN_SHIP,
@@ -73,5 +78,5 @@ test('the same report is filled each call, not made anew', () => {
     lens
   );
   const on = { watch: 0, steering: false, last, arrival: null, between: 0 };
-  assert.equal(statusOf(on), statusOf(on, 1180, 820));
+  assert.equal(statusAt(sr, on), statusAt(sr, on, 1180, 820));
 });
