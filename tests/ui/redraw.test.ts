@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { redrawNext, region } from '../../src/ui/base/redraw.ts';
+import { createRegions } from '../../src/ui/base/redraw.ts';
 
 const host = () => ({}) as Element;
 
 test('a region is drawn only when its key changes, so redrawing with the same key leaves its nodes alone', () => {
-  const h = host();
+  const regions = createRegions(),
+    h = host();
   const draws: string[] = [];
-  const draw = (key: string) => region(h, key, () => draws.push(key));
+  const draw = (key: string) => regions.draw(h, key, () => draws.push(key));
   assert.equal(draw('a'), true);
   assert.equal(draw('a'), false);
   assert.equal(draw('b'), true);
@@ -16,23 +17,40 @@ test('a region is drawn only when its key changes, so redrawing with the same ke
 });
 
 test('after redrawNext the next draw happens whatever its key', () => {
-  const h = host();
+  const regions = createRegions(),
+    h = host();
   let draws = 0;
-  region(h, 'a', () => draws++);
-  redrawNext(h);
+  regions.draw(h, 'a', () => draws++);
+  regions.redrawNext(h);
   assert.equal(
-    region(h, 'a', () => draws++),
+    regions.draw(h, 'a', () => draws++),
     true
   );
   assert.equal(draws, 2);
 });
 
 test('each host keeps its own key', () => {
-  const one = host(),
+  const regions = createRegions(),
+    one = host(),
     two = host();
-  region(one, 'a', () => undefined);
+  regions.draw(one, 'a', () => undefined);
   assert.equal(
-    region(two, 'a', () => undefined),
+    regions.draw(two, 'a', () => undefined),
     true
+  );
+});
+
+test('the keys belong to the screen that made the regions, so another screen drawing the same host starts fresh', () => {
+  const mine = createRegions(),
+    theirs = createRegions(),
+    h = host();
+  mine.draw(h, 'a', () => undefined);
+  assert.equal(
+    theirs.draw(h, 'a', () => undefined),
+    true
+  );
+  assert.equal(
+    mine.draw(h, 'a', () => undefined),
+    false
   );
 });

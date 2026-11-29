@@ -22,7 +22,7 @@ import { label, measured, word, type Word } from '../draw/word.ts';
 import { createOrb } from './planet-orb.ts';
 import type { LobbyCalls, ScreenName } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
-import { region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { tween } from '../base/timers.ts';
 import { trace } from '../base/trace.ts';
 
@@ -221,6 +221,7 @@ function raceSlip(view: LobbyView): Slip {
 }
 
 export function createLobby(calls: LobbyCalls) {
+  const regions = createRegions();
   const el = screen();
   const next = piece(el, 'top left', false, true),
     corner = piece(el, 'top right', false, true),
@@ -250,7 +251,7 @@ export function createLobby(calls: LobbyCalls) {
 
   function drawNext(v: LobbyView) {
     const n = nextSlip(v);
-    region(slipHost, n.svg, () => {
+    regions.draw(slipHost, n.svg, () => {
       slipHost.replaceChildren(svgNode(n.w, n.h, n.svg));
     });
     orb.show(calls.chart(), calls.chart() === null);
@@ -258,7 +259,7 @@ export function createLobby(calls: LobbyCalls) {
 
   function drawCorner(v: LobbyView) {
     const key = JSON.stringify([v.money, v.standing, v.race, covered]);
-    region(corner, key, () => {
+    regions.draw(corner, key, () => {
       const slips = [moneySlip(v, shown), standingSlip(v), raceSlip(v)];
       const gap = SPACE.gap,
         disc = SIZE.disc - 2,
@@ -310,7 +311,7 @@ export function createLobby(calls: LobbyCalls) {
     });
     const w = BUTTON.step * LOBBY_BUTTONS.length,
       h = top + 2 * r + BUTTON.word + 14;
-    region(row, s, () => {
+    regions.draw(row, s, () => {
       const svg = svgNode(w, h, s);
       row.replaceChildren(svg);
       buttons.style.width = `${w}px`;
@@ -340,7 +341,7 @@ export function createLobby(calls: LobbyCalls) {
         true
       ) +
       '</g>';
-    region(sail, s + JSON.stringify(v.sail), () => {
+    regions.draw(sail, s + JSON.stringify(v.sail), () => {
       const svg = svgNode(w, h, s);
       sail.replaceChildren(svg);
       bound(svg, 'sail', () => {

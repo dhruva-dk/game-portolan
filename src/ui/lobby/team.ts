@@ -20,7 +20,7 @@ import { piece, placed, screen } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
-import { region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -147,6 +147,7 @@ function actions(seat: SeatView, at: Actions) {
 }
 
 export function createTeam(calls: LobbyCalls) {
+  const regions = createRegions();
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -186,7 +187,7 @@ export function createTeam(calls: LobbyCalls) {
     const face = seat.card
       ? cardFront(seat.card, 3 + i * 7)
       : cardEmpty(seat.role, 3 + i * 7);
-    region(cards[i], face, () => {
+    regions.draw(cards[i], face, () => {
       trace('draw', `team card ${seat.role} rebuilt`);
       const svg = svgNode(CARD.w, CARD.h, `<g id="card">${face}</g>`);
       cards[i].replaceChildren(svg);
@@ -198,7 +199,7 @@ export function createTeam(calls: LobbyCalls) {
         );
     });
     const tab = scoutTab(seat.scouting);
-    region(fans[i], tab, () => drawTab(i, seat, was, tab));
+    regions.draw(fans[i], tab, () => drawTab(i, seat, was, tab));
   }
 
   function drawTab(i: number, seat: SeatView, was: number, tab: string) {
@@ -262,7 +263,7 @@ export function createTeam(calls: LobbyCalls) {
     const seat = enlarged ? seatAt(enlarged) : null;
     if (!seat || !seat.card) return;
     const card = seat.card;
-    region(large, JSON.stringify(seat), () => {
+    regions.draw(large, JSON.stringify(seat), () => {
       const drawn = cardLarge(card, 41);
       const svg = svgNode(
         LARGE.w,

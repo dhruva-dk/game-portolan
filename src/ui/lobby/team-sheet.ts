@@ -4,7 +4,7 @@ import type {
   SheetSeat,
   TeamSheetView,
 } from '../../career/views/opponents.ts';
-import { region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { pressable } from '../widgets/button.ts';
 import {
   CANDIDATE,
@@ -205,6 +205,7 @@ export function createTeamSheet(
   host: HTMLElement,
   o: { closable?: boolean } = {}
 ) {
+  const regions = createRegions();
   let shown: Shown | null = null;
   const closable = o.closable ?? false;
   function largeArt(c: SheetCard, face: CardView) {
@@ -216,7 +217,7 @@ export function createTeamSheet(
     const c = s.enlarged === null ? null : s.view.cards[s.enlarged];
     if (!c || !c.card) return;
     const card = c.card;
-    region(s.large, JSON.stringify(c), () => {
+    regions.draw(s.large, JSON.stringify(c), () => {
       const acts = c.report !== null,
         h = acts ? CANDIDATE.h + GAP + ACT.h : CARD.h;
       const svg = svgNode(
@@ -269,7 +270,7 @@ export function createTeamSheet(
   function drawSmalls(s: Shown, dealing: boolean) {
     s.view.cards.forEach((c, i) => {
       const host = s.smalls[i];
-      region(host, JSON.stringify(c), () => {
+      regions.draw(host, JSON.stringify(c), () => {
         const svg = svgNode(
           SMALL.w,
           SMALL.h,

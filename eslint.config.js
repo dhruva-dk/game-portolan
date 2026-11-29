@@ -265,14 +265,12 @@ const NO_WALL_TIME = {
 };
 
 const MODULE_STATE_IN = [
-  'src/app/main.ts',
   'src/planet/land/terrain-grid.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',
   'src/ui/base/beats.ts',
   'src/ui/base/clock.ts',
   'src/ui/base/page.ts',
-  'src/ui/base/redraw.ts',
   'src/ui/base/still.ts',
   'src/ui/base/tap-gate.ts',
   'src/ui/base/timers.ts',

@@ -20,7 +20,7 @@ import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/number-text.ts';
 import { play } from '../base/sequence.ts';
-import { region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -173,6 +173,7 @@ const offerFace = (v: NegotiationView) =>
 type Pricing = (edit: Edit | null) => NegotiationView | null;
 
 export function createNegotiation(calls: LobbyCalls) {
+  const regions = createRegions();
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -250,10 +251,10 @@ export function createNegotiation(calls: LobbyCalls) {
     if (svg) pickTo(svg, 'seasons', TERMS.w, 3, v.seasons.value - 1);
     const cost = part('cost'),
       row = costRow(v);
-    if (cost) region(cost, row, () => (cost.innerHTML = row));
+    if (cost) regions.draw(cost, row, () => (cost.innerHTML = row));
     const offer = part('offer')?.querySelector('.face'),
       face = offerFace(v);
-    if (offer) region(offer, face, () => (offer.innerHTML = face));
+    if (offer) regions.draw(offer, face, () => (offer.innerHTML = face));
     setBar(v, before);
   }
 

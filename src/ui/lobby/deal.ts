@@ -16,7 +16,7 @@ import { piece, placed, screen } from '../base/page.ts';
 import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
-import { redrawNext, region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -42,6 +42,7 @@ const acting = (c: CandidateView): Acting => ({
 });
 
 export function createDeal(calls: LobbyCalls) {
+  const regions = createRegions();
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -112,7 +113,7 @@ export function createDeal(calls: LobbyCalls) {
   function drawLarge() {
     const c = view?.candidates.find((c) => c.card.person === showing);
     if (!c) return;
-    region(large, JSON.stringify([c, view?.holder ?? null]), () => {
+    regions.draw(large, JSON.stringify([c, view?.holder ?? null]), () => {
       const drawn = largeArt(c, c.card);
       const svg = svgNode(
         LARGE.w,
@@ -177,7 +178,7 @@ export function createDeal(calls: LobbyCalls) {
       view = v;
       const n = v.candidates.length,
         at = v.candidates.findIndex((c) => c.card.person === want);
-      region(hand, JSON.stringify(v), () => {
+      regions.draw(hand, JSON.stringify(v), () => {
         for (const stop of tweens.values()) stop();
         tweens.clear();
         columns = v.candidates.map((c, i) => column(c, i, n));
@@ -211,7 +212,7 @@ export function createDeal(calls: LobbyCalls) {
       shrink(true);
       view = null;
       dealing = true;
-      redrawNext(hand);
+      regions.redrawNext(hand);
     },
   };
 }

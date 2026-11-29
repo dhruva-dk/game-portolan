@@ -23,7 +23,7 @@ import {
 } from '../draw/pennant.ts';
 import { seal } from '../draw/seal.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { region } from '../base/redraw.ts';
+import { createRegions } from '../base/redraw.ts';
 import { piece, placed, screen, show as reveal } from '../base/page.ts';
 import { measured, label } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
@@ -202,6 +202,7 @@ function idle() {
 type Flight = { sponsor: number; from: number; slot: number };
 
 export function createSponsors(calls: LobbyCalls) {
+  const regions = createRegions();
   const el = screen();
   const body = piece(el, 'bottom center', false, true);
   body.style.width = `${SHEET.w}px`;
@@ -305,7 +306,7 @@ export function createSponsors(calls: LobbyCalls) {
     opening: boolean
   ) {
     const { at, inner } = offers[i];
-    const drew = region(inner, card ? JSON.stringify(card) : '', () =>
+    const drew = regions.draw(inner, card ? JSON.stringify(card) : '', () =>
       inner.replaceChildren(
         ...(card
           ? [
