@@ -73,6 +73,8 @@ const RIM = [0.35, 1] as const,
   RIM_DEEP = 80;
 const FADE = 0.25;
 const GHOST = { side: 90, up: 70 } as const;
+const RING_STEPS = 48;
+const POINTED = { storm: 0.08, face: 0.12 } as const;
 
 export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
   const root = document.createElement('div');
@@ -204,7 +206,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         return {
           el: readings.querySelector('#r-storm') ?? readings,
           side: 'up',
-          aim: 0.08,
+          aim: POINTED.storm,
         };
       case 'afloat':
       case 'sea':
@@ -213,7 +215,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         return reading('#r-wing');
       case 'vitals':
       case 'shield':
-        return { el: face, side: 'up', aim: 0.12 };
+        return { el: face, side: 'up', aim: POINTED.face };
       case 'map':
         return { el: map, side: 'up' };
       case 'reticle':
@@ -295,7 +297,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
 
       const g = s.gun,
         c = FIRE + 2,
-        step = (v: number) => Math.floor(clamp(v) * 48);
+        step = (v: number) => Math.floor(clamp(v) * RING_STEPS);
       const loaded = g ? step(g.ready) : -1,
         wound = g && g.charge !== null ? step(g.charge) : -1;
       if (changed(fire, g?.kind, g?.rounds)) {
@@ -324,15 +326,15 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         );
         reload = wind = -1;
       }
-      const spin = loaded >= 0 && loaded < 48 ? loaded : 0,
+      const spin = loaded >= 0 && loaded < RING_STEPS ? loaded : 0,
         coil = wound >= 0 ? wound : 0;
       if (spin !== reload) {
         reload = spin;
-        setRing(fire.querySelector('.reload'), spin / 48);
+        setRing(fire.querySelector('.reload'), spin / RING_STEPS);
       }
       if (coil !== wind) {
         wind = coil;
-        setRing(fire.querySelector('.charge'), coil / 48);
+        setRing(fire.querySelector('.charge'), coil / RING_STEPS);
       }
 
       const k = viewport().k,
@@ -348,7 +350,8 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         ? Math.round(Math.min(SPREAD, s.reticle.spread / k))
         : 0;
       const winding = lock !== 'none' && wound >= 0,
-        reloading = lock !== 'none' && !winding && loaded >= 0 && loaded < 48;
+        reloading =
+          lock !== 'none' && !winding && loaded >= 0 && loaded < RING_STEPS;
       const twelfths = winding ? wound >> 2 : reloading ? loaded >> 2 : -1;
       if (changed(reticle, lock, spread, winding, twelfths)) {
         let html = '';
