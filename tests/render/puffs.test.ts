@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { float, vec3 } from 'three/tsl';
-import { createPuffs } from '../../src/render/gunfire/puffs.ts';
+import {
+  createPuffs,
+  puffShot,
+  puffSink,
+  puffSplash,
+  puffStrike,
+  puffsDrawn,
+  puffsWorn,
+  type Puffs,
+} from '../../src/render/gunfire/puffs.ts';
 import type { Light } from '../../src/render/sky/light.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
 import {
@@ -22,10 +31,10 @@ const flat: Light = {
   level: () => vec3(1),
 };
 
-function laid(each: (p: ReturnType<typeof createPuffs>) => void): string {
+function laid(each: (p: Puffs) => void): string {
   const puffs = createPuffs(flat, float(0));
   each(puffs);
-  puffs.draw(10, [], 0);
+  puffsDrawn(puffs, 10, [], 0);
   const bytes = new Uint8Array(
     puffs.mesh.geometry.getAttribute('puffAt').array.buffer
   );
@@ -39,7 +48,7 @@ const at: Vec3 = normalize([0.3, 0.8, -0.5]),
 
 test('what each gun lays when it fires, to the bit', () => {
   assert.equal(
-    laid((p) => KINDS.forEach((g, i) => p.shot(i, at, dir, g))),
+    laid((p) => KINDS.forEach((g, i) => puffShot(p, i, at, dir, g))),
     '62 8d7e189e'
   );
 });
@@ -48,8 +57,8 @@ test('what a ball lays where it falls, on water and on land, for each gun', () =
   assert.equal(
     laid((p) =>
       KINDS.forEach((g, i) => {
-        p.splash(i, at, false, g);
-        p.splash(i, at, true, g);
+        puffSplash(p, i, at, false, g);
+        puffSplash(p, i, at, true, g);
       })
     ),
     '317 738d75f7'
@@ -59,11 +68,11 @@ test('what a ball lays where it falls, on water and on land, for each gun', () =
 test('what a strike lays, for a ram, a shield, a broken shield and a hull, and what a sinking lays', () => {
   assert.equal(
     laid((p) => {
-      p.strike(0, at, true, false, false);
-      p.strike(1, at, false, true, false);
-      p.strike(2, at, false, false, true);
-      p.strike(3, at, false, false, false);
-      p.sink(4, at);
+      puffStrike(p, 0, at, true, false, false);
+      puffStrike(p, 1, at, false, true, false);
+      puffStrike(p, 2, at, false, false, true);
+      puffStrike(p, 3, at, false, false, false);
+      puffSink(p, 4, at);
     }),
     '220 d2a92ca4'
   );
@@ -94,13 +103,15 @@ test('what the puffs lay and send frame by frame as the ring wraps, the worn shi
   const mix = (x: number) => (h = Math.imul(h ^ (x >>> 0), 0x01000193) >>> 0);
   for (let frame = 0; frame < 240; frame++) {
     const time = 3 + frame * 0.05 + (frame % 7 === 6 ? 1.5 : 0);
-    if (frame % 3 === 0) KINDS.forEach((g) => puffs.shot(time, at, dir, g));
+    if (frame % 3 === 0)
+      KINDS.forEach((g) => puffShot(puffs, time, at, dir, g));
     if (frame % 5 === 1)
-      KINDS.forEach((g) => puffs.splash(time, at, frame % 2 === 0, g));
-    if (frame % 11 === 2) puffs.strike(time, at, false, false, frame % 4 === 0);
-    if (frame % 37 === 3) puffs.sink(time, at);
-    puffs.worn(time, ships, eye);
-    puffs.draw(time, flying, frame % 4 === 0 ? 0 : flying.length);
+      KINDS.forEach((g) => puffSplash(puffs, time, at, frame % 2 === 0, g));
+    if (frame % 11 === 2)
+      puffStrike(puffs, time, at, false, false, frame % 4 === 0);
+    if (frame % 37 === 3) puffSink(puffs, time, at);
+    puffsWorn(puffs, time, ships, eye);
+    puffsDrawn(puffs, time, flying, frame % 4 === 0 ? 0 : flying.length);
     mix(puffs.mesh.geometry.instanceCount);
     for (const r of 'data' in attribute ? attribute.data.updateRanges : []) {
       mix(r.start);

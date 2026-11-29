@@ -101,7 +101,34 @@ interface Puff {
   fadeIn: number;
 }
 
-function puffMesh(light: Light, now: FloatNode) {
+interface PuffMesh {
+  readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
+  readonly buffer: InstancedInterleavedBuffer;
+  readonly data: Float32Array;
+  readonly geometry: InstancedBufferGeometry;
+}
+
+export interface Puffs {
+  readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
+  readonly puffs: PuffMesh;
+  readonly array: Float32Array;
+  readonly owed: Map<number, number>;
+  readonly smoking: Smoker[];
+  readonly wornAt3: [number, number, number];
+  readonly wornWay: [number, number, number];
+  readonly wornPuff: Puff;
+  readonly rand: [number, number, number];
+  readonly trailAt: [number, number, number];
+  readonly trailPuff: Puff;
+  readonly draw: () => number;
+  drawn: number;
+  wornAt: number;
+  head: number;
+  laid: number;
+  fresh: number;
+}
+
+function puffMesh(light: Light, now: FloatNode): PuffMesh {
   const g = quad(new InstancedBufferGeometry());
   const data = new Float32Array(PUFFS * STRIDE);
   const buffer = new InstancedInterleavedBuffer(data, STRIDE).setUsage(
@@ -208,11 +235,9 @@ function puffMesh(light: Light, now: FloatNode) {
   return { mesh, buffer, data, geometry: g };
 }
 
-export function createPuffs(light: Light, now: FloatNode) {
+export function createPuffs(light: Light, now: FloatNode): Puffs {
   const puffs = puffMesh(light, now);
   const array = puffs.data;
-  let drawn = -Infinity,
-    wornAt = -Infinity;
   const owed = new Map<number, number>(),
     smoking: Smoker[] = [],
     wornAt3: [number, number, number] = [0, 0, 0],
@@ -247,389 +272,457 @@ export function createPuffs(light: Light, now: FloatNode) {
     soft: 1,
     fadeIn: PUFF.trail.fadeIn,
   };
-  let head = 0,
-    laid = 0,
-    fresh = 0;
-  const draw = random(DRAW_SALT);
-  const u = (lo: number, hi: number) => lo + (hi - lo) * draw();
-  const any = (out?: [number, number, number]): sphere.Vec3 => {
-    const z = u(-1, 1),
-      a = u(0, 2 * Math.PI),
-      s = Math.sqrt(1 - z * z);
-    return sphere.put(out, s * Math.cos(a), s * Math.sin(a), z);
-  };
-  const owe = (id: number, j: number, rate: number, since: number) => {
-    const key = id * PUFFS_PER_ID + j,
-      due = (owed.get(key) ?? draw()) + rate * since,
-      k = Math.floor(due);
-    owed.set(key, due - k);
-    return k;
-  };
-  const across = (up: sphere.Vec3): sphere.Vec3 =>
-    sphere.normalize(sphere.tangent(any(), up));
-
-  function lay(born: number, p: Puff) {
-    const o = head * STRIDE;
-    ((array[o] = p.at[0]),
-      (array[o + 1] = p.at[1]),
-      (array[o + 2] = p.at[2]),
-      (array[o + 3] = born));
-    ((array[o + 4] = p.way[0]),
-      (array[o + 5] = p.way[1]),
-      (array[o + 6] = p.way[2]),
-      (array[o + 7] = p.life));
-    ((array[o + 8] = p.size),
-      (array[o + 9] = p.grow),
-      (array[o + 10] = p.drag),
-      (array[o + 11] = p.pull));
-    ((array[o + 12] = p.ink[0]),
-      (array[o + 13] = p.ink[1]),
-      (array[o + 14] = p.ink[2]),
-      (array[o + 15] = p.glow));
-    ((array[o + 16] = p.opacity),
-      (array[o + 17] = draw()),
-      (array[o + 18] = p.soft),
-      (array[o + 19] = p.fadeIn));
-    head = (head + 1) % PUFFS;
-    laid = Math.min(PUFFS, laid + 1);
-    fresh++;
-  }
-  function send() {
-    if (fresh === 0) return;
-    const b = puffs.buffer,
-      n = Math.min(fresh, PUFFS),
-      from = (head - n + PUFFS) % PUFFS;
-    fresh = 0;
-    b.clearUpdateRanges();
-    if (from + n <= PUFFS) b.addUpdateRange(from * STRIDE, n * STRIDE);
-    else {
-      b.addUpdateRange(from * STRIDE, (PUFFS - from) * STRIDE);
-      b.addUpdateRange(0, (from + n - PUFFS) * STRIDE);
-    }
-    b.needsUpdate = true;
-  }
-
-  const smoke = (
-    at: Vec3,
-    way: Vec3,
-    ink: Vec3,
-    opacity: number,
-    life: number,
-    size: number = PUFF.smoke.size
-  ): Puff => ({
-    at,
-    way,
-    size,
-    grow: PUFF.smoke.grow,
-    drag: PUFF.smoke.drag,
-    pull: PUFF.smoke.pull,
-    life,
-    ink,
-    glow: 0,
-    opacity,
-    soft: 1,
-    fadeIn: PUFF.smoke.fadeIn,
-  });
-  const flash = (
-    at: Vec3,
-    way: Vec3,
-    size: number,
-    ink: Vec3 = FIRE
-  ): Puff => ({
-    at,
-    way,
-    size,
-    grow: PUFF.flash.grow,
-    drag: PUFF.flash.drag,
-    pull: 0,
-    life: u(...PUFF.flash.life),
-    ink,
-    glow: PUFF.flash.glow,
-    opacity: 0,
-    soft: 1,
-    fadeIn: 0,
-  });
-  const shard = (at: Vec3, speed: number): Puff => ({
-    at,
-    way: sphere.scale(any(), u(speed / 2, speed)),
-    size: u(...PUFF.shard.size),
-    grow: 0,
-    drag: PUFF.shard.drag,
-    pull: PUFF.shard.pull,
-    life: u(...PUFF.shard.life),
-    ink: AZURE,
-    glow: PUFF.shard.glow,
-    opacity: 0,
-    soft: PUFF.shard.soft,
-    fadeIn: 0,
-  });
-  const splinter = (at: Vec3, up: Vec3): Puff => {
-    const d = sphere.normalize(sphere.add(any(), up, PUFF.splinter.rise));
-    return {
-      at,
-      way: sphere.scale(d, u(...PUFF.splinter.speed)),
-      size: u(...PUFF.splinter.size),
-      grow: 0,
-      drag: PUFF.splinter.drag,
-      pull: PUFF.splinter.pull,
-      life: u(...PUFF.splinter.life),
-      ink: TIMBER.shadow,
-      glow: 0,
-      opacity: 1,
-      soft: 0,
-      fadeIn: 0,
-    };
-  };
-  const spray = (
-    at: Vec3,
-    way: Vec3,
-    size: number,
-    grow: number,
-    drag: number,
-    life: number
-  ): Puff => ({
-    at,
-    way,
-    size,
-    grow,
-    drag,
-    pull: PUFF.spray.pull,
-    life,
-    ink: FOAM,
-    glow: 0,
-    opacity: PUFF.spray.opacity,
-    soft: PUFF.spray.soft,
-    fadeIn: 0,
-  });
-
   return {
     mesh: puffs.mesh,
-    shot(time: number, from: Vec3, dir: Vec3, gun: GunKind) {
-      const [flashes, size, puffs, spread, ink] = FIRING[gun];
-      for (let i = 0; i < flashes; i++) {
-        const at = sphere.add(
-          sphere.add(from, dir, FIRED.flash.out + FIRED.flash.step * i),
-          any(),
-          gun === 'scatter' ? FIRED.flash.scatter : 0
-        );
-        lay(
-          time,
-          flash(
-            at,
-            sphere.scale(dir, u(...FIRED.flash.speed)),
-            size + FIRED.flash.grow * i
-          )
-        );
-      }
-      for (let i = 0; i < puffs; i++) {
-        const way = sphere.add(
-          sphere.scale(dir, u(...FIRED.smoke.speed)),
-          any(),
-          spread
-        );
-        lay(
-          time,
-          smoke(
-            sphere.add(from, dir, FIRED.smoke.out),
-            way,
-            SMOKE.lit,
-            ink,
-            u(...FIRED.smoke.life),
-            gun === 'mortar' ? FIRED.smoke.mortar : FIRED.smoke.size
-          )
-        );
-      }
-    },
-    splash(time: number, at: Vec3, land: boolean, gun: GunKind) {
-      const p = sphere.scale(at, sphere.R);
-      const [k, wide] =
-        gun === 'mortar'
-          ? [SPLASH.mortar, MARK / 2]
-          : gun === 'scatter' || gun === 'repeater'
-            ? SPLASH.light
-            : SPLASH.heavy;
-      const { flash: f, dust, spray: sp, foam } = SPLASH;
-      if (gun === 'mortar')
-        for (let i = 0; i < f.count; i++)
-          lay(
-            time,
-            flash(
-              sphere.add(p, at, f.out),
-              sphere.scale(any(), f.speed),
-              f.size
-            )
-          );
-      if (land) {
-        for (let i = 0; i < dust.count * k; i++) {
-          const from = sphere.add(p, across(at), u(0, wide)),
-            way = sphere.add(
-              sphere.scale(at, u(...dust.speed)),
-              across(at),
-              u(...dust.spread)
-            );
-          lay(
-            time,
-            smoke(from, way, DUST, dust.opacity, u(...dust.life), dust.size)
-          );
-        }
-        return;
-      }
-      for (let i = 0; i < sp.count * k; i++) {
-        const from = sphere.add(p, across(at), u(0, wide)),
-          way = sphere.add(
-            sphere.scale(at, u(...sp.speed)),
-            across(at),
-            u(...sp.spread)
-          );
-        lay(
-          time,
-          spray(from, way, u(...sp.size), sp.grow, sp.drag, u(...sp.life))
-        );
-      }
-      for (let i = 0; i < foam.count * k; i++) {
-        const from = sphere.add(p, across(at), u(0, wide)),
-          way = sphere.add(
-            sphere.scale(at, u(...foam.speed)),
-            across(at),
-            u(...foam.spread)
-          );
-        lay(time, {
-          ...smoke(from, way, FOAM, foam.opacity, u(...foam.life), foam.size),
-          grow: foam.grow,
-          pull: foam.pull,
-          drag: foam.drag,
-        });
-      }
-    },
-    strike(
-      time: number,
-      at: Vec3,
-      ram: boolean,
-      shield: boolean,
-      broke: boolean
-    ) {
-      const body = ram ? HIT.ram : HIT.hull,
-        ward = broke ? HIT.broken : HIT.shield;
-      const p = sphere.scale(at, sphere.R + body.lift);
-      if (shield || broke) {
-        for (let i = 0; i < ward.flashes; i++)
-          lay(
-            time,
-            flash(p, sphere.scale(any(), HIT.ward.speed), ward.size, AZURE)
-          );
-        for (let i = 0; i < ward.shards; i++)
-          lay(time, shard(sphere.add(p, any(), ward.out), ward.speed));
-        if (shield) return;
-      }
-      for (let i = 0; i < body.splinters; i++) lay(time, splinter(p, at));
-      if (ram) return;
-      const { flash: f, smoke: s } = HIT;
-      for (let i = 0; i < f.count; i++)
-        lay(time, flash(p, sphere.scale(any(), f.speed), f.size));
-      for (let i = 0; i < s.count; i++) {
-        const way = sphere.add(
-          sphere.scale(at, u(...s.speed)),
-          any(),
-          s.spread
-        );
-        lay(time, smoke(p, way, SOOT, s.opacity, u(...s.life), s.size));
-      }
-    },
-    sink(time: number, at: Vec3) {
-      const { splinters: sl, flash: f, spray: sp, smoke: s } = WRECK;
-      const p = sphere.scale(at, sphere.R + WRECK.lift);
-      for (let i = 0; i < sl.count; i++)
-        lay(time, splinter(sphere.add(p, across(at), u(...sl.spread)), at));
-      for (let i = 0; i < f.count; i++)
-        lay(
-          time,
-          flash(sphere.add(p, at, f.out), sphere.scale(any(), f.speed), f.size)
-        );
-      for (let i = 0; i < sp.count; i++) {
-        const from = sphere.add(
-          sphere.scale(at, sphere.R),
-          across(at),
-          u(...sp.spread)
-        );
-        const way = sphere.add(
-          sphere.scale(at, u(...sp.speed)),
-          across(at),
-          u(...sp.wide)
-        );
-        lay(
-          time,
-          spray(from, way, u(...sp.size), sp.grow, sp.drag, u(...sp.life))
-        );
-      }
-      for (let i = 0; i < s.count; i++) {
-        const from = sphere.add(p, across(at), u(...s.spread)),
-          way = sphere.add(sphere.scale(at, u(...s.speed)), any(), s.wide);
-        lay(time, smoke(from, way, SOOT, s.opacity, u(...s.life), s.size));
-      }
-    },
-    worn(time: number, ships: readonly ShipDraw[], eye: Vec3) {
-      const since =
-        time - wornAt > 0 && time - wornAt < WORN_WINDOW ? time - wornAt : 0;
-      wornAt = time;
-      if (!since) return;
-      const n = smokers(ships, eye, smoking),
-        q = wornPuff,
-        at = wornAt3,
-        way = wornWay;
-      for (let i = 0; i < n; i++) {
-        const m = smoking[i];
-        if (!m) continue;
-        const s = ships[m.at],
-          w = WORN[s.wear],
-          big = Math.sqrt(Math.max(1, m.away / SMOKING.near)),
-          low = CLOSE.rise + (1 - CLOSE.rise) * m.close,
-          small = CLOSE.size + (1 - CLOSE.size) * m.close;
-        const { position: p, up, forward } = s.pose;
-        if (!w) continue;
-        for (let k = owe(s.id, 0, m.wear, since); k > 0; k--) {
-          sphere.add(p, up, SMOKING.over * low, at);
-          sphere.add(at, forward, -SMOKING.aft, at);
-          sphere.normalize(sphere.tangent(any(rand), up, rand), rand);
-          sphere.add(at, rand, u(0, PUFF.worn.drift), at);
-          sphere.scale(up, w.rise * low * u(...PUFF.worn.rise), way);
-          sphere.add(way, any(rand), PUFF.worn.wander, way);
-          q.size = w.size * big * small;
-          q.grow = w.grow * big * small;
-          q.drag = w.drag;
-          q.pull = -w.lift * low;
-          q.life = w.life * u(PUFF.worn.life, LIFE_SPREAD);
-          q.ink = w.ink;
-          q.opacity = w.opacity;
-          q.soft = 1;
-          q.fadeIn = PUFF.worn.fadeIn;
-          lay(time - u(0, since), q);
-        }
-      }
-    },
-    draw(time: number, flying: readonly BallDraw[], n: number) {
-      const since =
-        time - drawn > 0 && time - drawn < DRAWN_WINDOW ? time - drawn : 0;
-      for (let i = 0; i < n; i++) {
-        const { at, way, gun } = flying[i],
-          shot = SHOT[gun];
-        if (!shot.trail) continue;
-        const speed = Math.max(SLOWEST, Math.hypot(way[0], way[1], way[2]));
-        for (
-          let d = (time * TRAIL_STRIDE) % shot.trail;
-          d < speed * since;
-          d += shot.trail
-        ) {
-          const ago = d / speed;
-          ((trailAt[0] = at[0] - way[0] * ago),
-            (trailAt[1] = at[1] - way[1] * ago),
-            (trailAt[2] = at[2] - way[2] * ago));
-          trailPuff.size = shot.puff;
-          lay(time - ago, trailPuff);
-        }
-      }
-      drawn = time;
-      puffs.geometry.instanceCount = laid;
-      send();
-    },
+    puffs,
+    array,
+    owed,
+    smoking,
+    wornAt3,
+    wornWay,
+    wornPuff,
+    rand,
+    trailAt,
+    trailPuff,
+    draw: random(DRAW_SALT),
+    drawn: -Infinity,
+    wornAt: -Infinity,
+    head: 0,
+    laid: 0,
+    fresh: 0,
   };
+}
+
+const u = (pf: Puffs, lo: number, hi: number) => lo + (hi - lo) * pf.draw();
+const any = (pf: Puffs, out?: [number, number, number]): sphere.Vec3 => {
+  const z = u(pf, -1, 1),
+    a = u(pf, 0, 2 * Math.PI),
+    s = Math.sqrt(1 - z * z);
+  return sphere.put(out, s * Math.cos(a), s * Math.sin(a), z);
+};
+const owe = (pf: Puffs, id: number, j: number, rate: number, since: number) => {
+  const key = id * PUFFS_PER_ID + j,
+    due = (pf.owed.get(key) ?? pf.draw()) + rate * since,
+    k = Math.floor(due);
+  pf.owed.set(key, due - k);
+  return k;
+};
+const across = (pf: Puffs, up: sphere.Vec3): sphere.Vec3 =>
+  sphere.normalize(sphere.tangent(any(pf), up));
+
+function lay(pf: Puffs, born: number, p: Puff) {
+  const { array, draw } = pf,
+    o = pf.head * STRIDE;
+  ((array[o] = p.at[0]),
+    (array[o + 1] = p.at[1]),
+    (array[o + 2] = p.at[2]),
+    (array[o + 3] = born));
+  ((array[o + 4] = p.way[0]),
+    (array[o + 5] = p.way[1]),
+    (array[o + 6] = p.way[2]),
+    (array[o + 7] = p.life));
+  ((array[o + 8] = p.size),
+    (array[o + 9] = p.grow),
+    (array[o + 10] = p.drag),
+    (array[o + 11] = p.pull));
+  ((array[o + 12] = p.ink[0]),
+    (array[o + 13] = p.ink[1]),
+    (array[o + 14] = p.ink[2]),
+    (array[o + 15] = p.glow));
+  ((array[o + 16] = p.opacity),
+    (array[o + 17] = draw()),
+    (array[o + 18] = p.soft),
+    (array[o + 19] = p.fadeIn));
+  pf.head = (pf.head + 1) % PUFFS;
+  pf.laid = Math.min(PUFFS, pf.laid + 1);
+  pf.fresh++;
+}
+function send(pf: Puffs) {
+  if (pf.fresh === 0) return;
+  const b = pf.puffs.buffer,
+    n = Math.min(pf.fresh, PUFFS),
+    from = (pf.head - n + PUFFS) % PUFFS;
+  pf.fresh = 0;
+  b.clearUpdateRanges();
+  if (from + n <= PUFFS) b.addUpdateRange(from * STRIDE, n * STRIDE);
+  else {
+    b.addUpdateRange(from * STRIDE, (PUFFS - from) * STRIDE);
+    b.addUpdateRange(0, (from + n - PUFFS) * STRIDE);
+  }
+  b.needsUpdate = true;
+}
+
+const smoke = (
+  at: Vec3,
+  way: Vec3,
+  ink: Vec3,
+  opacity: number,
+  life: number,
+  size: number = PUFF.smoke.size
+): Puff => ({
+  at,
+  way,
+  size,
+  grow: PUFF.smoke.grow,
+  drag: PUFF.smoke.drag,
+  pull: PUFF.smoke.pull,
+  life,
+  ink,
+  glow: 0,
+  opacity,
+  soft: 1,
+  fadeIn: PUFF.smoke.fadeIn,
+});
+const flash = (
+  pf: Puffs,
+  at: Vec3,
+  way: Vec3,
+  size: number,
+  ink: Vec3 = FIRE
+): Puff => ({
+  at,
+  way,
+  size,
+  grow: PUFF.flash.grow,
+  drag: PUFF.flash.drag,
+  pull: 0,
+  life: u(pf, ...PUFF.flash.life),
+  ink,
+  glow: PUFF.flash.glow,
+  opacity: 0,
+  soft: 1,
+  fadeIn: 0,
+});
+const shard = (pf: Puffs, at: Vec3, speed: number): Puff => ({
+  at,
+  way: sphere.scale(any(pf), u(pf, speed / 2, speed)),
+  size: u(pf, ...PUFF.shard.size),
+  grow: 0,
+  drag: PUFF.shard.drag,
+  pull: PUFF.shard.pull,
+  life: u(pf, ...PUFF.shard.life),
+  ink: AZURE,
+  glow: PUFF.shard.glow,
+  opacity: 0,
+  soft: PUFF.shard.soft,
+  fadeIn: 0,
+});
+const splinter = (pf: Puffs, at: Vec3, up: Vec3): Puff => {
+  const d = sphere.normalize(sphere.add(any(pf), up, PUFF.splinter.rise));
+  return {
+    at,
+    way: sphere.scale(d, u(pf, ...PUFF.splinter.speed)),
+    size: u(pf, ...PUFF.splinter.size),
+    grow: 0,
+    drag: PUFF.splinter.drag,
+    pull: PUFF.splinter.pull,
+    life: u(pf, ...PUFF.splinter.life),
+    ink: TIMBER.shadow,
+    glow: 0,
+    opacity: 1,
+    soft: 0,
+    fadeIn: 0,
+  };
+};
+const spray = (
+  at: Vec3,
+  way: Vec3,
+  size: number,
+  grow: number,
+  drag: number,
+  life: number
+): Puff => ({
+  at,
+  way,
+  size,
+  grow,
+  drag,
+  pull: PUFF.spray.pull,
+  life,
+  ink: FOAM,
+  glow: 0,
+  opacity: PUFF.spray.opacity,
+  soft: PUFF.spray.soft,
+  fadeIn: 0,
+});
+
+export function puffShot(
+  pf: Puffs,
+  time: number,
+  from: Vec3,
+  dir: Vec3,
+  gun: GunKind
+): void {
+  const [flashes, size, puffs, spread, ink] = FIRING[gun];
+  for (let i = 0; i < flashes; i++) {
+    const at = sphere.add(
+      sphere.add(from, dir, FIRED.flash.out + FIRED.flash.step * i),
+      any(pf),
+      gun === 'scatter' ? FIRED.flash.scatter : 0
+    );
+    lay(
+      pf,
+      time,
+      flash(
+        pf,
+        at,
+        sphere.scale(dir, u(pf, ...FIRED.flash.speed)),
+        size + FIRED.flash.grow * i
+      )
+    );
+  }
+  for (let i = 0; i < puffs; i++) {
+    const way = sphere.add(
+      sphere.scale(dir, u(pf, ...FIRED.smoke.speed)),
+      any(pf),
+      spread
+    );
+    lay(
+      pf,
+      time,
+      smoke(
+        sphere.add(from, dir, FIRED.smoke.out),
+        way,
+        SMOKE.lit,
+        ink,
+        u(pf, ...FIRED.smoke.life),
+        gun === 'mortar' ? FIRED.smoke.mortar : FIRED.smoke.size
+      )
+    );
+  }
+}
+
+export function puffSplash(
+  pf: Puffs,
+  time: number,
+  at: Vec3,
+  land: boolean,
+  gun: GunKind
+): void {
+  const p = sphere.scale(at, sphere.R);
+  const [k, wide] =
+    gun === 'mortar'
+      ? [SPLASH.mortar, MARK / 2]
+      : gun === 'scatter' || gun === 'repeater'
+        ? SPLASH.light
+        : SPLASH.heavy;
+  const { flash: f, dust, spray: sp, foam } = SPLASH;
+  if (gun === 'mortar')
+    for (let i = 0; i < f.count; i++)
+      lay(
+        pf,
+        time,
+        flash(
+          pf,
+          sphere.add(p, at, f.out),
+          sphere.scale(any(pf), f.speed),
+          f.size
+        )
+      );
+  if (land) {
+    for (let i = 0; i < dust.count * k; i++) {
+      const from = sphere.add(p, across(pf, at), u(pf, 0, wide)),
+        way = sphere.add(
+          sphere.scale(at, u(pf, ...dust.speed)),
+          across(pf, at),
+          u(pf, ...dust.spread)
+        );
+      lay(
+        pf,
+        time,
+        smoke(from, way, DUST, dust.opacity, u(pf, ...dust.life), dust.size)
+      );
+    }
+    return;
+  }
+  for (let i = 0; i < sp.count * k; i++) {
+    const from = sphere.add(p, across(pf, at), u(pf, 0, wide)),
+      way = sphere.add(
+        sphere.scale(at, u(pf, ...sp.speed)),
+        across(pf, at),
+        u(pf, ...sp.spread)
+      );
+    lay(
+      pf,
+      time,
+      spray(from, way, u(pf, ...sp.size), sp.grow, sp.drag, u(pf, ...sp.life))
+    );
+  }
+  for (let i = 0; i < foam.count * k; i++) {
+    const from = sphere.add(p, across(pf, at), u(pf, 0, wide)),
+      way = sphere.add(
+        sphere.scale(at, u(pf, ...foam.speed)),
+        across(pf, at),
+        u(pf, ...foam.spread)
+      );
+    lay(pf, time, {
+      ...smoke(from, way, FOAM, foam.opacity, u(pf, ...foam.life), foam.size),
+      grow: foam.grow,
+      pull: foam.pull,
+      drag: foam.drag,
+    });
+  }
+}
+
+export function puffStrike(
+  pf: Puffs,
+  time: number,
+  at: Vec3,
+  ram: boolean,
+  shield: boolean,
+  broke: boolean
+): void {
+  const body = ram ? HIT.ram : HIT.hull,
+    ward = broke ? HIT.broken : HIT.shield;
+  const p = sphere.scale(at, sphere.R + body.lift);
+  if (shield || broke) {
+    for (let i = 0; i < ward.flashes; i++)
+      lay(
+        pf,
+        time,
+        flash(pf, p, sphere.scale(any(pf), HIT.ward.speed), ward.size, AZURE)
+      );
+    for (let i = 0; i < ward.shards; i++)
+      lay(pf, time, shard(pf, sphere.add(p, any(pf), ward.out), ward.speed));
+    if (shield) return;
+  }
+  for (let i = 0; i < body.splinters; i++) lay(pf, time, splinter(pf, p, at));
+  if (ram) return;
+  const { flash: f, smoke: s } = HIT;
+  for (let i = 0; i < f.count; i++)
+    lay(pf, time, flash(pf, p, sphere.scale(any(pf), f.speed), f.size));
+  for (let i = 0; i < s.count; i++) {
+    const way = sphere.add(
+      sphere.scale(at, u(pf, ...s.speed)),
+      any(pf),
+      s.spread
+    );
+    lay(pf, time, smoke(p, way, SOOT, s.opacity, u(pf, ...s.life), s.size));
+  }
+}
+
+export function puffSink(pf: Puffs, time: number, at: Vec3): void {
+  const { splinters: sl, flash: f, spray: sp, smoke: s } = WRECK;
+  const p = sphere.scale(at, sphere.R + WRECK.lift);
+  for (let i = 0; i < sl.count; i++)
+    lay(
+      pf,
+      time,
+      splinter(pf, sphere.add(p, across(pf, at), u(pf, ...sl.spread)), at)
+    );
+  for (let i = 0; i < f.count; i++)
+    lay(
+      pf,
+      time,
+      flash(
+        pf,
+        sphere.add(p, at, f.out),
+        sphere.scale(any(pf), f.speed),
+        f.size
+      )
+    );
+  for (let i = 0; i < sp.count; i++) {
+    const from = sphere.add(
+      sphere.scale(at, sphere.R),
+      across(pf, at),
+      u(pf, ...sp.spread)
+    );
+    const way = sphere.add(
+      sphere.scale(at, u(pf, ...sp.speed)),
+      across(pf, at),
+      u(pf, ...sp.wide)
+    );
+    lay(
+      pf,
+      time,
+      spray(from, way, u(pf, ...sp.size), sp.grow, sp.drag, u(pf, ...sp.life))
+    );
+  }
+  for (let i = 0; i < s.count; i++) {
+    const from = sphere.add(p, across(pf, at), u(pf, ...s.spread)),
+      way = sphere.add(sphere.scale(at, u(pf, ...s.speed)), any(pf), s.wide);
+    lay(pf, time, smoke(from, way, SOOT, s.opacity, u(pf, ...s.life), s.size));
+  }
+}
+
+export function puffsWorn(
+  pf: Puffs,
+  time: number,
+  ships: readonly ShipDraw[],
+  eye: Vec3
+): void {
+  const { smoking, rand } = pf,
+    since =
+      time - pf.wornAt > 0 && time - pf.wornAt < WORN_WINDOW
+        ? time - pf.wornAt
+        : 0;
+  pf.wornAt = time;
+  if (!since) return;
+  const n = smokers(ships, eye, smoking),
+    q = pf.wornPuff,
+    at = pf.wornAt3,
+    way = pf.wornWay;
+  for (let i = 0; i < n; i++) {
+    const m = smoking[i];
+    if (!m) continue;
+    const s = ships[m.at],
+      w = WORN[s.wear],
+      big = Math.sqrt(Math.max(1, m.away / SMOKING.near)),
+      low = CLOSE.rise + (1 - CLOSE.rise) * m.close,
+      small = CLOSE.size + (1 - CLOSE.size) * m.close;
+    const { position: p, up, forward } = s.pose;
+    if (!w) continue;
+    for (let k = owe(pf, s.id, 0, m.wear, since); k > 0; k--) {
+      sphere.add(p, up, SMOKING.over * low, at);
+      sphere.add(at, forward, -SMOKING.aft, at);
+      sphere.normalize(sphere.tangent(any(pf, rand), up, rand), rand);
+      sphere.add(at, rand, u(pf, 0, PUFF.worn.drift), at);
+      sphere.scale(up, w.rise * low * u(pf, ...PUFF.worn.rise), way);
+      sphere.add(way, any(pf, rand), PUFF.worn.wander, way);
+      q.size = w.size * big * small;
+      q.grow = w.grow * big * small;
+      q.drag = w.drag;
+      q.pull = -w.lift * low;
+      q.life = w.life * u(pf, PUFF.worn.life, LIFE_SPREAD);
+      q.ink = w.ink;
+      q.opacity = w.opacity;
+      q.soft = 1;
+      q.fadeIn = PUFF.worn.fadeIn;
+      lay(pf, time - u(pf, 0, since), q);
+    }
+  }
+}
+
+export function puffsDrawn(
+  pf: Puffs,
+  time: number,
+  flying: readonly BallDraw[],
+  n: number
+): void {
+  const { trailAt, trailPuff } = pf,
+    since =
+      time - pf.drawn > 0 && time - pf.drawn < DRAWN_WINDOW
+        ? time - pf.drawn
+        : 0;
+  for (let i = 0; i < n; i++) {
+    const { at, way, gun } = flying[i],
+      shot = SHOT[gun];
+    if (!shot.trail) continue;
+    const speed = Math.max(SLOWEST, Math.hypot(way[0], way[1], way[2]));
+    for (
+      let d = (time * TRAIL_STRIDE) % shot.trail;
+      d < speed * since;
+      d += shot.trail
+    ) {
+      const ago = d / speed;
+      ((trailAt[0] = at[0] - way[0] * ago),
+        (trailAt[1] = at[1] - way[1] * ago),
+        (trailAt[2] = at[2] - way[2] * ago));
+      trailPuff.size = shot.puff;
+      lay(pf, time - ago, trailPuff);
+    }
+  }
+  pf.drawn = time;
+  pf.puffs.geometry.instanceCount = pf.laid;
+  send(pf);
 }
