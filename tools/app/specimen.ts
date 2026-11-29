@@ -1,12 +1,5 @@
 import { SMALLEST, type Glyph } from '../../src/ui/draw/glyphs.ts';
-import {
-  INK,
-  PAPER,
-  figure,
-  glyph,
-  slip,
-  svgNode,
-} from '../../src/ui/draw/ink.ts';
+import { INK, figure, glyph, slip, svgNode } from '../../src/ui/draw/ink.ts';
 import { random } from '../../src/math/random.ts';
 import {
   JACKETS,
@@ -26,6 +19,8 @@ const W = 1180,
   APART = 22,
   ROW = 64 + 22,
   FAINT = 0.35;
+
+const PARCHMENT = `radial-gradient(ellipse at 50% 45%, #f7eedb 0%, #f0e2c4 60%, #dcc396 100%)`;
 
 interface Entry {
   name: string;
@@ -190,7 +185,7 @@ export function specimen(page: number) {
   const all = [...pages(), [portraits()]],
     shown = all[Math.min(Math.max(page, 1), all.length) - 1];
   const el = document.createElement('div');
-  el.style.cssText = `position:fixed;inset:0;z-index:5;background:${PAPER}`;
+  el.style.cssText = `position:fixed;inset:0;z-index:5;background:${PARCHMENT}`;
   el.append(
     svgNode(
       W,
