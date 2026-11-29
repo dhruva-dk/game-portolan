@@ -14,13 +14,12 @@ async function copy(text: string, area?: HTMLTextAreaElement) {
 }
 
 export function createBook() {
-  let book: HTMLDivElement | null = null;
+  const el = document.createElement('div');
 
   function open() {
-    if (book) return;
+    if (el.isConnected) return;
     trace('life', 'log opened');
     save();
-    const el = document.createElement('div');
     el.style.cssText =
       'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;' +
       'background:rgba(16,18,22,.94);color:#e8e4da;font:11px/1.35 ui-monospace,Menlo,monospace;' +
@@ -63,17 +62,16 @@ export function createBook() {
     count.style.cssText = 'align-self:center;opacity:.7';
     count.textContent = `${traced().length} lines (last ${TRACE.shown} shown)`;
     bar.append(count);
-    el.append(bar, area);
-    for (const kind of ['pointerdown', 'pointerup', 'touchstart'] as const)
-      el.addEventListener(kind, (e) => e.stopPropagation());
+    el.replaceChildren(bar, area);
     document.body.append(el);
-    book = el;
     fill();
   }
 
+  for (const kind of ['pointerdown', 'pointerup', 'touchstart'] as const)
+    el.addEventListener(kind, (e) => e.stopPropagation());
+
   function close() {
-    book?.remove();
-    book = null;
+    el.remove();
   }
 
   return { open };

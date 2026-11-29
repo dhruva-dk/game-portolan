@@ -543,8 +543,6 @@ const CAPTURED_LEFT = [
   'src/ui/base/redraw.ts',
   'src/ui/base/sequence.ts',
   'src/ui/base/touch.ts',
-  'src/ui/base/trace-audit.ts',
-  'src/ui/base/trace-book.ts',
   'src/ui/draw/rose.ts',
   'src/ui/globe/globe.ts',
   'src/ui/globe/storm-rings.ts',

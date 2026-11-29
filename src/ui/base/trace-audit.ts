@@ -1,3 +1,4 @@
+import { hold, type Clocked } from './hold.ts';
 import { after } from './clock.ts';
 import {
   TRACE,
@@ -117,8 +118,33 @@ type Press = {
   under: Element[];
 };
 
+export type Presses = ReadonlyMap<number, Press>;
+
+export type PressEvent =
+  | { type: 'Down'; id: number; press: Press }
+  | { type: 'Up'; id: number };
+
+export function pressed(s: Presses, e: PressEvent | Clocked): Presses {
+  switch (e.type) {
+    case 'Down':
+      return new Map(s).set(e.id, e.press);
+    case 'Up': {
+      if (!s.has(e.id)) return s;
+      const left = new Map(s);
+      left.delete(e.id);
+      return left;
+    }
+    default:
+      return s;
+  }
+}
+
 export function touches() {
-  const presses = new Map<number, Press>();
+  const presses = hold<Presses, PressEvent>(
+    new Map(),
+    pressed,
+    () => undefined
+  );
   const spot = (e: PointerEvent) => ({
     id: e.pointerId,
     kind: e.pointerType,
@@ -130,14 +156,20 @@ export function touches() {
     (e) => {
       const el = isElement(e.target) ? e.target : null,
         name = nameOf(el);
-      presses.set(e.pointerId, {
-        x: e.clientX,
-        y: e.clientY,
-        at: traceTime(),
-        el,
-        name,
-        fired: firedSoFar(),
-        under: el?.closest('[data-tap]') ? [] : targetsAt(e.clientX, e.clientY),
+      presses.send({
+        type: 'Down',
+        id: e.pointerId,
+        press: {
+          x: e.clientX,
+          y: e.clientY,
+          at: traceTime(),
+          el,
+          name,
+          fired: firedSoFar(),
+          under: el?.closest('[data-tap]')
+            ? []
+            : targetsAt(e.clientX, e.clientY),
+        },
       });
       const under = document.elementFromPoint(e.clientX, e.clientY);
       trace('touch', `down ${name}`, {
@@ -151,8 +183,8 @@ export function touches() {
   addEventListener(
     'pointerup',
     (e) => {
-      const p = presses.get(e.pointerId);
-      presses.delete(e.pointerId);
+      const p = presses.state.get(e.pointerId);
+      presses.send({ type: 'Up', id: e.pointerId });
       const moved = p ? Math.hypot(e.clientX - p.x, e.clientY - p.y) : -1;
       trace('touch', `up ${nameOf(e.target)}`, {
         ...spot(e),
@@ -194,7 +226,8 @@ export function touches() {
     addEventListener(
       kind,
       (e) => {
-        if (kind === 'pointercancel') presses.delete(e.pointerId);
+        if (kind === 'pointercancel')
+          presses.send({ type: 'Up', id: e.pointerId });
         trace('touch', `${kind} ${nameOf(e.target)}`, spot(e));
       },
       true

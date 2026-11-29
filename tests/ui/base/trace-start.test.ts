@@ -92,3 +92,23 @@ test('the visibility of the page is traced as it changes', () => {
     ['hidden', 'visible']
   );
 });
+
+test('the trace keeps one press per finger from down to up, and forgets a finger it never saw', async () => {
+  const { pressed } = await import('../../../src/ui/base/trace-audit.ts');
+  const press = {
+    x: 1,
+    y: 2,
+    at: 3,
+    el: null,
+    name: 'none',
+    fired: 0,
+    under: [],
+  };
+  const one = pressed(new Map(), { type: 'Down', id: 1, press });
+  const two = pressed(one, { type: 'Down', id: 2, press: { ...press, x: 9 } });
+  assert.deepEqual([...two.keys()], [1, 2]);
+  assert.equal(one.size, 1);
+  const up = pressed(two, { type: 'Up', id: 1 });
+  assert.deepEqual([...up.keys()], [2]);
+  assert.equal(pressed(up, { type: 'Up', id: 7 }), up);
+});
