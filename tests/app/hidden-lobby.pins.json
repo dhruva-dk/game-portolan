@@ -1,0 +1,21 @@
+{
+  "team": [
+    "team opening | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer | said lobby.welcome folding | timers [] | moving 16 | left press folding div | e378930b797aee2a",
+    "-- back",
+    "[show] risen off lobby/div.piece.top.left",
+    "[show] risen off lobby/div.piece.bottom.left",
+    "[show] risen off lobby/div.piece.bottom.right",
+    "[guide] says team.seats",
+    "back | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer,bubble | said team.seats | timers [] | moving 3 | left  | 45ed656d925645cc",
+    "line | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer,bubble | said team.seats | timers [] | left  | 45ed656d925645cc"
+  ],
+  "sea": [
+    "line up | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | c3f8ff079ce79d5a",
+    "[guide] folds sea.steer",
+    "[guide] says sea.fire",
+    "-- back",
+    "[edge] sea.paused false → true",
+    "[edge] sea.bubble \"sea.steer\" → \"sea.fire\"",
+    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.fire | timers [] | moving 3 | left  | 71794d08b807616f"
+  ]
+}

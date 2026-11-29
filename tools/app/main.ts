@@ -1,5 +1,5 @@
 import { createNewCareerService } from '../../src/app/new-career-service.ts';
-import { createFrames } from '../../src/app/frames.ts';
+import { createFrames, pageHost } from '../../src/ui/base/frames.ts';
 import { createPlayService } from '../../src/app/play-service.ts';
 import { createSettings, deviceStore } from '../../src/app/settings-store.ts';
 import { RELEASE, createStage } from '../../src/app/stage.ts';
@@ -24,7 +24,7 @@ const COVER_MS = 250;
 startTrace();
 loaded('script');
 
-const frames = createFrames();
+const frames = createFrames(pageHost);
 const cover = createLoading();
 void cover.show(true, true);
 await wait('cover hold', COVER_MS);

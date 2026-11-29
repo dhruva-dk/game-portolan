@@ -1,0 +1,17 @@
+{
+  "result": [
+    "result landing hiding | svg,div,result | taps result | said  | timers [\"landed rest\"] | moving 21 | left  | 294c504bc01e9966",
+    "[timer] fire landed rest",
+    "-- back",
+    "[guide] says result.placing",
+    "back | svg,div,result | taps bubble,result | said result.placing | timers [] | moving 3 | left  | 645931736d1fab42",
+    "rested | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 801476d0372d90d1"
+  ],
+  "paper": [
+    "paper mid-toss hiding | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said paper.names folding | timers [] | moving 6 | left press folding div,tossed div | 4c6baaaf29483793",
+    "-- back",
+    "[guide] says lobby.opening",
+    "back | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 3 | left  | 77a8c03378283fb6",
+    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 77a8c03378283fb6"
+  ]
+}

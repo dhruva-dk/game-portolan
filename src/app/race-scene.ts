@@ -1,4 +1,4 @@
-import { settleSlice } from './frames.ts';
+import { settleSlice } from '../ui/base/frames.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/people.ts';

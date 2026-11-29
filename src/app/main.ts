@@ -9,7 +9,7 @@ import { trace } from '../ui/base/trace.ts';
 import { createLoading } from '../ui/widgets/loading.ts';
 import { careerSummary } from './career-trace.ts';
 import { createNewCareerService } from './new-career-service.ts';
-import { createFrames } from './frames.ts';
+import { createFrames, pageHost } from '../ui/base/frames.ts';
 import { launchOf, recordOf, type Begun } from './launch.ts';
 import { runLobby } from './lobby-scene.ts';
 import { createPlayService } from './play-service.ts';
@@ -25,7 +25,7 @@ const RETRY = { first: 500, most: 8000 } as const;
 startTrace();
 loaded('script');
 
-const frames = createFrames();
+const frames = createFrames(pageHost);
 const loading = createLoading();
 void loading.show(true, true);
 const store = indexedStore();

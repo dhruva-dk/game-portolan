@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { page } from './installed.ts';
 import { animating, fingerprint, pointer, tree, type Element } from './dom.ts';
-import { timeFrom, tick } from '../../../src/ui/base/clock.ts';
-import { snapshot } from '../../../src/ui/base/trace.ts';
+import { createFrames, type FrameHost } from '../../../src/ui/base/frames.ts';
+import { snapshot, trace, traced } from '../../../src/ui/base/trace.ts';
 import '../../../src/ui/base/timers.ts';
 
 export const TRANSIENT = [
@@ -17,8 +17,35 @@ export const TRANSIENT = [
   'floated',
 ];
 
-const clock = { t: 1000, pointer: 0 };
-timeFrom(() => clock.t);
+const clock = { t: 1000, pointer: 0, asked: 0 };
+const HIDDEN_ALIGN = 1000;
+const pumps = new Map<number, () => void>();
+const wakes = new Map<number, { at: number; run: () => void }>();
+
+const host: FrameHost = {
+  now: () => clock.t,
+  frame(run) {
+    pumps.set(++clock.asked, run);
+    return clock.asked;
+  },
+  unframe: (id) => pumps.delete(id),
+  wake(run, ms) {
+    const at = clock.t + ms;
+    wakes.set(++clock.asked, {
+      at: page.document.hidden
+        ? Math.ceil(at / HIDDEN_ALIGN) * HIDDEN_ALIGN
+        : at,
+      run,
+    });
+    return clock.asked;
+  },
+  unwake: (id) => wakes.delete(id),
+  hidden: () => page.document.hidden,
+  onVisibility: (change) =>
+    page.document.addEventListener('visibilitychange', change),
+};
+
+export const frames = createFrames(host);
 
 type Step = (ms: number) => void;
 const each = new Set<Step>();
@@ -34,19 +61,55 @@ export async function settle(): Promise<void> {
   for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
 }
 
+async function woken(until: number): Promise<void> {
+  for (;;) {
+    const next = [...wakes].sort(([, a], [, b]) => a.at - b.at)[0];
+    if (next === undefined || next[1].at > until) break;
+    wakes.delete(next[0]);
+    clock.t = Math.max(clock.t, next[1].at);
+    next[1].run();
+    await settle();
+  }
+  clock.t = until;
+}
+
 export async function frame(ms = 16): Promise<void> {
-  clock.t += ms;
+  await woken(clock.t + ms);
   if (page.document.hidden) {
     await settle();
     return;
   }
   page.document.advance(clock.t);
   await settle();
-  tick(clock.t);
+  const due = [...pumps.values()];
+  pumps.clear();
+  for (const run of due) run();
   await settle();
   for (const step of [...each]) step(ms);
   page.frame(clock.t);
   await settle();
+}
+
+const since = (mark: string) => {
+  const all = traced();
+  return all
+    .slice(all.lastIndexOf(mark) + 1)
+    .map((l) => l.replace(/^\+\d+ f\d+ /, ''));
+};
+
+export async function away(
+  ms: number
+): Promise<{ hidden: string[]; back: string[] }> {
+  trace('drive', 'hide');
+  page.hide(true);
+  const mark = traced().at(-1) ?? '';
+  await run(ms);
+  const hidden = since(mark);
+  trace('drive', 'show');
+  page.hide(false);
+  const shown = traced().at(-1) ?? '';
+  await frame();
+  return { hidden, back: since(shown) };
 }
 
 export async function run(ms: number, step = 16): Promise<void> {

@@ -10,7 +10,7 @@ import type { Snapshot } from '../render/snapshot.ts';
 import { FLEET_SIZE } from '../sim/tuning.ts';
 import { onResize, uiLayer, viewport } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
-import { stopwatch, type Frames } from './frames.ts';
+import { stopwatch, type Frames } from '../ui/base/frames.ts';
 
 interface Setup {
   seed: number;

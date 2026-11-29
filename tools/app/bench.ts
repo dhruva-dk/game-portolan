@@ -1,5 +1,5 @@
 import { stopwatch } from '../stopwatch.ts';
-import { settleSlice } from '../../src/app/frames.ts';
+import { settleSlice } from '../../src/ui/base/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame, type Game } from '../../src/play/game.ts';
 import { IDLE } from '../../src/play/thumbs.ts';

@@ -194,7 +194,7 @@ const DETERMINISTIC = ['math', 'livery', 'planet', 'sim', 'career'];
 const ROOT = import.meta.dirname;
 
 const BUILT_ONCE = {
-  'src/app/frames.ts': { createFrames: ['src/app/main.ts'] },
+  'src/ui/base/frames.ts': { createFrames: ['src/app/main.ts'] },
   'src/app/stage.ts': { createStage: ['src/app/main.ts'] },
   'src/app/frame-meter.ts': { createMeter: ['src/app/stage.ts'] },
   'src/app/save.ts': {
@@ -220,13 +220,13 @@ const BUILT_ONCE = {
     createGuide: ['src/app/lobby-scene.ts', 'src/app/race-scene.ts'],
   },
   'src/ui/base/clock.ts': {
-    tick: ['src/app/frames.ts'],
-    timeFrom: ['src/app/frames.ts'],
+    tick: ['src/ui/base/frames.ts'],
+    timeFrom: ['src/ui/base/frames.ts'],
   },
 };
 
 const WALL_TIME_IN = [
-  'src/app/frames.ts',
+  'src/ui/base/frames.ts',
   'src/ui/base/trace.ts',
   'src/render/load.ts',
   'src/render/land/bake.ts',
