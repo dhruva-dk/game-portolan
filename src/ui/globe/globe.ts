@@ -15,8 +15,11 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 import {
-  createRings,
   head,
+  ringOf,
+  ringed,
+  type Rings,
+  type Storm,
   strokeNext,
   strokeWay,
   traceWay,
@@ -44,6 +47,7 @@ import {
 } from '../draw/ink.ts';
 import { rhumbs } from '../draw/marks.ts';
 import { dragged, onTap, eventTime } from '../base/touch.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import {
   insets,
   onResize,
@@ -52,7 +56,7 @@ import {
   type Insets,
 } from '../base/page.ts';
 
-type GlobeState = Pick<
+export type GlobeState = Pick<
   Status,
   'at' | 'heading' | 'afloat' | 'storm' | 'closing' | 'eye' | 'next'
 >;
@@ -107,11 +111,11 @@ export const SWIRL = (() => {
   return path;
 })();
 
-interface Spin {
-  lat: number;
-  lon: number;
-  vLat: number;
-  vLon: number;
+export interface Spin {
+  readonly lat: number;
+  readonly lon: number;
+  readonly vLat: number;
+  readonly vLon: number;
 }
 
 const under = (t: Spin): Vec3 => [
@@ -254,115 +258,305 @@ export interface Orbit {
   step(dt: number): void;
 }
 
+export type Finger = {
+  readonly x: number;
+  readonly y: number;
+  readonly t: number;
+};
+
+export type Orbiting = {
+  readonly spin: Spin;
+  readonly want: number;
+  readonly d: number;
+  readonly fingers: ReadonlyMap<number, Finger>;
+  readonly tap: {
+    readonly id: number;
+    readonly x: number;
+    readonly y: number;
+  } | null;
+  readonly tapped: { readonly x: number; readonly y: number } | null;
+};
+
+export type OrbitEvent =
+  | { type: 'Down'; id: number; x: number; y: number; t: number }
+  | { type: 'Move'; id: number; x: number; y: number; t: number; f: number }
+  | { type: 'Lift'; id: number; t: number; up: boolean }
+  | { type: 'Wheel'; dy: number }
+  | { type: 'Aim'; at: Vec3 }
+  | { type: 'Reset'; at: Vec3 }
+  | { type: 'Clear' }
+  | { type: 'Step'; dt: number };
+
+export const unorbited = (): Orbiting => ({
+  spin: { lat: 0, lon: 0, vLat: 0, vLon: 0 },
+  want: FARTHEST,
+  d: FARTHEST,
+  fingers: new Map(),
+  tap: null,
+  tapped: null,
+});
+
+function carried(s: Orbiting, f: number, dx: number, dy: number) {
+  const rp = f / (s.d - 1),
+    lon = -dx / (rp * Math.max(HAND.level, Math.cos(s.spin.lat))),
+    lat = dy / rp;
+  return {
+    spin: { ...s.spin, lon: s.spin.lon + lon, lat: latitude(s.spin.lat + lat) },
+    lon,
+    lat,
+  };
+}
+
+function aimed(at: Vec3): Spin {
+  const u = normalize(at);
+  return {
+    lat: latitude(Math.asin(u[1])),
+    lon: Math.atan2(-u[2], u[0]),
+    vLat: 0,
+    vLon: 0,
+  };
+}
+
+function moved(
+  s: Orbiting,
+  e: Extract<OrbitEvent, { type: 'Move' }>
+): Orbiting {
+  const f = s.fingers.get(e.id);
+  if (!f) return s;
+  const tap = s.tap && dragged(s.tap.x, s.tap.y, e.x, e.y) ? null : s.tap;
+  const fingers = new Map(s.fingers).set(e.id, { x: e.x, y: e.y, t: e.t });
+  if (s.fingers.size === 1 && !tap) {
+    const c = carried(s, e.f, e.x - f.x, e.y - f.y),
+      dt = Math.max(HAND.least, (e.t - f.t) / 1000);
+    const spin = {
+      ...c.spin,
+      vLon: c.spin.vLon * (1 - HAND.blend) + (c.lon / dt) * HAND.blend,
+      vLat: c.spin.vLat * (1 - HAND.blend) + (c.lat / dt) * HAND.blend,
+    };
+    return { ...s, tap, fingers, spin };
+  }
+  if (s.fingers.size === 2) {
+    const other = [...s.fingers].reduce((o, [k, q]) => (k !== e.id ? q : o), f);
+    const d0 = Math.hypot(f.x - other.x, f.y - other.y),
+      d1 = Math.hypot(e.x - other.x, e.y - other.y);
+    const want =
+      d0 > HAND.pinch && d1 > HAND.pinch
+        ? reach(1 + ((s.want - 1) * d0) / d1)
+        : s.want;
+    const c = carried(s, e.f, (e.x - f.x) / 2, (e.y - f.y) / 2);
+    return { ...s, tap, fingers, want, spin: c.spin };
+  }
+  return { ...s, tap, fingers };
+}
+
+function stepped(s: Orbiting, dt: number): Orbiting {
+  const free = s.fingers.size === 0,
+    { spin } = s;
+  if (s.d === s.want && (!free || (spin.vLon === 0 && spin.vLat === 0)))
+    return s;
+  const k = Math.exp(-DRAG * dt);
+  return {
+    ...s,
+    spin:
+      free && (spin.vLon !== 0 || spin.vLat !== 0)
+        ? {
+            lon: spin.lon + spin.vLon * dt,
+            lat: latitude(spin.lat + spin.vLat * dt),
+            vLon: spin.vLon * k,
+            vLat: spin.vLat * k,
+          }
+        : spin,
+    d: s.d + (s.want - s.d) * (1 - Math.exp(-FLY * dt)),
+  };
+}
+
+export function orbited(s: Orbiting, e: OrbitEvent | Clocked): Orbiting {
+  switch (e.type) {
+    case 'Down': {
+      const fingers = new Map(s.fingers).set(e.id, { x: e.x, y: e.y, t: e.t });
+      return {
+        ...s,
+        fingers,
+        tap: fingers.size === 1 ? { id: e.id, x: e.x, y: e.y } : null,
+        spin: { ...s.spin, vLat: 0, vLon: 0 },
+      };
+    }
+    case 'Move':
+      return moved(s, e);
+    case 'Lift': {
+      const f = s.fingers.get(e.id);
+      if (!f) return s;
+      const fingers = new Map(s.fingers);
+      fingers.delete(e.id);
+      const stop = e.t - f.t > HAND.still || fingers.size > 0;
+      const tapped =
+        s.tap && s.tap.id === e.id && e.up
+          ? { x: s.tap.x, y: s.tap.y }
+          : s.tapped;
+      return {
+        ...s,
+        fingers,
+        tap: null,
+        tapped,
+        spin: stop ? { ...s.spin, vLat: 0, vLon: 0 } : s.spin,
+      };
+    }
+    case 'Wheel':
+      return {
+        ...s,
+        want: reach(1 + (s.want - 1) * Math.exp(e.dy * HAND.wheel)),
+      };
+    case 'Aim':
+      return { ...s, spin: aimed(e.at) };
+    case 'Reset':
+      return { ...s, spin: aimed(e.at), want: FARTHEST, d: FARTHEST };
+    case 'Clear':
+      return s.fingers.size === 0 && s.tap === null
+        ? s
+        : { ...s, fingers: new Map(), tap: null };
+    case 'Step':
+      return stepped(s, e.dt);
+    default:
+      return s;
+  }
+}
+
 export function createOrbit(
   root: HTMLElement,
   o: { f(): number; tap?(x: number, y: number): void }
 ): Orbit {
-  const spin: Spin = { lat: 0, lon: 0, vLat: 0, vLon: 0 };
-  let want = FARTHEST,
-    d = FARTHEST;
-  const fingers = new Map<number, { x: number; y: number; t: number }>();
-  let tap: { id: number; x: number; y: number } | null = null;
-  const perRadian = () => o.f() / (d - 1);
-  const carry = (dx: number, dy: number) => {
-    const rp = perRadian(),
-      lon = -dx / (rp * Math.max(HAND.level, Math.cos(spin.lat))),
-      lat = dy / rp;
-    spin.lon += lon;
-    spin.lat = latitude(spin.lat + lat);
-    return { lon, lat };
-  };
+  const held = hold<Orbiting, OrbitEvent>(unorbited(), orbited, (a, b) => {
+    if (b.tapped !== a.tapped && b.tapped !== null)
+      o.tap?.(b.tapped.x, b.tapped.y);
+  });
 
   root.addEventListener('pointerdown', (e) => {
     root.setPointerCapture(e.pointerId);
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: eventTime(e) });
-    tap =
-      fingers.size === 1
-        ? { id: e.pointerId, x: e.clientX, y: e.clientY }
-        : null;
-    spin.vLat = spin.vLon = 0;
+    held.send({
+      type: 'Down',
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      t: eventTime(e),
+    });
   });
-  root.addEventListener('pointermove', (e) => {
-    const f = fingers.get(e.pointerId);
-    if (!f) return;
-    if (tap && dragged(tap.x, tap.y, e.clientX, e.clientY)) tap = null;
-    if (fingers.size === 1 && !tap) {
-      const moved = carry(e.clientX - f.x, e.clientY - f.y),
-        s = Math.max(HAND.least, (eventTime(e) - f.t) / 1000);
-      spin.vLon = spin.vLon * (1 - HAND.blend) + (moved.lon / s) * HAND.blend;
-      spin.vLat = spin.vLat * (1 - HAND.blend) + (moved.lat / s) * HAND.blend;
-    } else if (fingers.size === 2) {
-      let other = f;
-      for (const [k, q] of fingers) if (k !== e.pointerId) other = q;
-      const d0 = Math.hypot(f.x - other.x, f.y - other.y),
-        d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-      if (d0 > HAND.pinch && d1 > HAND.pinch)
-        want = reach(1 + ((want - 1) * d0) / d1);
-      carry((e.clientX - f.x) / 2, (e.clientY - f.y) / 2);
-    }
-    f.x = e.clientX;
-    f.y = e.clientY;
-    f.t = eventTime(e);
-  });
-  const lift = (e: PointerEvent) => {
-    const f = fingers.get(e.pointerId);
-    if (!f) return;
-    fingers.delete(e.pointerId);
-    if (eventTime(e) - f.t > HAND.still || fingers.size)
-      spin.vLat = spin.vLon = 0;
-    if (tap && tap.id === e.pointerId && e.type === 'pointerup')
-      o.tap?.(tap.x, tap.y);
-    tap = null;
-  };
+  root.addEventListener('pointermove', (e) =>
+    held.send({
+      type: 'Move',
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      t: eventTime(e),
+      f: o.f(),
+    })
+  );
+  const lift = (e: PointerEvent) =>
+    held.send({
+      type: 'Lift',
+      id: e.pointerId,
+      t: eventTime(e),
+      up: e.type === 'pointerup',
+    });
   root.addEventListener('pointerup', lift);
   root.addEventListener('pointercancel', lift);
   root.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      want = reach(1 + (want - 1) * Math.exp(e.deltaY * HAND.wheel));
+      held.send({ type: 'Wheel', dy: e.deltaY });
     },
     { passive: false }
   );
 
-  const aim = (at: Vec3) => {
-    const u = normalize(at);
-    spin.lat = latitude(Math.asin(u[1]));
-    spin.lon = Math.atan2(-u[2], u[0]);
-    spin.vLat = spin.vLon = 0;
-  };
-
   return {
-    spin,
+    get spin() {
+      return held.state.spin;
+    },
     get d() {
-      return d;
+      return held.state.d;
     },
     get held() {
-      return fingers.size > 0;
+      return held.state.fingers.size > 0;
     },
-    aim,
-    reset(at) {
-      aim(at);
-      want = d = FARTHEST;
-    },
-    clear() {
-      fingers.clear();
-      tap = null;
-    },
-    step(dt) {
-      if (!fingers.size) {
-        spin.lon += spin.vLon * dt;
-        spin.lat = latitude(spin.lat + spin.vLat * dt);
-        const k = Math.exp(-DRAG * dt);
-        spin.vLon *= k;
-        spin.vLat *= k;
-      }
-      d += (want - d) * (1 - Math.exp(-FLY * dt));
-    },
+    aim: (at) => held.send({ type: 'Aim', at }),
+    reset: (at) => held.send({ type: 'Reset', at }),
+    clear: () => held.send({ type: 'Clear' }),
+    step: (dt) => held.send({ type: 'Step', dt }),
   };
 }
 
-export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
+export interface Globe {
+  show(s: GlobeState): void;
+  readonly waiting: boolean;
+  hold(picture: HTMLCanvasElement): void;
+  close(): void;
+  update(s: GlobeState): void;
+  step(dt: number, cap: StormDraw): Eye | null;
+}
+
+export type Globing = {
+  readonly shown: GlobeState | null;
+  readonly picture: HTMLCanvasElement | null;
+  readonly layout: Layout;
+  readonly rings: Rings;
+};
+
+export type GlobeEvent =
+  | { type: 'Show'; shown: GlobeState; layout: Layout }
+  | { type: 'Laid'; layout: Layout }
+  | { type: 'Held'; picture: HTMLCanvasElement }
+  | { type: 'Update'; shown: GlobeState }
+  | { type: 'Close' }
+  | { type: 'Inked'; storms: readonly Storm[] };
+
+const RINGS_KEPT = 4;
+
+export const unglobed = (): Globing => ({
+  shown: null,
+  picture: null,
+  layout: layoutFor(1, 1, 1, { top: 0, right: 0, bottom: 0, left: 0 }),
+  rings: [],
+});
+
+export function globed(s: Globing, e: GlobeEvent | Clocked): Globing {
+  switch (e.type) {
+    case 'Show':
+      return { ...s, shown: e.shown, picture: null, layout: e.layout };
+    case 'Laid':
+      return s.shown === null ? s : { ...s, layout: e.layout };
+    case 'Held':
+      return s.shown === null || s.picture !== null
+        ? s
+        : { ...s, picture: e.picture };
+    case 'Update':
+      return s.shown === null ? s : { ...s, shown: e.shown };
+    case 'Close':
+      return s.shown === null && s.picture === null
+        ? s
+        : { ...s, shown: null, picture: null };
+    case 'Inked': {
+      const rings = ringed(s.rings, RINGS_KEPT, e.storms);
+      return rings === s.rings ? s : { ...s, rings };
+    }
+    default:
+      return s;
+  }
+}
+
+export const inked = (cap: StormDraw, s: GlobeState): readonly Storm[] => [
+  ...(cap.radius < Math.PI - 0.01
+    ? [{ center: cap.center, radius: cap.radius * R }]
+    : []),
+  ...(s.next && s.next.radius < R * Math.PI * 0.99 ? [s.next] : []),
+];
+
+const readKey = (s: GlobeState | null) =>
+  s === null ? '' : `${s.afloat} ${clock(s.storm)} ${s.closing}`;
+
+export function createGlobe(
+  coasts: readonly Coast[],
+  o: { closed(): void }
+): Globe {
   const root = screen(true);
   root.style.zIndex = '2';
   root.style.touchAction = 'none';
@@ -377,7 +571,7 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
   backdrop.style.cssText = 'position:absolute;left:0;top:0';
   root.appendChild(backdrop);
   const dim = backdrop.getContext('2d')!;
-  let held: HTMLCanvasElement | null = null;
+  const kept = document.createElement('canvas');
   const sheet = layer('inset:0');
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;left:0;top:0';
@@ -408,15 +602,12 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
   );
   onTap(shut, () => o.closed());
 
-  let state: GlobeState | null = null,
-    read = '';
-  let L = layoutFor(1, 1, 1, { top: 0, right: 0, bottom: 0, left: 0 });
   const seen: Seen = { x: 0, y: 0, facing: 0 };
-  const rings = createRings(4);
   const ahead: Seen = { x: 0, y: 0, facing: 0 };
+  const measured = () =>
+    layoutFor(viewport().w, viewport().h, viewport().k, insets());
 
-  function lay() {
-    L = layoutFor(viewport().w, viewport().h, viewport().k, insets());
+  function lay(L: Layout, pictured: boolean) {
     const { w, h, k } = L,
       x = L.x / k,
       y = L.y / k,
@@ -469,19 +660,16 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
       el.style.width = `${w}px`;
       el.style.height = `${h}px`;
     }
-    paint();
+    paint(L, pictured);
   }
-  onResize(() => {
-    if (state) lay();
-  });
 
-  function paint() {
+  function paint(L: Layout, pictured: boolean) {
     const W = backdrop.width,
       H = backdrop.height,
       k = W / L.w;
     dim.globalCompositeOperation = 'source-over';
     dim.clearRect(0, 0, W, H);
-    if (held) dim.drawImage(held, 0, 0, W, H);
+    if (pictured) dim.drawImage(kept, 0, 0, W, H);
     dim.fillStyle = alpha(SHADOW, 0.45);
     dim.fillRect(0, 0, W, H);
     dim.globalCompositeOperation = 'destination-out';
@@ -505,8 +693,10 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
     }
   }
 
-  function ink(e: Sight, cap: StormDraw) {
-    const win = L,
+  function ink(g: Globing, e: Sight, cap: StormDraw) {
+    const L = g.layout,
+      state = g.shown,
+      win = L,
       dpr = canvas.width / L.w,
       k = L.k;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -527,7 +717,7 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
     ctx.globalAlpha = 1;
     if (cap.radius < Math.PI - 0.01) {
       const calm = Math.cos(cap.radius + 40 / R),
-        s = Math.min(1.4, perRadian() / 250);
+        s = Math.min(1.4, L.f / (orbit.d - 1) / 250);
       ctx.fillStyle = INKS.swirl;
       ctx.strokeStyle = INKS.swirlLine;
       ctx.lineWidth = 0.8;
@@ -544,7 +734,7 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
         ctx.stroke(SWIRL);
         ctx.restore();
       }
-      trace(e, rings(cap.center, cap.radius * R), true);
+      trace(e, ringOf(g.rings, cap.center, cap.radius * R), true);
       ctx.strokeStyle = INKS.halo;
       ctx.lineWidth = 6 * k;
       ctx.stroke();
@@ -552,7 +742,7 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
       ctx.lineWidth = 3 * k;
       ctx.stroke();
     }
-    if (state) calms(e, state, k);
+    if (state) calms(g.rings, e, state, k);
     ctx.restore();
     const p = state ? project(e, state.at, seen) : null;
     const shown =
@@ -566,10 +756,10 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
     }
   }
 
-  function calms(e: Sight, s: GlobeState, k: number) {
+  function calms(rings: Rings, e: Sight, s: GlobeState, k: number) {
     const next = s.next && s.next.radius < R * Math.PI * 0.99 ? s.next : null;
     if (next) {
-      trace(e, rings(next.center, next.radius), true);
+      trace(e, ringOf(rings, next.center, next.radius), true);
       strokeNext(ctx, k);
     }
     const calm = s.eye.radius < R * Math.PI * 0.99 ? s.eye : null,
@@ -584,11 +774,7 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
     if (tip) wayHead(ctx, tip, k);
   }
 
-  function readout() {
-    if (!state) return;
-    const key = `${state.afloat} ${clock(state.storm)} ${state.closing}`;
-    if (key === read) return;
-    read = key;
+  function readout(state: GlobeState) {
     const closing = state.closing || state.storm < STORM_WARNS;
     afloat.innerHTML = svg(
       80,
@@ -610,58 +796,68 @@ export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
     );
   }
 
-  const off = (x: number, y: number) =>
-    x < L.panel.x ||
-    x > L.panel.x + L.panel.w ||
-    y < L.panel.y ||
-    y > L.panel.y + L.panel.h;
+  const held = hold<Globing, GlobeEvent>(unglobed(), globed, (a, b) => {
+    if (b.shown === null) {
+      if (a.shown !== null) {
+        root.hidden = true;
+        orbit.clear();
+      }
+      return;
+    }
+    if (b.layout !== a.layout) lay(b.layout, b.picture !== null);
+    if (b.picture !== a.picture && b.picture !== null) {
+      kept.width = b.picture.width;
+      kept.height = b.picture.height;
+      kept.getContext('2d')!.drawImage(b.picture, 0, 0);
+      paint(b.layout, true);
+      root.hidden = false;
+    }
+    if (readKey(b.shown) !== readKey(a.shown)) readout(b.shown);
+  });
+
+  onResize(() => held.send({ type: 'Laid', layout: measured() }));
+
+  const off = (x: number, y: number) => {
+    const L = held.state.layout;
+    return (
+      x < L.panel.x ||
+      x > L.panel.x + L.panel.w ||
+      y < L.panel.y ||
+      y > L.panel.y + L.panel.h
+    );
+  };
   const orbit = createOrbit(root, {
-    f: () => L.f,
+    f: () => held.state.layout.f,
     tap: (x, y) => {
       if (off(x, y)) o.closed();
     },
   });
-  const perRadian = () => L.f / (orbit.d - 1);
-
-  function close() {
-    root.hidden = true;
-    state = null;
-    held = null;
-    orbit.clear();
-  }
 
   return {
-    show(s: GlobeState) {
-      state = s;
+    show(s) {
       orbit.reset(s.at);
-      read = '';
-      held = null;
-      lay();
-      readout();
+      held.send({ type: 'Show', shown: s, layout: measured() });
     },
     get waiting() {
-      return state !== null && held === null;
+      return held.state.shown !== null && held.state.picture === null;
     },
-    hold(picture: HTMLCanvasElement) {
-      if (!state || held) return;
-      held = document.createElement('canvas');
-      held.width = picture.width;
-      held.height = picture.height;
-      held.getContext('2d')!.drawImage(picture, 0, 0);
-      paint();
-      root.hidden = false;
+    hold(picture) {
+      held.send({ type: 'Held', picture });
     },
-    close,
-    update(s: GlobeState) {
-      if (!state) return;
-      state = s;
-      readout();
+    close() {
+      held.send({ type: 'Close' });
     },
-    step(dt: number, cap: StormDraw): Eye | null {
-      if (!state || !held) return null;
+    update(s) {
+      held.send({ type: 'Update', shown: s });
+    },
+    step(dt, cap) {
+      const g = held.state;
+      if (!g.shown || !g.picture) return null;
       orbit.step(dt);
-      const e = eyeFor(orbit.spin, orbit.d, L);
-      ink(e, cap);
+      held.send({ type: 'Inked', storms: inked(cap, g.shown) });
+      const L = held.state.layout,
+        e = eyeFor(orbit.spin, orbit.d, L);
+      ink(held.state, e, cap);
       return {
         kind: 'space',
         position: e.at,

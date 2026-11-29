@@ -1,8 +1,13 @@
 import { page } from '../base/installed.ts';
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { FakeWheelEvent, pointer } from '../base/dom.ts';
 import { pinsFor } from '../base/drive.ts';
-import { createOrbit } from '../../../src/ui/globe/globe.ts';
+import {
+  createOrbit,
+  orbited,
+  unorbited,
+} from '../../../src/ui/globe/globe.ts';
 
 const pin = pinsFor(import.meta.url);
 
@@ -117,4 +122,48 @@ test('two fingers pinch the orbit nearer and turn it by half their motion, the w
   orbit.aim([0, 0, -1]);
   log.push(seen('aimed'));
   pin('pinch', log);
+});
+
+test('the orbit reducer keeps the same value for a step with nothing to move, and for a lift or move of an unknown finger', () => {
+  const rest = orbited(unorbited(), { type: 'Reset', at: [0, 0, 1] });
+  assert.equal(orbited(rest, { type: 'Step', dt: 1 / 60 }), rest);
+  assert.equal(orbited(rest, { type: 'Lift', id: 3, t: 0, up: true }), rest);
+  assert.equal(
+    orbited(rest, { type: 'Move', id: 3, x: 0, y: 0, t: 0, f: 300 }),
+    rest
+  );
+  assert.equal(orbited(rest, { type: 'Clear' }), rest);
+  const wheeled = orbited(rest, { type: 'Wheel', dy: -300 });
+  assert.ok(wheeled.want < rest.want);
+  const flown = orbited(wheeled, { type: 'Step', dt: 1 / 60 });
+  assert.ok(flown.d < rest.d && flown.d > wheeled.want);
+  assert.equal(flown.spin, wheeled.spin);
+});
+
+test('a lift tells of a tap only for the finger that pressed it, on a pointerup, with no drag between', () => {
+  const down = orbited(unorbited(), { type: 'Down', id: 1, x: 5, y: 6, t: 0 });
+  const up = orbited(down, { type: 'Lift', id: 1, t: 10, up: true });
+  assert.deepEqual(
+    [up.tapped, up.tap, up.fingers.size],
+    [{ x: 5, y: 6 }, null, 0]
+  );
+  const cancelled = orbited(down, { type: 'Lift', id: 1, t: 10, up: false });
+  assert.equal(cancelled.tapped, null);
+  const dragged = orbited(down, {
+    type: 'Move',
+    id: 1,
+    x: 60,
+    y: 6,
+    t: 5,
+    f: 300,
+  });
+  assert.equal(
+    orbited(dragged, { type: 'Lift', id: 1, t: 10, up: true }).tapped,
+    null
+  );
+  const two = orbited(down, { type: 'Down', id: 2, x: 50, y: 6, t: 1 });
+  assert.equal(
+    orbited(two, { type: 'Lift', id: 1, t: 10, up: true }).tapped,
+    null
+  );
 });

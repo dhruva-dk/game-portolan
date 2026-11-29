@@ -35,6 +35,45 @@ function stormRing(storm: Storm, n = 96): Vec3[] {
   });
 }
 
+export type Ring = {
+  readonly center: Vec3;
+  readonly radius: number;
+  readonly ring: readonly Vec3[];
+};
+
+export type Rings = readonly Ring[];
+
+const at = (k: Ring, center: Vec3, radius: number) =>
+  k.radius === radius &&
+  k.center[0] === center[0] &&
+  k.center[1] === center[1] &&
+  k.center[2] === center[2];
+
+export function ringed(
+  kept: Rings,
+  keep: number,
+  storms: readonly Storm[],
+  n = 180
+): Rings {
+  return storms.reduce<Rings>((rings, { center, radius }) => {
+    if (rings.some((k) => at(k, center, radius))) return rings;
+    const c: Vec3 = [center[0], center[1], center[2]];
+    return [
+      ...rings.slice(Math.max(0, rings.length - keep + 1)),
+      { center: c, radius, ring: stormRing({ center: c, radius }, n) },
+    ];
+  }, kept);
+}
+
+export const ringOf = (
+  kept: Rings,
+  center: Vec3,
+  radius: number,
+  n = 180
+): readonly Vec3[] =>
+  kept.find((k) => at(k, center, radius))?.ring ??
+  stormRing({ center, radius }, n);
+
 export function createRings(keep: number, n = 180) {
   const rings: { center: Vec3; radius: number; ring: Vec3[] }[] = [];
   return (center: Vec3, radius: number): Vec3[] => {
