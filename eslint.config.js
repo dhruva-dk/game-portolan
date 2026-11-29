@@ -93,6 +93,49 @@ const DETERMINISTIC = ['math', 'livery', 'planet', 'sim', 'career'];
 
 const ROOT = import.meta.dirname;
 
+const BUILT_ONCE = {
+  'src/app/frames.ts': { createFrames: ['src/app/main.ts'] },
+  'src/app/stage.ts': { createStage: ['src/app/main.ts'] },
+  'src/app/save.ts': {
+    indexedStore: ['src/app/main.ts'],
+    saveQueue: ['src/app/main.ts'],
+  },
+  'src/app/settings-store.ts': { deviceStore: ['src/app/main.ts'] },
+  'src/audio/audio.ts': { createAudio: ['src/app/main.ts'] },
+  'src/ui/base/clock.ts': { tick: ['src/app/frames.ts'] },
+};
+
+const WALL_TIME_IN = [
+  'src/app/frames.ts',
+  'src/ui/base/trace.ts',
+  'src/render/load.ts',
+  'src/render/land/bake.ts',
+];
+
+const TIMERS = [
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+];
+
+const NO_WALL_TIME = {
+  globals: [...TIMERS, 'performance', 'Date'].map((name) => ({
+    name,
+    message: `Time comes from the one clock (ui/base/clock.ts); wall time is read only in ${WALL_TIME_IN.join(', ')}`,
+  })),
+  properties: ['window', 'self', 'globalThis'].flatMap((object) =>
+    [...TIMERS, 'performance'].map((property) => ({
+      object,
+      property,
+      message: 'Time comes from the one clock (ui/base/clock.ts)',
+    }))
+  ),
+};
+
 function boxOf(file) {
   const parts = file.split('/');
   if (parts[0] !== 'src') return null;
@@ -134,6 +177,17 @@ const boxes = {
             });
             return;
           }
+          const once = BUILT_ONCE[`${target}`];
+          if (once)
+            for (const spec of node.specifiers ?? []) {
+              const name = spec.imported?.name ?? spec.local?.name,
+                builders = once[name];
+              if (builders && !builders.includes(file))
+                context.report({
+                  node: spec,
+                  message: `${name} is called once, in ${builders.join(', ')}; take what it makes as an argument`,
+                });
+            }
           if (to.box === from.box) return;
           const allowed = BOXES[from.box]?.[to.box];
           if (allowed === ALL) return;
@@ -259,17 +313,19 @@ export default [
     },
   },
   {
+    files: ['src/**/*.ts'],
+    ignores: WALL_TIME_IN,
+    rules: {
+      'no-restricted-globals': ['error', ...NO_WALL_TIME.globals],
+      'no-restricted-properties': ['error', ...NO_WALL_TIME.properties],
+    },
+  },
+  {
     files: [`src/{${DETERMINISTIC.join(',')}}/**/*.ts`],
     rules: {
-      'no-restricted-globals': [
-        'error',
-        ...['Date', 'performance'].map((name) => ({
-          name,
-          message: `${DETERMINISTIC.join('/, ')}/ are deterministic: no clocks`,
-        })),
-      ],
       'no-restricted-properties': [
         'error',
+        ...NO_WALL_TIME.properties,
         {
           object: 'Math',
           property: 'random',
