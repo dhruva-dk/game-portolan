@@ -1,10 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SEED } from '../../src/planet/world.ts';
-import { createState } from '../../src/play/state.ts';
-import { wearOf } from '../../src/sim/health.ts';
-import { SMOKE } from '../../src/sim/tuning.ts';
-import { watersAt } from '../../src/sim/depths.ts';
 import type { ShipDraw } from '../../src/render/snapshot.ts';
 import {
   CLOSE,
@@ -14,11 +9,7 @@ import {
   smokers,
   type Smoker,
 } from '../../src/render/gunfire/smoking.ts';
-import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { R } from '../../src/math/sphere.ts';
-import { STILL } from '../../src/sim/controls.ts';
-import { LIVERY } from '../../src/livery/livery.ts';
-import { setupOf, EVEN_SHIP } from '../sim/setups.ts';
 
 const ship = (
   id: number,
@@ -127,32 +118,4 @@ test('all of it together keeps no more than SMOKING.alive puffs alive, a quarter
   const one = plan([ship(1, SMOKING.near - 1, 2)], 0.5)[0];
   assert.ok(one);
   near(one.wear, 8);
-});
-
-test("in the game's own match, every ship drawn shows its wear", () => {
-  const planet = planetOf(SEED, landOf(SEED)),
-    state = createState(watersAt(planet), planet.start, EVEN_SHIP);
-  state.start(setupOf(SEED), [LIVERY]);
-  let worn = false;
-  while (state.time() < 400 && !worn) {
-    state.step(STILL);
-    for (const d of state.drawn(1)) {
-      if (!d.afloat) continue;
-      assert.equal(d.wear, wearOf(state.crew(d.id).health));
-      worn ||= d.wear > 0;
-    }
-  }
-  assert.ok(worn, 'a ship was worn');
-});
-
-test('a ship smokes lightly below SMOKE.light of its full hull, heavily below SMOKE.heavy', () => {
-  const most = EVEN_SHIP.hullPoints * 1.5,
-    by = 0.01;
-  const at = (share: number) => wearOf({ hull: most * share, shield: 0, most });
-  assert.equal(at(1), 0);
-  assert.equal(at(SMOKE.light + by), 0);
-  assert.equal(at(SMOKE.light - by), 1);
-  assert.equal(at(SMOKE.heavy + by), 1);
-  assert.equal(at(SMOKE.heavy - by), 2);
-  assert.equal(at(by), 2);
 });

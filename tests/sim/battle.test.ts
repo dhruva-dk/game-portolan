@@ -19,8 +19,6 @@ import { STEP } from '../../src/sim/fixed-step.ts';
 import { chosen, gunOf, laid, muzzle, spreadOf } from '../../src/sim/gun.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
 import { GUN, GUNS, SHIP, SHIELD } from '../../src/sim/tuning.ts';
-import { FOOT } from '../../src/render/ship/gun-shape.ts';
-import { GUN_DRAWN, GUN_MOUNT } from '../../src/render/ship/mount.ts';
 import { harmed, healed, sunk, whole } from '../../src/sim/health.ts';
 import {
   flown,
@@ -544,24 +542,6 @@ test("an order's spread widens the gun's by that many times: the same draw, furt
       )
     );
   assert.ok(Math.abs(off(2.5) / off(1) - 2.5) < 0.01, `${off(1)}, ${off(2.5)}`);
-});
-
-test('the muzzle stands on the drawn plinth: as far ahead, and its bore a little above the top', () => {
-  assert.ok(
-    Math.abs(GUN.ahead - GUN_MOUNT[2]) < 0.05,
-    `${GUN.ahead} m ahead, the plinth ${GUN_MOUNT[2]}`
-  );
-  assert.equal(GUN_MOUNT[0], 0);
-  const bore = GUN.up - GUN_MOUNT[1];
-  assert.ok(
-    bore > 0.3 && bore < 1,
-    `bore ${bore.toFixed(2)} m above the plinth`
-  );
-  assert.ok(
-    Math.abs(GUN_MOUNT[1] + GUN_DRAWN.lift - GUN.up) < 0.05,
-    `trunnions ${(GUN_MOUNT[1] + GUN_DRAWN.lift).toFixed(2)} m up`
-  );
-  assert.ok(GUN_DRAWN.lift < FOOT * GUN_DRAWN.scale);
 });
 
 test('the land is in the way: a ball laid over an island falls on it', () => {

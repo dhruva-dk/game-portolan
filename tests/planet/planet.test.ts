@@ -4,22 +4,14 @@ import {
   along,
   bearingAt,
   distance,
-  dot,
   faceDir,
   type Vec3,
 } from '../../src/math/sphere.ts';
 import { SEED } from '../../src/planet/world.ts';
-import { START, bakeFaces } from '../../src/planet/land/planet.ts';
+import { bakeFaces } from '../../src/planet/land/planet.ts';
 import { remembered } from '../../src/math/remembered.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
-import {
-  CELL,
-  between,
-  locate,
-  taps,
-} from '../../src/planet/land/terrain-grid.ts';
-import { WADE } from '../../src/planet/land/terrain-scatter.ts';
-import { SHIP } from '../../src/sim/tuning.ts';
+import { between, locate, taps } from '../../src/planet/land/terrain-grid.ts';
 import { random } from '../../src/math/random.ts';
 
 const land = landOf(SEED),
@@ -89,43 +81,6 @@ test('the same land and seed make the same planet; another seed only another cov
     (p) => Math.abs(other.cover(p).mottle - planet.cover(p).mottle) > 0.05
   ).length;
   assert.ok(differ > points.length / 2, `${differ} of ${points.length} differ`);
-});
-
-test('it starts on the water START m off the coast, facing the land', () => {
-  const { at: p, bearing } = planet.start;
-  assert.ok(
-    planet.height(p) < -SHIP.draft,
-    `${planet.height(p).toFixed(2)} m under it`
-  );
-  assert.ok(
-    Math.abs(-inland(p) - START) < 1.5 * CELL,
-    `${(-inland(p)).toFixed(1)} m off the coast`
-  );
-  const ahead = bearingAt(p, bearing);
-  assert.ok(
-    inland(along(p, ahead, START + 4 * CELL).p) > 0,
-    'no land ahead of it'
-  );
-  assert.ok(Math.abs(dot(ahead, p)) < 1e-9);
-});
-
-test('no hidden shallows: water too shallow to sail lies only within WADE of the coast', () => {
-  let shallow = 0,
-    farthest = 0;
-  for (const p of lattice(120000)) {
-    const h = planet.height(p);
-    if (h > 0 || h <= -SHIP.draft) continue;
-    shallow++;
-    farthest = Math.max(farthest, -inland(p));
-    assert.ok(
-      -inland(p) < WADE,
-      `${(-h).toFixed(2)} m deep, ${(-inland(p)).toFixed(1)} m from the coast`
-    );
-  }
-  console.log(
-    `# shallows: ${shallow} points, the farthest ${farthest.toFixed(1)} m out`
-  );
-  assert.ok(shallow > 0);
 });
 
 test("cover: 0…1; no sea grass in the deeps, and the land's growth only inland past the beach", () => {

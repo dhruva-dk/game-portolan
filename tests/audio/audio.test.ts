@@ -27,8 +27,8 @@ import {
 } from '../../src/audio/space.ts';
 import { claim, pool, type Pool } from '../../src/audio/voices.ts';
 import { breakers, galeOf, levels, levelsOf } from '../../src/audio/bed.ts';
-import { KINDS } from '../../src/sim/gun-kinds.ts';
-import type { GunKind, Kit, Status } from '../../src/play/status.ts';
+import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
+import type { Kit, Status } from '../../src/play/status.ts';
 import type {
   BallDraw,
   Blast,

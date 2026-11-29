@@ -9,7 +9,9 @@ import {
 } from '../../src/render/ship/detail.ts';
 import { buildHull } from '../../src/render/ship/hull.ts';
 import { Acc } from '../../src/render/ship/kit.ts';
-import { GUN_MOUNT, toWorld } from '../../src/render/ship/mount.ts';
+import { FOOT } from '../../src/render/ship/gun-shape.ts';
+import { GUN_DRAWN, GUN_MOUNT, toWorld } from '../../src/render/ship/mount.ts';
+import { GUN } from '../../src/sim/tuning.ts';
 import { buildRig } from '../../src/render/ship/rig.ts';
 import { buildSails } from '../../src/render/ship/sails.ts';
 import {
@@ -169,4 +171,22 @@ test('the gun mount stands on its waist, carried with its pose', () => {
       dot(toWorld(pose, [0, 0, 5]), east) - dot(pose.position, east) - 5
     ) < 1e-9
   );
+});
+
+test('the muzzle stands on the drawn plinth: as far ahead, and its bore a little above the top', () => {
+  assert.ok(
+    Math.abs(GUN.ahead - GUN_MOUNT[2]) < 0.05,
+    `${GUN.ahead} m ahead, the plinth ${GUN_MOUNT[2]}`
+  );
+  assert.equal(GUN_MOUNT[0], 0);
+  const bore = GUN.up - GUN_MOUNT[1];
+  assert.ok(
+    bore > 0.3 && bore < 1,
+    `bore ${bore.toFixed(2)} m above the plinth`
+  );
+  assert.ok(
+    Math.abs(GUN_MOUNT[1] + GUN_DRAWN.lift - GUN.up) < 0.05,
+    `trunnions ${(GUN_MOUNT[1] + GUN_DRAWN.lift).toFixed(2)} m up`
+  );
+  assert.ok(GUN_DRAWN.lift < FOOT * GUN_DRAWN.scale);
 });

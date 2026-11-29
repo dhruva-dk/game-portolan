@@ -1,5 +1,5 @@
 import { type Blow, blowOf, type Deed } from '../play/deed.ts';
-import type { GunKind } from '../play/status.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import type { SoundName } from './bank.ts';
 
 export type Happening = Deed;

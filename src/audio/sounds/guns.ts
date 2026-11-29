@@ -1,4 +1,4 @@
-import type { GunKind } from '../../play/status.ts';
+import type { GunKind } from '../../sim/gun-kinds.ts';
 import {
   ar,
   brown,

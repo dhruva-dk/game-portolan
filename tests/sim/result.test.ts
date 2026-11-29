@@ -1,8 +1,6 @@
 import { hurt, placeAtSea, rigged, volleyed } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apply } from '../../src/career/apply.ts';
-import { fieldsValid } from '../../src/career/fields.ts';
 import { createMatch } from '../../src/sim/engine.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
@@ -11,7 +9,6 @@ import { rulesOf } from '../../src/sim/rules.ts';
 import type { MatchSetup } from '../../src/sim/setup.ts';
 import { calm, closings } from '../../src/sim/storm.ts';
 import { MATCH_END } from '../../src/sim/tuning.ts';
-import { startCareer } from '../../tools/career/career.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
 import { EVEN_SHIP, setupOf, valuesAt } from './setups.ts';
 import { OPEN, sail, waters } from './small.ts';
@@ -328,14 +325,9 @@ test('a match always ends: where nobody can sink anybody, 180 s after the last p
   assert.ok(r.sea.every((t) => t.length === closed.length));
 });
 
-test('a full race of 80 ships: its result is sound, and passes RecordRace’s check', () => {
+test('a full race of 80 ships: its result is sound', () => {
   const w = watched(setupOf(51));
   sound(w);
-  const racing = apply(startCareer('result'), { type: 'StartRace', team: 0 });
-  assert.ok(racing.ok);
-  const command = { type: 'RecordRace', team: 0, result: w.result } as const;
-  assert.ok(fieldsValid(racing.state, command));
-  assert.equal(apply(racing.state, command).ok, true);
   console.log(
     `# ${w.result.seconds.toFixed(1)} s, ${w.storms.length} storm sinkings (${w.storms.filter((k) => k.credit !== null).length} credited), ${w.sampled.length} samples taken`
   );

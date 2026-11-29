@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createChase } from '../../../src/play/chase-camera.ts';
-import { battleOf, crewOf, stepBattle } from '../../../src/sim/battle.ts';
-import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
-import { STEP } from '../../../src/sim/fixed-step.ts';
-import { gunOf, laid, spreadOf } from '../../../src/sim/gun.ts';
-import { spreadBy } from '../../../src/sim/bot/aim.ts';
-import { GUN } from '../../../src/sim/tuning.ts';
-import { ballFrom } from '../../../src/sim/shot.ts';
-import { offSight, type Sight } from '../../../src/sim/sight.ts';
-import { shipAt, turned } from '../../../src/sim/ship.ts';
+import { createChase } from '../../src/play/chase-camera.ts';
+import { battleOf, crewOf, stepBattle } from '../../src/sim/battle.ts';
+import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
+import { STEP } from '../../src/sim/fixed-step.ts';
+import { gunOf, laid, spreadOf } from '../../src/sim/gun.ts';
+import { spreadBy } from '../../src/sim/bot/aim.ts';
+import { GUN } from '../../src/sim/tuning.ts';
+import { ballFrom } from '../../src/sim/shot.ts';
+import { offSight, type Sight } from '../../src/sim/sight.ts';
+import { shipAt, turned } from '../../src/sim/ship.ts';
 import {
   R,
   add,
@@ -20,9 +20,9 @@ import {
   fromLatLon,
   normalize,
   scale,
-} from '../../../src/math/sphere.ts';
-import type { ShipValues } from '../../../src/sim/setup.ts';
-import { EVEN_SHIP, WORST } from '../setups.ts';
+} from '../../src/math/sphere.ts';
+import type { ShipValues } from '../../src/sim/setup.ts';
+import { EVEN_SHIP, WORST } from '../sim/setups.ts';
 
 const deep = () => 30,
   N = 200;

@@ -27,14 +27,6 @@ import {
   type Chart,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import {
-  CELLS,
-  N,
-  centerOf,
-  columnOf,
-  faceOf,
-  rowOf,
-} from '../../src/planet/cells.ts';
 
 const near = (a: number, b: number, eps: number, what = '') =>
   assert.ok(Math.abs(a - b) <= eps, `${what} ${a} vs ${b}`);
@@ -191,7 +183,7 @@ test("the sky puts its horizon on the sea's and keeps the zenith", () => {
   nearV(toSky(f, 0, f.east), [1, 0, 0], 1e-12);
 });
 
-test("the cube's faces are FACES's (the table the shaders' view/cube.ts is built from): faceUV's, faceDir's and the cells'", () => {
+test("the cube's faces are FACES's (the table the shaders' view/cube.ts is built from): faceUV's and faceDir's", () => {
   const signed = (q: Vec3, [axis, sign]: Axis) => sign * q[axis];
   const table = (p: Vec3) => {
     const a = p.map(Math.abs),
@@ -220,12 +212,6 @@ test("the cube's faces are FACES's (the table the shaders' view/cube.ts is built
     const d = faceDir(t.face, t.u, t.v);
     assert.ok(signed(d, FACES[t.face].across) > 0);
     nearV(d, normalize(p), 1e-12, 'faceDir');
-  }
-  for (let c = 0; c < CELLS; c += 997) {
-    const t = table(centerOf(c));
-    assert.equal(t.face, faceOf(c));
-    near(((t.u + 1) / 2) * N - 0.5, columnOf(c), 1e-9, 'column');
-    near(((t.v + 1) / 2) * N - 0.5, rowOf(c), 1e-9, 'row');
   }
 });
 

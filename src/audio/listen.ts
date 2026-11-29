@@ -1,5 +1,6 @@
 import { LISTENING } from './tuning.ts';
-import type { GunKind, Kit, Screen, Status } from '../play/status.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
+import type { Kit, Screen, Status } from '../play/status.ts';
 import type { ShipDraw, Snapshot } from '../render/snapshot.ts';
 import { clamp } from '../math/scalar.ts';
 import { R, distance, dot, type Vec3 } from '../math/sphere.ts';
