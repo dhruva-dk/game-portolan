@@ -15,7 +15,7 @@ import type { Look } from '../snapshot.ts';
 import type { Light } from '../sky/light.ts';
 import type { Eye } from '../view/view.ts';
 import { inFrame, type ShipPose } from '../../sim/pose.ts';
-import { length, scale, type Out3, type Vec3 } from '../../math/sphere.ts';
+import { length, scale, type Out3, type Vec3, XYZ } from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
 import { PLACES, assignPlaces, type Place } from './places.ts';
 import { buildShip, type Packed } from './build.ts';
@@ -33,10 +33,9 @@ import {
 } from './motion.ts';
 import { trim } from '../../sim/read.ts';
 import { MIDDLE, RADIUS, FULL } from './tuning.ts';
+import { XYZW } from '../gpu.ts';
 
 const GOLDEN_ANGLE = 2.399;
-const XYZ = 3;
-const XYZW = 4;
 
 const PATTERNS: Record<Look['pattern'], number> = {
   plain: 0,

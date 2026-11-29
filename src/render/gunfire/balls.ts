@@ -26,18 +26,17 @@ import {
 import { type GunKind, gunOrder, KINDS } from '../../sim/gun-kinds.ts';
 import { BALL_IRON, BALL_SPARK, TRACER } from '../palette.ts';
 import type { BallDraw } from '../snapshot.ts';
-import { additive, quad } from '../gpu.ts';
+import { additive, quad, XYZW } from '../gpu.ts';
 import type { FloatNode } from '../tsl.ts';
 import { BALLS, STREAK, RIM, TRACER_WIDE, TRACER_PIXELS } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
 const STRIDE = 8;
-const XYZW = 4;
 const SLOWEST = 1e-3;
 const IRON_EDGE = 0.12;
 const TAPER = 0.75;
 const TRACER_CORE = 0.4;
 const TRACER_ORDER = 3;
-const XYZ = 3;
 
 interface Shot {
   size: number;

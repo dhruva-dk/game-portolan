@@ -1,13 +1,18 @@
 import { SPAWN, SHIP } from './tuning.ts';
 import { random } from '../math/random.ts';
-import { R, along, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
+import {
+  R,
+  along,
+  bearingAt,
+  scale,
+  type Vec3,
+  SOLID_ANGLE,
+} from '../math/sphere.ts';
 import type { ShipSpec } from './setup.ts';
 import type { Depth } from './grounding.ts';
+import { GOLDEN_ANGLE } from '../math/scalar.ts';
 
-const GOLDEN_THREE = 3;
-const GOLDEN_FIVE = 5;
 const FEWEST_ON_RING = 6;
-const SPHERE_AREA = 4;
 const PLACE_MULTIPLIER = 40503;
 const PLACE_SALT = 7;
 const DEAL_MULTIPLIER = 69069;
@@ -23,7 +28,7 @@ export interface SpawnPoints {
 }
 
 function lattice(count: number): Vec3[] {
-  const golden = Math.PI * (GOLDEN_THREE - Math.sqrt(GOLDEN_FIVE));
+  const golden = GOLDEN_ANGLE;
   return Array.from({ length: count }, (_, i): Vec3 => {
     const y = 1 - (2 * (i + 0.5)) / count,
       s = Math.sqrt(1 - y * y),
@@ -48,7 +53,7 @@ function open(p: Vec3, depth: Depth): boolean {
 }
 
 export function spawnPoints(depth: Depth): SpawnPoints {
-  const area = SPHERE_AREA * Math.PI * R * R,
+  const area = SOLID_ANGLE * R * R,
     count = Math.round(area / (SPAWN.lattice * SPAWN.lattice));
   return { points: lattice(count).filter((p) => open(p, depth)) };
 }

@@ -1,6 +1,11 @@
 import { BOT, type Brain } from './tuning.ts';
 import { add, cross, scale, type Vec3 } from '../../math/sphere.ts';
-import { random } from '../../math/random.ts';
+import {
+  random,
+  GOLDEN_PRIME,
+  MURMUR_FIRST,
+  MULBERRY_STEP,
+} from '../../math/random.ts';
 import { STEP } from '../fixed-step.ts';
 import { SHIP } from '../tuning.ts';
 import type { AimMemory } from './aim.ts';
@@ -22,10 +27,6 @@ import type { PlaceMemory } from './placing.ts';
 import type { SightingsMemory } from './sightings.ts';
 import type { SupplyMemory } from './supplies.ts';
 import type { RamMemory } from './ram.ts';
-
-const GOLDEN = 0x9e3779b1;
-const MURMUR = 0x85ebca6b;
-const MULBERRY_STEP = 0x6d2b79f5;
 
 export interface Seen {
   id: number;
@@ -100,7 +101,7 @@ export const velocity = (o: Seen): Vec3 =>
   add(scale(o.ship.heading, o.ship.speed), o.shove ?? [0, 0, 0]);
 
 export const unitHash = (a: number, b: number) =>
-  random((Math.imul(a, GOLDEN) ^ Math.imul(b, MURMUR)) >>> 0)();
+  random((Math.imul(a, GOLDEN_PRIME) ^ Math.imul(b, MURMUR_FIRST)) >>> 0)();
 export const roll = (m: Memory) => {
   const r = random(m.rand)();
   m.rand = (m.rand + MULBERRY_STEP) >>> 0;

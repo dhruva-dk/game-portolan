@@ -39,9 +39,9 @@ import {
   ZIG_LONG,
   TINT,
 } from './tuning.ts';
+import { NARROWEST } from '../tsl.ts';
 
 const CENTER_LIFT = 15;
-const NARROWEST = 1e-4;
 const ZIG_SALT = 2.7;
 const GLOW_FALL = 0.25;
 const GLOW_LEVEL = 0.08;

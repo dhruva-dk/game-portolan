@@ -11,7 +11,7 @@ import { type Blow, blowOf, type Deed, felt } from './deed.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { rankOf } from '../sim/gun-kinds.ts';
 import { hash01 } from '../math/random.ts';
-import { clamp, easeInOut, lerp, smoother } from '../math/scalar.ts';
+import { clamp, easeInOut, lerp, smoother, EPSILON } from '../math/scalar.ts';
 import { add, type Out3, type Vec3 } from '../math/sphere.ts';
 import {
   axisAngle,
@@ -20,14 +20,13 @@ import {
   type Out4,
   type Turn,
 } from '../math/turn.ts';
+import { SHORTEST_RELEASE } from './hit-stops.ts';
 
 const LONGEST_STEP = 0.25;
-const EPSILON = 1e-9;
 const SPRING_RATE = 480;
 const PEAK_STEPS = 2000;
 const PEAK_RATE = 1000;
 const ATTACK_CURVE = 10;
-const SHORTEST_RELEASE = 1e-6;
 const AXIS_SPREAD = 17.3;
 const AXIS_SALT = 101;
 const RUMBLE_SALT = 7;

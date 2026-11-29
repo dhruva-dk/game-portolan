@@ -1,6 +1,7 @@
 import type { Rgb } from '../../math/color.ts';
 
-const TRANSMITTANCE_STEPS = 40;
+export const TRANSMITTANCE_STEPS = 40;
+export const METERS_PER_KILOMETER = 1000;
 
 export const BOTTOM = 6360;
 export const TOP = 6460;

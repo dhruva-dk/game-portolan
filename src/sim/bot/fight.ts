@@ -6,13 +6,12 @@ import { aggroOf, mate, open, rotate, type Ctx, type Seen } from './context.ts';
 import { ranFromShip } from './sightings.ts';
 import { answers, hidden, underFire } from './perceive.ts';
 import { keptInside } from './storm.ts';
+import { fromPercent, EPSILON } from '../../math/scalar.ts';
 
-const PERCENT = 100;
 const SIDE_TRIES = 8;
 const SIDE_SPLIT = 8;
 const AIM_TRIES = 12;
 const AIM_SPLIT = 6;
-const EPSILON = 1e-9;
 
 export interface MoodMemory {
   heat: number;
@@ -38,7 +37,7 @@ export function mood(c: Ctx, dt: number): void {
   const heat =
     m.heat * Math.pow(0.5, dt / k.settle) +
     k.won * m.won -
-    (k.hurt * m.hurt) / PERCENT;
+    fromPercent(k.hurt * m.hurt);
   m.heat = Math.max(-k.band, Math.min(k.band, heat));
   m.hurt = 0;
   m.won = 0;
@@ -50,10 +49,10 @@ export function fightUrge(c: Ctx): number {
   const d = c.foeD;
   let will = t.fight * (AGGRO.base + AGGRO.gain * aggroOf(c));
   const strength = (s: Seen) => s.hull + s.shield;
-  will +=
-    ((FIGHT_URGE.edge + FIGHT_URGE.edgeBySkill * t.skill) *
-      (strength(own) - strength(foe))) /
-    PERCENT;
+  will += fromPercent(
+    (FIGHT_URGE.edge + FIGHT_URGE.edgeBySkill * t.skill) *
+      (strength(own) - strength(foe))
+  );
   if (m.hitBy === foe.id)
     will +=
       c.b.fighting.roused *

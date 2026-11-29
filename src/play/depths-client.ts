@@ -7,9 +7,9 @@ import {
 import type { Land } from '../planet/land/land.ts';
 import type { DepthAnswer, DepthAsk } from './depths-answer.ts';
 import type { Vec3 } from '../math/sphere.ts';
+import { XYZ } from '../math/sphere.ts';
 
 const SPAWN_WORDS = 6;
-const XYZ = 3;
 
 export type Dealer = (match: number, count: number) => Promise<MatchSpawns>;
 

@@ -29,7 +29,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { storageTable, type Compute } from '../gpu.ts';
+import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import type { View } from '../view/view.ts';
 import {
   loop,
@@ -44,7 +44,6 @@ import { W, H, EVERY, LEVELS, ROUGH, RW, RH, SAMPLES } from './tuning.ts';
 
 const FINEST_BIT = 1e-9;
 const NEAR_POLE = 0.999;
-const WORKGROUP = 64;
 const CLOUD_STEPS = 24;
 const REDUCE = 4;
 const REDUCED_TAPS = 16;

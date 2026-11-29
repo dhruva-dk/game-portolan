@@ -1,16 +1,12 @@
-import { random } from './random.ts';
+import { random, GOLDEN_PRIME } from './random.ts';
+import { XYZ } from './sphere.ts';
+import { smoother, smootherSlope } from './scalar.ts';
 
-const KNUTH = 2654435761;
 const NOISE_SALT = 11;
 const TABLE = 256;
-const TABLE_MASK = 255;
-const TWICE_TABLE = 512;
+const TABLE_MASK = TABLE - 1;
+const TWICE_TABLE = TABLE * 2;
 const GRADIENTS = 12;
-const XYZ = 3;
-const FADE_QUINTIC = 6;
-const FADE_QUARTIC = 15;
-const FADE_CUBIC = 10;
-const FADE_SLOPE = 30;
 
 const G = new Float64Array([
   1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0,
@@ -23,7 +19,7 @@ interface Noise3 {
 }
 
 export function createNoise3(seed: number): Noise3 {
-  const rand = random(seed * KNUTH + NOISE_SALT);
+  const rand = random(seed * GOLDEN_PRIME + NOISE_SALT);
   const p = new Uint8Array(TABLE).map((_, i) => i);
   for (let i = TABLE_MASK; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -74,11 +70,9 @@ export function createNoise3(seed: number): Noise3 {
     const vf = G[f] * gx + G[f + 1] * fy + G[f + 2] * gz;
     const vg = G[g] * fx + G[g + 1] * gy + G[g + 2] * gz;
     const vh = G[h] * gx + G[h + 1] * gy + G[h + 2] * gz;
-    const u =
-        fx * fx * fx * (fx * (fx * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC),
-      v = fy * fy * fy * (fy * (fy * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC);
-    const w =
-      fz * fz * fz * (fz * (fz * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC);
+    const u = smoother(fx),
+      v = smoother(fy);
+    const w = smoother(fz);
     const k1 = vb - va,
       k2 = vc - va,
       k3 = ve - va;
@@ -96,9 +90,9 @@ export function createNoise3(seed: number): Noise3 {
       w * u * k6 +
       u * v * w * k7;
     if (grad) {
-      const du = FADE_SLOPE * fx * fx * (fx - 1) * (fx - 1),
-        dv = FADE_SLOPE * fy * fy * (fy - 1) * (fy - 1),
-        dw = FADE_SLOPE * fz * fz * (fz - 1) * (fz - 1);
+      const du = smootherSlope(fx),
+        dv = smootherSlope(fy),
+        dw = smootherSlope(fz);
       for (let i = 0; i < XYZ; i++) {
         const ga = G[a + i],
           g1 = G[b + i] - ga,

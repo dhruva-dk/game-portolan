@@ -9,16 +9,15 @@ import {
   scale,
   tangentAt,
   type Vec3,
+  WAYS_AROUND,
 } from '../math/sphere.ts';
 import { random } from '../math/random.ts';
 import type { Depth } from './grounding.ts';
 import type { Widen } from './widen.ts';
+import { EPSILON } from '../math/scalar.ts';
 
-const EPSILON = 1e-9;
 const STORM_MULTIPLIER = 48271;
 const STORM_SALT = 7;
-const WAYS = 8;
-const HALF_WAYS = 4;
 
 export type StormTable = Omit<Widen<typeof STORM>, 'phases'> & {
   readonly phases: readonly StormPhase[];
@@ -82,9 +81,13 @@ export function planStorm(
   const final = phases[n - 1].radius;
   const rim = (u: Vec3) =>
     Math.min(
-      ...Array.from({ length: WAYS }, (_, k) =>
+      ...Array.from({ length: WAYS_AROUND }, (_, k) =>
         wet(
-          along(scale(u, R), tangentAt(u, (k * Math.PI) / HALF_WAYS), final).p
+          along(
+            scale(u, R),
+            tangentAt(u, (k * Math.PI) / (WAYS_AROUND / 2)),
+            final
+          ).p
         )
       )
     );

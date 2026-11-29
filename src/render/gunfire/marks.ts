@@ -23,11 +23,11 @@ import {
 import { FALL_MARK } from '../palette.ts';
 import type { BallDraw } from '../snapshot.ts';
 import * as sphere from '../../math/sphere.ts';
-import { additive, quad } from '../gpu.ts';
+import { additive, quad, XYZW } from '../gpu.ts';
 import { tangentFrame, type FloatNode } from '../tsl.ts';
 import { MARKS, MARK_PIXELS, FLIGHT } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
-const XYZW = 4;
 const THINNEST = 0.35;
 const RING_SOFT = 0.4;
 const PULSE_RATE = 9;
@@ -40,7 +40,6 @@ const INNER_LEVEL = 0.7;
 const NEAR_GAIN = 0.7;
 const NEAR_FLOOR = 0.3;
 const SLOWEST = 1e-3;
-const XYZ = 3;
 const ABOVE_SEA = 0.15;
 
 export const MARK = 11;

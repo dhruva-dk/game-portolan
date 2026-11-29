@@ -31,6 +31,7 @@ import {
   horizonDip,
   type Frame,
   type Vec3,
+  XYZ,
 } from '../../math/sphere.ts';
 import {
   toFloat,
@@ -38,15 +39,14 @@ import {
   type Vec2Node,
   type Vec3Node,
 } from '../tsl.ts';
+import { halfAngleTan } from '../../math/turn.ts';
 
 const VANISHING = 1e-7;
 const EYE_HEIGHT = 10;
 const FIRST_PIXEL = 0.001;
 const FLATTEST = 1e-6;
-const XYZ = 3;
 const SPOKE_CORNERS = 3;
 const RING_CORNERS = 6;
-const HALF_TURN_DEGREES = 360;
 
 export interface Eye {
   position: Vec3;
@@ -251,12 +251,7 @@ export function createView(): View {
     eye: seen,
     update(camera: PerspectiveCamera, screen: number) {
       const p = camera.getWorldPosition(at);
-      eye.pixel =
-        (2 *
-          Math.tan(
-            ((camera.fov / camera.zoom) * Math.PI) / HALF_TURN_DEGREES
-          )) /
-        screen;
+      eye.pixel = (2 * halfAngleTan(camera.fov / camera.zoom)) / screen;
       eye.projection.copy(camera.projectionMatrix);
       eye.projectionInverse.copy(camera.projectionMatrixInverse);
       eye.world.copy(camera.matrixWorld);

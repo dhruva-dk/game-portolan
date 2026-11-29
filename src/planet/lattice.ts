@@ -1,4 +1,4 @@
-import { smoothstep } from '../math/scalar.ts';
+import { smoothstep, GOLDEN_RATIO } from '../math/scalar.ts';
 import {
   R,
   add,
@@ -12,11 +12,10 @@ import {
   type Vec3,
 } from '../math/sphere.ts';
 
-const GOLDEN_FIVE = 5;
 const KEY_GRAIN = 1e6;
 const PLASTIC = 1.324717957244746;
 const NEIGHBOR_REACH = 1.4;
-const THIRDS = 3;
+const BORDER_REACH_DIVISOR = 3;
 const FIT_TRIES = 16;
 const NEAREST = 3;
 
@@ -55,7 +54,7 @@ const ICOSAHEDRON_FACES: readonly Triangle[] = [
 ];
 
 function icosahedron(): { corners: Vec3[]; faces: readonly Triangle[] } {
-  const g = (1 + Math.sqrt(GOLDEN_FIVE)) / 2;
+  const g = GOLDEN_RATIO;
   const corners = (
     [
       [-1, g, 0],
@@ -152,7 +151,7 @@ export function neighbors(points: Vec3[]): number[][] {
 function border(a: Vec3, b: Vec3): Vec3[] {
   const mid = normalize(add(a, b));
   const across = normalize(cross(a, b));
-  const reach = distance(a, b) / THIRDS;
+  const reach = distance(a, b) / BORDER_REACH_DIVISOR;
   return [mid, along(mid, across, reach).p, along(mid, across, -reach).p];
 }
 

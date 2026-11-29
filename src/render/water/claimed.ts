@@ -11,11 +11,10 @@ import {
 } from '../../planet/cells.ts';
 import { createCursor } from './cursor.ts';
 import { createShares } from './shares.ts';
+import { CUBE_FACES } from '../../math/sphere.ts';
+import { RGBA, UNORM8 } from '../../math/scalar.ts';
 
-const FACES = 6;
-const RGBA = 4;
 const LONG_AGO = 1e6;
-const FULL = 255;
 const WHOLE_EACH = 4;
 const EPOCH_STEPS = 3;
 const WINDOWS_EACH = 16;
@@ -40,7 +39,7 @@ const slotOf = (c: number) =>
   faceOf(c) * TILE + (rowOf(c) + 1) * SIDE + columnOf(c) + 1;
 function apron(): ReadonlyMap<number, readonly number[]> {
   const shared = new Map<number, number[]>();
-  for (let f = 0; f < FACES; f++) {
+  for (let f = 0; f < CUBE_FACES; f++) {
     for (let k = -1; k <= N; k++) {
       for (const [i, j] of [
         [k, -1],
@@ -126,7 +125,7 @@ export function createClaimed(slices = SLICES) {
     let n = 0;
     for (let c = 0; c < CELLS; c++) {
       cells[c * 4] = cells[c * 4 + 1] = owner[c];
-      cells[c * 4 + 2] = cells[c * 4 + 3] = FULL;
+      cells[c * 4 + 2] = cells[c * 4 + 3] = UNORM8;
       shares.whole(c);
       reveal[c] = -LONG_AGO;
       if (owner[c]) list[n++] = c;
@@ -189,7 +188,7 @@ export function createClaimed(slices = SLICES) {
       const near = mark[c] === e + 1 && was !== to;
       if (near) shares.spread(c, was, to, inside);
       cells[c * 4] = to;
-      cells[c * 4 + 2] = FULL;
+      cells[c * 4 + 2] = UNORM8;
       shares.whole(c);
       touch(c);
       if (tick(near ? NEAR_EACH : 1)) yield;
@@ -294,9 +293,11 @@ export function createClaimed(slices = SLICES) {
     return n;
   }
 
-  const lo = new Array<number>(FACES),
-    hi = new Array<number>(FACES);
-  const ranges = Array.from({ length: FACES }, (): [number, number] => [0, 0]);
+  const lo = new Array<number>(CUBE_FACES),
+    hi = new Array<number>(CUBE_FACES);
+  const ranges = Array.from({ length: CUBE_FACES }, (): [number, number] => [
+    0, 0,
+  ]);
   let left = 0;
   const spend = (slice: (most: number) => number) => {
     for (let n = SLICE; n === SLICE && left > 0; )
@@ -404,7 +405,7 @@ export function createClaimed(slices = SLICES) {
         spend(flush);
       }
       used = slices - left;
-      for (let f = 0; f < FACES; f++) {
+      for (let f = 0; f < CUBE_FACES; f++) {
         ranges[f][0] = whole ? f * TILE : hi[f] < 0 ? 0 : lo[f];
         ranges[f][1] = whole ? (f + 1) * TILE : hi[f] < 0 ? 0 : hi[f] + 1;
       }

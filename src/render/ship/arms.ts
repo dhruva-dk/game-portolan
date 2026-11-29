@@ -33,17 +33,17 @@ import {
   scale,
   type Out3,
   type Vec3,
+  XYZ,
 } from '../../math/sphere.ts';
 import { gunSurface } from './gun.ts';
 import { MUZZLE, gunShape } from './gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT, toWorld } from './mount.ts';
 import { NEAR, FLOATS, EMIT, RIM, TINT } from './tuning.ts';
+import { XYZW } from '../gpu.ts';
 
 const UNLIT = 1e-3;
 const RIM_SOFT = 0.05;
 const GUN_SIDES = 8;
-const XYZ = 3;
-const XYZW = 4;
 const SHORTEST = 1e-3;
 
 export const muzzle = (from: Vec3, dir: Vec3, kind: GunKind): Vec3 =>

@@ -1,6 +1,6 @@
 import type { MatchResult, ShipResult } from '../sim/result.ts';
 import type { DriverStats, MatchSetup, ShipSpec } from '../sim/setup.ts';
-import { hash } from '../math/random.ts';
+import { hash, hashText } from '../math/random.ts';
 import { draw } from './draw.ts';
 import { DRIVER_STATS } from './state.ts';
 import {
@@ -9,9 +9,6 @@ import {
   STAND_IN_RESULT,
   STAT_SPAN,
 } from './tuning.ts';
-
-const HEX = 16;
-const HASH_DIGITS = 8;
 
 type Field = 'place' | 'sunkBy';
 
@@ -104,7 +101,7 @@ const sampleTime = (k: number): number =>
 export function resultHash(rest: Omit<MatchResult, 'hash'>): string {
   let h = 0;
   for (const ch of JSON.stringify(rest)) h = hash(h, ch.codePointAt(0) ?? 0);
-  return h.toString(HEX).padStart(HASH_DIGITS, '0');
+  return hashText(h);
 }
 
 function seaSamples(

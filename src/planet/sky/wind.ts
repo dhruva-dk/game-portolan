@@ -12,9 +12,9 @@ import {
   type Out3,
   type Vec3,
 } from '../../math/sphere.ts';
+import { EPSILON } from '../../math/scalar.ts';
 
 const WIND_SALT = 0x77696e64;
-const EPSILON = 1e-9;
 
 export type Wind = (p: Vec3, out?: Out3) => Vec3;
 

@@ -76,9 +76,7 @@ const LAYER_FROM = 0.6;
 const SHIFT_PEAK = 4;
 const FIRST_THRESHOLD = 0.4;
 const DOME_CURVE = 0.75;
-const FIRST_OCTAVE = 0.625;
-const SECOND_OCTAVE = 0.25;
-const THIRD_OCTAVE = 0.125;
+const OCTAVE_WEIGHTS = [0.625, 0.25, 0.125] as const;
 const DETAIL_FLIP = 4;
 const FIRST_STEP_SHARE = 0.01;
 const FEWEST_STEPS = 8;
@@ -184,9 +182,9 @@ export function createCloudField(
     If(reach.greaterThan(0), () => {
       const n = texture3D(noise.shape, p.div(SHAPE_SCALE)).level(float(0));
       const floorNoise = n.g
-        .mul(FIRST_OCTAVE)
-        .add(n.b.mul(SECOND_OCTAVE))
-        .add(n.a.mul(THIRD_OCTAVE));
+        .mul(OCTAVE_WEIGHTS[0])
+        .add(n.b.mul(OCTAVE_WEIGHTS[1]))
+        .add(n.a.mul(OCTAVE_WEIGHTS[2]));
       const billows = ramp(n.r, floorNoise.sub(1), 1);
       dense.assign(
         ramp(billows, float(1).sub(reach), 1).mul(
@@ -201,9 +199,9 @@ export function createCloudField(
     const { p } = locate(q);
     const d = texture3D(noise.detail, p.div(DETAIL_SCALE)).level(float(0));
     const df = d.r
-      .mul(FIRST_OCTAVE)
-      .add(d.g.mul(SECOND_OCTAVE))
-      .add(d.b.mul(THIRD_OCTAVE));
+      .mul(OCTAVE_WEIGHTS[0])
+      .add(d.g.mul(OCTAVE_WEIGHTS[1]))
+      .add(d.b.mul(OCTAVE_WEIGHTS[2]));
     const e = mix(df, float(1).sub(df), clamp(h.mul(DETAIL_FLIP), 0, 1));
     return ramp(dense, e.mul(EROSION), 1);
   };

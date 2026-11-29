@@ -12,8 +12,7 @@ import {
 import { LEAGUE } from '../tuning.ts';
 import type { Livery } from '../../livery/livery.ts';
 import type { Sailor } from './ship.ts';
-
-const PERCENT = 100;
+import { toPercent } from '../../math/scalar.ts';
 
 export type TeamMark = {
   team: number;
@@ -70,7 +69,7 @@ export type MoneyView = {
   standing: Change<number> & { moved: number };
 };
 
-const percent = (share: number): number => Math.round(share * PERCENT);
+const percent = (share: number): number => Math.round(toPercent(share));
 
 export function teamMark(state: CareerState, team: number): TeamMark {
   const held = state.teams[team];

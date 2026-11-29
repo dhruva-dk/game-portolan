@@ -1,7 +1,6 @@
-import { hash } from '../math/random.ts';
+import { hash, FNV_OFFSET } from '../math/random.ts';
 
 const MOST_SEED = 0xffffffff;
-const FNV_OFFSET = 0x811c9dc5;
 
 export const named = (text: string) => text.trim().toLowerCase();
 

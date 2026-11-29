@@ -38,8 +38,8 @@ import type { Light } from '../sky/light.ts';
 import { rankOf } from '../../sim/gun-kinds.ts';
 import type { LootDraw } from '../snapshot.ts';
 import type { Eye } from '../view/view.ts';
-import { additive } from '../gpu.ts';
-import { tangentFrame, type Vec3Node } from '../tsl.ts';
+import { additive, XYZW } from '../gpu.ts';
+import { tangentFrame, type Vec3Node, ROUGH_TURN } from '../tsl.ts';
 import {
   BEAM_NEAR,
   BEAM_RIPPLE,
@@ -71,16 +71,14 @@ import {
   GLOW,
   BEAMS,
 } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
-const XYZW = 4;
 const GLOW_AT = 4;
 const LIFE_AT = 8;
 const CASK_SIDES = 12;
 const BEAM_SIDES = 12;
 const RING_CORNERS = 6;
-const XYZ = 3;
 const GOLDEN = 0.618;
-const TURN = 6.283;
 const POP_GAIN = 0.6;
 const POP_FLOOR = 0.4;
 const GROWN = 3;
@@ -206,7 +204,7 @@ export function createLoot(light: Light) {
     life = attribute('lootLife', 'vec4');
   const up = normalize(at.xyz),
     id = at.w,
-    seed = id.mul(GOLDEN).fract().mul(TURN);
+    seed = id.mul(GOLDEN).fract().mul(ROUGH_TURN);
   const { e1, e2 } = tangentFrame(up);
   const a = now.mul(SPIN).add(id);
   const ahead = e1.mul(cos(a)).add(e2.mul(sin(a))),

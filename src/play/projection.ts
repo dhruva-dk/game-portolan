@@ -1,7 +1,6 @@
 import type { Eye } from '../render/snapshot.ts';
 import { R, type Vec3 } from '../math/sphere.ts';
-
-const HALF_FOV = 360;
+import { halfAngleTan } from '../math/turn.ts';
 
 export interface Point {
   x: number;
@@ -39,7 +38,7 @@ export function placed(
   const vz = dz + qw * tz - (qx * ty - qy * tx);
   if (vz >= 0) return null;
   const { width, height } = view,
-    f = Math.tan((eye.fov * Math.PI) / HALF_FOV);
+    f = halfAngleTan(eye.fov);
   const x = vx / -vz / (f * (width / height)),
     y = vy / -vz / f;
   out.x = ((x + 1) / 2) * width;

@@ -50,7 +50,7 @@ const LEAST_CHROMA = 1e-4;
 const GRAZING = 1e-4;
 
 type Row = readonly [number, number, number];
-const CUBE = 3;
+const OKLAB_POWER = 3;
 const TO_LMS: readonly Row[] = [
   [0.4122214708, 0.5363325363, 0.0514459929],
   [0.2119034982, 0.6806995451, 0.1073969566],
@@ -141,9 +141,9 @@ interface Held {
 }
 
 const oklab = (c: Vec3Node): Vec3Node => {
-  const l = pow(max(dot(c, vec3(...TO_LMS[0])), 0), 1 / CUBE);
-  const m = pow(max(dot(c, vec3(...TO_LMS[1])), 0), 1 / CUBE);
-  const s = pow(max(dot(c, vec3(...TO_LMS[2])), 0), 1 / CUBE);
+  const l = pow(max(dot(c, vec3(...TO_LMS[0])), 0), 1 / OKLAB_POWER);
+  const m = pow(max(dot(c, vec3(...TO_LMS[1])), 0), 1 / OKLAB_POWER);
+  const s = pow(max(dot(c, vec3(...TO_LMS[2])), 0), 1 / OKLAB_POWER);
   const lms = vec3(l, m, s);
   return vec3(
     dot(lms, vec3(...LMS_TO_LAB[0])),
@@ -152,9 +152,9 @@ const oklab = (c: Vec3Node): Vec3Node => {
   );
 };
 const linear = (lab: Vec3Node): Vec3Node => {
-  const l = pow(dot(lab, vec3(...LAB_TO_LMS[0])), CUBE);
-  const m = pow(dot(lab, vec3(...LAB_TO_LMS[1])), CUBE);
-  const s = pow(dot(lab, vec3(...LAB_TO_LMS[2])), CUBE);
+  const l = pow(dot(lab, vec3(...LAB_TO_LMS[0])), OKLAB_POWER);
+  const m = pow(dot(lab, vec3(...LAB_TO_LMS[1])), OKLAB_POWER);
+  const s = pow(dot(lab, vec3(...LAB_TO_LMS[2])), OKLAB_POWER);
   const lms = vec3(l, m, s);
   return max(
     vec3(

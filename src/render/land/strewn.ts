@@ -16,8 +16,8 @@ import {
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../tsl.ts';
 import { STONE, TUFT, CRISP, STREWN_NEAR, FAR, SHALLOWEST } from './tuning.ts';
 
+const CENTER_DRAWS = [1, 2, 3] as const;
 const CELL_SALT = 7.31;
-const THIRD_DRAW = 3;
 const SHARE_DRAW = 4;
 const PACKING = 0.55;
 const STONE_GAIN = 0.85;
@@ -41,7 +41,11 @@ const ball = (
   const h = (o: number): FloatNode =>
     mx_cell_noise_float(cell.add(k + o * CELL_SALT));
   const r = mix(float(radius[0]), float(radius[1]), h(0));
-  const center = vec3(h(1), h(2), h(THIRD_DRAW))
+  const center = vec3(
+    h(CENTER_DRAWS[0]),
+    h(CENTER_DRAWS[1]),
+    h(CENTER_DRAWS[2])
+  )
     .mul(float(1).sub(r.mul(2)))
     .add(r);
   const inside = float(1)

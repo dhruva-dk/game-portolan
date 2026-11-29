@@ -1,5 +1,5 @@
 import { ROUTE, SHIP } from './tuning.ts';
-import { cubeCells } from '../planet/cells.ts';
+import { cubeCells, SIDES } from '../planet/cells.ts';
 import {
   add,
   distance,
@@ -9,13 +9,12 @@ import {
   R,
   type Out3,
   type Vec3,
+  XYZ,
 } from '../math/sphere.ts';
 import type { Depth } from './grounding.ts';
 
 const CLEAR_ROUNDS = 4;
-const SIDES = 4;
 const LINE_STEP = 4;
-const XYZ = 3;
 const STEPS = 8;
 const WORK_CAP = 4;
 const SPREAD_MIDDLE = 2.5;

@@ -6,18 +6,18 @@ import {
   type FaceUV,
   type Out3,
   type Vec3,
+  FACE_DOWN,
+  FACE_NEAR,
+  FACE_FAR,
+  FACE_HALF_ANGLE,
+  CUBE_FACES,
 } from '../math/sphere.ts';
 
-const FACE_DOWN = 3;
-const FACE_NEAR = 4;
-const FACE_QUARTERS = 4;
 const HIGHEST_BIT = 31;
 const EDGE_SLOTS = 24;
-const FACES = 6;
-const SIDES = 4;
+export const SIDES = 4;
 const PAST_EDGE = 1e-6;
-const FACE_FAR = 5;
-const LAST_SIDE = 3;
+export const LAST_SIDE = SIDES - 1;
 const TRACE_DEPTH = 12;
 
 export const N = 256;
@@ -45,12 +45,7 @@ function onFace(f: number, gu: number, gv: number, out?: Out3): Vec3 {
 }
 
 const atUV = (f: number, u: number, v: number, out?: Out3): Vec3 =>
-  onFace(
-    f,
-    Math.tan(u * (Math.PI / FACE_QUARTERS)),
-    Math.tan(v * (Math.PI / FACE_QUARTERS)),
-    out
-  );
+  onFace(f, Math.tan(u * FACE_HALF_ANGLE), Math.tan(v * FACE_HALF_ANGLE), out);
 
 export function cubeCells(n: number) {
   const nn = n * n,
@@ -58,7 +53,7 @@ export function cubeCells(n: number) {
     uv: FaceUV = { face: 0, u: 0, v: 0 },
     onCube: Out3 = [0, 0, 0];
   const tan = Float64Array.from({ length: n }, (_, k) =>
-    Math.tan((((k + 0.5) / n) * 2 - 1) * (Math.PI / FACE_QUARTERS))
+    Math.tan((((k + 0.5) / n) * 2 - 1) * FACE_HALF_ANGLE)
   );
   const cellOf = (p: Vec3): number => {
     const { face, u, v } = faceUV(p, uv);
@@ -67,7 +62,7 @@ export function cubeCells(n: number) {
     return face * nn + j * n + i;
   };
   const edge = new Int32Array(EDGE_SLOTS * n);
-  for (let f = 0; f < FACES; f++) {
+  for (let f = 0; f < CUBE_FACES; f++) {
     for (let k = 0; k < n; k++) {
       const t = ((k + 0.5) / n) * 2 - 1,
         b = f * SIDES * n + k,
@@ -174,7 +169,7 @@ function measuredAreas(): { area: Float64Array; total: number } {
   const area = new Float64Array(NN);
   let total = 0;
   const g = Float64Array.from({ length: N + 1 }, (_, k) =>
-    Math.tan(((k / N) * 2 - 1) * (Math.PI / FACE_QUARTERS))
+    Math.tan(((k / N) * 2 - 1) * FACE_HALF_ANGLE)
   );
   const F = (i: number, j: number) =>
     Math.atan((g[i] * g[j]) / Math.sqrt(1 + g[i] * g[i] + g[j] * g[j]));
@@ -183,7 +178,7 @@ function measuredAreas(): { area: Float64Array; total: number } {
       area[j * N + i] = Math.round(
         (F(i + 1, j + 1) - F(i, j + 1) - F(i + 1, j) + F(i, j)) * R * R * AREA_Q
       );
-      total += FACES * area[j * N + i];
+      total += CUBE_FACES * area[j * N + i];
     }
   }
   return { area, total };

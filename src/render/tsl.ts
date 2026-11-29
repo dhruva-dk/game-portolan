@@ -20,15 +20,16 @@ import {
   workgroupArray,
 } from 'three/tsl';
 import { MathNode, type Node } from 'three/webgpu';
+import { HALF_WORD, WORD_RANGE } from '../math/random.ts';
+import { NEAR_POLE, SOLID_ANGLE } from '../math/sphere.ts';
 
 const LCG_MULTIPLIER = 1664525;
 const LCG_INCREMENT = 1013904223;
-const HALF_WORD = 16;
-const WORD_BITS = 32;
-const NEAR_POLE = 0.9;
-const SPHERE_FOURS = 4;
-const PHASE_POWER = 1.5;
-const NARROWEST = 1e-4;
+export const PHASE_POWER = 1.5;
+export const NARROWEST = 1e-4;
+export const VANISHING = 1e-6;
+export const FARTHEST = 1e4;
+export const ROUGH_TURN = 6.283;
 const NARROWEST_STEP = 1e-6;
 
 export type FloatNode = Node<'float'>;
@@ -54,7 +55,7 @@ const pcg3 = Fn(([c]: [Vec3Node]) => {
   stir();
   for (const v of [x, y, z]) v.assign(v.bitXor(v.shiftRight(HALF_WORD)));
   stir();
-  return vec3(float(x), float(y), float(z)).mul(1 / 2 ** WORD_BITS);
+  return vec3(float(x), float(y), float(z)).mul(1 / WORD_RANGE);
 }).setLayout({
   name: 'pcg3',
   type: 'vec3',
@@ -73,7 +74,7 @@ export function tangentFrame(up: Vec3Node): { e1: Vec3Node; e2: Vec3Node } {
 }
 
 export const henyeyGreenstein = (c: FloatNode, g: number): FloatNode =>
-  float((1 - g * g) / (SPHERE_FOURS * Math.PI)).div(
+  float((1 - g * g) / SOLID_ANGLE).div(
     pow(float(1 + g * g).sub(c.mul(2 * g)), PHASE_POWER)
   );
 

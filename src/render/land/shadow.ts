@@ -20,8 +20,13 @@ import type { Instances } from './site.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import { SIZE, SPAN, OFFSET, BIAS, MOVED } from './tuning.ts';
 
+const PCF_TAPS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
 const TAP_SPREAD = 0.75;
-const QUARTER = 0.25;
 const NEAR_POLE = 0.99;
 
 export interface Shade {
@@ -62,22 +67,16 @@ export function createShadow(): Shadow {
       const uv = vec2(clip.x.mul(0.5).add(0.5), clip.y.mul(-0.5).add(0.5));
       const ref = clip.z.sub(BIAS);
       const texel = 1 / SIZE;
-      const lit = [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ]
-        .map(
-          ([x, y]): FloatNode =>
-            map
-              .sample(
-                uv.add(vec2(x * texel * TAP_SPREAD, y * texel * TAP_SPREAD))
-              )
-              .compare(ref)
-        )
+      const lit = PCF_TAPS.map(
+        ([x, y]): FloatNode =>
+          map
+            .sample(
+              uv.add(vec2(x * texel * TAP_SPREAD, y * texel * TAP_SPREAD))
+            )
+            .compare(ref)
+      )
         .reduce((a, b) => a.add(b))
-        .mul(QUARTER);
+        .mul(1 / PCF_TAPS.length);
       const inside = uv.x
         .greaterThan(0)
         .and(uv.x.lessThan(1))

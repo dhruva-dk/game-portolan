@@ -8,22 +8,17 @@ import {
   faceOf,
   neighbor,
   rowOf,
+  SIDES,
+  LAST_SIDE,
 } from '../cells.ts';
-import { smoothstep } from '../../math/scalar.ts';
-import { R, faceUV, type Vec3 } from '../../math/sphere.ts';
+import { smoothstep, CATMULL_ROM } from '../../math/scalar.ts';
+import { R, faceUV, type Vec3, CUBE_FACES, XYZ } from '../../math/sphere.ts';
 
-const COORDS = 3;
 const FIRST_KEYS = 4096;
-const SIDES = 4;
 const MOST_TAPS = 32;
 const GRID_TAPS = 16;
 const TAP_SPAN = 4;
-const CATMULL_THREE = 3;
-const CATMULL_FIVE = 5;
-const CATMULL_FOUR = 4;
-const FACES = 6;
 const FOLD_WORDS = 5;
-const LAST_SIDE = 3;
 const CORNER_GAIN = 4;
 const CORNER_TAPS = 3;
 
@@ -31,12 +26,12 @@ const AREA_M2 = (4 * Math.PI * R * R) / PLANET_QUANTA;
 export const areaOf = (c: number) => areaQuanta(c) * AREA_M2;
 export const CELL = (R * Math.PI) / 2 / N;
 
-let XYZ: Float64Array | null = null;
+let centerTable: Float64Array | null = null;
 export function centers(): Float64Array {
-  if (XYZ) return XYZ;
-  XYZ = new Float64Array(COORDS * CELLS);
-  for (let c = 0; c < CELLS; c++) XYZ.set(centerOf(c), COORDS * c);
-  return XYZ;
+  if (centerTable) return centerTable;
+  centerTable = new Float64Array(XYZ * CELLS);
+  for (let c = 0; c < CELLS; c++) centerTable.set(centerOf(c), XYZ * c);
+  return centerTable;
 }
 
 function arc(a: number, b: number): number {
@@ -116,7 +111,7 @@ export function seaLevel(field: Float32Array, share: number): number {
 export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
   const p = centers(),
     dist = new Float64Array(CELLS).fill(Infinity),
-    src = new Float64Array(COORDS * CELLS),
+    src = new Float64Array(XYZ * CELLS),
     h = heap();
   const from = (c: number, x: number, y: number, z: number) => {
     const dx = p[3 * c] - x,
@@ -237,13 +232,16 @@ function catmullRom(t: number, w: Float64Array) {
   const t2 = t * t,
     t3 = t2 * t;
   w[0] = 0.5 * (-t3 + 2 * t2 - t);
-  w[1] = 0.5 * (CATMULL_THREE * t3 - CATMULL_FIVE * t2 + 2);
-  w[2] = 0.5 * (-CATMULL_THREE * t3 + CATMULL_FOUR * t2 + t);
+  w[1] =
+    0.5 * (CATMULL_ROM[1][0] * t3 + CATMULL_ROM[1][1] * t2 + CATMULL_ROM[1][3]);
+  w[2] =
+    0.5 *
+    (CATMULL_ROM[2][0] * t3 + CATMULL_ROM[2][1] * t2 + CATMULL_ROM[2][2] * t);
   w[3] = 0.5 * (t3 - t2);
 }
 
 const FOLD = new Int32Array(24 * 5);
-for (let f = 0; f < FACES; f++)
+for (let f = 0; f < CUBE_FACES; f++)
   for (let s = 0; s < SIDES; s++) {
     const rim = s === 0 || s === 2 ? 0 : N - 1;
     const edge = (k: number) => f * N * N + (s < 2 ? k * N + rim : rim * N + k);

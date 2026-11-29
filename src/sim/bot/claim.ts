@@ -6,7 +6,6 @@ import { ramp, utility } from './utility.ts';
 import { between, mate, open, rotate, type Ctx } from './context.ts';
 
 const PROBES = 8;
-const HALF_PROBES = 4;
 
 export interface Holdings {
   ownerAt(p: Vec3): number;
@@ -60,7 +59,7 @@ function plan(c: Ctx, p: Vec3): Vec3[] | null {
   const start = between(c.m, -Math.PI, Math.PI),
     flank = c.m.rand & 1 ? 1 : -1;
   for (let k = 0; k < PROBES; k++) {
-    const dir = rotate(p, f, start + (k * Math.PI) / HALF_PROBES);
+    const dir = rotate(p, f, start + (k * Math.PI) / (PROBES / 2));
     let edge = c.b.claiming.probe;
     while (
       edge < c.b.claiming.edgeMost &&

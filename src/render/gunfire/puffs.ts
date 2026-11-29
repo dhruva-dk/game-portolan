@@ -31,7 +31,7 @@ import type { Light } from '../sky/light.ts';
 import type { BallDraw, ShipDraw } from '../snapshot.ts';
 import { random } from '../../math/random.ts';
 import * as sphere from '../../math/sphere.ts';
-import { premultiplied, quad } from '../gpu.ts';
+import { premultiplied, quad, XYZW } from '../gpu.ts';
 import type { FloatNode, Vec2Node } from '../tsl.ts';
 import { SHOT } from './balls.ts';
 import { MARK } from './marks.ts';
@@ -63,10 +63,9 @@ import {
   SOLID,
   SHADE,
 } from './tuning.ts';
+import { ROUGH_TURN } from '../tsl.ts';
 
-const XYZW = 4;
 const NEAREST_DEPTH = 1e-3;
-const TURN = 6.283;
 const LOBES_MAJOR = 5;
 const LOBES_MAJOR_TWIST = 40;
 const LOBES_MINOR = 3;
@@ -148,7 +147,7 @@ function puffMesh(light: Light, now: FloatNode) {
   const right = normalize(cross(up, eye)),
     upward = cross(eye, right);
   const local = attribute('position', 'vec3');
-  const a = look.y.mul(TURN),
+  const a = look.y.mul(ROUGH_TURN),
     c = cos(a),
     s = sin(a);
   const turned = vec3(

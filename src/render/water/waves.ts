@@ -33,7 +33,7 @@ import {
   workgroupBarrier,
   workgroupId,
 } from 'three/tsl';
-import { storageTable, type Compute } from '../gpu.ts';
+import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import {
   BANDS,
   CASCADES,
@@ -41,7 +41,7 @@ import {
   PERIOD,
   SIZE,
 } from '../../planet/sea/cascades.ts';
-import { clamp } from '../../math/scalar.ts';
+import { clamp, RGBA } from '../../math/scalar.ts';
 import {
   G,
   coxMunk,
@@ -62,14 +62,12 @@ import {
 import { RIPPLE_FLOOR } from './tuning.ts';
 
 const ANISOTROPY = 4;
-const RGBA = 4;
 const FIRST_RIPPLES = 0.01;
 const FIRST_STEEPNESS = 0.1;
 const FIRST_FADE = 0.95;
 const FIRST_DRIFT = 0.01;
 const SHORTEST_WAVE = 1e-6;
-const WORKGROUP = 64;
-const FOUR = 4;
+const MIXED_STENCIL_SPAN = 4;
 const SAME_WIND = 0.05;
 const SAME_GUST = 0.01;
 const RAREST = 1e-6;
@@ -266,7 +264,7 @@ export function createWaves(): Waves {
         .sub(h(1, -1))
         .sub(h(-1, 1))
         .add(h(-1, -1))
-        .div(FOUR * e2);
+        .div(MIXED_STENCIL_SPAN * e2);
       textureStore(curvature[i], uvec2(x, y), vec4(hxx, hzz, hxz, 0));
     })().compute(AREA, [WORKGROUP])
   );

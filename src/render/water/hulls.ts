@@ -24,10 +24,10 @@ import {
   type BoolNode,
   type FloatNode,
   type Vec3Node,
+  FARTHEST,
 } from '../tsl.ts';
 import { NEAREST, INSET, SHADE, SHADE_REACH } from './tuning.ts';
 
-const FARTHEST = 1e4;
 const AWAY = 1e6;
 
 const last = WATERLINE.half.length - 1;

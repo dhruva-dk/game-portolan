@@ -1,5 +1,5 @@
 import { LOOT_URGE, MENDING } from './tuning.ts';
-import { smoothstep } from '../../math/scalar.ts';
+import { smoothstep, toPercent } from '../../math/scalar.ts';
 import { R, distance, dot, type Vec3 } from '../../math/sphere.ts';
 import type { Crew } from '../battle.ts';
 import { restored, slotFor, useful } from '../heal-slots.ts';
@@ -11,8 +11,6 @@ import { ramp, utility } from './utility.ts';
 import type { Ctx } from './context.ts';
 import { underFire } from './perceive.ts';
 import { clearAt } from '../route.ts';
-
-const PERCENT = 100;
 
 export function healSlot(c: Crew): number {
   if (!useful(c.health)) return -1;
@@ -32,7 +30,7 @@ export function healSlot(c: Crew): number {
 
 function mendNeed(c: Ctx, crew: Crew): number {
   const hull = c.t.mend + MENDING.bySkill * c.t.skill,
-    share = (PERCENT * crew.health.hull) / crew.health.most;
+    share = toPercent(crew.health.hull) / crew.health.most;
   return ramp(share, hull + MENDING.band, hull - MENDING.band);
 }
 

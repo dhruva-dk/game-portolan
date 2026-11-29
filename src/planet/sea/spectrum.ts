@@ -1,3 +1,5 @@
+import { MULBERRY_STEP, WORD_RANGE, mulberry } from '../../math/random.ts';
+import { RGBA } from '../../math/scalar.ts';
 const LEAST_FETCH = 50;
 const HEIGHT_FETCH = 1.6e-3;
 const HEIGHT_DEVELOPED = 0.21;
@@ -26,13 +28,6 @@ const COX_MUNK_WIND = 5.12e-3;
 const WHITECAP_GAIN = 3.84e-6;
 const WHITECAP_POWER = 3.41;
 const QUANTILE_TAIL = 0.02425;
-const MULBERRY_STEP = 0x6d2b79f5;
-const MULBERRY_FIRST = 15;
-const MULBERRY_SECOND = 7;
-const MULBERRY_ODD = 61;
-const MULBERRY_LAST = 14;
-const WORD_RANGE = 4294967296;
-const RGBA = 4;
 
 export const G = 9.81;
 
@@ -215,9 +210,7 @@ function normals(seed: number) {
   let s = seed >>> 0;
   const uniform = () => {
     s = (s + MULBERRY_STEP) >>> 0;
-    let t = Math.imul(s ^ (s >>> MULBERRY_FIRST), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> MULBERRY_SECOND), MULBERRY_ODD | t)) ^ t;
-    return (((t ^ (t >>> MULBERRY_LAST)) >>> 0) + 0.5) / WORD_RANGE;
+    return (mulberry(s) + 0.5) / WORD_RANGE;
   };
   return () =>
     Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());

@@ -90,6 +90,7 @@ import {
   BACKWASH,
   SWASH_FROM,
 } from './tuning.ts';
+import { VANISHING, FARTHEST } from '../tsl.ts';
 
 const SHORT_DEPTH = 0.3;
 const SHALLOWEST = 0.01;
@@ -105,8 +106,6 @@ const FOOT_GAIN = 0.8;
 const SMALLEST_FOOTPRINT = 0.05;
 const FOOTPRINT_EDGE = 0.75;
 const STEEPEST_LOOK = 0.2;
-const VANISHING = 1e-6;
-const FARTHEST = 1e4;
 const DRAIN_AIR = 0.6;
 const AIR_SMOOTHING = 0.6;
 const CHART_SHADE = 0.1;

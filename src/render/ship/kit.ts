@@ -1,8 +1,8 @@
 import { Matrix3, Matrix4, Quaternion, Euler, Vector3 } from 'three/webgpu';
 import { lerp } from '../../math/scalar.ts';
+import { XYZ } from '../../math/sphere.ts';
+import { TRIANGLE_CORNERS, QUAD_CORNERS } from '../gpu.ts';
 
-const XYZ = 3;
-const CORNERS = 3;
 const DEGENERATE = 1e-6;
 const NEAR_AXIS = 0.9;
 const TUBE_SIDES = 6;
@@ -11,7 +11,6 @@ const ROPE_SIDES = 8;
 const SLACKEST = 0.01;
 const SAG_PARABOLA = 4;
 const ROPE_STRANDS = 3;
-const LAST_CORNER = 3;
 
 export const V = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 export const range = (a: number, b: number, n: number): number[] =>
@@ -34,7 +33,7 @@ export class Acc {
     return this.p.length / XYZ;
   }
   get triangles(): number {
-    return this.i.length / CORNERS;
+    return this.i.length / TRIANGLE_CORNERS;
   }
   vert(
     p: Vector3,
@@ -359,7 +358,7 @@ export function box(
         (((bb + 1) / 2) * dw) / uvScale
       );
     }
-    acc.quad(b, b + 1, b + 2, b + LAST_CORNER);
+    acc.quad(b, b + 1, b + 2, b + QUAD_CORNERS - 1);
   }
 }
 

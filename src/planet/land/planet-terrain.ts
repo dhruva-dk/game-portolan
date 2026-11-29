@@ -10,11 +10,11 @@ import {
   frameAt,
   normalize,
   type Vec3,
+  CUBE_FACES,
 } from '../../math/sphere.ts';
 import { CELL, between, locate, taps } from './terrain-grid.ts';
 import { heightBounds, profile, type Terrain } from './terrain.ts';
 
-const FACES = 6;
 const COVER_SALT = 104729;
 const PATCH_FREQ = 9;
 const PATCH_OFFSET = 11.3;
@@ -70,7 +70,7 @@ function risesOf(t: Terrain): Rise[] {
   const rises: Rise[] = [],
     blocks = N / BLOCK,
     tops = heightBounds(t, blocks).hi;
-  for (let face = 0; face < FACES; face++)
+  for (let face = 0; face < CUBE_FACES; face++)
     for (let bj = 0; bj < blocks; bj++)
       for (let bi = 0; bi < blocks; bi++) {
         const top = tops[(face * blocks + bj) * blocks + bi];

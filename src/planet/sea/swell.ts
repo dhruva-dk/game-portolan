@@ -1,5 +1,12 @@
 import { FREQUENCY, band, weighInto, type Anchor } from '../lattice.ts';
-import { R, chartAt, length, type Vec3 } from '../../math/sphere.ts';
+import {
+  R,
+  chartAt,
+  length,
+  type Vec3,
+  XYZ,
+  CHART_WORDS,
+} from '../../math/sphere.ts';
 import {
   BANDS,
   BREAKER,
@@ -11,11 +18,9 @@ import {
 } from './cascades.ts';
 import { G, initialSpectrum, seaState } from './spectrum.ts';
 import { STRIDE, createSums } from './sum.ts';
+import { RGBA } from '../../math/scalar.ts';
 
-const RGBA = 4;
-const CHART_WORDS = 8;
 const NEAREST = 3;
-const XYZ = 3;
 const CORNER_XYZ = 12;
 const CORNERS = 4;
 const CORNER_CHARTS = 12;

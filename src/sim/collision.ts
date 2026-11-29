@@ -1,5 +1,5 @@
 import { COLLISION, GROUNDING, RAM, SHIP } from './tuning.ts';
-import { clamp } from '../math/scalar.ts';
+import { clamp, EPSILON } from '../math/scalar.ts';
 import {
   R,
   add,
@@ -13,8 +13,6 @@ import {
 } from '../math/sphere.ts';
 import { step, type Helm, type Sailing, type ShipState } from './ship.ts';
 import { hullAt, moved, under, type Depth } from './grounding.ts';
-
-const EPSILON = 1e-9;
 
 export interface Vessel {
   id: number;

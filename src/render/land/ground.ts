@@ -10,7 +10,7 @@ import {
 import { float, normalize, texture } from 'three/tsl';
 import { faceUV } from '../view/cube.ts';
 import type { Land } from '../../planet/land/land.ts';
-import { R } from '../../math/sphere.ts';
+import { R, CUBE_FACES } from '../../math/sphere.ts';
 import {
   tangentFrame,
   type FloatNode,
@@ -18,9 +18,7 @@ import {
   type Vec4Node,
 } from '../tsl.ts';
 import { NODES } from './tuning.ts';
-
-const FACES = 6;
-const RGBA = 4;
+import { RGBA } from '../../math/scalar.ts';
 
 const TEXEL = ((Math.PI / 2) * R) / (NODES - 1);
 
@@ -32,7 +30,7 @@ export interface Ground {
 }
 
 function layers(data: Uint16Array | Uint8Array, rgba: boolean) {
-  const t = new DataArrayTexture(data, NODES, NODES, FACES);
+  const t = new DataArrayTexture(data, NODES, NODES, CUBE_FACES);
   t.format = rgba ? RGBAFormat : RedFormat;
   t.type = rgba ? UnsignedByteType : HalfFloatType;
   t.wrapS = t.wrapT = ClampToEdgeWrapping;
@@ -42,8 +40,11 @@ function layers(data: Uint16Array | Uint8Array, rgba: boolean) {
 }
 
 export function createGround(seed: number, land: Land): Ground {
-  const heights = layers(new Uint16Array(FACES * NODES * NODES), false);
-  const covers = layers(new Uint8Array(FACES * NODES * NODES * RGBA), true);
+  const heights = layers(new Uint16Array(CUBE_FACES * NODES * NODES), false);
+  const covers = layers(
+    new Uint8Array(CUBE_FACES * NODES * NODES * RGBA),
+    true
+  );
   const worker = new Worker(new URL('./bake.ts', import.meta.url), {
     type: 'module',
   });

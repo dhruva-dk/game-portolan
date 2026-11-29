@@ -21,12 +21,13 @@ import {
 } from 'three/tsl';
 import type { Storage3DTexture } from 'three/webgpu';
 import { STORM_CLOUD } from '../../sim/read.ts';
-import { R } from '../../math/sphere.ts';
+import { R, SOLID_ANGLE } from '../../math/sphere.ts';
 import {
   henyeyGreenstein,
   loop,
   type FloatNode,
   type Vec3Node,
+  FARTHEST,
 } from '../tsl.ts';
 import {
   ROLL,
@@ -84,8 +85,6 @@ const WAVE_FLOOR = 0.4;
 const BAY_LOW = 0.4;
 const BAY_RISE = 50;
 const UNDER_GAIN = 1.5;
-const SPHERE_FOURS = 4;
-const FARTHEST = 1e4;
 const OPAQUE = 0.02;
 const SHORTEST_STEP = 0.6;
 const BELOW_ROLL = 4;
@@ -235,9 +234,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     const edgeOn = float(1).sub(clamp(dot(normal, d.negate()), 0, 1));
     const lining = lit.sun
       .mul(
-        henyeyGreenstein(dot(d, lit.toward), LINING_G).mul(
-          LINING * SPHERE_FOURS * Math.PI
-        )
+        henyeyGreenstein(dot(d, lit.toward), LINING_G).mul(LINING * SOLID_ANGLE)
       )
       .mul(high)
       .mul(edgeOn);

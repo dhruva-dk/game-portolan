@@ -5,10 +5,11 @@ import {
   areaQuanta,
   beyond,
   neighbor,
+  SIDES,
 } from '../cells.ts';
 import { STRIDE } from '../../math/random.ts';
 import { clamp } from '../../math/scalar.ts';
-import { R, type Vec3 } from '../../math/sphere.ts';
+import { R, type Vec3, CUBE_FACES } from '../../math/sphere.ts';
 import { createNoise3 } from '../../math/noise3.ts';
 import {
   CELL,
@@ -31,7 +32,6 @@ const WARP_Z = 63.9;
 const DUG_BELOW = 0.02;
 const FILLED_ABOVE = 0.002;
 const CARVE_ROUNDS = 8;
-const SIDES = 4;
 const SAILED_STEP = 0.02;
 const WATER_STEP = 0.4;
 const LAND_STEP = 12;
@@ -42,7 +42,6 @@ const SUMMIT_CURVE = 1.1;
 const SLOPE_KNEE = 4;
 const SHELF_DROP = 0.7;
 const SHELF_KNEE = 3;
-const FACES = 6;
 
 export const TERRAIN = {
   land: 0.45,
@@ -275,10 +274,10 @@ export function heightBounds(
   t: Terrain,
   n: number
 ): { lo: Float32Array; hi: Float32Array } {
-  const lo = new Float32Array(FACES * n * n),
-    hi = new Float32Array(FACES * n * n),
+  const lo = new Float32Array(CUBE_FACES * n * n),
+    hi = new Float32Array(CUBE_FACES * n * n),
     B = N / n;
-  for (let face = 0; face < FACES; face++)
+  for (let face = 0; face < CUBE_FACES; face++)
     for (let bj = 0; bj < n; bj++)
       for (let bi = 0; bi < n; bi++) {
         let a = Infinity,

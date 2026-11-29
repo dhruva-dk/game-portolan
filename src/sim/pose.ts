@@ -1,6 +1,5 @@
-import { cross, put, type Out3, type Vec3 } from '../math/sphere.ts';
+import { cross, put, type Out3, type Vec3, XYZ } from '../math/sphere.ts';
 
-const XYZ = 3;
 export interface ShipPose {
   position: Vec3;
   forward: Vec3;

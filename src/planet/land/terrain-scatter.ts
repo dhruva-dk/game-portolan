@@ -14,6 +14,7 @@ import {
   toChart,
   type Chart,
   type Vec3,
+  CUBE_FACES,
 } from '../../math/sphere.ts';
 import { CELL, between, locate, taps } from './terrain-grid.ts';
 import { heightBounds, type Terrain } from './terrain.ts';
@@ -44,7 +45,6 @@ import {
 } from './tuning.ts';
 
 const ROCK_ROOM = 1.05;
-const FACES = 6;
 const AHEAD_STEP = 1e-3;
 const SLACK = 0.75;
 const ROCKS_APART = 0.85;
@@ -161,7 +161,7 @@ export function scatterTerrain(
   };
   const tiles: Tile[] = [];
 
-  for (let face = 0; face < FACES; face++)
+  for (let face = 0; face < CUBE_FACES; face++)
     for (let bj = 0; bj < blocks; bj++)
       for (let bi = 0; bi < blocks; bi++) {
         const k = (face * blocks + bj) * blocks + bi,

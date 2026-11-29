@@ -43,7 +43,14 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Environment } from '../../planet/world.ts';
-import { additive, type Draw } from '../gpu.ts';
+import {
+  additive,
+  type Draw,
+  XYZW,
+  TRIANGLE_CORNERS,
+  QUAD_CORNERS,
+  QUAD_TRIANGLES,
+} from '../gpu.ts';
 import { PIVOT_Z, buildShip } from '../ship/build.ts';
 import { THROUGH } from '../ship/materials.ts';
 import { WATERLINE } from '../ship/waterline.ts';
@@ -52,7 +59,7 @@ import { WAKE } from './tuning.ts';
 import type { Sky } from '../sky/sky.ts';
 import type { View } from '../view/view.ts';
 import type { ShipPose } from '../../sim/pose.ts';
-import { clamp } from '../../math/scalar.ts';
+import { clamp, UNORM8 } from '../../math/scalar.ts';
 import * as sphere from '../../math/sphere.ts';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../tsl.ts';
 import { outside } from './hulls.ts';
@@ -103,8 +110,8 @@ import {
   ARM_WAVE,
   CHURN_FOAM,
 } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
-const XYZW = 4;
 const QUAD_INDEXES = 6;
 const CHURN_PATCH = 5;
 const CHURN_PATCH_DEPTH = 0.3;
@@ -136,8 +143,6 @@ const STREAK_FINE = 1.5;
 const STREAK_FINE_RATE = 3.5;
 const STREAK_FINE_SHARE = 0.3;
 const STREAK_FADE = 1.2;
-const PATCH_CORNERS = 4;
-const LAST_CORNER = 3;
 const FORE_FROM = 0.35;
 const FORE_TO = 0.95;
 const SCALLOP_PHASE = 1.7;
@@ -150,9 +155,7 @@ const BOIL_FORE = 0.9;
 const BOIL_LEAST = 0.35;
 const RISE_WIDTH = 1.8;
 const RING_GAIN = 0.7;
-const XYZ = 3;
 const POSE_WORDS = 12;
-const BYTE = 255;
 const PIVOTED = 1.5;
 const FADE_FROM = 0.8;
 const ROUGH_FROM = 4;
@@ -161,7 +164,6 @@ const SAILED_WRAP = 4096;
 const FAR_REACH = 1.5;
 const FAR_WAKES = 3;
 const SAME_SPOT = 0.05;
-const CORNERS = 3;
 
 const LENGTH = WATERLINE.stem - WATERLINE.stern;
 
@@ -345,14 +347,14 @@ export function createWake(view: View, sky: Sky, capacity: number) {
   );
 
   const patchGeometry = new BufferGeometry();
-  const patchAt = dynamic(capacity * PATCH_CORNERS, 2),
-    patchMark = dynamic(capacity * PATCH_CORNERS, XYZW);
+  const patchAt = dynamic(capacity * QUAD_CORNERS, 2),
+    patchMark = dynamic(capacity * QUAD_CORNERS, XYZW);
   patchGeometry.setAttribute('at', patchAt.attribute);
   patchGeometry.setAttribute('mark', patchMark.attribute);
   const patchIndex = new Uint16Array(capacity * QUAD_INDEXES);
   for (let i = 0; i < capacity; i++)
     patchIndex.set(
-      [0, 1, 2, 0, 2, LAST_CORNER].map((k) => k + PATCH_CORNERS * i),
+      QUAD_TRIANGLES.map((k) => k + QUAD_CORNERS * i),
       i * QUAD_INDEXES
     );
   patchGeometry.setIndex(new BufferAttribute(patchIndex, 1));
@@ -455,7 +457,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
       up = attribute('shadowUp', 'vec4').xyz;
     const local = attribute('position', 'vec3'),
       part = attribute('part', 'vec4');
-    const pivot = part.y.mul(BYTE).round();
+    const pivot = part.y.mul(UNORM8).round();
     const angle = at.w
       .mul(part.z)
       .mul(select(pivot.greaterThan(0.5), float(1), float(0)));
@@ -614,12 +616,12 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const took = ribbon(chart, route, now, sailed[i], vertex);
         for (let k = 0; k + 1 < took / 2; k++) {
           const a = vertex + 2 * k,
-            t = triangle * CORNERS;
+            t = triangle * TRIANGLE_CORNERS;
           ((trailIndex[t] = a),
             (trailIndex[t + 1] = a + 1),
             (trailIndex[t + 2] = a + 2));
           ((trailIndex[t + 3] = a + 1),
-            (trailIndex[t + 4] = a + LAST_CORNER),
+            (trailIndex[t + 4] = a + QUAD_CORNERS - 1),
             (trailIndex[t + 5] = a + 2));
           triangle += 2;
         }
@@ -629,7 +631,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const px = up[1] * fwd[2] - up[2] * fwd[1],
           py = up[2] * fwd[0] - up[0] * fwd[2],
           pz = up[0] * fwd[1] - up[1] * fwd[0];
-        for (let k = 0; k < PATCH_CORNERS; k++) {
+        for (let k = 0; k < QUAD_CORNERS; k++) {
           const x = k === 1 || k === 2 ? wide : -wide,
             z =
               k < 2
@@ -642,7 +644,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
             pos[2] + pz * x + fwd[2] * z,
             onChart
           );
-          const corner = near * PATCH_CORNERS + k;
+          const corner = near * QUAD_CORNERS + k;
           patch[corner * 2] = onChart[0];
           patch[corner * 2 + 1] = onChart[1];
           patchM[corner * 4] = x;
@@ -665,7 +667,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           (shadowPoses[o + 11] = 0));
         near++;
       }
-      trailGeometry.setDrawRange(0, triangle * CORNERS);
+      trailGeometry.setDrawRange(0, triangle * TRIANGLE_CORNERS);
       trails.count = triangle > 0 ? 1 : 0;
       patchGeometry.setDrawRange(0, near * QUAD_INDEXES);
       patches.count = near > 0 ? 1 : 0;
@@ -673,9 +675,9 @@ export function createWake(view: View, sky: Sky, capacity: number) {
       sent(trailAt.attribute, vertex);
       sent(trailMark.attribute, vertex);
       sent(trailLaid.attribute, vertex);
-      sent(trailIndexAttribute, triangle * CORNERS);
-      sent(patchAt.attribute, near * PATCH_CORNERS);
-      sent(patchMark.attribute, near * PATCH_CORNERS);
+      sent(trailIndexAttribute, triangle * TRIANGLE_CORNERS);
+      sent(patchAt.attribute, near * QUAD_CORNERS);
+      sent(patchMark.attribute, near * QUAD_CORNERS);
       sent(poses, near);
       live.value = near > 0 ? 1 : 0;
       return near > 0 ? draw : null;

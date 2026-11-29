@@ -1,5 +1,5 @@
 import { GROUNDING, SHIP } from './tuning.ts';
-import { smoothstep } from '../math/scalar.ts';
+import { smoothstep, EPSILON } from '../math/scalar.ts';
 import {
   add,
   along,
@@ -18,7 +18,6 @@ import {
 import type { ShipState } from './ship.ts';
 
 const SHORTEST = 1e-6;
-const EPSILON = 1e-9;
 
 export type Depth = (p: Vec3) => number;
 

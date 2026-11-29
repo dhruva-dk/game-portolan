@@ -1,10 +1,8 @@
 import { N, beyond, columnOf, faceOf, rowOf } from '../../planet/cells.ts';
 import { MIN_SHARE, SIGMA, FLAT, WIN } from './tuning.ts';
+import { RGBA, UNORM8 } from '../../math/scalar.ts';
 
-const WHOLE_SHARE = 255;
 const MOST_SHARE = 254;
-const BYTE = 255;
-const RGBA = 4;
 const NEIGHBOURS = 8;
 
 function smoothing(): Float64Array {
@@ -23,8 +21,8 @@ const SMOOTH = smoothing();
 const FLAT_SUM = 1 - SMOOTH[0] / 2;
 const shareOf = (s: number) =>
   s > FLAT_SUM
-    ? WHOLE_SHARE
-    : Math.min(MOST_SHARE, Math.round(Math.max(s, MIN_SHARE) * BYTE));
+    ? UNORM8
+    : Math.min(MOST_SHARE, Math.round(Math.max(s, MIN_SHARE) * UNORM8));
 const NBI = [1, -1, 0, 0, 1, -1, 1, -1];
 const NBJ = [0, 0, 1, -1, 1, 1, -1, -1];
 

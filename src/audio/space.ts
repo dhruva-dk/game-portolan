@@ -1,9 +1,9 @@
 import { SOUND_SPACE } from './tuning.ts';
 import { bearingFrom, type Eye } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
+import { SMOOTH_CUBIC } from '../math/scalar.ts';
 
 const EDGE_FADE = 0.2;
-const EDGE_CUBIC = 3;
 const PAN_WIDTH = 0.85;
 const BEHIND_DULL = 0.35;
 
@@ -31,7 +31,7 @@ export function rolloff(meters: number, reach: number): number {
       SOUND_SPACE.fall *
     edge *
     edge *
-    (EDGE_CUBIC - 2 * edge)
+    (SMOOTH_CUBIC - 2 * edge)
   );
 }
 

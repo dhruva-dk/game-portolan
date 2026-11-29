@@ -25,36 +25,31 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { storageTable, type Compute } from '../gpu.ts';
+import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import {
   loop,
   toFloat,
   type FloatNode,
   type Vec2Node,
   type Vec3Node,
+  PHASE_POWER,
 } from '../tsl.ts';
 import * as A from './atmosphere.ts';
 import { T_W, T_H, M_N, V_W, V_H, HAZE_STEP } from './tuning.ts';
+import { SOLID_ANGLE } from '../../math/sphere.ts';
+import { GOLDEN_ANGLE } from '../../math/scalar.ts';
 
-const RAYLEIGH_TOP = 3;
-const RAYLEIGH_SPHERE = 16;
-const MIE_TOP = 3;
-const MIE_SPHERE = 8;
-const PHASE_POWER = 1.5;
+const RAYLEIGH_PHASE = 3 / (16 * Math.PI);
+const MIE_PHASE = 3 / (8 * Math.PI);
 const AMBIENT_BANDS = 3;
-const TRANSMITTANCE_STEPS = 40;
-const WORKGROUP = 64;
 const SCATTER_DIRS = 64;
 const SCATTER_STEPS = 20;
-const GOLDEN_ANGLE_A = 3;
-const GOLDEN_ANGLE_ROOT = 5;
-const SPHERE_FOURS = 4;
 const VIEW_STEPS = 30;
 const FIRST_SHARE = 0.3;
 const VANISHING = 1e-4;
 const AZIMUTHS = 16;
 const ELEVATIONS = 8;
-const HORIZON_LIFT = 0.02;
+export const HORIZON_LIFT = 0.02;
 const SAME_SUN = 1e-4;
 
 const H = Math.sqrt(A.TOP * A.TOP - A.BOTTOM * A.BOTTOM);
@@ -79,12 +74,12 @@ const extinctionOf = (dens: Vec3Node): Vec3Node =>
     .add(OZONE.mul(dens.z));
 
 const rayleighPhase = (c: FloatNode): FloatNode =>
-  float(RAYLEIGH_TOP / (RAYLEIGH_SPHERE * Math.PI)).mul(c.mul(c).add(1));
+  float(RAYLEIGH_PHASE).mul(c.mul(c).add(1));
 
 const miePhase = (c: FloatNode): FloatNode => {
   const g = A.MIE_G,
     g2 = g * g;
-  const k = ((MIE_TOP / (MIE_SPHERE * Math.PI)) * (1 - g2)) / (2 + g2);
+  const k = (MIE_PHASE * (1 - g2)) / (2 + g2);
   return float(k)
     .mul(c.mul(c).add(1))
     .div(pow(float(1 + g2).sub(c.mul(2 * g)), PHASE_POWER));
@@ -190,7 +185,7 @@ export function createTables(): Tables {
     );
     const o = vec3(0, r, 0),
       dir = vec3(sqrt(max(float(1).sub(mu.mul(mu)), 0)), mu, 0);
-    const STEPS = TRANSMITTANCE_STEPS;
+    const STEPS = A.TRANSMITTANCE_STEPS;
     const dt = d.div(STEPS);
     const depth = vec3(0).toVar();
     loop('step', STEPS, (i) => {
@@ -219,7 +214,7 @@ export function createTables(): Tables {
     loop('dir', DIRS, (dir) => {
       const k = float(dir).add(0.5);
       const z = float(1).sub(k.mul(2 / DIRS)),
-        a = k.mul(Math.PI * (GOLDEN_ANGLE_A - Math.sqrt(GOLDEN_ANGLE_ROOT)));
+        a = k.mul(GOLDEN_ANGLE);
       const s = sqrt(max(float(1).sub(z.mul(z)), 0));
       const d = vec3(s.mul(cos(a)), z, s.mul(sin(a))).toVar();
       const ground = raySphere(o, d, float(A.BOTTOM)).x.toVar();
@@ -237,7 +232,7 @@ export function createTables(): Tables {
         const ext = extinctionOf(dens);
         const stepT = exp(ext.negate().mul(dt));
         const sunT = sunTransmittance(rp, dot(p.div(rp), sun));
-        const S = scattering.mul(sunT).mul(1 / (SPHERE_FOURS * Math.PI));
+        const S = scattering.mul(sunT).mul(1 / SOLID_ANGLE);
         l2.addAssign(T.mul(S.sub(S.mul(stepT)).div(ext)));
         fms.addAssign(T.mul(scattering.sub(scattering.mul(stepT)).div(ext)));
         T.mulAssign(stepT);

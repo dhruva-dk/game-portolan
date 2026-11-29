@@ -2,8 +2,7 @@ import { PIVOT_Z, buildShip } from './build.ts';
 import { CLOTH } from './kit.ts';
 import { SCALE } from './lines.ts';
 import type { SailGrid } from './sails.ts';
-
-const XYZW = 4;
+import { XYZW } from '../gpu.ts';
 
 interface Canvas {
   count: number;

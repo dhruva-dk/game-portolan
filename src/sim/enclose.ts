@@ -1,6 +1,4 @@
-import { CELLS, areaQuanta, neighbor } from '../planet/cells.ts';
-
-const SIDES = 4;
+import { CELLS, areaQuanta, neighbor, SIDES } from '../planet/cells.ts';
 
 const TURN = 16;
 

@@ -9,6 +9,8 @@ import {
   scale,
   tangentAt,
   type Vec3,
+  SOLID_ANGLE,
+  WAYS_AROUND,
 } from '../math/sphere.ts';
 import type { Crew } from './battle.ts';
 import type { Vessel } from './collision.ts';
@@ -18,14 +20,10 @@ import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
 import { weighed } from './weighed.ts';
+import { GOLDEN_ANGLE } from '../math/scalar.ts';
 
-const WAYS = 8;
-const HALF_WAYS = 4;
 const FEWEST_ON_RING = 8;
 const DRAW_SALT = 0x100f;
-const SPHERE_AREA = 4;
-const GOLDEN_THREE = 3;
-const GOLDEN_FIVE = 5;
 const PHASE_SALT = 0xcac0;
 const STILL_SPEED = 1e-3;
 
@@ -62,11 +60,11 @@ const open = (depth: Depth, p: Vec3) => depth(p) >= SHIP.draft + LOOT.open;
 
 function roomy(depth: Depth, p: Vec3): boolean {
   if (!open(depth, p)) return false;
-  for (let k = 0; k < WAYS; k++)
+  for (let k = 0; k < WAYS_AROUND; k++)
     if (
       !open(
         depth,
-        along(p, tangentAt(p, (k * Math.PI) / HALF_WAYS), LOOT.room).p
+        along(p, tangentAt(p, (k * Math.PI) / (WAYS_AROUND / 2)), LOOT.room).p
       )
     )
       return false;
@@ -119,8 +117,8 @@ function strewn(seed: number, depth: Depth, spots: number): LootField {
   const axis = normalize([draw() - 0.5, draw() - 0.5, draw() - 0.5]),
     turn = draw() * 2 * Math.PI;
   const spin = (v: Vec3): Vec3 => rotateAbout(v, axis, turn);
-  const cell = Math.sqrt((SPHERE_AREA * Math.PI * R * R) / spots),
-    golden = Math.PI * (GOLDEN_THREE - Math.sqrt(GOLDEN_FIVE));
+  const cell = Math.sqrt((SOLID_ANGLE * R * R) / spots),
+    golden = GOLDEN_ANGLE;
   for (let k = 0; k < spots; k++) {
     const y = 1 - (2 * (k + 0.5)) / spots,
       r = Math.sqrt(1 - y * y),

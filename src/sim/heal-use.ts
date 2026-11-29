@@ -15,8 +15,7 @@ import {
 import type { Vessel } from './collision.ts';
 import type { Helm } from './ship.ts';
 import type { Depth } from './grounding.ts';
-
-const EPSILON = 1e-9;
+import { EPSILON } from '../math/scalar.ts';
 
 export interface Ask {
   heal: number | null;

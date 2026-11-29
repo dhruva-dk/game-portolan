@@ -1,12 +1,17 @@
-import { R, along, distance, tangentAt, type Vec3 } from '../../math/sphere.ts';
+import {
+  R,
+  along,
+  distance,
+  tangentAt,
+  type Vec3,
+  WAYS_AROUND,
+} from '../../math/sphere.ts';
 import { shunned } from './sightings.ts';
 import { fieldAt, openAt } from '../route.ts';
 import { toEdge, type Cap } from '../storm.ts';
 import { open, rotate, unitHash, type Ctx } from './context.ts';
 
 const RADIUS_GRAIN = 1e7;
-const WAYS = 8;
-const HALF_WAYS = 4;
 
 export interface PlaceMemory {
   place: Vec3 | null;
@@ -46,15 +51,18 @@ function worth(c: Ctx, cap: Cap, q: Vec3): number {
   const near = 1 - Math.min(1, distance(c.own.ship.at, q) / (2 * reach));
   const ways: boolean[] = [];
   const t = tangentAt(q, 0);
-  for (let i = 0; i < WAYS; i++)
+  for (let i = 0; i < WAYS_AROUND; i++)
     ways.push(
-      water(c, along(q, rotate(q, t, (i * Math.PI) / HALF_WAYS), pl.round).p)
+      water(
+        c,
+        along(q, rotate(q, t, (i * Math.PI) / (WAYS_AROUND / 2)), pl.round).p
+      )
     );
   const land = ways.filter((w) => !w).length;
   return (
     pl.deep * deep +
     pl.near * near +
-    pl.open * (1 - land / WAYS) -
+    pl.open * (1 - land / WAYS_AROUND) -
     (shunned(c, q) ? pl.shun : 0)
   );
 }

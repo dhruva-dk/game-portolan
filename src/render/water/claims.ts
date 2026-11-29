@@ -46,16 +46,14 @@ import {
   CREST,
   CREST_GAIN,
 } from './tuning.ts';
+import { FACE_HALF_ANGLE } from '../../math/sphere.ts';
+import { UNORM8 } from '../../math/scalar.ts';
 
+const BYTE_SHIFT = [0, 8, 16, 24] as const;
 const DARKEST = 0.02;
-const QUARTERS = 4;
 const FAR_FROM = 0.6;
-const BYTE = 255;
-const THIRD_BYTE = 16;
 const BSPLINE_MIDDLE = 0.75;
-const SECOND_BYTE = 8;
 const NEIGHBOURHOOD = 3;
-const FOURTH_BYTE = 24;
 const SMALLEST_PIXEL = 1e-6;
 const FADE_IN = 0.6;
 const LEAST_WEIGHT = 1e-3;
@@ -128,7 +126,7 @@ export function createClaims(ships: number) {
       const toScreen = (gc: Vec2Node): FloatNode =>
         length(vec2(dot(gc, jx), dot(gc, jy)));
       const x = atan(g)
-        .mul(QUARTERS / Math.PI)
+        .mul(1 / FACE_HALF_ANGLE)
         .add(1)
         .mul(N / 2)
         .sub(0.5);
@@ -148,11 +146,11 @@ export function createClaims(ships: number) {
         drain = float(0).toVar();
       const w0 = cellBuf.element(base),
         r0 = revBuf.element(base);
-      const own = float(w0.bitAnd(BYTE)),
+      const own = float(w0.bitAnd(UNORM8)),
         flat = w0
-          .shiftRight(THIRD_BYTE)
-          .bitAnd(BYTE)
-          .equal(BYTE)
+          .shiftRight(BYTE_SHIFT[2])
+          .bitAnd(UNORM8)
+          .equal(UNORM8)
           .and(r0.lessThanEqual(settled));
       const c = colorOf(own);
       dye.assign(
@@ -183,7 +181,7 @@ export function createClaims(ships: number) {
           eC: float(0).toVar(),
           gC: vec2(0).toVar(),
         });
-        const prevOwn = float(w0.shiftRight(SECOND_BYTE).bitAnd(BYTE));
+        const prevOwn = float(w0.shiftRight(BYTE_SHIFT[1]).bitAnd(UNORM8));
         const now = acc(own),
           before = acc(select(r0.greaterThan(settled), prevOwn, own));
         const add = (
@@ -230,8 +228,8 @@ export function createClaims(ships: number) {
             taps.push({ word, r, w, dw });
             add(
               now,
-              float(word.bitAnd(BYTE)),
-              float(word.shiftRight(THIRD_BYTE).bitAnd(BYTE)).div(BYTE),
+              float(word.bitAnd(UNORM8)),
+              float(word.shiftRight(BYTE_SHIFT[2]).bitAnd(UNORM8)).div(UNORM8),
               w,
               dw
             );
@@ -246,17 +244,23 @@ export function createClaims(ships: number) {
         If(stirred.greaterThan(0), () => {
           for (const { word, r, w, dw } of taps) {
             const moving = r.greaterThan(settled);
-            const id = float(word.bitAnd(BYTE)),
-              b = float(word.shiftRight(THIRD_BYTE).bitAnd(BYTE)).div(BYTE);
+            const id = float(word.bitAnd(UNORM8)),
+              b = float(word.shiftRight(BYTE_SHIFT[2]).bitAnd(UNORM8)).div(
+                UNORM8
+              );
             const idBefore = select(
               moving,
-              float(word.shiftRight(SECOND_BYTE).bitAnd(BYTE)),
+              float(word.shiftRight(BYTE_SHIFT[1]).bitAnd(UNORM8)),
               id
             );
             add(
               before,
               idBefore,
-              select(moving, float(word.shiftRight(FOURTH_BYTE)).div(BYTE), b),
+              select(
+                moving,
+                float(word.shiftRight(BYTE_SHIFT[3])).div(UNORM8),
+                b
+              ),
               w,
               dw
             );

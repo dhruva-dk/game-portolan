@@ -1,7 +1,4 @@
-const FNV_OFFSET = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
-const HEX = 16;
-const HASH_DIGITS = 8;
+import { FNV_OFFSET, fnv, hashText } from '../math/random.ts';
 
 export type ShipResult = {
   place: number;
@@ -25,8 +22,8 @@ export type MatchResult = {
 function fingerprint(numbers: readonly number[]): string {
   const bytes = new Uint8Array(new Float64Array(numbers).buffer);
   let h = FNV_OFFSET;
-  for (const b of bytes) h = Math.imul(h ^ b, FNV_PRIME) >>> 0;
-  return h.toString(HEX).padStart(HASH_DIGITS, '0');
+  for (const b of bytes) h = fnv(h, b) >>> 0;
+  return hashText(h);
 }
 
 export function sealed(

@@ -30,13 +30,19 @@ import {
   MIE_SCALE_HEIGHT,
   MIE_SCATTERING,
   SEA_ALBEDO,
+  METERS_PER_KILOMETER,
 } from './atmosphere.ts';
 import { HAZE } from '../palette.ts';
 import { createClouds, type CloudInputs } from './clouds.ts';
 import { createReflection } from './reflection.ts';
 import { createStormLook, type StormLight } from './storm.ts';
-import { RAYLEIGH, VIEW_RADIUS, createTables } from './tables.ts';
-import { henyeyGreenstein, type FloatNode, type Vec3Node } from '../tsl.ts';
+import { RAYLEIGH, VIEW_RADIUS, createTables, HORIZON_LIFT } from './tables.ts';
+import {
+  henyeyGreenstein,
+  type FloatNode,
+  type Vec3Node,
+  VANISHING,
+} from '../tsl.ts';
 import {
   SUN_DISC,
   SUN_RADIANCE,
@@ -62,11 +68,8 @@ import {
   HAZE_G,
   HAZE_ABOVE,
 } from './tuning.ts';
+import { SOLID_ANGLE } from '../../math/sphere.ts';
 
-const VANISHING = 1e-6;
-const SPHERE_FOURS = 4;
-const KILOMETERS = 0.001;
-const HORIZON_LIFT = 0.02;
 const LOWEST_RISE = 0.05;
 const SAME_WITHIN = 0.05;
 const LOWEST_LOOK = 0.03;
@@ -132,7 +135,7 @@ export function createSky(view: View, bolt: boolean) {
   };
   const stormLight: StormLight = {
     air: sunlight
-      .mul(SUN_IN / (SPHERE_FOURS * Math.PI))
+      .mul(SUN_IN / SOLID_ANGLE)
       .add(skyAmbientUp.mul(AIR_IN))
       .mul(vec3(...STORM_TINT)),
     sun: vec3(luminance(sunlight)).mul(vec3(...STORM_SUNLIT)),
@@ -144,7 +147,9 @@ export function createSky(view: View, bolt: boolean) {
     dir: Vec3Node,
     meters: FloatNode
   ): Vec3Node => {
-    const T = exp(seaLevelExtinction.mul(meters).mul(-KILOMETERS));
+    const T = exp(
+      seaLevelExtinction.mul(meters).mul(-1 / METERS_PER_KILOMETER)
+    );
     const d = view.toSky(dir);
     const glow = skyRadiance(normalize(vec3(d.x, max(d.y, 0), d.z)), skySun);
     return color.mul(T).add(glow.mul(float(1).sub(T)));

@@ -2,8 +2,7 @@ import { rankOf, type Rarity } from './gun-kinds.ts';
 import { healed, sunk, type Health } from './health.ts';
 import type { ShipValues } from './setup.ts';
 import { HEAL } from './tuning.ts';
-
-const EPSILON = 1e-9;
+import { EPSILON } from '../math/scalar.ts';
 
 export interface HealSlots {
   items: readonly (Rarity | null)[];

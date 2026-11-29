@@ -32,7 +32,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { storageTable, type Compute } from '../gpu.ts';
+import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import type { View } from '../view/view.ts';
 import { createCloudNoise } from './cloud-noise.ts';
 import {
@@ -51,6 +51,7 @@ import {
   type Vec2Node,
   type Vec3Node,
   type Vec4Node,
+  FARTHEST,
 } from '../tsl.ts';
 import {
   MAX_STEPS,
@@ -59,21 +60,17 @@ import {
   SHADOW_N,
   SHADOW_STEPS,
 } from './tuning.ts';
+import { CATMULL_ROM } from '../../math/scalar.ts';
+import { METERS_PER_KILOMETER } from './atmosphere.ts';
 
-const CUBIC_HIGH = 1.5;
-const CUBIC_LOW = 2.5;
 const JITTER_FRAMES = 4;
 const JITTER_PERIOD = 4096;
 const PLASTIC_X = 0.7548777;
 const PLASTIC_Y = 0.5698403;
 const GOLDEN = 0.618034;
-const WORKGROUP = 64;
-const FARTHEST = 1e4;
 const MARGIN = 0.1;
 const LOWEST_SUN = 0.05;
-const KILOMETERS = 0.001;
 const SHADOW_DEPTH = 0.4;
-const METERS = 1000;
 const DRIFT_RISE = 0.002;
 const SHADOW_EVERY = 4;
 
@@ -93,8 +90,13 @@ function catmullRom(
   const t1 = floor(s.sub(0.5)).add(0.5);
   const f = s.sub(t1);
   const w0 = f.mul(f.mul(f.mul(-0.5).add(1)).sub(0.5));
-  const w1 = f.mul(f).mul(f.mul(CUBIC_HIGH).sub(CUBIC_LOW)).add(1);
-  const w2 = f.mul(f.mul(f.mul(-CUBIC_HIGH).add(2)).add(0.5));
+  const w1 = f
+    .mul(f)
+    .mul(f.mul(CATMULL_ROM[1][0] / 2).sub(-CATMULL_ROM[1][1] / 2))
+    .add(1);
+  const w2 = f.mul(
+    f.mul(f.mul(CATMULL_ROM[2][0] / 2).add(CATMULL_ROM[2][1] / 2)).add(0.5)
+  );
   const w3 = f.mul(f).mul(f.mul(0.5).sub(0.5));
   const w12 = w1.add(w2);
   const t0 = t1.sub(1).div(size),
@@ -325,7 +327,7 @@ function createShadow(view: View, field: CloudField) {
     at: (p: Vec3Node): FloatNode => {
       const uv = view
         .local(p)
-        .mul(KILOMETERS)
+        .mul(1 / METERS_PER_KILOMETER)
         .add(eye.xz)
         .sub(center.xz)
         .div(SHADOW_EXTENT)
@@ -373,7 +375,7 @@ export function createClouds(view: View, tables: Tables) {
     at(uv: Vec2Node): { color: Vec4Node; meters: FloatNode } {
       return {
         color: historyTexture.sample(uv),
-        meters: historyDistanceTexture.sample(uv).x.mul(METERS),
+        meters: historyDistanceTexture.sample(uv).x.mul(METERS_PER_KILOMETER),
       };
     },
     shadow: shadow.at,
@@ -395,8 +397,8 @@ export function createClouds(view: View, tables: Tables) {
         frame = 0;
       }
       coverage.set(inputs.coverage);
-      const carryX = (inputs.wind.x * dt) / METERS,
-        carryZ = (inputs.wind.y * dt) / METERS;
+      const carryX = (inputs.wind.x * dt) / METERS_PER_KILOMETER,
+        carryZ = (inputs.wind.y * dt) / METERS_PER_KILOMETER;
       drift.value.x += carryX;
       drift.value.z += carryZ;
       drift.value.y += dt * DRIFT_RISE;
@@ -408,13 +410,17 @@ export function createClouds(view: View, tables: Tables) {
         const sx = position[0] - last[0],
           sy = position[1] - last[1],
           sz = position[2] - last[2];
-        stepX = (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) / METERS;
-        stepZ = -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) / METERS;
+        stepX =
+          (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) /
+          METERS_PER_KILOMETER;
+        stepZ =
+          -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) /
+          METERS_PER_KILOMETER;
       }
       eye.value.x += stepX;
       eye.value.z += stepZ;
-      const climb = h / METERS - eye.value.y;
-      eye.value.y = h / METERS;
+      const climb = h / METERS_PER_KILOMETER - eye.value.y;
+      eye.value.y = h / METERS_PER_KILOMETER;
       last = position;
       cam.shift.value.set(stepX - carryX, climb, stepZ - carryZ);
       cam.projectionInverse.value.copy(view.eye.projectionInverse);

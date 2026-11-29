@@ -3,10 +3,9 @@ import type { GunKind } from '../sim/gun-kinds.ts';
 import type { Kit, Screen, Status } from '../play/status.ts';
 import type { ShipDraw, Snapshot } from '../render/snapshot.ts';
 import { clamp } from '../math/scalar.ts';
-import { R, distance, dot, type Vec3 } from '../math/sphere.ts';
+import { R, distance, dot, type Vec3, NEAR_POLE } from '../math/sphere.ts';
 import type { Cue } from './cues.ts';
 
-const NEAR_POLE = 0.9;
 const STILLEST = 1e-6;
 const HEAVE_FOLLOW = 6;
 const WIND_LEAST = 0.22;

@@ -32,10 +32,15 @@ import {
 import { R, distance, type Vec3 } from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
 import { chartNodes } from './view.ts';
-import { loop, type FloatNode, type Vec2Node, type Vec3Node } from '../tsl.ts';
+import {
+  loop,
+  type FloatNode,
+  type Vec2Node,
+  type Vec3Node,
+  VANISHING,
+} from '../tsl.ts';
 
 const FIRST_COUNT = 3;
-const VANISHING = 1e-6;
 const SPREAD_SLOPE = 6;
 const FEWEST = 3;
 

@@ -1,11 +1,9 @@
 import type { Vec3 } from './sphere.ts';
+import { FNV_OFFSET, HALF_WORD, fnv } from './random.ts';
+import { XYZ } from './sphere.ts';
 
 const TABLE_BITS = 12;
 const KEY_WORDS = 6;
-const XYZ = 3;
-const FNV_OFFSET = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
-const HALF_WORD = 16;
 
 export function remembered(
   read: (p: Vec3) => number,
@@ -23,7 +21,7 @@ export function remembered(
     word[1] = p[1];
     word[2] = p[2];
     let h = FNV_OFFSET;
-    for (let i = 0; i < KEY_WORDS; i++) h = Math.imul(h ^ half[i], FNV_PRIME);
+    for (let i = 0; i < KEY_WORDS; i++) h = fnv(h, half[i]);
     const at = (h ^ (h >>> HALF_WORD)) & mask,
       k = at * KEY_WORDS;
     if (

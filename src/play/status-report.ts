@@ -24,8 +24,7 @@ import { PLAYER_SHIP, type Status } from './status.ts';
 import { createMoments } from './moments.ts';
 import { placed, type Point, type View } from './projection.ts';
 import type { PlayState } from './matches.ts';
-
-const HALF_FOV = 360;
+import { halfAngleTan } from '../math/turn.ts';
 
 interface Lens {
   eye(): Eye;
@@ -231,8 +230,7 @@ export function createStatusReport(
     report.cut = c.cut > 0;
     report.crate = v && screen.width > 0 ? crateOf(eye, v.ship.at) : null;
     const spread =
-      (off * height) /
-      (2 * Math.max(1, seen) * Math.tan((eye.fov * Math.PI) / HALF_FOV));
+      (off * height) / (2 * Math.max(1, seen) * halfAngleTan(eye.fov));
     report.reticle = lay && g ? reticleOf(lay, g, eye, spread) : null;
     report.moments = momentsOf(state.deeds(), eye, screen);
     report.race = state.race(PLAYER);

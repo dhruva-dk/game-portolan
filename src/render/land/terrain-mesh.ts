@@ -20,19 +20,17 @@ import {
 } from 'three/tsl';
 import type { Vec2Node } from '../tsl.ts';
 import type { Eye, View } from '../view/view.ts';
-import { R } from '../../math/sphere.ts';
+import { R, FACE_HALF_ANGLE, XYZ } from '../../math/sphere.ts';
 import { heightBounds, type Land } from '../../planet/land/land.ts';
 import type { Ground } from './ground.ts';
 import type { Sand } from './sand.ts';
 import { LOD, STRIDE, createLod } from './terrain-lod.ts';
 import { MOST } from './tuning.ts';
 
-const XYZ = 3;
 const MORPH_AT = 3;
 const ACROSS_AT = 6;
 const FACE_U_AT = 9;
 const FACE_V_AT = 12;
-const QUARTERS = 4;
 
 function patchGeometry(): InstancedBufferGeometry {
   const P = LOD.P,
@@ -104,7 +102,7 @@ export function createTerrainMesh(
       faceU = attribute('faceU', 'vec3'),
       faceV = attribute('faceV', 'vec3');
     const onFace = (g: Vec2Node) => {
-      const uv = patch.xy.add(g.mul(patch.z)).mul(Math.PI / QUARTERS);
+      const uv = patch.xy.add(g.mul(patch.z)).mul(FACE_HALF_ANGLE);
       return normalize(
         across.add(faceU.mul(tan(uv.x))).add(faceV.mul(tan(uv.y)))
       );

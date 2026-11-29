@@ -21,8 +21,7 @@ import { gustOf, type Gust } from './gust.ts';
 import type { Sight } from './sight.ts';
 import type { Depth } from './grounding.ts';
 import type { ShipValues } from './setup.ts';
-
-const EPSILON = 1e-9;
+import { EPSILON } from '../math/scalar.ts';
 
 export interface Crew {
   id: number;

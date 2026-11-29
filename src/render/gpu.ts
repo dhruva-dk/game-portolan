@@ -18,9 +18,13 @@ import {
   type Scene,
   type Wrapping,
 } from 'three/webgpu';
+import { XYZ } from '../math/sphere.ts';
 
-const XYZ = 3;
-const CORNER = 3;
+export const XYZW = 4;
+export const WORKGROUP = 64;
+export const TRIANGLE_CORNERS = 3;
+export const QUAD_CORNERS = 4;
+export const QUAD_TRIANGLES = [0, 1, 2, 0, 2, 3] as const;
 
 export type Compute = ComputeNode | ComputeNode[];
 
@@ -77,7 +81,7 @@ export function quad<G extends BufferGeometry>(g: G, bottom = -1): G {
       XYZ
     )
   );
-  g.setIndex([0, 1, 2, 0, 2, CORNER]);
+  g.setIndex([...QUAD_TRIANGLES]);
   return g;
 }
 

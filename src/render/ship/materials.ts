@@ -41,8 +41,15 @@ import {
   PIVOT_Z,
   RADIUS_UNIT,
   UV_RANGE,
+  SNORM8,
 } from './build.ts';
-import { braced, bracedAbout, breath, type Cloth } from './cloth.ts';
+import {
+  braced,
+  bracedAbout,
+  breath,
+  type Cloth,
+  LUFF_PHASE,
+} from './cloth.ts';
 import { CLOTH } from './kit.ts';
 import { DYE_GLOW, TAR } from '../palette.ts';
 import { SAIL_MARKS } from '../snapshot.ts';
@@ -50,7 +57,7 @@ import { DEVICE_BOX, MARKS } from '../../livery/livery.ts';
 import { ATLAS, ATLAS_ROWS, emblemAtlas } from './emblems.ts';
 import { YARDS, type Yard } from './sails.ts';
 import { createWood, shaded } from './wood.ts';
-import { line, type FloatNode, type Vec3Node } from '../tsl.ts';
+import { line, type FloatNode, type Vec3Node, NARROWEST } from '../tsl.ts';
 import {
   CLOTHS,
   UNSEEN,
@@ -61,9 +68,9 @@ import {
   RIPPLES,
   ROPE_PIXELS,
 } from './tuning.ts';
+import { UNORM8 } from '../../math/scalar.ts';
 
 const FOOT_INSET = 0.7;
-const BYTE = 255;
 const PIVOTED = 1.5;
 const CLEW_FROM = 0.7;
 const CLEW_EDGE = 0.25;
@@ -75,7 +82,6 @@ const RIPPLE_LEAST_PACE = 4;
 const LUFF_SLANT = 1.3;
 const LUFF_PACE = 13;
 const LUFF_LEAST_PACE = 5;
-const LUFF_PHASE = 1.7;
 const LUFF_SHAKE = 0.22;
 const SECOND_WAVE = 0.45;
 const FIRST_TILT = 0.8;
@@ -86,13 +92,11 @@ const OFF_AXIS = 1e-4;
 const PENNANT_LEAST = 0.4;
 const PENNANT_WAVE = 0.12;
 const LEAST_LEAN = 0.05;
-const SNORM8 = 127;
 const CLOTH_LINES = 0.12;
 const SIDE_EDGE = 0.02;
 const FOOT_EDGE = 0.03;
 const EDGE_SHADE = 0.25;
 const BAND_SOFT = 0.01;
-const NARROWEST = 1e-4;
 const STRIPED = 1.5;
 const NARROWEST_FIELD = 1e-3;
 const DARKEST_DYE = 0.05;
@@ -138,8 +142,8 @@ export function createShipMaterials(
   const local = attribute('position', 'vec3');
   const nrm = attribute('nrm', 'vec4');
   const part = attribute('part', 'vec4');
-  const kind = part.x.mul(BYTE).round();
-  const pivot = part.y.mul(BYTE).round();
+  const kind = part.x.mul(UNORM8).round();
+  const pivot = part.y.mul(UNORM8).round();
   const angle = ship.brace
     .mul(part.z)
     .mul(select(pivot.greaterThan(0.5), float(1), float(0)));

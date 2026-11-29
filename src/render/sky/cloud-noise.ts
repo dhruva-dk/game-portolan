@@ -27,7 +27,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { storageTable, type Compute } from '../gpu.ts';
+import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import {
   hash3,
   ramp,
@@ -45,11 +45,10 @@ import {
   RAGGED,
   RAGGED_PERIODS,
 } from './tuning.ts';
+import { SMOOTHER_TERMS } from '../../math/scalar.ts';
+import { XYZ } from '../../math/sphere.ts';
 
 const FARTHEST_CELL = 4;
-const QUINTIC_A = 6;
-const QUINTIC_B = 15;
-const QUINTIC_C = 10;
 const HEIGHT_GAIN = 0.9;
 const HEIGHT_FLOOR = 0.1;
 const SHAPE_PERIODS = 4;
@@ -61,8 +60,6 @@ const FINE_CELLS = 16;
 const COARSE_SHARE = 0.625;
 const MIDDLE_SHARE = 0.25;
 const FINE_SHARE = 0.125;
-const CUBE = 3;
-const WORKGROUP = 64;
 const WARP_X_SLICE = 0.1;
 const WARP_OCTAVES = 3;
 const WARP_Y_SLICE = 0.7;
@@ -106,7 +103,11 @@ const perlin = Fn(([p, period]: [Vec3Node, FloatNode]) => {
   const u = f
     .mul(f)
     .mul(f)
-    .mul(f.mul(f.mul(QUINTIC_A).sub(QUINTIC_B)).add(QUINTIC_C));
+    .mul(
+      f
+        .mul(f.mul(SMOOTHER_TERMS[0]).sub(SMOOTHER_TERMS[1]))
+        .add(SMOOTHER_TERMS[2])
+    );
   const g = (x: number, y: number, z: number): FloatNode => {
     const o = vec3(x, y, z);
     return dot(
@@ -194,7 +195,7 @@ const shapeKernel = (shapeVolume: Storage3DTexture) =>
       .add(w16.mul(FINE_SHARE));
     const pw = ramp(pn, wf.sub(1), 1);
     textureStore(shapeVolume, at, vec4(pw, w4, w8, w16));
-  })().compute(SHAPE_N ** CUBE, [WORKGROUP]);
+  })().compute(SHAPE_N ** XYZ, [WORKGROUP]);
 
 const detailKernel = (detailVolume: Storage3DTexture) =>
   Fn(() => {
@@ -209,7 +210,7 @@ const detailKernel = (detailVolume: Storage3DTexture) =>
         1
       )
     );
-  })().compute(DETAIL_N ** CUBE, [WORKGROUP]);
+  })().compute(DETAIL_N ** XYZ, [WORKGROUP]);
 
 export const WEATHER_TILE = 40;
 export const POTENTIAL_DECILES = [

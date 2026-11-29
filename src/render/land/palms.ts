@@ -53,6 +53,7 @@ import {
   PALMS_SHADED,
 } from './tuning.ts';
 import type { Detail } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
 const LEAN_EASE = 0.75;
 const TRUNK_THIN = 0.16;
@@ -63,7 +64,6 @@ const NUTS = 7;
 const NUT_RING = 0.24;
 const NUT_DROP = 0.35;
 const NUT_DROP_SPREAD = 0.25;
-const XYZ = 3;
 const FROND_SALT = 131;
 const GOLDEN_ANGLE = 2.39996;
 const AZIMUTH_SPREAD = 0.4;

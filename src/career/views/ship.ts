@@ -18,7 +18,7 @@ import {
 } from '../state.ts';
 import { LEVEL_SPAN } from '../tuning.ts';
 
-const TENTHS = 10;
+const SHOWN_PER_UNIT = 10;
 
 export type Sailor =
   | { who: 'you' }
@@ -65,7 +65,7 @@ export type ShipView = {
 };
 
 export const shown = (level: number): number =>
-  Math.round(level * TENTHS) / TENTHS;
+  Math.round(level * SHOWN_PER_UNIT) / SHOWN_PER_UNIT;
 
 const lineFocused = (team: Team, line: Line) => team.focus?.line === line;
 
@@ -148,7 +148,7 @@ export function shipView(state: CareerState, line: Line): ShipView {
     rows: [rowOf(state, 0, line), rowOf(state, 1, line)],
     focus: {
       on: lineFocused(team, line),
-      gain: Math.round(gain * TENTHS) / TENTHS,
+      gain: Math.round(gain * SHOWN_PER_UNIT) / SHOWN_PER_UNIT,
       faint: designer === null,
     },
     kinds: line === 'gun' ? kindsOf(team) : null,

@@ -12,10 +12,9 @@ import { perKind, type GunKind } from './gun-kinds.ts';
 import { GUN, GUNS, SHIP } from './tuning.ts';
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
+import { DISCRIMINANT_AC, EPSILON } from '../math/scalar.ts';
 
-const EPSILON = 1e-9;
 const NEAREST = 1e-3;
-const QUADRATIC = 4;
 
 export interface Ball {
   shooter: number;
@@ -89,7 +88,7 @@ export function thrown(kind: GunKind, meters: number): Throw | null {
       time: flight(n, mu, g.lob),
     };
   }
-  const root = nu * nu - QUADRATIC * t * t * (1 - nu);
+  const root = nu * nu - DISCRIMINANT_AC * t * t * (1 - nu);
   const elevation =
     meters <= 0 ? 0 : Math.atan((nu - Math.sqrt(Math.max(0, root))) / (2 * t));
   return { elevation, speed: g.speed, time: flight(nu, mu, elevation) };

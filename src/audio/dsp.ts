@@ -1,6 +1,6 @@
 import { random } from '../math/random.ts';
 
-const DECADE = 10;
+const DECIBEL_BASE = 10;
 const AMPLITUDE_DB = 20;
 const BELOW_NYQUIST = 0.49;
 const SHELF_DB = 40;
@@ -11,7 +11,7 @@ const SEED_BITS = 31;
 const BROWN_KEEP = 0.985;
 const BROWN_STEP = 0.15;
 const DETUNE = 0.01;
-const SIXTY_DB = 1000;
+const T60_AMPLITUDE_RATIO = 1000;
 const PHASE_SPREAD = 0.3;
 const MODE_TAIL = 1.2;
 const SLIP_JITTER = 0.25;
@@ -46,7 +46,7 @@ export const take = (seconds: number, rate: number, seed: number): Take => ({
   r: random(seed),
 });
 
-export const db = (d: number) => DECADE ** (d / AMPLITUDE_DB);
+export const db = (d: number) => DECIBEL_BASE ** (d / AMPLITUDE_DB);
 
 type Shape =
   | 'lowpass'
@@ -68,7 +68,7 @@ function design(
     cos = Math.cos(w),
     sin = Math.sin(w);
   const alpha = sin / (2 * q),
-    A = DECADE ** (gain / SHELF_DB);
+    A = DECIBEL_BASE ** (gain / SHELF_DB);
   let b0 = 0,
     b1 = 0,
     b2 = 0,
@@ -194,7 +194,7 @@ export function modes(
   const o = Math.round(at * t.rate);
   for (const [f, t60, a] of list) {
     const hz = f * (1 + (t.r() * 2 - 1) * detune),
-      k = Math.log(SIXTY_DB) / t60,
+      k = Math.log(T60_AMPLITUDE_RATIO) / t60,
       phase = t.r() * PHASE_SPREAD;
     const n = Math.min(t.x.length - o, Math.ceil(t60 * MODE_TAIL * t.rate));
     for (let i = 0; i < n; i++) {

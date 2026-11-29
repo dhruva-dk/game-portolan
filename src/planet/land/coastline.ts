@@ -1,9 +1,7 @@
-import { CELLS, N, centerOf, wrapped } from '../cells.ts';
-import { normalize, type Vec3 } from '../../math/sphere.ts';
+import { CELLS, N, centerOf, wrapped, LAST_SIDE } from '../cells.ts';
+import { normalize, type Vec3, CUBE_FACES } from '../../math/sphere.ts';
 
-const FACES = 6;
 const FEWEST_CORNERS = 3;
-const LAST_SIDE = 3;
 
 export const BLOCK = 16;
 
@@ -31,7 +29,7 @@ export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
     blocks = new Map<number, number[]>();
   const met = new Set<string>();
   const ring: number[] = [];
-  for (let f = 0; f < FACES; f++) {
+  for (let f = 0; f < CUBE_FACES; f++) {
     for (let j = -1; j < N; j++) {
       for (let i = -1; i < N; i++) {
         ring.length = 0;

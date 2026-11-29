@@ -1,5 +1,5 @@
 import type { Rise } from '../planet/land/planet.ts';
-import { random } from '../math/random.ts';
+import { random, GOLDEN_PRIME } from '../math/random.ts';
 import {
   R,
   add,
@@ -18,11 +18,10 @@ import { FALLOFF, GUN, GUNS } from './tuning.ts';
 import { hullAt, type Depth } from './grounding.ts';
 import { thrown } from './shot.ts';
 import { meets, offSight, pointOn, type Sight } from './sight.ts';
+import { EPSILON } from '../math/scalar.ts';
 
-const EPSILON = 1e-9;
 const LEAD_ROUNDS = 8;
 const ABOVE_WATER = 0.01;
-const GOLDEN = 0x9e3779b1;
 const SPREAD_SALT = 0x85ebca77;
 
 export interface Gun {
@@ -173,7 +172,7 @@ export function laid(
   const dir = off(up, t, how.elevation);
   const draw = random(
     (seed ^
-      Math.imul(shooter.id + 1, GOLDEN) ^
+      Math.imul(shooter.id + 1, GOLDEN_PRIME) ^
       Math.imul(gun.fired + 1, SPREAD_SALT)) >>>
       0
   );

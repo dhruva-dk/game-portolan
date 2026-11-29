@@ -8,18 +8,22 @@ import {
   neighbor,
   trace,
   type ReadCells,
+  SIDES,
 } from '../planet/cells.ts';
-import { R, add, dot, length, normalize, type Vec3 } from '../math/sphere.ts';
+import {
+  R,
+  add,
+  dot,
+  length,
+  normalize,
+  type Vec3,
+  SOLID_ANGLE,
+} from '../math/sphere.ts';
 import { enclosure } from './enclose.ts';
 import type { Cap } from './storm.ts';
+import { FNV_OFFSET, fnv, hashText } from '../math/random.ts';
 
 const VANISHING = 1e-12;
-const SIDES = 4;
-const SPHERE_AREA = 4;
-const FNV_OFFSET = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
-const HEX = 16;
-const HASH_DIGITS = 8;
 
 type Change =
   | {
@@ -212,9 +216,7 @@ export function createTerritory(
       when[cells[k]] = 0;
     }
     log({ kind: 'claim', time, ship: id, cells, loop });
-    return (
-      ((area[id] - before) / PLANET_QUANTA) * SPHERE_AREA * Math.PI * R * R
-    );
+    return ((area[id] - before) / PLANET_QUANTA) * SOLID_ANGLE * R * R;
   };
 
   const sweep = (cap: Cap, time: number) => {
@@ -323,9 +325,8 @@ export function createTerritory(
 
     hash(): string {
       let h = FNV_OFFSET;
-      for (let c = 0; c < CELLS; c++)
-        h = Math.imul(Math.imul(h ^ owner[c], FNV_PRIME) ^ when[c], FNV_PRIME);
-      return (h >>> 0).toString(HEX).padStart(HASH_DIGITS, '0');
+      for (let c = 0; c < CELLS; c++) h = fnv(fnv(h, owner[c]), when[c]);
+      return hashText(h);
     },
   };
 }

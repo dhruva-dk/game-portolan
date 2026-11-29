@@ -5,7 +5,7 @@ import type { Hull } from '../planet/sea/swell.ts';
 import { STEP } from './fixed-step.ts';
 import type { ShipState } from './ship.ts';
 
-const CORNERS = 4;
+const HULL_POINTS = 4;
 
 type Sea = Hull;
 
@@ -36,7 +36,7 @@ function water(at: Vec3, heading: Vec3, sea: Sea, time: number): Water {
     time
   );
   return {
-    heave: (bow + stern + port + starboard) / CORNERS,
+    heave: (bow + stern + port + starboard) / HULL_POINTS,
     pitch: Math.atan2(bow - stern, 2 * RIDE.reach),
     roll: Math.atan2(port - starboard, 2 * RIDE.rail),
   };

@@ -2,9 +2,9 @@ import { SOOT, WISP } from '../palette.ts';
 import type { ShipDraw } from '../snapshot.ts';
 import * as sphere from '../../math/sphere.ts';
 import { clamp } from '../../math/scalar.ts';
+import { VANISHING } from '../tsl.ts';
 
 const SMOKE_LIFT = 6;
-const VANISHING = 1e-6;
 
 type Vec3 = sphere.Vec3;
 

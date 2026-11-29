@@ -1,6 +1,5 @@
 import { GUST_METER } from './tuning.ts';
-
-const EPSILON = 1e-9;
+import { EPSILON } from '../math/scalar.ts';
 
 export interface Gust {
   meter: number;

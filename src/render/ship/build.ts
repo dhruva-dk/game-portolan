@@ -1,15 +1,14 @@
-import { clamp } from '../../math/scalar.ts';
+import { clamp, UNORM8 } from '../../math/scalar.ts';
 import { DETAILS, type Detail } from './detail.ts';
 import { buildHull } from './hull.ts';
 import { Acc } from './kit.ts';
 import { SCALE, mastZ } from './lines.ts';
 import { buildRig } from './rig.ts';
 import { PENNANT, buildSails, type SailGrid } from './sails.ts';
+import { XYZ } from '../../math/sphere.ts';
 
-const SNORM8 = 127;
-const UNORM8 = 255;
+export const SNORM8 = 127;
 const SNORM16 = 32767;
-const XYZ = 3;
 const PACKED_WORDS = 4;
 const KIT_WORDS = 6;
 const SHORT_INDEXES = 65536;

@@ -39,6 +39,7 @@ import {
   type FloatNode,
   type IntNode,
   type Vec3Node,
+  VANISHING,
 } from '../tsl.ts';
 import {
   SUBSTEPS,
@@ -57,6 +58,7 @@ import {
   FASTEST,
   CLEAR,
 } from './tuning.ts';
+import { WORKGROUP } from '../gpu.ts';
 
 const FIRST_BREATH = 0.83;
 const FIRST_BREATH_DEPTH = 0.12;
@@ -64,7 +66,6 @@ const SECOND_BREATH = 2.1;
 const SECOND_BREATH_PHASE = 2.3;
 const SECOND_BREATH_DEPTH = 0.07;
 const SUBSTEPS_PER_SECOND = 240;
-const VANISHING = 1e-6;
 const SPIN_AT = 3;
 const SPINNING_AT = 4;
 const STILLEST = 1e-3;
@@ -72,8 +73,7 @@ const RIPPLE_SLANT = 0.9;
 const RIPPLE_PACE = 0.7;
 const LUFF_SLANT = 1.4;
 const LUFF_PACE = 0.8;
-const LUFF_PHASE = 1.7;
-const WORKGROUP = 64;
+export const LUFF_PHASE = 1.7;
 const TETHER_GIVE = 1.01;
 const NEAR_MAST = 1e-5;
 

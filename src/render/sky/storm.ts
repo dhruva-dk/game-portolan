@@ -37,15 +37,15 @@ import {
   STREAK_LEAN,
   STREAK_LIGHT,
 } from './tuning.ts';
+import { DISCRIMINANT_AC } from '../../math/scalar.ts';
+import { VANISHING } from '../tsl.ts';
 
-const DISCRIMINANT = 4;
 const FLATTEST = 1e-7;
 const UNDER_FROM = 0.6;
 const STREAK_FROM = 0.45;
 const STREAK_TO = 0.8;
 const FARTHEST = 1e5;
 const VEIL = 0.3;
-const VANISHING = 1e-6;
 const SHY_OF_HALF = 0.01;
 
 export interface StormLight {
@@ -101,7 +101,7 @@ export function createStormLook(
     const A = b.mul(b).sub(k2),
       B = a.mul(b).sub(k2.mul(od)).mul(2),
       C = a.mul(a).sub(k2.mul(oo));
-    const disc = B.mul(B).sub(A.mul(C).mul(DISCRIMINANT));
+    const disc = B.mul(B).sub(A.mul(C).mul(DISCRIMINANT_AC));
     const A2 = select(abs(A).lessThan(FLATTEST), float(FLATTEST), A).mul(2),
       root = sqrt(max(disc, 0));
     const r1 = B.negate().sub(root).div(A2),

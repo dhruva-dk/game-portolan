@@ -1,8 +1,13 @@
 import { put, type Out3, type Vec3 } from './sphere.ts';
 
 const UNSTICK = 0.0001;
-const QUARTER = 0.25;
+const FROM_MATRIX_SHARE = 0.25;
 const NEAR_PARALLEL = 0.9995;
+
+export const DEGREES_PER_TURN = 360;
+
+export const halfAngleTan = (degrees: number) =>
+  Math.tan((degrees * Math.PI) / DEGREES_PER_TURN);
 
 export type Turn = readonly [number, number, number, number];
 export type Out4 = [number, number, number, number];
@@ -72,14 +77,14 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
       (m32 - m23) * s,
       (m13 - m31) * s,
       (m21 - m12) * s,
-      QUARTER / s
+      FROM_MATRIX_SHARE / s
     );
   }
   if (m11 > m22 && m11 > m33) {
     const s = 2.0 * Math.sqrt(1.0 + m11 - m22 - m33);
     return put4(
       out,
-      QUARTER * s,
+      FROM_MATRIX_SHARE * s,
       (m12 + m21) / s,
       (m13 + m31) / s,
       (m32 - m23) / s
@@ -90,7 +95,7 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
     return put4(
       out,
       (m12 + m21) / s,
-      QUARTER * s,
+      FROM_MATRIX_SHARE * s,
       (m23 + m32) / s,
       (m13 - m31) / s
     );
@@ -100,7 +105,7 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
     out,
     (m13 + m31) / s,
     (m23 + m32) / s,
-    QUARTER * s,
+    FROM_MATRIX_SHARE * s,
     (m21 - m12) / s
   );
 }

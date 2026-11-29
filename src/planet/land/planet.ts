@@ -1,11 +1,11 @@
 import type { Vec3 } from '../../math/sphere.ts';
-
-const FACE_QUARTERS = 4;
-const FACES = 6;
-const RGBA = 4;
-const FACE_DOWN = 3;
-const FACE_NEAR = 4;
-const BYTE = 255;
+import {
+  FACE_DOWN,
+  FACE_NEAR,
+  FACE_HALF_ANGLE,
+  CUBE_FACES,
+} from '../../math/sphere.ts';
+import { RGBA, UNORM8 } from '../../math/scalar.ts';
 
 export const START = 80;
 
@@ -38,11 +38,11 @@ export function bakeFaces(
   const height: Float32Array[] = [],
     cover: Uint8Array[] = [];
   const t = Float64Array.from({ length: n }, (_, i) =>
-    Math.tan(((2 * i) / (n - 1) - 1) * (Math.PI / FACE_QUARTERS))
+    Math.tan(((2 * i) / (n - 1) - 1) * FACE_HALF_ANGLE)
   );
   const p: [number, number, number] = [0, 0, 0],
     cv: Cover = { grass: 0, rubble: 0, mottle: 0, clump: 0 };
-  for (let face = 0; face < FACES; face++) {
+  for (let face = 0; face < CUBE_FACES; face++) {
     const h = new Float32Array(n * n),
       c = new Uint8Array(n * n * RGBA);
     for (let j = 0; j < n; j++)
@@ -80,10 +80,10 @@ export function bakeFaces(
         p[2] /= l;
         const k = j * n + i;
         h[k] = planet.sample(p, cv);
-        c[k * 4] = Math.round(cv.grass * BYTE);
-        c[k * 4 + 1] = Math.round(cv.rubble * BYTE);
-        c[k * 4 + 2] = Math.round(cv.mottle * BYTE);
-        c[k * 4 + 3] = Math.round(cv.clump * BYTE);
+        c[k * 4] = Math.round(cv.grass * UNORM8);
+        c[k * 4 + 1] = Math.round(cv.rubble * UNORM8);
+        c[k * 4 + 2] = Math.round(cv.mottle * UNORM8);
+        c[k * 4 + 3] = Math.round(cv.clump * UNORM8);
       }
     height.push(h);
     cover.push(c);

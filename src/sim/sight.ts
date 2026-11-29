@@ -9,13 +9,13 @@ import {
   normalize,
   scale,
   type Vec3,
+  XYZ,
 } from '../math/sphere.ts';
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
+import { GOLDEN_SECTION } from '../math/scalar.ts';
 
 const BISECTIONS = 12;
-const XYZ = 3;
-const GOLDEN_FIVE = 5;
 const GOLDEN_STEPS = 40;
 const GRAZE = 1e-6;
 
@@ -131,7 +131,7 @@ export function offSight(
   let lo = Math.max(0, near - span),
     hi = Math.max(0, near + span);
   if (hi <= 0) return null;
-  const k = (Math.sqrt(GOLDEN_FIVE) - 1) / 2;
+  const k = GOLDEN_SECTION;
   for (let i = 0; i < GOLDEN_STEPS; i++) {
     const a = hi - k * (hi - lo),
       b = lo + k * (hi - lo);

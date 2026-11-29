@@ -19,8 +19,7 @@ import { GUNS } from '../tuning.ts';
 import type { ShipState } from '../ship.ts';
 import { thrown } from '../shot.ts';
 import type { Sight } from '../sight.ts';
-
-const EPSILON = 1e-9;
+import { EPSILON } from '../../math/scalar.ts';
 
 export interface AimMemory {
   react: number;

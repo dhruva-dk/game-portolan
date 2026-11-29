@@ -1,12 +1,18 @@
 const DEGENERATE = 1e-9;
 const VANISHING = 1e-12;
-const CHART_WORDS = 8;
-const NEAR_POLE = 0.9;
 const NEAR_STRAIGHT = 1e-6;
-const FACE_DOWN = 3;
-const FACE_NEAR = 4;
-const FACE_FAR = 5;
-const FACE_QUARTERS = 4;
+
+export const XYZ = 3;
+export const CHART_WORDS = 8;
+export const NEAR_POLE = 0.9;
+export const WAYS_AROUND = 8;
+export const FACE_DOWN = 3;
+export const FACE_NEAR = 4;
+export const FACE_FAR = 5;
+export const FACE_HALF_ANGLE = Math.PI / 4;
+export const SOLID_ANGLE = 4 * Math.PI;
+
+const FACE_PER_RADIAN = 1 / FACE_HALF_ANGLE;
 
 export const R = 554;
 
@@ -354,6 +360,8 @@ export const FACES: readonly { across: Axis; u: Axis; v: Axis }[] = [
   { across: [2, -1], u: [0, -1], v: [1, 1] },
 ];
 
+export const CUBE_FACES = FACES.length;
+
 export interface FaceUV {
   face: number;
   u: number;
@@ -381,8 +389,8 @@ export function faceUV(p: Vec3, out?: FaceUV): FaceUV {
     gu = (z >= 0 ? x : -x) / az;
     gv = y / az;
   }
-  const u = Math.atan(gu) * (FACE_QUARTERS / Math.PI),
-    v = Math.atan(gv) * (FACE_QUARTERS / Math.PI);
+  const u = Math.atan(gu) * FACE_PER_RADIAN,
+    v = Math.atan(gv) * FACE_PER_RADIAN;
   if (!out) return { face, u, v };
   out.face = face;
   out.u = u;
@@ -391,8 +399,8 @@ export function faceUV(p: Vec3, out?: FaceUV): FaceUV {
 }
 
 export function faceDir(face: number, u: number, v: number, out?: Out3): Vec3 {
-  const gu = Math.tan(u * (Math.PI / FACE_QUARTERS)),
-    gv = Math.tan(v * (Math.PI / FACE_QUARTERS));
+  const gu = Math.tan(u * FACE_HALF_ANGLE),
+    gv = Math.tan(v * FACE_HALF_ANGLE);
   let x = -gu,
     y = gv,
     z = -1;

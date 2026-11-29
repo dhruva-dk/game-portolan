@@ -1,10 +1,16 @@
-import { FACES, R, faceDir, horizonDip, type Vec3 } from '../../math/sphere.ts';
+import {
+  FACES,
+  R,
+  faceDir,
+  horizonDip,
+  type Vec3,
+  XYZ,
+  CUBE_FACES,
+} from '../../math/sphere.ts';
 
-const CUBE_FACES = 6;
 const AXIS_WORDS = 9;
 const SPHERE_WORDS = 4;
-const XYZ = 3;
-const QUARTERS = 4;
+const QUAD_CHILDREN = 4;
 const QUAD_SHADE = 0.1;
 
 export const LOD = { P: 16, LEAF: 6, RANGE: 10, MORPH: 0.75 } as const;
@@ -57,7 +63,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
         for (let i = 0; i < a.n; i++) {
           let lo = Infinity,
             hi = -Infinity;
-          for (let q = 0; q < QUARTERS; q++) {
+          for (let q = 0; q < QUAD_CHILDREN; q++) {
             const k = (f * b.n + 2 * j + (q >> 1)) * b.n + 2 * i + (q & 1);
             lo = Math.min(lo, b.lo[k]);
             hi = Math.max(hi, b.hi[k]);
@@ -124,7 +130,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
     if (!inView(cx, cy, cz, r)) return;
     const near = Math.hypot(cx - ex, cy - ey, cz - ez) - r;
     if (L < LOD.LEAF && near < range(L + 1)) {
-      for (let q = 0; q < QUARTERS; q++)
+      for (let q = 0; q < QUAD_CHILDREN; q++)
         visit(L + 1, f, 2 * i + (q & 1), 2 * j + (q >> 1));
       return;
     }

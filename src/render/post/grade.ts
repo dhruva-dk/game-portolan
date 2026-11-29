@@ -23,23 +23,24 @@ import type { FloatNode, Vec3Node } from '../tsl.ts';
 import * as scalar from '../../math/scalar.ts';
 import { DAY, DAWN, STORM, GRADE_KNEE, BURNT, WHITENED } from './tuning.ts';
 import type { Look } from './tuning.ts';
+import {
+  SRGB_SLOPE,
+  SRGB_GAMMA,
+  SRGB_SCALE,
+  SRGB_OFFSET,
+  LINEAR_KNEE,
+} from '../../math/color.ts';
+import { DEGREES_PER_TURN } from '../../math/turn.ts';
 
 const DARKEST = 1e-6;
-const SRGB_LINEAR = 12.92;
-const SRGB_GAMMA = 2.4;
-const SRGB_SCALE = 1.055;
-const SRGB_OFFSET = 0.055;
-const SRGB_KNEE = 0.0031308;
 const TEMP_SHIFT = 0.09;
 const TINT_SHIFT = 0.02;
 const TINT_GREEN = 0.05;
 const MIDDLE_GREY = 0.18;
 const SEXTANTS = 6;
 const BLUE_SEXTANT = 4;
-const DEGREES_PER_SEXTANT = 60;
-const HUE_WRAP = 540;
-const FULL_CIRCLE = 360;
-const HALF_CIRCLE = 180;
+const DEGREES_PER_SEXTANT = DEGREES_PER_TURN / SEXTANTS;
+const HUE_WRAP = DEGREES_PER_TURN * 1.5;
 const WARM_HUE = 35;
 const WARM_WIDTH = 50;
 const SEA_HUE = 175;
@@ -105,11 +106,11 @@ const curve = (light: Vec3Node): Vec3Node => {
 };
 export const encode = (c: Vec3Node): Vec3Node =>
   mix(
-    c.mul(SRGB_LINEAR),
+    c.mul(SRGB_SLOPE),
     pow(max(c, vec3(0)), vec3(1 / SRGB_GAMMA))
       .mul(SRGB_SCALE)
       .sub(SRGB_OFFSET),
-    step(vec3(SRGB_KNEE), c)
+    step(vec3(LINEAR_KNEE), c)
   );
 
 type Mixed = { [K in Amount]: FloatNode } & { fadeTo: Vec3Node };
@@ -144,9 +145,11 @@ function looked(l: Mixed, color: Vec3Node): Vec3Node {
   const band = (center: number, width: number) =>
     max(
       float(1).sub(
-        abs(mod(hue.sub(center - HUE_WRAP), FULL_CIRCLE).sub(HALF_CIRCLE)).div(
-          width
-        )
+        abs(
+          mod(hue.sub(center - HUE_WRAP), DEGREES_PER_TURN).sub(
+            DEGREES_PER_TURN / 2
+          )
+        ).div(width)
       ),
       0
     );

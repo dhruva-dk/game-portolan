@@ -29,6 +29,7 @@ import {
 } from './site.ts';
 import { cut } from '../tsl.ts';
 import { LEAVES, LEAF, VARIED, SHRUBS_SHADED } from './tuning.ts';
+import { XYZ } from '../../math/sphere.ts';
 
 const FEWEST_MASSES = 3;
 const MORE_MASSES = 3;
@@ -48,7 +49,6 @@ const LEAF_FLOOR = 0.03;
 const LEAF_LEAST = 0.7;
 const LEAF_WIDTH = 0.28;
 const LEAF_CUP = 0.08;
-const XYZ = 3;
 const SHRUB_SQUASH = 0.8;
 const SHRUB_SINK = 0.05;
 const SHAPE_SALT = 101;
