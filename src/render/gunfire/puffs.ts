@@ -44,6 +44,10 @@ import {
   type Smoker,
 } from './smoking.ts';
 import {
+  FIRED,
+  SPLASH,
+  HIT,
+  WRECK,
   PUFF,
   PUFFS,
   TRAIL_GROW,
@@ -286,7 +290,7 @@ export function createPuffs(light: Light, now: FloatNode) {
     ink: Vec3,
     opacity: number,
     life: number,
-    size = 0.8
+    size: number = PUFF.smoke.size
   ): Puff => ({
     at,
     way,
@@ -379,23 +383,34 @@ export function createPuffs(light: Light, now: FloatNode) {
       const [flashes, size, puffs, spread, ink] = FIRING[gun];
       for (let i = 0; i < flashes; i++) {
         const at = sphere.add(
-          sphere.add(from, dir, 0.6 + 0.5 * i),
+          sphere.add(from, dir, FIRED.flash.out + FIRED.flash.step * i),
           any(),
-          gun === 'scatter' ? 0.5 : 0
+          gun === 'scatter' ? FIRED.flash.scatter : 0
         );
-        lay(time, flash(at, sphere.scale(dir, u(3, 9)), size + 0.3 * i));
+        lay(
+          time,
+          flash(
+            at,
+            sphere.scale(dir, u(...FIRED.flash.speed)),
+            size + FIRED.flash.grow * i
+          )
+        );
       }
       for (let i = 0; i < puffs; i++) {
-        const way = sphere.add(sphere.scale(dir, u(2, 16)), any(), spread);
+        const way = sphere.add(
+          sphere.scale(dir, u(...FIRED.smoke.speed)),
+          any(),
+          spread
+        );
         lay(
           time,
           smoke(
-            sphere.add(from, dir, 0.8),
+            sphere.add(from, dir, FIRED.smoke.out),
             way,
             SMOKE.lit,
             ink,
-            u(2.5, 4.5),
-            gun === 'mortar' ? 1.2 : 0.8
+            u(...FIRED.smoke.life),
+            gun === 'mortar' ? FIRED.smoke.mortar : FIRED.smoke.size
           )
         );
       }
@@ -404,38 +419,60 @@ export function createPuffs(light: Light, now: FloatNode) {
       const p = sphere.scale(at, sphere.R);
       const [k, wide] =
         gun === 'mortar'
-          ? [2.5, MARK / 2]
+          ? [SPLASH.mortar, MARK / 2]
           : gun === 'scatter' || gun === 'repeater'
-            ? [0.25, 0.3]
-            : [1, 0.8];
+            ? SPLASH.light
+            : SPLASH.heavy;
+      const { flash: f, dust, spray: sp, foam } = SPLASH;
       if (gun === 'mortar')
-        for (let i = 0; i < 3; i++)
-          lay(time, flash(sphere.add(p, at, 1), sphere.scale(any(), 4), 5));
+        for (let i = 0; i < f.count; i++)
+          lay(
+            time,
+            flash(
+              sphere.add(p, at, f.out),
+              sphere.scale(any(), f.speed),
+              f.size
+            )
+          );
       if (land) {
-        for (let i = 0; i < 10 * k; i++) {
+        for (let i = 0; i < dust.count * k; i++) {
           const from = sphere.add(p, across(at), u(0, wide)),
             way = sphere.add(
-              sphere.scale(at, u(1, 5)),
+              sphere.scale(at, u(...dust.speed)),
               across(at),
-              u(0.5, 2.5)
+              u(...dust.spread)
             );
-          lay(time, smoke(from, way, DUST, 0.55, u(1.5, 3), 0.6));
+          lay(
+            time,
+            smoke(from, way, DUST, dust.opacity, u(...dust.life), dust.size)
+          );
         }
         return;
       }
-      for (let i = 0; i < 40 * k; i++) {
+      for (let i = 0; i < sp.count * k; i++) {
         const from = sphere.add(p, across(at), u(0, wide)),
-          way = sphere.add(sphere.scale(at, u(6, 16)), across(at), u(0.3, 3));
-        lay(time, spray(from, way, u(0.4, 0.8), 0.5, 0.15, u(1.4, 2.6)));
+          way = sphere.add(
+            sphere.scale(at, u(...sp.speed)),
+            across(at),
+            u(...sp.spread)
+          );
+        lay(
+          time,
+          spray(from, way, u(...sp.size), sp.grow, sp.drag, u(...sp.life))
+        );
       }
-      for (let i = 0; i < 12 * k; i++) {
+      for (let i = 0; i < foam.count * k; i++) {
         const from = sphere.add(p, across(at), u(0, wide)),
-          way = sphere.add(sphere.scale(at, u(1, 6)), across(at), u(0.5, 2.5));
+          way = sphere.add(
+            sphere.scale(at, u(...foam.speed)),
+            across(at),
+            u(...foam.spread)
+          );
         lay(time, {
-          ...smoke(from, way, FOAM, 0.35, u(1.8, 3), 1.4),
-          grow: 2.6,
-          pull: -0.1,
-          drag: 1.2,
+          ...smoke(from, way, FOAM, foam.opacity, u(...foam.life), foam.size),
+          grow: foam.grow,
+          pull: foam.pull,
+          drag: foam.drag,
         });
       }
     },
@@ -446,45 +483,63 @@ export function createPuffs(light: Light, now: FloatNode) {
       shield: boolean,
       broke: boolean
     ) {
-      const p = sphere.scale(at, sphere.R + (ram ? 1.2 : 1.8));
+      const body = ram ? HIT.ram : HIT.hull,
+        ward = broke ? HIT.broken : HIT.shield;
+      const p = sphere.scale(at, sphere.R + body.lift);
       if (shield || broke) {
-        for (let i = 0; i < (broke ? 3 : 2); i++)
-          lay(time, flash(p, sphere.scale(any(), 2), broke ? 3.4 : 2, AZURE));
-        for (let i = 0; i < (broke ? 26 : 8); i++)
+        for (let i = 0; i < ward.flashes; i++)
           lay(
             time,
-            shard(sphere.add(p, any(), broke ? 1.5 : 0.6), broke ? 9 : 4)
+            flash(p, sphere.scale(any(), HIT.ward.speed), ward.size, AZURE)
           );
+        for (let i = 0; i < ward.shards; i++)
+          lay(time, shard(sphere.add(p, any(), ward.out), ward.speed));
         if (shield) return;
       }
-      for (let i = 0; i < (ram ? 10 : 24); i++) lay(time, splinter(p, at));
+      for (let i = 0; i < body.splinters; i++) lay(time, splinter(p, at));
       if (ram) return;
-      for (let i = 0; i < 3; i++)
-        lay(time, flash(p, sphere.scale(any(), 2), 2.4));
-      for (let i = 0; i < 14; i++) {
-        const way = sphere.add(sphere.scale(at, u(1, 5)), any(), 2);
-        lay(time, smoke(p, way, SOOT, 0.7, u(2.5, 4), 1));
+      const { flash: f, smoke: s } = HIT;
+      for (let i = 0; i < f.count; i++)
+        lay(time, flash(p, sphere.scale(any(), f.speed), f.size));
+      for (let i = 0; i < s.count; i++) {
+        const way = sphere.add(
+          sphere.scale(at, u(...s.speed)),
+          any(),
+          s.spread
+        );
+        lay(time, smoke(p, way, SOOT, s.opacity, u(...s.life), s.size));
       }
     },
     sink(time: number, at: Vec3) {
-      const p = sphere.scale(at, sphere.R + 1);
-      for (let i = 0; i < 30; i++)
-        lay(time, splinter(sphere.add(p, across(at), u(0, 4)), at));
-      for (let i = 0; i < 3; i++)
-        lay(time, flash(sphere.add(p, at, 1.5), sphere.scale(any(), 3), 4.5));
-      for (let i = 0; i < 40; i++) {
+      const { splinters: sl, flash: f, spray: sp, smoke: s } = WRECK;
+      const p = sphere.scale(at, sphere.R + WRECK.lift);
+      for (let i = 0; i < sl.count; i++)
+        lay(time, splinter(sphere.add(p, across(at), u(...sl.spread)), at));
+      for (let i = 0; i < f.count; i++)
+        lay(
+          time,
+          flash(sphere.add(p, at, f.out), sphere.scale(any(), f.speed), f.size)
+        );
+      for (let i = 0; i < sp.count; i++) {
         const from = sphere.add(
           sphere.scale(at, sphere.R),
           across(at),
-          u(0, 6)
+          u(...sp.spread)
         );
-        const way = sphere.add(sphere.scale(at, u(4, 12)), across(at), u(1, 5));
-        lay(time, spray(from, way, u(0.6, 1.1), 0.6, 0.2, u(1.6, 2.8)));
+        const way = sphere.add(
+          sphere.scale(at, u(...sp.speed)),
+          across(at),
+          u(...sp.wide)
+        );
+        lay(
+          time,
+          spray(from, way, u(...sp.size), sp.grow, sp.drag, u(...sp.life))
+        );
       }
-      for (let i = 0; i < 16; i++) {
-        const from = sphere.add(p, across(at), u(0, 4)),
-          way = sphere.add(sphere.scale(at, u(2, 7)), any(), 2);
-        lay(time, smoke(from, way, SOOT, 0.75, u(4, 7), 2));
+      for (let i = 0; i < s.count; i++) {
+        const from = sphere.add(p, across(at), u(...s.spread)),
+          way = sphere.add(sphere.scale(at, u(...s.speed)), any(), s.wide);
+        lay(time, smoke(from, way, SOOT, s.opacity, u(...s.life), s.size));
       }
     },
     worn(time: number, ships: readonly ShipDraw[], eye: Vec3) {
@@ -510,14 +565,14 @@ export function createPuffs(light: Light, now: FloatNode) {
           sphere.add(p, up, SMOKING.over * low, at);
           sphere.add(at, forward, -SMOKING.aft, at);
           sphere.normalize(sphere.tangent(any(rand), up, rand), rand);
-          sphere.add(at, rand, u(0, 0.8), at);
-          sphere.scale(up, w.rise * low * u(0.7, 1.2), way);
-          sphere.add(way, any(rand), 0.4, way);
+          sphere.add(at, rand, u(0, PUFF.worn.drift), at);
+          sphere.scale(up, w.rise * low * u(...PUFF.worn.rise), way);
+          sphere.add(way, any(rand), PUFF.worn.wander, way);
           q.size = w.size * big * small;
           q.grow = w.grow * big * small;
           q.drag = w.drag;
           q.pull = -w.lift * low;
-          q.life = w.life * u(0.8, LIFE_SPREAD);
+          q.life = w.life * u(PUFF.worn.life, LIFE_SPREAD);
           q.ink = w.ink;
           q.opacity = w.opacity;
           q.soft = 1;
