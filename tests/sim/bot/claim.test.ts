@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, think, type Memory } from '../../../src/sim/bot/bot.ts';
+import { freshMemory, think, type Memory } from '../../../src/sim/bot/bot.ts';
 import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
@@ -53,7 +53,7 @@ function voyage(
   const minds =
     o.minds ??
     fleet.map((v, i) =>
-      seeds[i] === null ? null : mind(seeds[i]!, v.ship.at)
+      seeds[i] === null ? null : freshMemory(seeds[i]!, v.ship.at)
     );
   for (let n = 1; n <= Math.round(seconds / STEP); n++) {
     const helms = fleet.map((v, i) => {

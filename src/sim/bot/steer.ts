@@ -26,7 +26,7 @@ import {
 } from './context.ts';
 import type { Way } from './path.ts';
 
-export interface HelmMemory {
+export interface SteerMemory {
   avoid: number;
   backT: number;
   stuckT: number;
@@ -38,7 +38,7 @@ export interface HelmMemory {
   blocked: number;
 }
 
-export const helmMemory = (at: Vec3): HelmMemory => ({
+export const steerMemory = (at: Vec3): SteerMemory => ({
   avoid: 0,
   backT: 0,
   stuckT: 0,

@@ -9,7 +9,12 @@ import {
   type Battle,
   type Order,
 } from '../../../src/sim/battle.ts';
-import { mind, shot, think, type Memory } from '../../../src/sim/bot/bot.ts';
+import {
+  freshMemory,
+  shot,
+  think,
+  type Memory,
+} from '../../../src/sim/bot/bot.ts';
 import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { asked, type Ask } from '../../../src/sim/heal-use.ts';
@@ -56,7 +61,7 @@ function battle(
   }: { storm?: Storm; fire?: boolean; stats?: DriverStats } = {}
 ) {
   const minds: (Memory | null)[] = fleet.map((v, i) =>
-    seeds[i] === null ? null : mind(seeds[i]!, v.ship.at)
+    seeds[i] === null ? null : freshMemory(seeds[i]!, v.ship.at)
   );
   let b: Battle = battleOf(
     fleet.map((v) => ({

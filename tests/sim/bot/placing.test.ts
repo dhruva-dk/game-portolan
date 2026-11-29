@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, think } from '../../../src/sim/bot/bot.ts';
+import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import { afloat } from '../../../src/sim/collision.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
@@ -35,7 +35,7 @@ test('it picks a place inside the next cap, keeps it, and makes for it when it i
     own = afloat(1, shipAt(at, north));
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const sea = { depth: deep, storm: storm(100) };
-    let m = mind(seed, at);
+    let m = freshMemory(seed, at);
     for (let k = 0; k < 7 * 12; k++)
       m = think(aboard(own), [], sea, m, botOf(seed)).memory;
     const place = m.place;

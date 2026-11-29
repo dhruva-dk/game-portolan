@@ -9,7 +9,7 @@ import {
   type Sea,
   type Seen,
 } from './bot/bot.ts';
-import { building, type Chart } from './route.ts';
+import { building, type NavGrid } from './route.ts';
 import type { Vessel } from './collision.ts';
 import type { Holdings } from './bot/claim.ts';
 import type { Report } from './bot/hunt.ts';
@@ -45,7 +45,7 @@ const same = (a: Cap, b: Cap) =>
   a.center[1] === b.center[1] &&
   a.center[2] === b.center[2];
 
-export function createOrders(depth: (p: Vec3) => number, chart: Chart) {
+export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
   const seenById = new Map<number, Own>(),
     seen: Own[] = [],
     others: Seen[] = [];

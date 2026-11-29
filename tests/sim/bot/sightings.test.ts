@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, think } from '../../../src/sim/bot/bot.ts';
+import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import { along, frameAt, fromLatLon } from '../../../src/math/sphere.ts';
@@ -21,7 +21,7 @@ const weak = (at: typeof here) => ({
 
 test('a wounded ship it saw and lost, it goes back for, to where it saw that ship; not one it ran from', () => {
   for (const seed of [1, 2, 3, 4, 5]) {
-    let m = mind(seed, here);
+    let m = freshMemory(seed, here);
     for (let k = 0; k < 12; k++)
       m = think(
         aboard(own),
@@ -44,7 +44,7 @@ test('a wounded ship it saw and lost, it goes back for, to where it saw that shi
       ).memory;
     assert.equal(m.foe, -1, `${seed}: still in its eye`);
     assert.deepEqual(m.hunt, seenAt, `${seed}: not back for it`);
-    let ran = mind(seed, here);
+    let ran = freshMemory(seed, here);
     for (let k = 0; k < 12; k++)
       ran = think(
         aboard(own),

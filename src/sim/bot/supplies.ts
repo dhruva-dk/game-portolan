@@ -107,14 +107,14 @@ export const healAct = (c: Ctx, clearOf: (meters: number) => Vec3): Vec3 =>
     ? c.own.ship.at
     : clearOf(c.b.supplies.clear);
 
-export interface PurseMemory {
+export interface SupplyMemory {
   loot: number;
   target: number;
   lootT: number;
   shun: number;
 }
 
-export const purseMemory = (): PurseMemory => ({
+export const supplyMemory = (): SupplyMemory => ({
   loot: -1,
   target: -1,
   lootT: 0,
@@ -125,7 +125,7 @@ export const lootTime = (c: Ctx, dt: number) => {
   if (c.m.mode === 'loot') c.m.lootT += dt;
 };
 
-export function purse(c: Ctx): Ask {
+export function askForSupplies(c: Ctx): Ask {
   const { m } = c,
     crew = c.own.crew;
   if (!crew) return NOTHING;

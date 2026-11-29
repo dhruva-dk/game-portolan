@@ -13,13 +13,13 @@ import { RARITIES, rankOf, type Rarity } from '../../src/sim/gun-kinds.ts';
 import { SHIP, SHIELD, HEAL, LOOT } from '../../src/sim/tuning.ts';
 import {
   begun,
-  emptyHold,
+  emptyHealSlots,
   progress,
   restored,
   stepUse,
   stowed,
   useful,
-  type Hold,
+  type HealSlots,
 } from '../../src/sim/heal-slots.ts';
 import {
   cargo,
@@ -67,8 +67,8 @@ const piece = (id: number, p: Vec3, heal: Rarity): Loot => ({
   way: [0, 0, 0],
 });
 const lying = (...pieces: Loot[]): Flotsam => ({ pieces, next: 100 });
-const holding = (...items: (Rarity | null)[]): Hold => ({
-  ...emptyHold(),
+const holding = (...items: (Rarity | null)[]): HealSlots => ({
+  ...emptyHealSlots(),
   items,
 });
 const hurt = (c: Crew, hull: number): Crew => ({
@@ -228,7 +228,7 @@ test('while it uses a heal it sails at the share of the throttle asked', () => {
 const held = (c: Crew) => [...c.hold.items];
 
 test('it carries three heals, one a slot, and takes what it sails over while a slot is free', () => {
-  assert.equal(emptyHold().items.length, HEAL.slots);
+  assert.equal(emptyHealSlots().items.length, HEAL.slots);
   const f = lying(
     piece(2, at(-5), 'common'),
     piece(3, at(4), 'epic'),

@@ -20,7 +20,7 @@ import type { ShipState } from '../ship.ts';
 import { thrown } from '../shot.ts';
 import type { Sight } from '../sight.ts';
 
-export interface Gunner {
+export interface AimMemory {
   react: number;
   err: Vec3;
   errTo: Vec3;
@@ -30,7 +30,7 @@ export interface Gunner {
   circleT: number;
 }
 
-export const gunner = (): Gunner => ({
+export const aimMemory = (): AimMemory => ({
   react: 0,
   err: [0, 0, 0],
   errTo: [0, 0, 0],
@@ -51,7 +51,7 @@ const between = (draw: () => number, [lo, hi]: readonly [number, number]) =>
 export const spreadBy = (skill: number, kind: GunKind = 'cannon') =>
   1 + AIM.unsteady * AIM.shake[kind] * (1 - skill) ** 2;
 
-export const sighted = (g: Gunner, clock: number, react: number) => {
+export const sighted = (g: AimMemory, clock: number, react: number) => {
   g.react = clock + react;
 };
 

@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, think, type Memory } from '../../src/sim/bot/bot.ts';
+import { freshMemory, think, type Memory } from '../../src/sim/bot/bot.ts';
 import { ROAMING } from '../../src/sim/bot/tuning.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import {
   cellCenter,
-  chart,
+  navGridOf,
   course,
   findPath,
   openAt,
-  type Chart,
+  type NavGrid,
 } from '../../src/sim/route.ts';
 import { ROUTE } from '../../src/sim/tuning.ts';
 import { clearance, type Depth } from '../../src/sim/grounding.ts';
@@ -54,9 +54,9 @@ const length = (cells: readonly number[]) =>
   cells
     .slice(1)
     .reduce((s, c, i) => s + distance(cellCenter(cells[i]), cellCenter(c)), 0);
-const allOpen = (ch: Chart, cells: readonly number[]) =>
+const allOpen = (ch: NavGrid, cells: readonly number[]) =>
   cells.every((c) => ch.open[c] === 1);
-const stepsOpen = (ch: Chart, cells: readonly number[]) =>
+const stepsOpen = (ch: NavGrid, cells: readonly number[]) =>
   cells.slice(1).every((c, i) => {
     const a = cellCenter(cells[i]),
       b = cellCenter(c);
@@ -64,7 +64,7 @@ const stepsOpen = (ch: Chart, cells: readonly number[]) =>
   });
 
 const round = sea(island(start, 70));
-const roundChart = chart(round);
+const roundChart = navGridOf(round);
 
 test('a route is found round a round island, all open water, not much longer than the way round', () => {
   const a = at(-110, 0),
@@ -108,7 +108,7 @@ test('ships in open water wanting a route in one step look for it over the next 
 
 test('a route goes through a strait rather than round', () => {
   const depth = sea(island(at(-100, 0), 70), island(at(100, 0), 70)),
-    ch = chart(depth);
+    ch = navGridOf(depth);
   const r = findPath(ch, at(0, -120), at(0, 120));
   assert.ok(r.found && allOpen(ch, r.cells) && stepsOpen(ch, r.cells));
   const through = Math.min(
@@ -122,7 +122,7 @@ test('a route goes through a strait rather than round', () => {
 
 test('no route into enclosed water: the route runs to the nearest it can reach', () => {
   const depth = sea((p) => (Math.abs(distance(p, start) - 75) - 15) / 3),
-    ch = chart(depth);
+    ch = navGridOf(depth);
   assert.ok(openAt(ch, start));
   const r = findPath(ch, at(0, -200), start);
   assert.equal(r.found, false);
@@ -137,14 +137,14 @@ test('no route into enclosed water: the route runs to the nearest it can reach',
 
 function voyage(
   depth: Depth,
-  ch: Chart | null,
+  ch: NavGrid | null,
   from: Vessel,
   mark: Vec3,
   seed: number,
   most = 90
 ) {
   let fleet = [from],
-    m: Memory = mind(seed, from.ship.at),
+    m: Memory = freshMemory(seed, from.ship.at),
     least = Infinity;
   for (let n = 1; n <= most / STEP; n++) {
     m = { ...m, goal: mark, since: 0 };
@@ -202,7 +202,7 @@ test('a bot reaches a mark behind an island in near the least time, which withou
         (45 - distance(p, mouth)) / 3
       )
     );
-  const ch = chart(depth),
+  const ch = navGridOf(depth),
     ship = afloat(1, shipAt(at(-160, 0), east));
   const routed = voyage(depth, ch, ship, at(160, 0), 3),
     felt = voyage(depth, null, ship, at(160, 0), 3);
@@ -234,7 +234,7 @@ test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
   const planet = planetOf(SEED, landOf(SEED)),
     depth: Depth = (p) => -planet.height(p);
   let t = performance.now();
-  const ch = chart(depth);
+  const ch = navGridOf(depth);
   const bake = performance.now() - t,
     open = ch.open.reduce((s, o) => s + o, 0);
   const rand = random(17),
@@ -309,7 +309,7 @@ test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
   let fleet = berthed;
   for (let run = 0; run < 2; run++) {
     fleet = berthed;
-    const minds = fleet.map((v) => mind(v.id + 1, v.ship.at));
+    const minds = fleet.map((v) => freshMemory(v.id + 1, v.ship.at));
     for (let n = 0; n < steps; n++) {
       const t0 = performance.now();
       const helms = fleet.map((v, i) => {

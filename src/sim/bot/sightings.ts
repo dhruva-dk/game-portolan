@@ -12,11 +12,11 @@ interface Sighting {
   readonly fled: number;
 }
 
-export interface LogMemory {
+export interface SightingsMemory {
   log: Sighting[];
 }
 
-export const logMemory = (): LogMemory => ({ log: [] });
+export const sightingsMemory = (): SightingsMemory => ({ log: [] });
 
 const strengthOf = (c: Ctx) => c.own.hull + c.own.shield;
 

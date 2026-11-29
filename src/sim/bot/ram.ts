@@ -3,11 +3,11 @@ import { gap } from '../collision.ts';
 import { ring, rushing } from './aim.ts';
 import { inSight, type Ctx, type Intent } from './context.ts';
 
-export interface TacticMemory {
+export interface RamMemory {
   recoil: number;
 }
 
-export const tacticMemory = (): TacticMemory => ({ recoil: 0 });
+export const ramMemory = (): RamMemory => ({ recoil: 0 });
 
 export type Pace = 'ram' | 'turn' | 'gently';
 

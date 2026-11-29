@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, rammed, think, type Memory } from '../../../src/sim/bot/bot.ts';
+import {
+  freshMemory,
+  rammed,
+  think,
+  type Memory,
+} from '../../../src/sim/bot/bot.ts';
 import {
   afloat,
   stepFleet,
@@ -49,7 +54,7 @@ function sail(
   stats: DriverStats = statsWith()
 ) {
   let minds: (Memory | null)[] = fleet.map((v, i) =>
-    seeds[i] === null ? null : mind(seeds[i]!, v.ship.at)
+    seeds[i] === null ? null : freshMemory(seeds[i]!, v.ship.at)
   );
   const blows: Blow[] = [];
   for (let n = 0; n < Math.round(seconds / STEP); n++) {

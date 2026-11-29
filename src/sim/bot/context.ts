@@ -3,25 +3,25 @@ import { add, cross, scale, type Vec3 } from '../../math/sphere.ts';
 import { random } from '../../math/random.ts';
 import { STEP } from '../fixed-step.ts';
 import { SHIP } from '../tuning.ts';
-import type { Gunner } from './aim.ts';
+import type { AimMemory } from './aim.ts';
 import type { ShipState } from '../ship.ts';
-import type { Chart, Field } from '../route.ts';
+import type { NavGrid, Field } from '../route.ts';
 import type { Depth } from '../grounding.ts';
 import type { Cap, Storm } from '../storm.ts';
 import type { Temper } from './temper.ts';
 import type { Crew } from '../battle.ts';
 import type { Loot } from '../loot.ts';
 import type { ClaimMemory, Holdings } from './claim.ts';
-import type { MindMemory } from './bot.ts';
+import type { ChoiceMemory } from './bot.ts';
 import type { MoodMemory } from './fight.ts';
-import type { HelmMemory } from './steer.ts';
+import type { SteerMemory } from './steer.ts';
 import type { HuntMemory, Report } from './hunt.ts';
 import type { LookMemory } from './perceive.ts';
-import type { PilotMemory } from './path.ts';
+import type { PathMemory } from './path.ts';
 import type { PlaceMemory } from './placing.ts';
-import type { LogMemory } from './sightings.ts';
-import type { PurseMemory } from './supplies.ts';
-import type { TacticMemory } from './ram.ts';
+import type { SightingsMemory } from './sightings.ts';
+import type { SupplyMemory } from './supplies.ts';
+import type { RamMemory } from './ram.ts';
 
 export interface Seen {
   id: number;
@@ -39,7 +39,7 @@ export interface Own extends Seen {
 
 export interface Sea {
   depth: Depth;
-  chart?: Chart | null;
+  chart?: NavGrid | null;
   storm?: Storm | null;
   loot?: readonly Loot[];
   holdings?: Holdings | null;
@@ -75,18 +75,18 @@ interface Chance {
 
 export interface Memory
   extends Chance,
-    MindMemory,
+    ChoiceMemory,
     LookMemory,
-    TacticMemory,
-    PilotMemory,
-    HelmMemory,
-    PurseMemory,
+    RamMemory,
+    PathMemory,
+    SteerMemory,
+    SupplyMemory,
     ClaimMemory,
     HuntMemory,
     PlaceMemory,
-    LogMemory,
+    SightingsMemory,
     MoodMemory,
-    Gunner {}
+    AimMemory {}
 
 export interface Ctx {
   own: Own;

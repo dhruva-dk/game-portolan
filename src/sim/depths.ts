@@ -1,4 +1,4 @@
-import { charted, sound, type Chart } from './route.ts';
+import { navGridFrom, measureDepths, type NavGrid } from './route.ts';
 import { berthing, type Berthing, type Spawn } from './spawn.ts';
 import type { Depth } from './grounding.ts';
 import type { Planet, Rise } from '../planet/land/planet.ts';
@@ -6,7 +6,7 @@ import type { Vec3 } from '../math/sphere.ts';
 import { flat, type Hull } from '../planet/sea/swell.ts';
 
 export interface Soundings {
-  chart: Chart;
+  chart: NavGrid;
   water: Berthing;
 }
 
@@ -25,7 +25,7 @@ export interface Waters extends Soundings {
 export type Ground = Pick<Planet, 'height' | 'rises'>;
 
 export function sounded(depth: Depth) {
-  const { open, clear } = sound(depth);
+  const { open, clear } = measureDepths(depth);
   return { open, clear, water: berthing(depth) };
 }
 
@@ -42,5 +42,5 @@ export const watered = (
 
 export function watersAt(ground: Ground, sea: Hull = flat): Waters {
   const s = sounded((p: Vec3) => -ground.height(p));
-  return watered(ground, { chart: charted(s), water: s.water }, sea);
+  return watered(ground, { chart: navGridFrom(s), water: s.water }, sea);
 }

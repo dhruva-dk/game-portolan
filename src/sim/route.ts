@@ -12,7 +12,7 @@ import {
 } from '../math/sphere.ts';
 import type { Depth } from './grounding.ts';
 
-export interface Chart {
+export interface NavGrid {
   readonly open: Uint8Array;
   readonly clear: Uint8Array;
   readonly space: Space;
@@ -50,14 +50,15 @@ const SOUNDINGS = [
   [-1, -1],
 ] as const;
 
-export const chart = (depth: Depth): Chart => charted(sound(depth));
+export const navGridOf = (depth: Depth): NavGrid =>
+  navGridFrom(measureDepths(depth));
 
 interface Soundings {
   readonly open: Uint8Array;
   readonly clear: Uint8Array;
 }
 
-export function sound(depth: Depth): Soundings {
+export function measureDepths(depth: Depth): Soundings {
   const open = new Uint8Array(CELLS),
     clear = new Uint8Array(CELLS),
     deep = SHIP.draft + ROUTE.open,
@@ -90,19 +91,20 @@ export function sound(depth: Depth): Soundings {
   return { open, clear };
 }
 
-export const charted = (s: Soundings): Chart => ({
+export const navGridFrom = (s: Soundings): NavGrid => ({
   open: s.open,
   clear: s.clear,
   space: space(),
 });
 
-export const openAt = (ch: Chart, p: Vec3): boolean => ch.open[cellOf(p)] === 1;
-export const clearAt = (ch: Chart, p: Vec3): number => ch.clear[cellOf(p)];
+export const openAt = (ch: NavGrid, p: Vec3): boolean =>
+  ch.open[cellOf(p)] === 1;
+export const clearAt = (ch: NavGrid, p: Vec3): number => ch.clear[cellOf(p)];
 
 const looked: Out3 = [0, 0, 0],
   center: Out3 = [0, 0, 0];
 
-function clearLine(ch: Chart, a: Vec3, b: Vec3, step = 4): boolean {
+function clearLine(ch: NavGrid, a: Vec3, b: Vec3, step = 4): boolean {
   const k = Math.max(1, Math.ceil(distance(a, b) / step)),
     need = Math.max(1, Math.min(ROUTE.wide, clearAt(ch, a), clearAt(ch, b)));
   for (let s = 1; s <= k; s++)
@@ -137,7 +139,7 @@ function space(): Space {
   };
 }
 
-function nearestOpen(ch: Chart, s: Space, p: Vec3, reach: number): number {
+function nearestOpen(ch: NavGrid, s: Space, p: Vec3, reach: number): number {
   const start = cellOf(p),
     mark = ++s.stamp,
     queue = s.queue;
@@ -238,7 +240,7 @@ function pop(s: Space): number {
 
 const STEPS = new Int32Array(8);
 
-function stepsOf(ch: Chart, c: number, out: Int32Array): number {
+function stepsOf(ch: NavGrid, c: number, out: Int32Array): number {
   let n = 0;
   for (let k = 0; k < 4; k++) out[n++] = neighbor(c, k);
   for (let k = 4; k < 8; k++) {
@@ -253,7 +255,7 @@ function stepsOf(ch: Chart, c: number, out: Int32Array): number {
 }
 
 export function findPath(
-  ch: Chart,
+  ch: NavGrid,
   p: Vec3,
   q: Vec3,
   work: number = ROUTE.work
@@ -312,7 +314,7 @@ interface Building {
   build(work: number): boolean;
 }
 
-export function building(ch: Chart, into: (p: Vec3) => boolean): Building {
+export function building(ch: NavGrid, into: (p: Vec3) => boolean): Building {
   const cost = new Float32Array(CELLS).fill(Infinity),
     heap = new Int32Array(CELLS),
     at = new Int32Array(CELLS).fill(-1),
@@ -382,7 +384,7 @@ export function building(ch: Chart, into: (p: Vec3) => boolean): Building {
   return { field: cost, build };
 }
 
-export function downField(ch: Chart, f: Field, at: Vec3): Vec3 | null {
+export function downField(ch: NavGrid, f: Field, at: Vec3): Vec3 | null {
   let c = nearestOpen(ch, ch.space, at, ROUTE.wade);
   if (c < 0 || !(f[c] > 0 && f[c] < Infinity)) return null;
   let to = -1;
@@ -401,13 +403,13 @@ export function downField(ch: Chart, f: Field, at: Vec3): Vec3 | null {
   return to < 0 ? null : cellCenter(to);
 }
 
-export function fieldAt(ch: Chart, f: Field, at: Vec3): number {
+export function fieldAt(ch: NavGrid, f: Field, at: Vec3): number {
   const c = nearestOpen(ch, ch.space, at, ROUTE.wade);
   return c < 0 ? Infinity : f[c];
 }
 
 export function downTo(
-  ch: Chart,
+  ch: NavGrid,
   f: Field,
   at: Vec3,
   until: number,
@@ -437,7 +439,7 @@ export interface Route {
 }
 
 export function course(
-  ch: Chart,
+  ch: NavGrid,
   at: Vec3,
   want: Vec3,
   route: Route | null,

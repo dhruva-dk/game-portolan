@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crewOf, type Shot } from '../../../src/sim/battle.ts';
 import {
-  mind,
+  freshMemory,
   think,
   type Memory,
   type Seen,
@@ -50,7 +50,7 @@ test('the sea keeps each ship’s last shot ringing for a few seconds, then lets
 function sail(gunfire: readonly Report[], seconds: number) {
   const crew = crewOf(0, EVEN_SHIP);
   let fleet: Vessel[] = [afloat(0, shipAt(c0, frameAt(c0).north))];
-  let m: Memory = mind(11, c0);
+  let m: Memory = freshMemory(11, c0);
   const modes: string[] = [];
   for (let n = 0; n < Math.round(seconds / STEP); n++) {
     const own: Seen = {

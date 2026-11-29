@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crewOf } from '../../../src/sim/battle.ts';
 import { DEFAULT_BRAIN, type Brain } from '../../../src/sim/bot/tuning.ts';
 import {
-  mind,
+  freshMemory,
   think,
   type Memory,
   type Own,
@@ -13,7 +13,7 @@ import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import {
   building,
-  chart,
+  navGridOf,
   downField,
   findPath,
   openAt,
@@ -50,7 +50,7 @@ function blocked(depth: Depth, a: Vec3, b: Vec3): boolean {
 const SEED = 1;
 
 function run(depth: Depth, brain: Brain, seconds: number) {
-  const ch = chart(depth),
+  const ch = navGridOf(depth),
     crew = {
       ...crewOf(0, WORST),
       health: { hull: 12, shield: 0, most: WORST.hullPoints },
@@ -63,7 +63,7 @@ function run(depth: Depth, brain: Brain, seconds: number) {
     },
     second = Math.round(1 / STEP);
   let fleet: Vessel[] = [afloat(0, shipAt(c0, north))],
-    m: Memory = mind(SEED, c0),
+    m: Memory = freshMemory(SEED, c0),
     hidden = 0,
     pinned = 0,
     was = c0;
@@ -134,7 +134,7 @@ test('the way into the calm leads round the end of a long wall, where a route gi
       const [e, n] = en(p);
       return Math.abs(n) < 10 && e > -300 && e < 200 ? -10 : 30;
     },
-    ch = chart(depth),
+    ch = navGridOf(depth),
     heart = at(0, 60),
     from = at(0, -50);
   const gaveUp = findPath(ch, from, heart, 200);

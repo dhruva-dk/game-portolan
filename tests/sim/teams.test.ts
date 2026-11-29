@@ -11,7 +11,7 @@ import {
   type Hit,
   type Strike,
 } from '../../src/sim/battle.ts';
-import { mind, think } from '../../src/sim/bot/bot.ts';
+import { freshMemory, think } from '../../src/sim/bot/bot.ts';
 import { mates, over } from '../../src/sim/teams.ts';
 import { MATCH_END, SHIP, SHIELD, TERRITORY } from '../../src/sim/tuning.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
@@ -210,8 +210,8 @@ test('a bot never takes a mate for its foe, nor notes it in its log; a ship of a
     team: 0,
   };
   for (const seed of [1, 2, 3, 4, 5]) {
-    let foe = mind(seed, center),
-      mate = mind(seed, center);
+    let foe = freshMemory(seed, center),
+      mate = freshMemory(seed, center);
     for (let k = 0; k < 12; k++) {
       foe = think(
         aboard(own(1)),

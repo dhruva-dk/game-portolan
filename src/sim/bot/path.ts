@@ -4,13 +4,13 @@ import { toEdge } from '../storm.ts';
 import type { Ctx } from './context.ts';
 import type { Mark, Pace } from './ram.ts';
 
-export interface PilotMemory {
+export interface PathMemory {
   route: Route | null;
 }
 
-export const pilotMemory = (): PilotMemory => ({ route: null });
+export const pathMemory = (): PathMemory => ({ route: null });
 
-export const lose = (m: PilotMemory) => {
+export const lose = (m: PathMemory) => {
   m.route = null;
 };
 

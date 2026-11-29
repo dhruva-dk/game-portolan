@@ -3,12 +3,12 @@ import { healed, sunk, type Health } from './health.ts';
 import type { ShipValues } from './setup.ts';
 import { HEAL } from './tuning.ts';
 
-export interface Hold {
+export interface HealSlots {
   items: readonly (Rarity | null)[];
   using: { slot: number; left: number; of: number } | null;
 }
 
-export const emptyHold = (): Hold => ({
+export const emptyHealSlots = (): HealSlots => ({
   items: Array.from({ length: HEAL.slots }, () => null),
   using: null,
 });
@@ -18,7 +18,7 @@ export const restored = (
   values: Pick<ShipValues, 'hullPoints' | 'healFactor'>
 ): number => HEAL.restores[heal] * values.hullPoints * values.healFactor;
 
-export function lowest(h: Hold): number {
+export function lowest(h: HealSlots): number {
   let at = -1;
   h.items.forEach((k, i) => {
     if (k === null || h.using?.slot === i) return;
@@ -28,7 +28,7 @@ export function lowest(h: Hold): number {
   return at;
 }
 
-export function stowing(h: Hold, heal: Rarity): number {
+export function stowing(h: HealSlots, heal: Rarity): number {
   const free = h.items.indexOf(null);
   if (free >= 0) return free;
   const low = lowest(h),
@@ -37,9 +37,9 @@ export function stowing(h: Hold, heal: Rarity): number {
 }
 
 export function stowed(
-  h: Hold,
+  h: HealSlots,
   heal: Rarity
-): { hold: Hold; slot: number; dropped: Rarity | null } | null {
+): { hold: HealSlots; slot: number; dropped: Rarity | null } | null {
   const slot = stowing(h, heal);
   if (slot < 0) return null;
   const items = [...h.items],
@@ -52,21 +52,21 @@ export const useful = (health: Health) =>
   !sunk(health) && health.hull < health.most;
 
 export function begun(
-  h: Hold,
+  h: HealSlots,
   slot: number,
   health: Health,
   time: number
-): Hold {
+): HealSlots {
   if (h.using || !h.items[slot] || !useful(health)) return h;
   return { ...h, using: { slot, left: time, of: time } };
 }
 
 export function stepUse(
-  h: Hold,
+  h: HealSlots,
   health: Health,
   values: Pick<ShipValues, 'hullPoints' | 'healFactor'>,
   dt: number
-): { hold: Hold; health: Health; done: Rarity | null } {
+): { hold: HealSlots; health: Health; done: Rarity | null } {
   if (!h.using) return { hold: h, health, done: null };
   const left = h.using.left - dt;
   if (left > 1e-9)
@@ -83,5 +83,5 @@ export function stepUse(
   };
 }
 
-export const progress = (h: Hold): number | null =>
+export const progress = (h: HealSlots): number | null =>
   h.using ? 1 - h.using.left / h.using.of : null;

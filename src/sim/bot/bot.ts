@@ -3,7 +3,7 @@ import type { Order } from '../battle.ts';
 import { type Brain, BOT } from './tuning.ts';
 import type { Temper } from './temper.ts';
 import { STEP } from '../fixed-step.ts';
-import { aimAndFire, gunner } from './aim.ts';
+import { aimAndFire, aimMemory } from './aim.ts';
 import type { Helm } from '../ship.ts';
 import { choose, momentum, type Option } from './utility.ts';
 import {
@@ -17,18 +17,18 @@ import {
   type Sea,
   type Seen,
 } from './context.ts';
-import { helmMemory, steer } from './steer.ts';
+import { steerMemory, steer } from './steer.ts';
 import { lookMemory, perceive } from './perceive.ts';
-import { lose, navigate, pilotMemory } from './path.ts';
-import { mark, tacticMemory } from './ram.ts';
+import { lose, navigate, pathMemory } from './path.ts';
+import { mark, ramMemory } from './ram.ts';
 import {
   healAct,
   healUrge,
   lootAct,
   lootTime,
   lootUrge,
-  purse,
-  purseMemory,
+  askForSupplies,
+  supplyMemory,
 } from './supplies.ts';
 import { claimAct, claimMemory, claimUrge } from './claim.ts';
 import { huntAct, huntMemory, huntUrge } from './hunt.ts';
@@ -42,7 +42,7 @@ import {
   moodMemory,
   wounded,
 } from './fight.ts';
-import { logMemory, note } from './sightings.ts';
+import { sightingsMemory, note } from './sightings.ts';
 import { placeMemory, survey } from './placing.ts';
 import { roamGoal } from './roam.ts';
 import { keptInside, stormGoal, stormUrge } from './storm.ts';
@@ -58,7 +58,7 @@ export interface Bot {
   readonly temper: Temper;
 }
 
-export interface MindMemory {
+export interface ChoiceMemory {
   clock: number;
   think: number;
   mode: Mode;
@@ -70,7 +70,7 @@ export interface MindMemory {
   shotT: number;
 }
 
-export const mind = (seed: number, at: Vec3): Memory => ({
+export const freshMemory = (seed: number, at: Vec3): Memory => ({
   rand: (seed * 0x9e3779b1) >>> 0,
   clock: 0,
   think: 1 + ((seed >>> 0) % BOT.every),
@@ -83,15 +83,15 @@ export const mind = (seed: number, at: Vec3): Memory => ({
   shotBy: -1,
   shotT: -Infinity,
   ...moodMemory(),
-  ...tacticMemory(),
-  ...pilotMemory(),
-  ...helmMemory(at),
-  ...purseMemory(),
+  ...ramMemory(),
+  ...pathMemory(),
+  ...steerMemory(at),
+  ...supplyMemory(),
   ...claimMemory(),
   ...huntMemory(),
   ...placeMemory(),
-  ...logMemory(),
-  ...gunner(),
+  ...sightingsMemory(),
+  ...aimMemory(),
 });
 
 export const rammed = (m: Memory, by: number): Memory => ({
@@ -151,7 +151,7 @@ export function think(
   if (lost) lose(m);
   const seen = inSight(c) ? c.foe : null;
   const order: Order = aimAndFire(c, seen, own.crew.gun.kind, holdsFire(c), dt);
-  const ask = m.think === BOT.every ? purse(c) : NOTHING;
+  const ask = m.think === BOT.every ? askForSupplies(c) : NOTHING;
   return { helm, order, ask, memory: m };
 }
 

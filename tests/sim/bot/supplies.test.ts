@@ -9,14 +9,14 @@ import {
   type Crew,
 } from '../../../src/sim/battle.ts';
 import {
-  mind,
+  freshMemory,
   think,
   type Memory,
   type Own,
 } from '../../../src/sim/bot/bot.ts';
 import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
-import { emptyHold, type Hold } from '../../../src/sim/heal-slots.ts';
+import { emptyHealSlots, type HealSlots } from '../../../src/sim/heal-slots.ts';
 import type { Rarity } from '../../../src/sim/gun-kinds.ts';
 import type { Flotsam, Loot } from '../../../src/sim/loot.ts';
 import { healSlot } from '../../../src/sim/bot/supplies.ts';
@@ -44,8 +44,8 @@ const piece = (id: number, at: Vec3, heal: Rarity): Loot => ({
   age: 10,
   way: [0, 0, 0],
 });
-const holding = (...items: (Rarity | null)[]): Hold => ({
-  ...emptyHold(),
+const holding = (...items: (Rarity | null)[]): HealSlots => ({
+  ...emptyHealSlots(),
   items,
 });
 
@@ -60,7 +60,7 @@ function sail(
   let fleet: Vessel[] = at.map((p, i) =>
     afloat(i, shipAt(p, frameAt(p).north))
   );
-  const minds: Memory[] = at.map((p, i) => mind(seeds[i], p));
+  const minds: Memory[] = at.map((p, i) => freshMemory(seeds[i], p));
   let battle: Battle = battleOf(crews, 1),
     f = flotsam;
   const modes: string[][] = at.map(() => []),

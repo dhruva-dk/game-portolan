@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mind, think } from '../../../src/sim/bot/bot.ts';
+import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import { afloat } from '../../../src/sim/collision.ts';
-import { building, chart, fieldAt } from '../../../src/sim/route.ts';
+import { building, navGridOf, fieldAt } from '../../../src/sim/route.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import type { Cap, Storm } from '../../../src/sim/storm.ts';
@@ -26,7 +26,7 @@ const walled: Depth = (p) => {
   const { n, e } = offsets(p);
   return Math.abs(n - 200) < 15 && Math.abs(e) < 350 ? -4 : 20;
 };
-const ch = chart(walled);
+const ch = navGridOf(walled);
 const next: Cap = { center, radius: 300 / R },
   heart = 0.6 * 300;
 const found = building(ch, (p) => distance(p, center) <= heart);
@@ -53,14 +53,14 @@ test('a bot behind a wall inside the next cap reckons itself outside it by water
   };
   for (const seed of [1, 2, 3, 4, 5]) {
     const own = afloat(1, shipAt(at, north));
-    let m = mind(seed, at);
+    let m = freshMemory(seed, at);
     for (let k = 0; k < 7; k++)
       m = think(aboard(own), [], sea, m, botOf(seed)).memory;
     assert.equal(m.mode, 'storm', `${seed}: ${m.mode}`);
     const here = fieldAt(ch, found.field, at),
       there = fieldAt(ch, found.field, m.goal);
     assert.ok(there < here - 100, `${seed}: ${here} -> ${there}`);
-    let free = mind(seed, at);
+    let free = freshMemory(seed, at);
     for (let k = 0; k < 7; k++)
       free = think(
         aboard(own),

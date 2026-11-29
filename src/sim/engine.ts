@@ -18,7 +18,14 @@ import {
   type Splash,
   type Strike,
 } from './battle.ts';
-import { bruised, mind, rammed, sank, shot, type Memory } from './bot/bot.ts';
+import {
+  bruised,
+  freshMemory,
+  rammed,
+  sank,
+  shot,
+  type Memory,
+} from './bot/bot.ts';
 import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import { mates, teamsOf } from './teams.ts';
 import { afloat, stepFleet, type Vessel } from './collision.ts';
@@ -325,7 +332,7 @@ function createSea(waters: Waters, first: Course) {
       p = pose(ship, r);
     aboard.set(id, {
       top,
-      mind: stats && !lashed ? mind(seedOf(id), ship.at) : null,
+      mind: stats && !lashed ? freshMemory(seedOf(id), ship.at) : null,
       bot: stats && { seed: seedOf(id), brain, temper: driver(stats) },
       steady: lashed ?? AMIDSHIPS,
       ride: r,

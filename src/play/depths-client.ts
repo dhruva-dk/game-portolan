@@ -1,4 +1,4 @@
-import { charted } from '../sim/route.ts';
+import { navGridFrom } from '../sim/route.ts';
 import type { Spawn } from '../sim/spawn.ts';
 import type { Berthed, Soundings } from '../sim/depths.ts';
 import type { Land } from '../planet/land/land.ts';
@@ -45,7 +45,10 @@ export function watersOf(
       }
       const b = e.data.berths,
         points = Array.from({ length: b.length / 3 }, (_, i) => vec(b, 3 * i));
-      resolve({ waters: { chart: charted(e.data), water: { points } }, berth });
+      resolve({
+        waters: { chart: navGridFrom(e.data), water: { points } },
+        berth,
+      });
     };
     worker.onerror = (e) => reject(new Error(e.message));
     worker.postMessage({ seed, land });

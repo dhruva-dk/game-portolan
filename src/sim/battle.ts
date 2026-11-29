@@ -16,7 +16,7 @@ import {
   type Gun,
 } from './gun.ts';
 import { fly, loosed, offHull, type Ball } from './shot.ts';
-import { emptyHold, type Hold } from './heal-slots.ts';
+import { emptyHealSlots, type HealSlots } from './heal-slots.ts';
 import { gustOf, type Gust } from './gust.ts';
 import type { Sight } from './sight.ts';
 import type { Depth } from './grounding.ts';
@@ -27,7 +27,7 @@ export interface Crew {
   values: ShipValues;
   health: Health;
   gun: Gun;
-  hold: Hold;
+  hold: HealSlots;
   gust: Gust;
   cut: number;
 }
@@ -93,7 +93,7 @@ export const crewOf = (id: number, values: ShipValues): Crew => ({
   values,
   health: whole(values.hullPoints),
   gun: gunOf(values.gun),
-  hold: emptyHold(),
+  hold: emptyHealSlots(),
   gust: gustOf(values.gustCapacity),
   cut: 0,
 });
