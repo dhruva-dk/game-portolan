@@ -66,9 +66,13 @@ test('its livery: worn at anchor at once; its ship in it at sea, every team in t
   );
   state.wear(chosen);
   assert.deepEqual(playerLook(), lookOf(chosen, 0), 'at anchor, in it at once');
-  const liveries = race.ships.map((_, t) =>
-    t === 0 ? state.worn() : liveryAt(t)
-  );
+  const teams = Math.max(...race.ships.map((ship) => ship.team)) + 1,
+    liveries = Array.from({ length: teams }, (_, t) => liveryAt(t)),
+    taken = liveries.findIndex(
+      (l) => l.dye === chosen.dye && l.pattern === chosen.pattern
+    );
+  if (taken > 0) liveries[taken] = liveries[0];
+  liveries[0] = state.worn();
   state.start(race, liveries);
   const drawn = state.drawn(1);
   assert.equal(drawn.length, race.ships.length);
