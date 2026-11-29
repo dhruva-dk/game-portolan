@@ -19,6 +19,8 @@ import {
   components,
   disc,
   heap,
+  heapPop,
+  heapPush,
   locate,
   seaLevel,
   shoreOf,
@@ -193,10 +195,10 @@ function repair(
     for (let c = 0; c < CELLS; c++)
       if (S.part[c] === main) {
         cost[c] = 0;
-        h.push(0, c);
+        heapPush(h, 0, c);
       }
-    while (h.size) {
-      const c = h.pop();
+    while (h.n) {
+      const c = heapPop(h);
       if (h.top > cost[c]) continue;
       for (let k = 0; k < SIDES; k++) {
         const n = neighbor(c, k);
@@ -209,7 +211,7 @@ function repair(
         if (total < cost[n]) {
           cost[n] = total;
           from[n] = c;
-          h.push(total, n);
+          heapPush(h, total, n);
         }
       }
     }

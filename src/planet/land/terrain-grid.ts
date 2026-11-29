@@ -44,55 +44,62 @@ function arc(a: number, b: number): number {
   );
 }
 
-export function heap() {
-  let key = new Float64Array(FIRST_KEYS),
-    val = new Int32Array(FIRST_KEYS),
-    n = 0;
-  return {
-    get size() {
-      return n;
-    },
-    push(k: number, v: number) {
-      if (n === key.length) {
-        const k2 = new Float64Array(n * 2),
-          v2 = new Int32Array(n * 2);
-        k2.set(key);
-        v2.set(val);
-        key = k2;
-        val = v2;
-      }
-      let i = n++;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (key[p] <= k) break;
-        key[i] = key[p];
-        val[i] = val[p];
-        i = p;
-      }
-      key[i] = k;
-      val[i] = v;
-    },
-    pop(): number {
-      const v = val[0];
-      this.top = key[0];
-      const k = key[--n],
-        x = val[n];
-      let i = 0;
-      for (;;) {
-        let c = 2 * i + 1;
-        if (c >= n) break;
-        if (c + 1 < n && key[c + 1] < key[c]) c++;
-        if (key[c] >= k) break;
-        key[i] = key[c];
-        val[i] = val[c];
-        i = c;
-      }
-      key[i] = k;
-      val[i] = x;
-      return v;
-    },
-    top: 0,
-  };
+interface Heap {
+  key: Float64Array;
+  val: Int32Array;
+  n: number;
+  top: number;
+}
+
+export const heap = (): Heap => ({
+  key: new Float64Array(FIRST_KEYS),
+  val: new Int32Array(FIRST_KEYS),
+  n: 0,
+  top: 0,
+});
+
+export function heapPush(h: Heap, k: number, v: number): void {
+  if (h.n === h.key.length) {
+    const k2 = new Float64Array(h.n * 2),
+      v2 = new Int32Array(h.n * 2);
+    k2.set(h.key);
+    v2.set(h.val);
+    h.key = k2;
+    h.val = v2;
+  }
+  const { key, val } = h;
+  let i = h.n++;
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (key[p] <= k) break;
+    key[i] = key[p];
+    val[i] = val[p];
+    i = p;
+  }
+  key[i] = k;
+  val[i] = v;
+}
+
+export function heapPop(h: Heap): number {
+  const { key, val } = h;
+  const v = val[0];
+  h.top = key[0];
+  const n = --h.n,
+    k = key[n],
+    x = val[n];
+  let i = 0;
+  for (;;) {
+    let c = 2 * i + 1;
+    if (c >= n) break;
+    if (c + 1 < n && key[c + 1] < key[c]) c++;
+    if (key[c] >= k) break;
+    key[i] = key[c];
+    val[i] = val[c];
+    i = c;
+  }
+  key[i] = k;
+  val[i] = x;
+  return v;
 }
 
 export function seaLevel(field: Float32Array, share: number): number {
@@ -126,7 +133,7 @@ export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
     src[3 * c] = x;
     src[3 * c + 1] = y;
     src[3 * c + 2] = z;
-    h.push(d, c);
+    heapPush(h, d, c);
   };
   for (let c = 0; c < CELLS; c++) {
     const wet = field[c] < level;
@@ -145,8 +152,8 @@ export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
       if (d < dist[c]) take(c, x, y, z, d);
     }
   }
-  while (h.size) {
-    const c = h.pop();
+  while (h.n) {
+    const c = heapPop(h);
     if (h.top > dist[c]) continue;
     const x = src[3 * c],
       y = src[3 * c + 1],
