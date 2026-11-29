@@ -1,3 +1,4 @@
+import { SOUND_SPACE, MIXER } from '../../src/audio/tuning.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NAMES, SOUNDS } from '../../src/audio/bank.ts';
@@ -17,9 +18,6 @@ import {
   type Hearing,
 } from '../../src/audio/listen.ts';
 import {
-  FALL,
-  NEAR,
-  SPEED,
   bearingFrom,
   cutoffAt,
   hear,
@@ -27,7 +25,7 @@ import {
   panOf,
   rolloff,
 } from '../../src/audio/space.ts';
-import { VOICES, claim, pool, type Pool } from '../../src/audio/voices.ts';
+import { claim, pool, type Pool } from '../../src/audio/voices.ts';
 import { breakers, galeOf, levels, levelsOf } from '../../src/audio/bed.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
 import { type GunKind, type Kit, type Status } from '../../src/play/player.ts';
@@ -193,8 +191,11 @@ test("each kind's report is its own: unlike the others in length and in where it
 
 test('distance: the speed of sound, heard whole near, falling as the distance after, nothing past its reach; duller further', () => {
   assert.equal(rolloff(5, 500), 1);
-  assert.equal(rolloff(NEAR, 500), 1);
-  assert.ok(Math.abs(rolloff(2 * NEAR, 500) - 0.5 ** FALL) < 1e-9);
+  assert.equal(rolloff(SOUND_SPACE.near, 500), 1);
+  assert.ok(
+    Math.abs(rolloff(2 * SOUND_SPACE.near, 500) - 0.5 ** SOUND_SPACE.fall) <
+      1e-9
+  );
   assert.equal(rolloff(500, 500), 0);
   assert.equal(rolloff(900, 500), 0);
   for (let d = 1; d < 600; d += 7) {
@@ -209,7 +210,7 @@ test('distance: the speed of sound, heard whole near, falling as the distance af
   };
   const h = hear(eye, [0, 0, -680], 1400, heard());
   assert.ok(h.audible);
-  assert.equal(h.delay, 680 / SPEED);
+  assert.equal(h.delay, 680 / SOUND_SPACE.speed);
   assert.ok(!hear(eye, [0, 0, -1500], 1400, heard()).audible, 'past its reach');
 });
 
@@ -240,16 +241,16 @@ test('bearing and pan: ahead 0, right +π/2, behind ±π, as the eye is turned; 
   }
 });
 
-test('voices: never more than VOICES at once; a new sound takes a free slot, else the oldest of the lowest priority no higher than its own', () => {
+test('voices: never more than MIXER.voices at once; a new sound takes a free slot, else the oldest of the lowest priority no higher than its own', () => {
   const p = pool(),
     playing = (q: Pool, now: number) => q.ends.filter((e) => e > now).length;
-  for (let i = 0; i < VOICES; i++)
+  for (let i = 0; i < MIXER.voices; i++)
     assert.equal(claim(p, 0, 5, i * 0.01, 10), i);
-  assert.equal(playing(p, 1), VOICES);
+  assert.equal(playing(p, 1), MIXER.voices);
   assert.equal(claim(p, 1, 4, 1, 3), -1, 'a lower priority finds no room');
   assert.equal(claim(p, 1, 5, 1, 3), 0, 'the same priority takes the oldest');
   assert.equal(claim(p, 1, 9, 1, 3), 1, 'a higher, the oldest of the lowest');
-  assert.equal(playing(p, 1), VOICES);
+  assert.equal(playing(p, 1), MIXER.voices);
   assert.equal(claim(p, 1, 1, 1, 3), -1);
   assert.equal(claim(p, 2, 1, 2, 4), -1);
   assert.equal(claim(p, 3, 1, 3, 4), 0, 'once ended, a slot is free to any');

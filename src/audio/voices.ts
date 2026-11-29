@@ -1,12 +1,11 @@
-export const VOICES = 16;
-
+import { MIXER } from './tuning.ts';
 export interface Pool {
   begins: Float64Array;
   ends: Float64Array;
   priority: Float64Array;
 }
 
-export const pool = (n = VOICES): Pool => ({
+export const pool = (n = MIXER.voices): Pool => ({
   begins: new Float64Array(n),
   ends: new Float64Array(n),
   priority: new Float64Array(n),

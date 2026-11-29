@@ -1,3 +1,4 @@
+import { NOISE } from './tuning.ts';
 import { STRIDE, random } from '../math/random.ts';
 import { R, type Vec3 } from '../math/sphere.ts';
 import { NAMES, SOUNDS, type SoundName } from './bank.ts';
@@ -17,14 +18,12 @@ import { createMixer } from './mixer.ts';
 import { close, hear, heard } from './space.ts';
 import { LIFT, type Screen } from '../play/player.ts';
 
-const LOOP = 6;
-
 function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
   const mixer = createMixer(ctx);
   const r = random(0x5ea);
   const noise = ctx.createBuffer(
     2,
-    Math.round(ctx.sampleRate * LOOP),
+    Math.round(ctx.sampleRate * NOISE.seconds),
     ctx.sampleRate
   );
   for (let c = 0; c < 2; c++) {

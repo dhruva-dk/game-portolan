@@ -1,3 +1,4 @@
+import { GALE } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import type { Bed } from './listen.ts';
 
@@ -48,16 +49,13 @@ export const breakers = (t: number) =>
       0.5 * Math.max(0, Math.sin((2 * Math.PI * t) / 4.3 + 1)) ** 10
   );
 
-const GALE_HEARD = 380,
-  GALE_INSIDE = 45;
-
 export const galeOf = (wall: number) =>
-  wall >= GALE_HEARD
+  wall >= GALE.heard
     ? 0
     : wall > 0
-      ? 0.6 * (1 - wall / GALE_HEARD)
-      : 0.6 + 0.4 * clamp(-wall / GALE_INSIDE);
-const insideOf = (wall: number) => clamp(-wall / GALE_INSIDE + 0.15);
+      ? 0.6 * (1 - wall / GALE.heard)
+      : 0.6 + 0.4 * clamp(-wall / GALE.inside);
+const insideOf = (wall: number) => clamp(-wall / GALE.inside + 0.15);
 
 export function levelsOf(b: Bed, out: Levels): Levels {
   const heave = clamp(Math.abs(b.heave) / 1.5),

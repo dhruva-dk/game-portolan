@@ -1,12 +1,11 @@
+import { MIXER } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import { db } from './dsp.ts';
 import type { Bus } from './cues.ts';
 import type { Heard } from './space.ts';
-import { claim, clear, pool, VOICES } from './voices.ts';
+import { claim, clear, pool } from './voices.ts';
 
-const CEILING = db(-1);
-const GAIN = 4;
-const BUS: Record<Bus | 'bed', number> = { bed: -4, world: -2, own: 0, ui: -3 };
+const CEILING = db(MIXER.ceiling);
 
 interface Slot {
   air: BiquadFilterNode;
@@ -53,17 +52,17 @@ export function createMixer(ctx: BaseAudioContext) {
     [worldDuck, db(-5)],
   ] as const;
   const buses = {
-    bed: bus(BUS.bed),
-    world: bus(BUS.world),
-    own: bus(BUS.own),
-    ui: bus(BUS.ui),
+    bed: bus(MIXER.bus.bed),
+    world: bus(MIXER.bus.world),
+    own: bus(MIXER.bus.own),
+    ui: bus(MIXER.bus.ui),
   };
   buses.bed.connect(bedDuck).connect(level);
   buses.world.connect(worldDuck).connect(level);
   buses.own.connect(level);
   buses.ui.connect(level);
 
-  const slots: Slot[] = Array.from({ length: VOICES }, () => {
+  const slots: Slot[] = Array.from({ length: MIXER.voices }, () => {
     const air = new BiquadFilterNode(ctx, {
       type: 'lowpass',
       frequency: 16000,
@@ -80,7 +79,7 @@ export function createMixer(ctx: BaseAudioContext) {
   return {
     bed: buses.bed,
     level(v: number, at: number) {
-      const g = clamp(v) ** 2 * db(GAIN);
+      const g = clamp(v) ** 2 * db(MIXER.gain);
       if (g === was) return;
       was = g;
       level.gain.setTargetAtTime(g, at, 0.05);

@@ -1,3 +1,4 @@
+import { LISTENING } from './tuning.ts';
 import {
   type GunKind,
   type Kit,
@@ -36,11 +37,6 @@ export interface Bed {
   clock: number;
 }
 
-const RING = [25, 60, 110, 200] as const,
-  WAYS = 8;
-const PASS = 30,
-  WHISTLE = 0.3,
-  APART = 0.12;
 function screenCue(from: Screen, to: Screen): Cue | null {
   if (to === 'settings') return 'open';
   if (from === 'settings') return 'close';
@@ -73,13 +69,13 @@ export function createListen(ground: (p: Vec3) => number) {
   let lift = NaN,
     roll = 0,
     whistled = -Infinity;
-  const land = new Uint8Array(RING.length * WAYS);
+  const land = new Uint8Array(LISTENING.rings.length * LISTENING.ways);
   let sounding = 0;
   const probe: [number, number, number] = [0, 0, 1];
 
   const sound = (at: Vec3) => {
-    const w = sounding % WAYS,
-      phi = (2 * Math.PI * w) / WAYS;
+    const w = sounding % LISTENING.ways,
+      phi = (2 * Math.PI * w) / LISTENING.ways;
     const off = Math.abs(at[0]) < 0.9,
       k = off ? at[0] : at[1];
     const e1x = (off ? 1 : 0) - k * at[0],
@@ -97,18 +93,22 @@ export function createListen(ground: (p: Vec3) => number) {
       tx = ux * cp + vx * sp,
       ty = uy * cp + vy * sp,
       tz = uz * cp + vz * sp;
-    for (let r = 0; r < RING.length; r++) {
-      const c = Math.cos(RING[r] / R),
-        s = Math.sin(RING[r] / R);
+    for (let r = 0; r < LISTENING.rings.length; r++) {
+      const c = Math.cos(LISTENING.rings[r] / R),
+        s = Math.sin(LISTENING.rings[r] / R);
       probe[0] = at[0] * c + tx * s;
       probe[1] = at[1] * c + ty * s;
       probe[2] = at[2] * c + tz * s;
-      land[r * WAYS + w] = ground(probe) > 0 ? 1 : 0;
+      land[r * LISTENING.ways + w] = ground(probe) > 0 ? 1 : 0;
     }
     sounding++;
     bed.coast = Infinity;
     for (let i = 0; i < land.length; i++)
-      if (land[i]) bed.coast = Math.min(bed.coast, RING[Math.floor(i / WAYS)]);
+      if (land[i])
+        bed.coast = Math.min(
+          bed.coast,
+          LISTENING.rings[Math.floor(i / LISTENING.ways)]
+        );
   };
 
   return {
@@ -161,13 +161,13 @@ export function createListen(ground: (p: Vec3) => number) {
           v2 = dot(b.way, b.way);
         const tc =
           -(rx * b.way[0] + ry * b.way[1] + rz * b.way[2]) / Math.max(1e-6, v2);
-        if (!(tc <= WHISTLE && tc > WHISTLE - dt)) continue;
+        if (!(tc <= LISTENING.whistle && tc > LISTENING.whistle - dt)) continue;
         const cx = rx + b.way[0] * tc,
           cy = ry + b.way[1] * tc,
           cz = rz + b.way[2] * tc;
         if (
-          cx * cx + cy * cy + cz * cz >= PASS * PASS ||
-          Math.abs(scene.clock - whistled) < APART
+          cx * cx + cy * cy + cz * cz >= LISTENING.pass * LISTENING.pass ||
+          Math.abs(scene.clock - whistled) < LISTENING.apart
         )
           continue;
         call(out, 'whistle', [eye[0] + cx, eye[1] + cy, eye[2] + cz]);
