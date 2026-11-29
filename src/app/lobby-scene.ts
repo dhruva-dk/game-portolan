@@ -74,8 +74,6 @@ export function runLobby(
   uiLayer();
 
   const { queue } = o;
-  // Everything the lobby shows comes from this one value; only dispatch
-  // changes it, and only through navigate.
   let world: World = { career, nav: startNav(career) },
     chart: Chart | null = null,
     marks: PlanetMarks | null = null,
@@ -176,8 +174,6 @@ export function runLobby(
     ...(o.founded && { founded: o.founded }),
   });
 
-  // The world as the screens show it. Present carries each change from it to
-  // the world, leaving screens first; while one leaves slowly, the rest waits.
   let shown: World = {
       career: world.career,
       nav: startNav({ ...world.career, unread: false }),
