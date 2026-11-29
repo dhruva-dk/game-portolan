@@ -8,7 +8,7 @@ import { runLobby } from '../../src/app/lobby-scene.ts';
 import { saveQueue } from '../../src/app/save.ts';
 import { planetSeed } from '../../src/career/fit.ts';
 import type { CareerState } from '../../src/career/state.ts';
-import { memoryStore } from '../../tools/career/saves.ts';
+import { memoryStore } from '../../tools/app/memory-store.ts';
 import { createNewCareerService } from '../../src/app/new-career-service.ts';
 import { createPlayService } from '../../src/app/play-service.ts';
 import type { Services } from '../../src/app/services.ts';
