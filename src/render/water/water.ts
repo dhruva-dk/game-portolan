@@ -66,10 +66,10 @@ import type { FloatNode, Vec2Node, Vec3Node } from '../tsl.ts';
 import { createCaustics } from './caustics.ts';
 import { createClaims } from './claims.ts';
 import { createFoam } from './foam.ts';
-import { createHulls } from './hulls.ts';
+import { createHulls, hullsNear } from './hulls.ts';
 import { N_WATER, createOptics } from './optics.ts';
-import { createWake, type Afloat } from './wake.ts';
-import { createWaves } from './waves.ts';
+import { createWake, wakeDrawn, type Afloat } from './wake.ts';
+import { createWaves, wavesDue } from './waves.ts';
 import {
   SPOKES,
   FIRST,
@@ -389,14 +389,15 @@ export function createWater(
     ): { waves: Compute[]; wake: Draw | null } {
       const clock = drawn?.clock ?? env.clock;
       claims.update(drawn?.sea, clock, drawn?.own ?? null);
-      const swell = waves.update(
+      const swell = wavesDue(
+        waves,
         { wind: env.seaWind, fetch: FETCH },
         env.windSpeed,
         env.clock,
         dt
       );
-      const marks = wake.update(env, ships);
-      hulls.update(ships, view.eye.position);
+      const marks = wakeDrawn(wake, env, ships);
+      hullsNear(hulls, ships, view.eye.position);
       charts.update(view.eye.position, grid.update(waves.amplitude.value * 2));
       return { waves: swell, wake: marks };
     },

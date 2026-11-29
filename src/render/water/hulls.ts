@@ -54,9 +54,22 @@ export function outside(across: FloatNode, along: FloatNode): FloatNode {
   );
 }
 
-export function createHulls() {
+interface Slots {
+  readonly at: Vector4[];
+  readonly fwd: Vector4[];
+  readonly up: Vector4[];
+}
+
+export interface Hulls {
+  readonly at: (p: Vec3Node) => { inside: BoolNode; glow: FloatNode };
+  readonly values: Slots;
+  readonly chosen: Int32Array;
+  readonly nearness: Float64Array;
+}
+
+export function createHulls(): Hulls {
   const slots = () => Array.from({ length: NEAREST }, () => new Vector4());
-  const values = { at: slots(), fwd: slots(), up: slots() };
+  const values: Slots = { at: slots(), fwd: slots(), up: slots() };
   const at = uniformArray<'vec4'>(values.at, 'vec4'),
     fwd = uniformArray<'vec4'>(values.fwd, 'vec4');
   const up = uniformArray<'vec4'>(values.up, 'vec4');
@@ -82,31 +95,40 @@ export function createHulls() {
         glow: float(1).sub(exp(max(d, 0).div(-SHADE_REACH)).mul(SHADE)),
       };
     },
-    update(ships: readonly { pose: ShipPose }[], eye: sphere.Vec3) {
-      let taken = 0;
-      for (let i = 0; i < ships.length; i++) {
-        const d = -sphere.dot(ships[i].pose.position, eye);
-        if (taken === NEAREST && d >= nearness[taken - 1]) continue;
-        let k = taken < NEAREST ? taken++ : taken - 1;
-        for (; k > 0 && nearness[k - 1] > d; k--) {
-          nearness[k] = nearness[k - 1];
-          chosen[k] = chosen[k - 1];
-        }
-        nearness[k] = d;
-        chosen[k] = i;
-      }
-      for (let k = 0; k < NEAREST; k++) {
-        if (k < taken) {
-          const { position, forward, up } = ships[chosen[k]].pose;
-          values.at[k].set(position[0], position[1], position[2], 0);
-          values.fwd[k].set(forward[0], forward[1], forward[2], 0);
-          values.up[k].set(up[0], up[1], up[2], 0);
-        } else {
-          values.at[k].set(AWAY, 0, 0, 0);
-          values.fwd[k].set(1, 0, 0, 0);
-          values.up[k].set(0, 1, 0, 0);
-        }
-      }
-    },
+    values,
+    chosen,
+    nearness,
   };
+}
+
+export function hullsNear(
+  h: Hulls,
+  ships: readonly { pose: ShipPose }[],
+  eye: sphere.Vec3
+): void {
+  const { values, chosen, nearness } = h;
+  let taken = 0;
+  for (let i = 0; i < ships.length; i++) {
+    const d = -sphere.dot(ships[i].pose.position, eye);
+    if (taken === NEAREST && d >= nearness[taken - 1]) continue;
+    let k = taken < NEAREST ? taken++ : taken - 1;
+    for (; k > 0 && nearness[k - 1] > d; k--) {
+      nearness[k] = nearness[k - 1];
+      chosen[k] = chosen[k - 1];
+    }
+    nearness[k] = d;
+    chosen[k] = i;
+  }
+  for (let k = 0; k < NEAREST; k++) {
+    if (k < taken) {
+      const { position, forward, up } = ships[chosen[k]].pose;
+      values.at[k].set(position[0], position[1], position[2], 0);
+      values.fwd[k].set(forward[0], forward[1], forward[2], 0);
+      values.up[k].set(up[0], up[1], up[2], 0);
+    } else {
+      values.at[k].set(AWAY, 0, 0, 0);
+      values.fwd[k].set(1, 0, 0, 0);
+      values.up[k].set(0, 1, 0, 0);
+    }
+  }
 }

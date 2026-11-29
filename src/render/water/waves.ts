@@ -106,7 +106,16 @@ export interface Waves {
   amplitude: UniformNode<'float', number>;
   ripples: UniformNode<'float', number>;
   steepness: UniformNode<'float', number>;
-  update(sea: Sea, now: number, clock: number, dt: number): Compute[];
+  readonly spectra: Float32Array;
+  readonly initial: DataTexture;
+  readonly time: UniformNode<'float', number>;
+  readonly fade: UniformNode<'float', number>;
+  readonly breaking: UniformNode<'vec2', Vector2>[];
+  readonly passes: Compute[];
+  readonly spreads: number[];
+  wind: number;
+  gusting: number;
+  held: number;
 }
 
 export function createWaves(): Waves {
@@ -276,11 +285,6 @@ export function createWaves(): Waves {
     ...curvatureKernels,
   ];
 
-  let wind = -1,
-    gusting = -1,
-    held = 0;
-  const spreads = CASCADES.map(() => 0);
-
   return {
     displacement,
     slopes,
@@ -288,42 +292,57 @@ export function createWaves(): Waves {
     amplitude,
     ripples,
     steepness,
-    update(sea: Sea, now: number, clock: number, dt: number): Compute[] {
-      if (Math.abs(sea.wind - wind) > SAME_WIND) {
-        wind = sea.wind;
-        const data = spectra;
-        held = 0;
-        CASCADES.forEach((L, c) => {
-          data.set(
-            initialSpectrum(SIZE, L, sea, c + 1, BANDS[c]),
-            c * AREA * RGBA
-          );
-          const mss = meanSquareSlope(SIZE, L, sea, BANDS[c]);
-          held += mss;
-          spreads[c] = Math.sqrt(mss) * CHOP;
-        });
-        initial.needsUpdate = true;
-        amplitude.value = seaState(sea.wind, sea.fetch).hs / 2;
-        steepness.value = Math.sqrt(held / 2);
-        gusting = -1;
-      }
-      if (Math.abs(now - gusting) > SAME_GUST) {
-        gusting = now;
-        for (let c = 0; c < FOAMING; c++) {
-          breaking[c].value.set(
-            1 +
-              normalQuantile(Math.max(whitecaps(now) / FOAMING, RAREST)) *
-                spreads[c],
-            spreads[c]
-          );
-        }
-        ripples.value = Math.max(coxMunk(now) - held, RIPPLE_FLOOR);
-      }
-      fade.value = Math.exp(
-        -dt / (1 + FADE_SPAN * clamp((now - FADE_FROM) / FADE_OVER))
-      );
-      time.value = clock % PERIOD;
-      return passes;
-    },
+    spectra,
+    initial,
+    time,
+    fade,
+    breaking,
+    passes,
+    wind: -1,
+    gusting: -1,
+    held: 0,
+    spreads: CASCADES.map(() => 0),
   };
+}
+
+export function wavesDue(
+  w: Waves,
+  sea: Sea,
+  now: number,
+  clock: number,
+  dt: number
+): Compute[] {
+  const { spreads, breaking } = w;
+  if (Math.abs(sea.wind - w.wind) > SAME_WIND) {
+    w.wind = sea.wind;
+    const data = w.spectra;
+    w.held = 0;
+    for (const [c, L] of CASCADES.entries()) {
+      data.set(initialSpectrum(SIZE, L, sea, c + 1, BANDS[c]), c * AREA * RGBA);
+      const mss = meanSquareSlope(SIZE, L, sea, BANDS[c]);
+      w.held += mss;
+      spreads[c] = Math.sqrt(mss) * CHOP;
+    }
+    w.initial.needsUpdate = true;
+    w.amplitude.value = seaState(sea.wind, sea.fetch).hs / 2;
+    w.steepness.value = Math.sqrt(w.held / 2);
+    w.gusting = -1;
+  }
+  if (Math.abs(now - w.gusting) > SAME_GUST) {
+    w.gusting = now;
+    for (let c = 0; c < FOAMING; c++) {
+      breaking[c].value.set(
+        1 +
+          normalQuantile(Math.max(whitecaps(now) / FOAMING, RAREST)) *
+            spreads[c],
+        spreads[c]
+      );
+    }
+    w.ripples.value = Math.max(coxMunk(now) - w.held, RIPPLE_FLOOR);
+  }
+  w.fade.value = Math.exp(
+    -dt / (1 + FADE_SPAN * clamp((now - FADE_FROM) / FADE_OVER))
+  );
+  w.time.value = clock % PERIOD;
+  return w.passes;
 }

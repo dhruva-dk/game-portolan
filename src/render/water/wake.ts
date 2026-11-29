@@ -15,6 +15,7 @@ import {
   RGBAFormat,
   RenderTarget,
   Scene,
+  type UniformNode,
 } from 'three/webgpu';
 import {
   Fn,
@@ -190,7 +191,12 @@ function marker(at: Vec2Node, mark: Vec4Node): MeshBasicNodeMaterial {
   return m;
 }
 
-const dynamic = (n: number, size: number) => {
+interface Dynamic {
+  readonly data: Float32Array;
+  readonly attribute: BufferAttribute;
+}
+
+const dynamic = (n: number, size: number): Dynamic => {
   const data = new Float32Array(n * size);
   return {
     data,
@@ -205,7 +211,47 @@ function sent(a: BufferAttribute | InstancedInterleavedBuffer, items: number) {
   a.needsUpdate = true;
 }
 
-export function createWake(view: View, sky: Sky, capacity: number) {
+export interface Wake {
+  read(p: Vec3Node): { marks: Vec3Node; slope: Vec3Node };
+  shade(p: Vec3Node): FloatNode;
+  height(p: Vec3Node): FloatNode;
+  readonly draw: Draw;
+  readonly view: View;
+  readonly live: UniformNode<'float', number>;
+  readonly rough: UniformNode<'float', number>;
+  readonly trails: Mesh;
+  readonly patches: Mesh;
+  readonly trailGeometry: BufferGeometry;
+  readonly patchGeometry: BufferGeometry;
+  readonly shadowGeometry: InstancedBufferGeometry;
+  readonly trailAt: Dynamic;
+  readonly trailMark: Dynamic;
+  readonly trailLaid: Dynamic;
+  readonly trailIndex: Uint16Array;
+  readonly trailIndexAttribute: BufferAttribute;
+  readonly patchAt: Dynamic;
+  readonly patchMark: Dynamic;
+  readonly shadowPoses: Float32Array;
+  readonly poses: InstancedInterleavedBuffer;
+  readonly wakes: WakePoint[][];
+  readonly spare: WakePoint[];
+  readonly sailed: Float64Array;
+  readonly stems: (sphere.Out3 | undefined)[];
+  readonly bow: sphere.Out3;
+  readonly head: WakePoint;
+  readonly chart: sphere.Chart;
+  readonly onChart: Float64Array;
+  readonly route: Route;
+  readonly ribbon: (
+    chart: sphere.Chart,
+    route: Route,
+    now: number,
+    gone: number,
+    v0: number
+  ) => number;
+}
+
+export function createWake(view: View, sky: Sky, capacity: number): Wake {
   const target = new RenderTarget(SIZE, SIZE, {
     type: HalfFloatType,
     format: RGBAFormat,
@@ -508,18 +554,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
     };
   };
 
-  const wakes: WakePoint[][] = [],
-    spare: WakePoint[] = [];
-  const sailed = new Float64Array(capacity);
-  const stems: (sphere.Out3 | undefined)[] = [],
-    bow: sphere.Out3 = [0, 1, 0];
   const head: WakePoint = { at: [0, 1, 0], time: 0, speed: 0 };
-  const chart: sphere.Chart = { at: [0, 1, 0], axis: [1, 0, 0] };
-  const onChart = new Float64Array(2);
-  const patch = patchAt.data,
-    patchM = patchMark.data;
-  const route: Route = { head, kept: [], skip: 0 };
-  const ribbon = createRibbon(trailAt.data, trailMark.data, trailLaid.data);
 
   return {
     read(p: Vec3Node): { marks: Vec3Node; slope: Vec3Node } {
@@ -565,120 +600,152 @@ export function createWake(view: View, sky: Sky, capacity: number) {
       return texture(target.texture, uv).level(float(0)).y.mul(fade);
     },
     draw,
-    update(env: Environment, ships: readonly Afloat[]): Draw | null {
-      const eye = view.eye,
-        now = env.clock;
-      chart.at = eye.frame.up;
-      chart.axis = eye.frame.east;
-      rough.value = clamp(
-        (env.windSpeed - ROUGHEST / ROUGH_FROM) / (ROUGHEST * ROUGH_SPAN)
-      );
-      let vertex = 0,
-        triangle = 0,
-        near = 0;
-      for (let i = 0; i < ships.length; i++) {
-        const { pose, velocity, look } = ships[i],
-          pos = pose.position,
-          fwd = pose.forward,
-          up = pose.up;
-        const speed = sphere.length(velocity);
-        const bx = pos[0] + fwd[0] * WATERLINE.stem,
-          by = pos[1] + fwd[1] * WATERLINE.stem,
-          bz = pos[2] + fwd[2] * WATERLINE.stem;
-        const bl = 1 / Math.hypot(bx, by, bz),
-          stem = bow;
-        sphere.put(stem, bx * bl, by * bl, bz * bl);
-        const last = stems[i],
-          wake = (wakes[i] ??= []),
-          on = lay(wake, spare, stem, now, speed);
-        sailed[i] =
-          on && last
-            ? (sailed[i] + sphere.distance(last, stem)) % SAILED_WRAP
-            : 0;
-        if (last) sphere.put(last, stem[0], stem[1], stem[2]);
-        else stems[i] = [stem[0], stem[1], stem[2]];
-        if (
-          sphere.distance(stem, eye.frame.up) >
-          REACH * FAR_REACH + WAKE.most * FAR_WAKES
-        )
-          continue;
-        head.at = stem;
-        head.time = now;
-        head.speed = speed;
-        route.kept = wakes[i];
-        route.skip =
-          route.kept.length > 0 &&
-          sphere.distance(route.kept[0].at, stem) <= SAME_SPOT
-            ? 1
-            : 0;
-        const took = ribbon(chart, route, now, sailed[i], vertex);
-        for (let k = 0; k + 1 < took / 2; k++) {
-          const a = vertex + 2 * k,
-            t = triangle * TRIANGLE_CORNERS;
-          ((trailIndex[t] = a),
-            (trailIndex[t + 1] = a + 1),
-            (trailIndex[t + 2] = a + 2));
-          ((trailIndex[t + 3] = a + 1),
-            (trailIndex[t + 4] = a + QUAD_CORNERS - 1),
-            (trailIndex[t + 5] = a + 2));
-          triangle += 2;
-        }
-        vertex += took;
-        const wide = WATERLINE.beam / 2 + PATCH.out,
-          pace = Math.min(speed / FULL, 1);
-        const px = up[1] * fwd[2] - up[2] * fwd[1],
-          py = up[2] * fwd[0] - up[0] * fwd[2],
-          pz = up[0] * fwd[1] - up[1] * fwd[0];
-        for (let k = 0; k < QUAD_CORNERS; k++) {
-          const x = k === 1 || k === 2 ? wide : -wide,
-            z =
-              k < 2
-                ? WATERLINE.stern - PATCH.behind
-                : WATERLINE.stem + PATCH.ahead;
-          sphere.chartAt(
-            chart,
-            pos[0] + px * x + fwd[0] * z,
-            pos[1] + py * x + fwd[1] * z,
-            pos[2] + pz * x + fwd[2] * z,
-            onChart
-          );
-          const corner = near * QUAD_CORNERS + k;
-          patch[corner * 2] = onChart[0];
-          patch[corner * 2 + 1] = onChart[1];
-          patchM[corner * 4] = x;
-          patchM[corner * 4 + 1] = z;
-          patchM[corner * 4 + 2] = pace;
-          patchM[corner * 4 + 3] = 0;
-        }
-        const o = near * POSE_WORDS;
-        ((shadowPoses[o] = pos[0]),
-          (shadowPoses[o + 1] = pos[1]),
-          (shadowPoses[o + 2] = pos[2]),
-          (shadowPoses[o + 3] = look.brace));
-        ((shadowPoses[o + 4] = fwd[0]),
-          (shadowPoses[o + 5] = fwd[1]),
-          (shadowPoses[o + 6] = fwd[2]),
-          (shadowPoses[o + 7] = 0));
-        ((shadowPoses[o + 8] = up[0]),
-          (shadowPoses[o + 9] = up[1]),
-          (shadowPoses[o + 10] = up[2]),
-          (shadowPoses[o + 11] = 0));
-        near++;
-      }
-      trailGeometry.setDrawRange(0, triangle * TRIANGLE_CORNERS);
-      trails.count = triangle > 0 ? 1 : 0;
-      patchGeometry.setDrawRange(0, near * QUAD_INDEXES);
-      patches.count = near > 0 ? 1 : 0;
-      shadowGeometry.instanceCount = near;
-      sent(trailAt.attribute, vertex);
-      sent(trailMark.attribute, vertex);
-      sent(trailLaid.attribute, vertex);
-      sent(trailIndexAttribute, triangle * TRIANGLE_CORNERS);
-      sent(patchAt.attribute, near * QUAD_CORNERS);
-      sent(patchMark.attribute, near * QUAD_CORNERS);
-      sent(poses, near);
-      live.value = near > 0 ? 1 : 0;
-      return near > 0 ? draw : null;
-    },
+    view,
+    live,
+    rough,
+    trails,
+    patches,
+    trailGeometry,
+    patchGeometry,
+    shadowGeometry,
+    trailAt,
+    trailMark,
+    trailLaid,
+    trailIndex,
+    trailIndexAttribute,
+    patchAt,
+    patchMark,
+    shadowPoses,
+    poses,
+    wakes: [],
+    spare: [],
+    sailed: new Float64Array(capacity),
+    stems: [],
+    bow: [0, 1, 0],
+    head,
+    chart: { at: [0, 1, 0], axis: [1, 0, 0] },
+    onChart: new Float64Array(2),
+    route: { head, kept: [], skip: 0 },
+    ribbon: createRibbon(trailAt.data, trailMark.data, trailLaid.data),
   };
+}
+
+export function wakeDrawn(
+  w: Wake,
+  env: Environment,
+  ships: readonly Afloat[]
+): Draw | null {
+  const { wakes, spare, sailed, stems, bow, head, chart, onChart, route } = w,
+    { trailIndex, shadowPoses, ribbon, rough, live } = w,
+    patch = w.patchAt.data,
+    patchM = w.patchMark.data;
+  const eye = w.view.eye,
+    now = env.clock;
+  chart.at = eye.frame.up;
+  chart.axis = eye.frame.east;
+  rough.value = clamp(
+    (env.windSpeed - ROUGHEST / ROUGH_FROM) / (ROUGHEST * ROUGH_SPAN)
+  );
+  let vertex = 0,
+    triangle = 0,
+    near = 0;
+  for (let i = 0; i < ships.length; i++) {
+    const { pose, velocity, look } = ships[i],
+      pos = pose.position,
+      fwd = pose.forward,
+      up = pose.up;
+    const speed = sphere.length(velocity);
+    const bx = pos[0] + fwd[0] * WATERLINE.stem,
+      by = pos[1] + fwd[1] * WATERLINE.stem,
+      bz = pos[2] + fwd[2] * WATERLINE.stem;
+    const bl = 1 / Math.hypot(bx, by, bz),
+      stem = bow;
+    sphere.put(stem, bx * bl, by * bl, bz * bl);
+    const last = stems[i],
+      wake = (wakes[i] ??= []),
+      on = lay(wake, spare, stem, now, speed);
+    sailed[i] =
+      on && last ? (sailed[i] + sphere.distance(last, stem)) % SAILED_WRAP : 0;
+    if (last) sphere.put(last, stem[0], stem[1], stem[2]);
+    else stems[i] = [stem[0], stem[1], stem[2]];
+    if (
+      sphere.distance(stem, eye.frame.up) >
+      REACH * FAR_REACH + WAKE.most * FAR_WAKES
+    )
+      continue;
+    head.at = stem;
+    head.time = now;
+    head.speed = speed;
+    route.kept = wakes[i];
+    route.skip =
+      route.kept.length > 0 &&
+      sphere.distance(route.kept[0].at, stem) <= SAME_SPOT
+        ? 1
+        : 0;
+    const took = ribbon(chart, route, now, sailed[i], vertex);
+    for (let k = 0; k + 1 < took / 2; k++) {
+      const a = vertex + 2 * k,
+        t = triangle * TRIANGLE_CORNERS;
+      ((trailIndex[t] = a),
+        (trailIndex[t + 1] = a + 1),
+        (trailIndex[t + 2] = a + 2));
+      ((trailIndex[t + 3] = a + 1),
+        (trailIndex[t + 4] = a + QUAD_CORNERS - 1),
+        (trailIndex[t + 5] = a + 2));
+      triangle += 2;
+    }
+    vertex += took;
+    const wide = WATERLINE.beam / 2 + PATCH.out,
+      pace = Math.min(speed / FULL, 1);
+    const px = up[1] * fwd[2] - up[2] * fwd[1],
+      py = up[2] * fwd[0] - up[0] * fwd[2],
+      pz = up[0] * fwd[1] - up[1] * fwd[0];
+    for (let k = 0; k < QUAD_CORNERS; k++) {
+      const x = k === 1 || k === 2 ? wide : -wide,
+        z =
+          k < 2 ? WATERLINE.stern - PATCH.behind : WATERLINE.stem + PATCH.ahead;
+      sphere.chartAt(
+        chart,
+        pos[0] + px * x + fwd[0] * z,
+        pos[1] + py * x + fwd[1] * z,
+        pos[2] + pz * x + fwd[2] * z,
+        onChart
+      );
+      const corner = near * QUAD_CORNERS + k;
+      patch[corner * 2] = onChart[0];
+      patch[corner * 2 + 1] = onChart[1];
+      patchM[corner * 4] = x;
+      patchM[corner * 4 + 1] = z;
+      patchM[corner * 4 + 2] = pace;
+      patchM[corner * 4 + 3] = 0;
+    }
+    const o = near * POSE_WORDS;
+    ((shadowPoses[o] = pos[0]),
+      (shadowPoses[o + 1] = pos[1]),
+      (shadowPoses[o + 2] = pos[2]),
+      (shadowPoses[o + 3] = look.brace));
+    ((shadowPoses[o + 4] = fwd[0]),
+      (shadowPoses[o + 5] = fwd[1]),
+      (shadowPoses[o + 6] = fwd[2]),
+      (shadowPoses[o + 7] = 0));
+    ((shadowPoses[o + 8] = up[0]),
+      (shadowPoses[o + 9] = up[1]),
+      (shadowPoses[o + 10] = up[2]),
+      (shadowPoses[o + 11] = 0));
+    near++;
+  }
+  w.trailGeometry.setDrawRange(0, triangle * TRIANGLE_CORNERS);
+  w.trails.count = triangle > 0 ? 1 : 0;
+  w.patchGeometry.setDrawRange(0, near * QUAD_INDEXES);
+  w.patches.count = near > 0 ? 1 : 0;
+  w.shadowGeometry.instanceCount = near;
+  sent(w.trailAt.attribute, vertex);
+  sent(w.trailMark.attribute, vertex);
+  sent(w.trailLaid.attribute, vertex);
+  sent(w.trailIndexAttribute, triangle * TRIANGLE_CORNERS);
+  sent(w.patchAt.attribute, near * QUAD_CORNERS);
+  sent(w.patchMark.attribute, near * QUAD_CORNERS);
+  sent(w.poses, near);
+  live.value = near > 0 ? 1 : 0;
+  return near > 0 ? w.draw : null;
 }

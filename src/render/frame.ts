@@ -40,7 +40,7 @@ import { createLighting } from './sky/light.ts';
 import { createSand } from './land/sand.ts';
 import { createTerrainMesh, terrainSeen } from './land/terrain-mesh.ts';
 import { castOn, createShadow, shadowDrawn } from './land/shadow.ts';
-import { createView } from './view/view.ts';
+import { createView, viewSeen } from './view/view.ts';
 import { createWater, type SeaShows } from './water/water.ts';
 import {
   createFleet,
@@ -359,7 +359,7 @@ export function createFrame(
     stage(s);
     const camera = cameraFor(seen);
     renderer.getSize(size);
-    view.update(camera, size.y * (seen.size ?? 1));
+    viewSeen(view, camera, size.y * (seen.size ?? 1));
     const eye = view.eye;
     const air = sky.update(env, s.storm, seen.kind, dt, size.x, size.y);
     const ships = fleetDrawn(fleet, eye, env.windSpeed, dt);

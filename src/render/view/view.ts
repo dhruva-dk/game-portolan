@@ -119,8 +119,16 @@ export interface View {
   local(p: Vec3Node): Vec2Node;
   onEye(p: Vec3Node): Charted;
   rings(first: number, growth: number, spokes: number): Rings;
-  eye: Readonly<Eye>;
-  update(camera: PerspectiveCamera, screen: number): void;
+  readonly eye: Eye;
+  readonly axes: EyeAxes;
+  readonly at: Vector3;
+}
+
+interface EyeAxes {
+  readonly up: UniformNode<'vec3', Vector3>;
+  readonly east: UniformNode<'vec3', Vector3>;
+  readonly south: UniformNode<'vec3', Vector3>;
+  readonly dip: UniformNode<'float', number>;
 }
 
 export function createView(): View {
@@ -142,8 +150,7 @@ export function createView(): View {
     world: new Matrix4(),
     viewProjection: new Matrix4(),
   };
-  const seen: Readonly<Eye> = eye,
-    at = new Vector3();
+  const at = new Vector3();
 
   const up = (p: Vec3Node): Vec3Node => normalize(p);
   const altitude = (p: Vec3Node): FloatNode => length(p).sub(R);
@@ -248,32 +255,40 @@ export function createView(): View {
     local: (p: Vec3Node): Vec2Node => eyeChart(p).q,
     onEye: (p: Vec3Node): Charted => eyeChart(p),
     rings,
-    eye: seen,
-    update(camera: PerspectiveCamera, screen: number) {
-      const p = camera.getWorldPosition(at);
-      eye.pixel = (2 * halfAngleTan(camera.fov / camera.zoom)) / screen;
-      eye.projection.copy(camera.projectionMatrix);
-      eye.projectionInverse.copy(camera.projectionMatrixInverse);
-      eye.world.copy(camera.matrixWorld);
-      eye.viewProjection.multiplyMatrices(
-        camera.projectionMatrix,
-        camera.matrixWorldInverse
-      );
-      eye.frustum.setFromProjectionMatrix(eye.viewProjection);
-      eye.position = [p.x, p.y, p.z];
-      eye.frame = frameAt(eye.position);
-      eye.height = Math.hypot(p.x, p.y, p.z) - R;
-      eye.dip = horizonDip(eye.height);
-      position.value.copy(p);
-      set(up0, eye.frame.up);
-      set(east, eye.frame.east);
-      south.value.set(
-        -eye.frame.north[0],
-        -eye.frame.north[1],
-        -eye.frame.north[2]
-      );
-      height.value = eye.height;
-      dip.value = eye.dip;
-    },
+    eye,
+    axes: { up: up0, east, south, dip },
+    at,
   };
+}
+
+export function viewSeen(
+  v: View,
+  camera: PerspectiveCamera,
+  screen: number
+): void {
+  const { eye, axes } = v;
+  const p = camera.getWorldPosition(v.at);
+  eye.pixel = (2 * halfAngleTan(camera.fov / camera.zoom)) / screen;
+  eye.projection.copy(camera.projectionMatrix);
+  eye.projectionInverse.copy(camera.projectionMatrixInverse);
+  eye.world.copy(camera.matrixWorld);
+  eye.viewProjection.multiplyMatrices(
+    camera.projectionMatrix,
+    camera.matrixWorldInverse
+  );
+  eye.frustum.setFromProjectionMatrix(eye.viewProjection);
+  eye.position = [p.x, p.y, p.z];
+  eye.frame = frameAt(eye.position);
+  eye.height = Math.hypot(p.x, p.y, p.z) - R;
+  eye.dip = horizonDip(eye.height);
+  v.position.value.copy(p);
+  set(axes.up, eye.frame.up);
+  set(axes.east, eye.frame.east);
+  axes.south.value.set(
+    -eye.frame.north[0],
+    -eye.frame.north[1],
+    -eye.frame.north[2]
+  );
+  v.height.value = eye.height;
+  axes.dip.value = eye.dip;
 }
