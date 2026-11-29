@@ -28,17 +28,101 @@ export function landed(
   return up.el !== null && same(down, up) ? 'redrawn' : 'moved off';
 }
 
+type Down<E> = Spot & { el: E };
+
+export type Gate<E> = {
+  downs: ReadonlyMap<number, Down<E>>;
+  swallowed: ReadonlySet<number>;
+  last: Fired | null;
+};
+
+export const openGate = <E>(): Gate<E> => ({
+  downs: new Map(),
+  swallowed: new Set(),
+  last: null,
+});
+
+type GateEvent<E> =
+  | {
+      type: 'press';
+      pointer: number;
+      held: boolean;
+      press: Down<E> | null;
+      at: number;
+    }
+  | {
+      type: 'lift';
+      pointer: number;
+      at: number;
+      live: boolean;
+      up: Spot & { el: E | null };
+    }
+  | { type: 'cancel'; pointer: number };
+
+type Outcome<E> =
+  | { kind: 'none' | 'swallowed' | 'skipped' | 'ignored' }
+  | { kind: 'guarded' | 'down' | 'cancelled'; press: Down<E> }
+  | { kind: 'refused'; verdict: ReturnType<typeof landed>; press: Down<E> }
+  | { kind: 'fired'; el: E; press: Down<E> };
+
+const without = <K, V>(m: ReadonlyMap<K, V>, k: K) => {
+  const next = new Map(m);
+  next.delete(k);
+  return next;
+};
+
+export function gated<E>(
+  gate: Gate<E>,
+  e: GateEvent<E>
+): { state: Gate<E>; outcome: Outcome<E> } {
+  if (e.type !== 'press' && gate.swallowed.has(e.pointer)) {
+    const swallowed = new Set(gate.swallowed);
+    swallowed.delete(e.pointer);
+    return { state: { ...gate, swallowed }, outcome: { kind: 'swallowed' } };
+  }
+  if (e.type === 'press') {
+    if (e.held)
+      return {
+        state: { ...gate, swallowed: new Set(gate.swallowed).add(e.pointer) },
+        outcome: { kind: 'skipped' },
+      };
+    if (!e.press) return { state: gate, outcome: { kind: 'ignored' } };
+    if (guarded(gate.last, e.press, e.at))
+      return { state: gate, outcome: { kind: 'guarded', press: e.press } };
+    return {
+      state: { ...gate, downs: new Map(gate.downs).set(e.pointer, e.press) },
+      outcome: { kind: 'down', press: e.press },
+    };
+  }
+  const press = gate.downs.get(e.pointer);
+  if (!press) return { state: gate, outcome: { kind: 'none' } };
+  const state = { ...gate, downs: without(gate.downs, e.pointer) };
+  if (e.type === 'cancel')
+    return { state, outcome: { kind: 'cancelled', press } };
+  const verdict = landed({ ...press, live: e.live }, e.up);
+  const el = verdict === 'down' ? press.el : e.up.el;
+  if ((verdict !== 'down' && verdict !== 'redrawn') || el === null)
+    return { state, outcome: { kind: 'refused', verdict, press } };
+  return {
+    state: { ...state, last: { ...press, at: e.at } },
+    outcome: { kind: 'fired', el, press },
+  };
+}
+
 type Act = (e: PointerEvent) => void;
-type Down = Spot & { el: Element };
 
 const acts = new WeakMap<Element, Act>();
 const hearing = new Set<(name: string | null) => void>();
 const owned = new WeakSet<Element>();
-const downs = new Map<number, Down>();
-const swallowed = new Set<number>();
 const holds = new Set<() => void>();
-let last: Fired | null = null,
+let gate = openGate<Element>(),
   listening = false;
+
+const step = (e: GateEvent<Element>) => {
+  const next = gated(gate, e);
+  gate = next.state;
+  return next.outcome;
+};
 
 const nameIn = (el: Element) => el.getAttribute('data-tap');
 
@@ -62,7 +146,6 @@ function under(x: number, y: number): Element | null {
 function skipAll(e: PointerEvent) {
   const skips = [...holds];
   holds.clear();
-  swallowed.add(e.pointerId);
   e.stopPropagation();
   e.preventDefault();
   trace('tap', `skipped ${nameOf(e.target)}: it finishes what was moving`, {
@@ -79,68 +162,70 @@ function listen() {
   addEventListener('pointercancel', cancelled, true);
 }
 
-function swallow(e: PointerEvent): boolean {
-  if (!swallowed.delete(e.pointerId)) return false;
+function swallowed(e: PointerEvent) {
   e.stopPropagation();
   e.preventDefault();
-  return true;
 }
 
 function pressed(e: PointerEvent) {
-  if (holds.size > 0) {
-    skipAll(e);
-    return;
-  }
-  const el = tappableFrom(e.target);
-  if (!el) return;
-  const press: Down = { name: nameIn(el), x: e.clientX, y: e.clientY, el };
-  if (guarded(last, press, now())) {
+  const el = holds.size > 0 ? null : tappableFrom(e.target);
+  const outcome = step({
+    type: 'press',
+    pointer: e.pointerId,
+    held: holds.size > 0,
+    press: el && { name: nameIn(el), x: e.clientX, y: e.clientY, el },
+    at: now(),
+  });
+  if (outcome.kind === 'skipped') skipAll(e);
+  else if (outcome.kind === 'guarded')
     trace(
       'tap',
-      `guarded ${nameOf(el)}: a tap meant for ${last?.name ?? 'what was there'}`
+      `guarded ${nameOf(el)}: a tap meant for ${gate.last?.name ?? 'what was there'}`
     );
-    return;
-  }
-  downs.set(e.pointerId, press);
-  el.classList.add('down');
+  else if (outcome.kind === 'down') el?.classList.add('down');
 }
 
 function lifted(e: PointerEvent) {
-  if (swallow(e)) return;
-  const press = downs.get(e.pointerId);
-  if (!press) return;
-  downs.delete(e.pointerId);
-  press.el.classList.remove('down');
-  const below = under(e.clientX, e.clientY),
-    live = press.el.isConnected && tappableFrom(press.el) === press.el;
-  const verdict = landed(
-    { ...press, live },
-    { name: below && nameIn(below), x: e.clientX, y: e.clientY, el: below }
-  );
-  const el = verdict === 'down' ? press.el : below,
-    act = el && acts.get(el);
-  if ((verdict !== 'down' && verdict !== 'redrawn') || !el || !act) {
-    trace('tap', `refused ${nameOf(press.el)}: ${verdict}`, {
-      by: Math.round(Math.hypot(e.clientX - press.x, e.clientY - press.y)),
+  const pressing = gate.downs.get(e.pointerId),
+    was = pressing?.el;
+  const below = pressing ? under(e.clientX, e.clientY) : null;
+  const outcome = step({
+    type: 'lift',
+    pointer: e.pointerId,
+    at: now(),
+    live: !!was && was.isConnected && tappableFrom(was) === was,
+    up: { name: below && nameIn(below), x: e.clientX, y: e.clientY, el: below },
+  });
+  if (outcome.kind === 'swallowed') return swallowed(e);
+  if (outcome.kind !== 'refused' && outcome.kind !== 'fired') return;
+  const pressed = outcome.press.el;
+  pressed.classList.remove('down');
+  if (outcome.kind === 'refused') {
+    trace('tap', `refused ${nameOf(pressed)}: ${outcome.verdict}`, {
+      by: Math.round(
+        Math.hypot(e.clientX - outcome.press.x, e.clientY - outcome.press.y)
+      ),
     });
     return;
   }
-  last = { ...press, at: now() };
+  const el = outcome.el,
+    act = acts.get(el);
+  if (!act) return;
   told(nameIn(el));
   trace(
     'tap',
-    `fired ${nameOf(el)}${el !== press.el ? ' (redrawn under the finger)' : ''}`
+    `fired ${nameOf(el)}${el !== pressed ? ' (redrawn under the finger)' : ''}`
   );
   act(e);
 }
 
 function cancelled(e: PointerEvent) {
-  if (swallow(e)) return;
-  const down = downs.get(e.pointerId);
-  downs.delete(e.pointerId);
-  if (!down) return;
-  down.el.classList.remove('down');
-  trace('tap', `cancelled ${nameOf(down.el)}`);
+  const outcome = step({ type: 'cancel', pointer: e.pointerId });
+  if (outcome.kind === 'swallowed') return swallowed(e);
+  if (outcome.kind !== 'cancelled') return;
+  const down = outcome.press.el;
+  down.classList.remove('down');
+  trace('tap', `cancelled ${nameOf(down)}`);
 }
 
 const kept = (e: Event) => e.stopPropagation();
