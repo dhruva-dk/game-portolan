@@ -8,7 +8,7 @@ import { GUNS, SHIP, LOOT } from '../../src/sim/tuning.ts';
 import { distance, type Vec3 } from '../../src/math/sphere.ts';
 import { bandOf, type Band, type Fired, type Sunk } from './figures.ts';
 import type { State } from './match.ts';
-import type { SimState } from '../../src/sim/sim-state.ts';
+import type { SimState } from '../../src/sim/match-state.ts';
 
 export const STUCK = 15,
   WINDOW = 30,

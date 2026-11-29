@@ -3,8 +3,13 @@ import type { Hands } from '../controls.ts';
 import type { Ask } from '../heal-use.ts';
 import { heard } from '../bot/hunt.ts';
 import type { Helm } from '../ship.ts';
-import { stormAt, timeOf, type SimState, type Stepped } from '../sim-state.ts';
-import { standingOf } from '../sim-view.ts';
+import {
+  stormAt,
+  timeOf,
+  type SimState,
+  type Stepped,
+} from '../match-state.ts';
+import { standingOf } from '../match-view.ts';
 import { commandPhase, dropLoot } from './command.ts';
 import { sailPhase } from './sail.ts';
 import { fightPhase } from './fight.ts';

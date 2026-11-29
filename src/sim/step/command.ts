@@ -3,7 +3,7 @@ import { STEP } from '../fixed-step.ts';
 import type { Ask } from '../heal-use.ts';
 import type { Helm } from '../ship.ts';
 import type { Storm } from '../storm.ts';
-import type { SimState } from '../sim-state.ts';
+import type { SimState } from '../match-state.ts';
 
 export function dropLoot(s: SimState, storm: Storm): void {
   if (!s.lay || !(storm.phase > s.dropped) || storm.final) return;

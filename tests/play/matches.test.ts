@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createState } from '../../src/play/state.ts';
+import { createState } from '../../src/play/matches.ts';
 import { atSea, heldState } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { COLORS, EMBLEMS, LIVERY, liveryAt } from '../../src/livery/livery.ts';

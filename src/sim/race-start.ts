@@ -4,7 +4,7 @@ import { STEP } from './fixed-step.ts';
 import type { ShipSpec } from './setup.ts';
 import { shipAt } from './ship.ts';
 import { assigned, berths, type Spawn } from './spawn.ts';
-import { type SimState } from './sim-state.ts';
+import { type SimState } from './match-state.ts';
 
 export function started(
   s: SimState,

@@ -23,7 +23,7 @@ import { endingShot } from './ending-camera.ts';
 import { seenOf } from './moments.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
-import { createState, type PlayState } from './state.ts';
+import { createState, type PlayState } from './matches.ts';
 import { teamLook } from './dressing.ts';
 import { kitOf } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
@@ -47,7 +47,7 @@ import {
   viewed,
   type GameState,
   type View,
-} from './game-state.ts';
+} from './frame-state.ts';
 import { createStatusReport } from './status-report.ts';
 import type { Livery } from '../livery/livery.ts';
 

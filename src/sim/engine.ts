@@ -7,15 +7,15 @@ import { rulesOf } from './rules.ts';
 import type { MatchSetup, ShipValues } from './setup.ts';
 import { calm, closings, createStorm } from './storm.ts';
 import { createTally } from './tally.ts';
-import { simStateOf, type Course, type SimState } from './sim-state.ts';
+import { simStateOf, type Course, type SimState } from './match-state.ts';
 import { anchored } from './launch.ts';
 import { started } from './race-start.ts';
-import { standingOf, viewOf, type MatchView } from './sim-view.ts';
+import { standingOf, viewOf, type MatchView } from './match-view.ts';
 import { sinkOutright } from './step/sink.ts';
 import { stepSim } from './step/step.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export type { Stepped } from './sim-state.ts';
+export type { Stepped } from './match-state.ts';
 export type { Hands } from './controls.ts';
 export { STEP, blendPose, fixedClock } from './fixed-step.ts';
 export { pose, ride, settled, type Ride } from './ride.ts';

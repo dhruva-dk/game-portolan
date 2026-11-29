@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStatusReport } from '../../src/play/status-report.ts';
-import { createState } from '../../src/play/state.ts';
+import { createState } from '../../src/play/matches.ts';
 import { ARRIVAL_CAMERA } from '../../src/play/tuning.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
 import { watersAt } from '../../src/sim/depths.ts';

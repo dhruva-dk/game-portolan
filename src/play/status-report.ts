@@ -23,7 +23,7 @@ import type { Deed } from './deed.ts';
 import { PLAYER_SHIP, type Status } from './status.ts';
 import { createMoments } from './moments.ts';
 import { placed, type Point, type View } from './projection.ts';
-import type { PlayState } from './state.ts';
+import type { PlayState } from './matches.ts';
 
 interface Lens {
   eye(): Eye;

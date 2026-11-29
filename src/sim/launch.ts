@@ -11,7 +11,7 @@ import { shipAt, type Helm, type ShipState } from './ship.ts';
 import { createTally } from './tally.ts';
 import { teamsOf } from './teams.ts';
 import { createTerritory } from './territory.ts';
-import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './sim-state.ts';
+import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './match-state.ts';
 import { bearingAt, type Vec3 } from '../math/sphere.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };

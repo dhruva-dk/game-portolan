@@ -4,7 +4,7 @@ import { STEP } from '../fixed-step.ts';
 import { asked, crewed, type Ask } from '../heal-use.ts';
 import type { Helm } from '../ship.ts';
 import { mates } from '../teams.ts';
-import { valuesOf, type SimState } from '../sim-state.ts';
+import { valuesOf, type SimState } from '../match-state.ts';
 
 export function sailPhase(
   s: SimState,

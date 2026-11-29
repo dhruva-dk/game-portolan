@@ -19,7 +19,7 @@ import {
   type SimState,
   type Sinking,
   type Stepped,
-} from './sim-state.ts';
+} from './match-state.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
 interface Afloat {

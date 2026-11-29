@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SEED } from '../../src/planet/world.ts';
-import { createState } from '../../src/play/state.ts';
+import { createState } from '../../src/play/matches.ts';
 import { wearOf } from '../../src/sim/health.ts';
 import { watersAt } from '../../src/sim/depths.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';

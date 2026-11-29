@@ -16,7 +16,7 @@ import {
   touched,
   unanswering,
   viewed,
-} from '../../src/play/game-state.ts';
+} from '../../src/play/frame-state.ts';
 import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { UNPRESSED } from '../../src/play/orders.ts';
 import { PLAYER } from '../../src/sim/match.ts';

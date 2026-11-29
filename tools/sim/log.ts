@@ -14,7 +14,7 @@ import {
 } from '../../src/math/sphere.ts';
 import type { Lines } from '../out.ts';
 import type { State } from './match.ts';
-import type { SimState } from '../../src/sim/sim-state.ts';
+import type { SimState } from '../../src/sim/match-state.ts';
 
 const r1 = (x: number) => Math.round(x * 10) / 10,
   r2 = (x: number) => Math.round(x * 100) / 100,

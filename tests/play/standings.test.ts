@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
-import { createState } from '../../src/play/state.ts';
+import { createState } from '../../src/play/matches.ts';
 import type { Race } from '../../src/play/status.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';

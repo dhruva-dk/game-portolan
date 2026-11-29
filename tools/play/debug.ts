@@ -4,7 +4,7 @@ import { createSwell } from '../../src/planet/sea/swell.ts';
 import type { World } from '../../src/planet/world.ts';
 import type { createGame } from '../../src/play/game.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
-import { createState, type PlayState } from '../../src/play/state.ts';
+import { createState, type PlayState } from '../../src/play/matches.ts';
 import type { Look, Snapshot } from '../../src/render/snapshot.ts';
 import {
   watersFrom,
