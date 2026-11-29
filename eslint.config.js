@@ -326,6 +326,11 @@ function boxOf(file) {
   };
 }
 
+const PROJECT_PATH = /^(\/|(src|tools|tests)\/)/;
+
+const whole = (node) =>
+  node.type === 'ImportDeclaration' ? 'ImportSpecifier' : 'ExportSpecifier';
+
 const HOLDERS = ['Map', 'Set', 'WeakMap', 'WeakSet', 'Array'];
 
 const boxes = {
@@ -407,6 +412,13 @@ const boxes = {
         const check = (node) => {
           const source = node.source?.value;
           if (typeof source !== 'string') return;
+          if (PROJECT_PATH.test(source)) {
+            context.report({
+              node,
+              message: `Name a project file by its relative path: ${source}`,
+            });
+            return;
+          }
           if (!source.startsWith('.')) {
             if (
               /^three(\/|$)/.test(source) &&
@@ -428,11 +440,27 @@ const boxes = {
             return;
           }
           const once = BUILT_ONCE[`${target}`];
-          if (once)
-            for (const spec of node.specifiers ?? []) {
-              const name = spec.imported?.name ?? spec.local?.name,
+          if (
+            once &&
+            (node.type === 'ExportAllDeclaration' ||
+              node.type === 'ImportExpression' ||
+              node.specifiers.length === 0 ||
+              node.specifiers.some((spec) => spec.type !== whole(node)))
+          )
+            context.report({
+              node,
+              message: `${target} builds what is made once: take it by named imports only`,
+            });
+          else if (once)
+            for (const spec of node.specifiers) {
+              const name = spec.imported?.name ?? spec.local.name,
                 builders = once[name];
-              if (builders && !builders.includes(file))
+              if (builders && node.type === 'ExportNamedDeclaration')
+                context.report({
+                  node: spec,
+                  message: `${name} is called once, in ${builders.join(', ')}; it is not handed on`,
+                });
+              else if (builders && !builders.includes(file))
                 context.report({
                   node: spec,
                   message: `${name} is called once, in ${builders.join(', ')}; take what it makes as an argument`,
