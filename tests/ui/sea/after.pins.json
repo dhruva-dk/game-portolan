@@ -1,0 +1,28 @@
+{
+  "after": [
+    "made | 2c748ab5ae2c1a02 | moving 0 | ",
+    "rising | d184b9577e8cf634 | moving 2 | ",
+    "shown | d184b9577e8cf634 | moving 0 | ",
+    "shown again | d184b9577e8cf634 | moving 0 | ",
+    "watch tapped | d184b9577e8cf634 | moving 0 | watch",
+    "watching | eb472c8233588aeb | moving 0 | ",
+    "switched | eb472c8233588aeb | moving 0 | switch 1,switch -1",
+    "falling | 61924489f39f8d7f | moving 2 | ",
+    "gone | a25054c74fe73d68 | moving 0 | ",
+    "settle tapped | d184b9577e8cf634 | moving 0 | result"
+  ],
+  "settling": [
+    "made | c80a15bb58c4e350 | moving 0 | ",
+    "showing | 9b83158c87310f0e | moving 1 | ",
+    "first count | bc8c5a79e06fba8c | moving 1 | ",
+    "same second, same ships | d5cd2cb84fd7d5a9 | moving 1 | ",
+    "fewer | 85be925196c8537c | moving 2 | ",
+    "more | b620ff83fc0eb67e | moving 2 | ",
+    "risen | b620ff83fc0eb67e | moving 0 | ",
+    "shown again | b620ff83fc0eb67e | moving 0 | ",
+    "settled | b620ff83fc0eb67e | moving 1 | ",
+    "settled twice | b620ff83fc0eb67e | moving 1 | ",
+    "dimming | 2994623698055faf | moving 4 | ",
+    "dimmed | 3d28a6c01f6b2318 | moving 0 | "
+  ]
+}
