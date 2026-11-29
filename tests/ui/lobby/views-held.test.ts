@@ -33,6 +33,8 @@ import {
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 import { shipLine, shipped, unshipped } from '../../../src/ui/lobby/ship.ts';
 import { shipView } from '../../../src/career/views/ship.ts';
+import { papered, unpapered } from '../../../src/ui/lobby/paper.ts';
+import type { PaperView } from '../../../src/career/views/paper.ts';
 import { apply } from '../../../src/career/apply.ts';
 import { MOTION } from '../../../src/ui/base/tokens.ts';
 
@@ -560,4 +562,23 @@ test('a ship draws once, asks for a build and lands it with a count on frames, t
     [reset.drawn, reset.view, reset.line, reset.count, reset.priced],
     [false, null, 'rudder', null, true]
   );
+});
+
+test('a paper refuses its continue until ready, wakes it only once and only when shown, reads after, and counts each throw and toss', () => {
+  const view = {} as PaperView;
+  const early = papered(unpapered, { type: 'Ready' });
+  assert.deepEqual([early.waiting, early.wakes], [false, 0]);
+  const shown = papered(unpapered, { type: 'Show', view });
+  assert.deepEqual([shown.shows, shown.waiting], [1, true]);
+  const refused = papered(shown, { type: 'Continue' });
+  assert.deepEqual([refused.refusals, refused.reads], [1, 0]);
+  const ready = papered(refused, { type: 'Ready' });
+  assert.deepEqual([ready.waiting, ready.wakes], [false, 1]);
+  assert.equal(papered(ready, { type: 'Ready' }), ready);
+  const read = papered(ready, { type: 'Continue' });
+  assert.deepEqual([read.refusals, read.reads], [1, 1]);
+  const tossed = papered(read, { type: 'Hide' });
+  assert.deepEqual([tossed.tosses, tossed.view], [1, view]);
+  const again = papered(tossed, { type: 'Show', view });
+  assert.deepEqual([again.shows, again.waiting], [2, false]);
 });

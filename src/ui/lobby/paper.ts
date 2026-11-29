@@ -24,6 +24,7 @@ import type { LobbyCalls } from './calls.ts';
 import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
 import { nameOf, trace } from '../base/trace.ts';
 import { interrupt, whenStill } from '../base/still.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 
 const PAGE = { w: 568, h: 372, pad: 16 } as const;
 const NEWSPRINT = {
@@ -442,7 +443,59 @@ function continueFace(waiting: boolean) {
   );
 }
 
-export function createPaper(calls: LobbyCalls) {
+export interface Papering {
+  readonly view: PaperView | null;
+  readonly waiting: boolean;
+  readonly shows: number;
+  readonly wakes: number;
+  readonly refusals: number;
+  readonly reads: number;
+  readonly tosses: number;
+}
+
+export type PaperEvent =
+  | { readonly type: 'Show'; readonly view: PaperView }
+  | { readonly type: 'Ready' }
+  | { readonly type: 'Continue' }
+  | { readonly type: 'Hide' };
+
+export const unpapered: Papering = {
+  view: null,
+  waiting: true,
+  shows: 0,
+  wakes: 0,
+  refusals: 0,
+  reads: 0,
+  tosses: 0,
+};
+
+export function papered(s: Papering, e: PaperEvent | Clocked): Papering {
+  switch (e.type) {
+    case 'Show':
+      return { ...s, view: e.view, shows: s.shows + 1 };
+    case 'Ready':
+      if (!s.waiting) return s;
+      return { ...s, waiting: false, wakes: s.wakes + (s.view ? 1 : 0) };
+    case 'Continue':
+      return s.waiting
+        ? { ...s, refusals: s.refusals + 1 }
+        : { ...s, reads: s.reads + 1 };
+    case 'Hide':
+      return { ...s, tosses: s.tosses + 1 };
+    default:
+      return s;
+  }
+}
+
+export interface Paper {
+  readonly el: HTMLElement;
+  show(v: PaperView): void;
+  ready(): void;
+  sheet(next: SheetShown | null): void;
+  hide(): void;
+}
+
+export function createPaper(calls: LobbyCalls): Paper {
   const el = screen();
   const body = piece(el, 'center', false, true);
   body.style.top = '50%';
@@ -455,11 +508,11 @@ export function createPaper(calls: LobbyCalls) {
   host.hidden = true;
   const sheets = createTeamSheet(calls, host, { closable: true });
 
-  let view: PaperView | null = null,
-    waiting = true,
-    paper: HTMLElement | null = null,
-    button: HTMLElement | null = null,
-    runs: Run[] = [];
+  const placedOf = (button: boolean) =>
+    Array.from(body.children).find(
+      (c) => (c.querySelector('#continue') !== null) === button
+    ) ?? null;
+  const faceOf = () => body.querySelector<SVGElement>('#continue');
 
   function refuse(target: Element | null) {
     trace('screen', `refused on screen: ${nameOf(target)}`);
@@ -469,33 +522,23 @@ export function createPaper(calls: LobbyCalls) {
     target.classList.add('refuse');
   }
 
-  function drawContinue() {
-    button?.remove();
+  function drawContinue(waiting: boolean) {
+    placedOf(true)?.remove();
     const next = placed(body, 0, 0, BODY.w, BODY.h);
     const svg = svgNode(BODY.w, BODY.h, continueFace(waiting));
     next.append(svg);
-    const face = svg.querySelector<SVGElement>('#continue');
     pressable(
-      face,
-      () => {
-        if (waiting) {
-          refuse(face);
-          return;
-        }
-        calls.send({ type: 'MarkRead', team: 0 });
-      },
+      svg.querySelector<SVGElement>('#continue'),
+      () => held.send({ type: 'Continue' }),
       'continue'
     );
-    button = next;
-    return face;
   }
 
-  function draw(v: PaperView) {
-    paper?.remove();
+  function drawPage(v: PaperView) {
+    placedOf(false)?.remove();
     const links: Links = { runs: [], next: 0 };
     const inner =
       v.kind === 'special' ? specialEdition(v, links) : raceEdition(v, links);
-    runs = links.runs;
     const next = placed(body, (BODY.w - PAGE.w) / 2, 0, PAGE.w, PAGE.h);
     next.append(
       svgNode(
@@ -518,7 +561,7 @@ export function createPaper(calls: LobbyCalls) {
     }
     next.querySelectorAll<SVGElement>('.link').forEach((link) => {
       const id = Number(link.dataset.link),
-        run = runs[id];
+        run = links.runs[id];
       if (!run || run.team === null) return;
       const team = run.team,
         person = run.person;
@@ -532,46 +575,54 @@ export function createPaper(calls: LobbyCalls) {
         `link-${id}`
       );
     });
-    paper = next;
   }
 
-  return {
-    el,
-    show(v: PaperView) {
-      view = v;
+  function toss() {
+    sheets.reset();
+    placedOf(true)?.remove();
+    const page = placedOf(false);
+    page?.classList.remove('thrown');
+    page?.classList.add('tossed');
+    whenStill(
+      el,
+      () => {
+        el.hidden = true;
+        placedOf(false)?.remove();
+      },
+      { subtree: true }
+    );
+  }
+
+  const draw = (was: Papering, s: Papering) => {
+    if (s.view && s.shows !== was.shows) {
       interrupt(el);
       el.hidden = false;
       fade(body, true, 0);
-      draw(v);
-      drawContinue();
-    },
-    ready() {
-      if (!waiting) return;
-      waiting = false;
-      if (view) drawContinue()?.classList.add('waking');
-    },
-    sheet(next: SheetShown | null) {
+      drawPage(s.view);
+      drawContinue(s.waiting);
+    }
+    if (s.wakes !== was.wakes) {
+      drawContinue(s.waiting);
+      faceOf()?.classList.add('waking');
+    }
+    if (s.refusals !== was.refusals) refuse(faceOf());
+    if (s.reads !== was.reads) calls.send({ type: 'MarkRead', team: 0 });
+    if (s.tosses !== was.tosses) toss();
+  };
+
+  const held = hold<Papering, PaperEvent>(unpapered, papered, draw);
+
+  return {
+    el,
+    show: (view) => held.send({ type: 'Show', view }),
+    ready: () => held.send({ type: 'Ready' }),
+    sheet(next) {
       const was = sheets.team();
       sheets.show(next);
       const now = sheets.team();
       if (now !== null && now !== was) fade(body, false);
       if (now === null && was !== null) fade(body, true);
     },
-    hide() {
-      sheets.reset();
-      button?.remove();
-      button = null;
-      paper?.classList.remove('thrown');
-      paper?.classList.add('tossed');
-      whenStill(
-        el,
-        () => {
-          el.hidden = true;
-          paper?.remove();
-          paper = null;
-        },
-        { subtree: true }
-      );
-    },
+    hide: () => held.send({ type: 'Hide' }),
   };
 }

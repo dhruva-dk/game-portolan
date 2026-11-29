@@ -539,7 +539,6 @@ const CAPTURED_LEFT = [
   'src/app/stage.ts',
   'src/ui/globe/storm-rings.ts',
   'src/ui/lobby/new-career.ts',
-  'src/ui/lobby/paper.ts',
   'src/ui/lobby/planet-orb.ts',
   'src/ui/lobby/planet.ts',
   'src/ui/widgets/veil.ts',
