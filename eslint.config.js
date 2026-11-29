@@ -5,7 +5,7 @@ const ALL = '*';
 
 const BOXES = {
   math: {},
-  livery: { math: ALL },
+  livery: { math: ['color.ts', 'sphere.ts'] },
   planet: { math: ALL },
   sim: { math: ALL, planet: ['cells.ts', 'land/planet.ts', 'sea/swell.ts'] },
   career: {
