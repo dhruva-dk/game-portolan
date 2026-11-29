@@ -452,7 +452,7 @@ function ledgerArt(v: MoneyView): Timed {
     art,
     counts,
     ends: t.ends,
-    thud: t.totalAt + MOTION.ledger.total.ms * 0.4,
+    thud: t.totalAt + MOTION.ledger.total.ms * MOTION.ledger.thud.at,
     beats: coinTicks(
       t.rollAt,
       MOTION.ledger.roll.ms,

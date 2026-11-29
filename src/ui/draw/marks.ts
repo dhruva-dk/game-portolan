@@ -110,6 +110,8 @@ export type LaurelCue = (
   i: number
 ) => string;
 
+export const LEAVES = 12;
+
 export function laurel(
   cx: number,
   cy: number,
@@ -119,7 +121,7 @@ export function laurel(
   let s = '';
   for (const side of [-1, 1]) {
     s += `<path${cue('stem', side, 0)} d="${side < 0 ? arcPath(0, 0, 48, Math.PI * 0.58, Math.PI * 1.32) : arcPath(0, 0, 48, -Math.PI * 0.32, Math.PI * 0.42)}" fill="none" stroke-width="2.4"/>`;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < LEAVES; i++) {
       const a =
         side < 0 ? Math.PI * (0.6 + i * 0.06) : Math.PI * (0.4 - i * 0.06);
       const px = Math.cos(a) * 48,

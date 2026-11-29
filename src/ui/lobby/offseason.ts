@@ -20,7 +20,7 @@ import { grouped } from '../base/number-text.ts';
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, PAPER, WASH, figure, glyph, r2, svgNode } from '../draw/ink.ts';
 import { STAT, least } from '../draw/stat-names.ts';
-import { laurel, type LaurelCue } from '../draw/marks.ts';
+import { laurel, LEAVES, type LaurelCue } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { counted, morphed, type Count } from '../base/count-up.ts';
 import { onTap } from '../base/touch.ts';
@@ -142,14 +142,15 @@ function wreathCue(at: number): LaurelCue {
   return (part, side, i) =>
     part === 'stem'
       ? traced(at, wreath.stem, side > 0)
-      : cue('leaf', at + (side > 0 ? 11 - i : i) * wreath.stagger);
+      : cue('leaf', at + (side > 0 ? LEAVES - 1 - i : i) * wreath.stagger);
 }
 
 function champion(v: TableView, at: number) {
   const c = CHAMPION,
     { wreath, burst } = MOTION.ceremony,
     wreathAt = at + wreath.after,
-    burstAt = wreathAt + 11 * wreath.stagger + wreath.leaf + burst.after,
+    burstAt =
+      wreathAt + (LEAVES - 1) * wreath.stagger + wreath.leaf + burst.after,
     name = v.champion.name,
     room = 2 * FLANK.dx - FLANK.room - 2 * SPACE.gap;
   const art =
@@ -246,7 +247,7 @@ function seasonCard(face: Held, k: number, base: number) {
     was: () => traced(t.wasAt, s.was.ms),
     now: () => cue('appear', t.nowAt),
     age: () => cue('stamped', t.ageAt),
-    aged: () => cue('stamp-in', t.ageAt + 90),
+    aged: () => cue('stamp-in', t.ageAt + s.aged.after),
     stat: () => '',
     change: (i) => cue('stamp-in', t.barAt[i] + s.bar.ms + s.change.after),
     spent: () => cue('stamp-in', t.spentAt),
