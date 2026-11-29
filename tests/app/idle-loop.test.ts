@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { idleLoop } from '../../src/app/idle-loop.ts';
+import { idleLoop, idled } from '../../src/app/idle-loop.ts';
 import type { Services } from '../../src/app/services.ts';
 import { beat } from '../../src/ui/base/beats.ts';
 import { resetClock, tick } from '../../src/ui/base/clock.ts';
@@ -157,4 +157,32 @@ test('a beat is cued only while cues are wanted', () => {
   beat('coin');
   assert.deepEqual(h.cues, ['coin']);
   resetClock();
+});
+
+test('a tap sounds for the screen of the last frame, not the screen asked at the press', () => {
+  const h = fixture();
+  let screen: 'lobby' | 'settings' = 'lobby';
+  idleLoop(h.services, {
+    layer: h.layer,
+    screen: () => screen,
+    tapped: () => true,
+    cued: () => true,
+  });
+  screen = 'settings';
+  h.press(true);
+  h.frame(0.016);
+  screen = 'lobby';
+  h.press(true);
+  h.frame(0.016);
+  h.press(true);
+  assert.deepEqual(h.taps, ['lobby', 'settings', 'lobby']);
+});
+
+test('the idle loop keeps the screen it last heard and moves only when the screen does', () => {
+  const lobby = { screen: 'lobby' as const };
+  assert.equal(idled(lobby, { type: 'Heard', screen: 'lobby' }), lobby);
+  assert.deepEqual(idled(lobby, { type: 'Heard', screen: 'settings' }), {
+    screen: 'settings',
+  });
+  assert.equal(idled(lobby, { type: 'Frame', at: 1 }), lobby);
 });

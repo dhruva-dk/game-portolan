@@ -1,6 +1,7 @@
 import type { Look } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
-import { tween } from '../ui/base/timers.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
+import { now } from '../ui/base/clock.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 
 const PAPER_LIFT: Vec3 = [0.86, 0.8, 0.68];
@@ -22,27 +23,84 @@ const same = (a: Look, b: Look) =>
   a.paint.every((c, i) => c === b.paint[i]) &&
   a.sail.every((c, i) => c === b.sail[i]);
 
-export function painter(paint: (look: Look) => void, first: Look) {
-  let shown: Look = first,
-    to: Look = first,
-    stop: () => void = () => undefined;
-  return (look: Look, again = false) => {
-    if (!again && same(look, to)) return;
-    stop();
-    const from = shown,
-      sails = again ? 0 : 0.5;
-    to = look;
-    stop = tween(MOTION.repaint.ms, (t) => {
-      const e = eased(t),
-        lift = Math.sin(Math.PI * t) * MOTION.repaint.lift;
-      shown = {
-        paint: mix(mix(from.paint, look.paint, e), PAPER_LIFT, lift),
-        sail: mix(mix(from.sail, look.sail, e), PAPER_LIFT, lift * sails),
-        pattern: t < 0.5 ? from.pattern : look.pattern,
-        emblem: t < 0.5 ? from.emblem : look.emblem,
-        ink: from.emblem === look.emblem ? 1 : inked(t),
-      };
-      paint(shown);
-    });
+export interface Tween {
+  readonly from: Look;
+  readonly sails: number;
+  readonly start: number;
+}
+
+export interface Painting {
+  readonly shown: Look;
+  readonly to: Look;
+  readonly tween: Tween | null;
+  readonly frames: boolean;
+}
+
+export type PaintEvent = {
+  readonly type: 'Paint';
+  readonly look: Look;
+  readonly again: boolean;
+  readonly at: number;
+};
+
+export const unpainted = (first: Look): Painting => ({
+  shown: first,
+  to: first,
+  tween: null,
+  frames: false,
+});
+
+export function lookAt(from: Look, look: Look, sails: number, t: number) {
+  const e = eased(t),
+    lift = Math.sin(Math.PI * t) * MOTION.repaint.lift;
+  return {
+    paint: mix(mix(from.paint, look.paint, e), PAPER_LIFT, lift),
+    sail: mix(mix(from.sail, look.sail, e), PAPER_LIFT, lift * sails),
+    pattern: t < 0.5 ? from.pattern : look.pattern,
+    emblem: t < 0.5 ? from.emblem : look.emblem,
+    ink: from.emblem === look.emblem ? 1 : inked(t),
   };
+}
+
+export function painted(s: Painting, e: PaintEvent | Clocked): Painting {
+  switch (e.type) {
+    case 'Paint':
+      return !e.again && same(e.look, s.to)
+        ? s
+        : {
+            ...s,
+            to: e.look,
+            tween: { from: s.shown, sails: e.again ? 0 : 0.5, start: e.at },
+            frames: true,
+          };
+    case 'Frame': {
+      const tw = s.tween;
+      if (!tw) return s;
+      const ms = MOTION.repaint.ms,
+        t = ms > 0 ? Math.min(1, (e.at - tw.start) / ms) : 1;
+      return {
+        ...s,
+        shown: lookAt(tw.from, s.to, tw.sails, t),
+        tween: t < 1 ? tw : null,
+        frames: t < 1,
+      };
+    }
+    default:
+      return s;
+  }
+}
+
+export function painter(
+  paint: (look: Look) => void,
+  first: Look
+): (look: Look, again?: boolean) => void {
+  const held = hold<Painting, PaintEvent>(
+    unpainted(first),
+    painted,
+    (was, s) => {
+      if (s.shown !== was.shown) paint(s.shown);
+    }
+  );
+  return (look, again = false) =>
+    held.send({ type: 'Paint', look, again, at: now() });
 }

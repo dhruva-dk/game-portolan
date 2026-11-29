@@ -1,7 +1,9 @@
 import '../ui/base/installed.ts';
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { pinsFor, run } from '../ui/base/drive.ts';
-import { painter } from '../../src/app/repaint.ts';
+import { lookAt, painted, painter, unpainted } from '../../src/app/repaint.ts';
+import { MOTION } from '../../src/ui/base/tokens.ts';
 import type { Look } from '../../src/render/snapshot.ts';
 
 const pin = pinsFor(import.meta.url);
@@ -62,4 +64,44 @@ test('a repaint tweens the hull and sails to a new look through paper, ignores t
   await run(1000);
   at('two at once');
   pin('repaint', log);
+});
+
+test('a paint starts a tween from what is shown, the same look is not asked twice unless again, frames move what is shown and stop at the look', () => {
+  const start = unpainted(PLAIN);
+  assert.equal(
+    painted(start, { type: 'Paint', look: PLAIN, again: false, at: 0 }),
+    start
+  );
+  const red = painted(start, {
+    type: 'Paint',
+    look: RED,
+    again: false,
+    at: 100,
+  });
+  assert.deepEqual(
+    [red.to, red.tween, red.frames],
+    [RED, { from: PLAIN, sails: 0.5, start: 100 }, true]
+  );
+  const mid = painted(red, { type: 'Frame', at: 100 + MOTION.repaint.ms / 2 });
+  assert.deepEqual(mid.shown, lookAt(PLAIN, RED, 0.5, 0.5));
+  assert.equal(mid.frames, true);
+  assert.equal(
+    painted(mid, { type: 'Paint', look: RED, again: false, at: 500 }),
+    mid
+  );
+  const again = painted(mid, {
+    type: 'Paint',
+    look: RED,
+    again: true,
+    at: 500,
+  });
+  assert.deepEqual(again.tween, { from: mid.shown, sails: 0, start: 500 });
+  const done = painted(again, { type: 'Frame', at: 500 + MOTION.repaint.ms });
+  assert.deepEqual([done.tween, done.frames], [null, false]);
+  assert.deepEqual(done.shown, lookAt(mid.shown, RED, 0, 1));
+  assert.deepEqual(
+    [done.shown.pattern, done.shown.emblem, done.shown.sail],
+    [RED.pattern, RED.emblem, RED.sail]
+  );
+  assert.equal(painted(done, { type: 'Frame', at: 9999 }), done);
 });
