@@ -1,0 +1,129 @@
+import { IDLE, type Thumbs } from '../../src/play/player.ts';
+import { STEP } from '../../src/sim/fixed-step.ts';
+import { PLAYER } from '../../src/sim/match.ts';
+import { uiLayer } from '../../src/ui/base/page.ts';
+import { bench } from './bench.ts';
+import { demoShips } from './demo-ships.ts';
+import { room } from './fly-over.ts';
+import { asked, damage, number, params, safeArea } from './params.ts';
+import type { Plan } from './plan.ts';
+import {
+  downOne,
+  kit,
+  sinkMate,
+  sinkPlayerShip,
+  stageSea,
+  winPlayerShip,
+} from './sea-staging.ts';
+
+export function sea(setup: Plan['setup']): Plan {
+  return {
+    kind: 'sea',
+    setup,
+    async run(at, cover) {
+      const s = at.stage;
+      const p = await bench(at);
+      void s.ready.then(() => cover.show(false));
+      safeArea(uiLayer());
+      if (params.has('livery')) p.game.wear(asked);
+      stageSea(
+        p,
+        demoShips(s.start.at, room() - 1, s.world.seed, p.game.worn()),
+        s
+      );
+      if (params.has('left')) p.hand(params.get('left') !== '0');
+      if (params.has('wingman')) p.wingman(number('wingman', 0) || null);
+      const said = params.get('bubble');
+      if (said) p.say(said);
+      const paused = params.has('pause'),
+        slow = number('slow', 1);
+      const swing = params.get('swing')?.split(',').map(Number);
+      const [slot, use] = (params.get('use') ?? '').split(',').map(Number),
+        gusts = params.get('gust')?.split(',').map(Number) ?? [];
+      const [hurt, hurtAt, hurtWho] = (params.get('hurt') ?? '')
+        .split(',')
+        .map(Number);
+      const [fireAt, held] = (params.get('fire') ?? '').split(',').map(Number);
+      const timed: { at: number; hands: Partial<Thumbs> }[] = [
+        ...(slot > 0 ? [{ at: use || 0, hands: { heal: slot - 1 } }] : []),
+        ...(params.has('gust')
+          ? gusts.map((at) => ({ at: at || 0, hands: { gust: true } }))
+          : []),
+        ...(params.get('fire')
+          ? [{ at: fireAt || 0, hands: { fire: true } }]
+          : []),
+        ...(swing
+          ? [
+              {
+                at: swing[2] || 0,
+                hands: {
+                  look: { x: swing[0] || 0, y: swing[1] || 0, held: false },
+                },
+              },
+            ]
+          : []),
+      ];
+      const ends = [
+        ...(params.has('sink')
+          ? [{ at: number('sink', 0), act: () => sinkPlayerShip(p.game) }]
+          : []),
+        ...(params.has('win')
+          ? [{ at: number('win', 0), act: () => winPlayerShip(p.game) }]
+          : []),
+        ...(params.has('down')
+          ? [{ at: number('down', 0), act: () => downOne(p.game) }]
+          : []),
+        ...(params.get('kit')
+          ? [{ at: number('kit', 0), act: () => kit(p.game) }]
+          : []),
+        ...(params.has('paused')
+          ? [{ at: number('paused', 0), act: () => p.pause() }]
+          : []),
+        ...(params.has('forfeit')
+          ? [{ at: number('forfeit', 0), act: () => p.game.forfeit() }]
+          : []),
+        ...(params.get('shot') ?? '').split(';').flatMap((one) => {
+          const [damage, at, who] = one.split(',').map(Number);
+          return damage > 0
+            ? [
+                {
+                  at: at || 0,
+                  act: () => p.game.debug.shoot(who || PLAYER, damage),
+                },
+              ]
+            : [];
+        }),
+        ...(params.has('mate')
+          ? [{ at: number('mate', 0), act: () => sinkMate(p.game) }]
+          : []),
+        ...(hurt > 0
+          ? [
+              {
+                at: hurtAt || 0,
+                act: () => p.game.debug.hurt(hurtWho || PLAYER, hurt),
+              },
+            ]
+          : []),
+        ...(damage && number('worn', 0) > 0
+          ? [{ at: number('worn', 0), act: () => p.game.debug.wear(damage) }]
+          : []),
+      ];
+      if (damage && !(number('worn', 0) > 0)) p.game.debug.wear(damage);
+      let drawn = 0;
+      s.draw((real) => {
+        const dt = paused ? 0 : real * slow,
+          frame = p.next(dt);
+        for (const t of timed)
+          if (drawn <= t.at && drawn + dt > t.at)
+            p.game.step(STEP, { ...IDLE, ...t.hands });
+        if (held > 0 && drawn > fireAt && drawn <= fireAt + held)
+          p.game.step(0, { ...IDLE, fire: true });
+        for (const e of ends) if (drawn <= e.at && drawn + dt > e.at) e.act();
+        if (params.has('race') && Math.floor(drawn + dt) > Math.floor(drawn))
+          document.body.dataset.race = JSON.stringify(p.game.status().race);
+        drawn += dt;
+        return frame;
+      }, p.drawn);
+    },
+  };
+}

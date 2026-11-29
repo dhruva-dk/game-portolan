@@ -1,26 +1,112 @@
+import { createAudio } from '../audio/audio.ts';
+import { YOURS, type CareerState } from '../career/state.ts';
+import { seedOf } from '../planet/seeds.ts';
 import { loaded } from '../render/load.ts';
-import { startTrace } from '../ui/base/trace.ts';
+import type { MatchSetup } from '../sim/setup.ts';
+import { wait } from '../ui/base/timers.ts';
+import { startTrace, trace } from '../ui/base/trace.ts';
+import { createLoading } from '../ui/widgets/loading.ts';
+import { careerSummary } from './career-trace.ts';
 import { createFrames } from './frames.ts';
-import { RELEASE, createStage, type Setup } from './stage.ts';
+import { launchOf, recordOf, type Founded } from './launch.ts';
+import { runLobby } from './lobby-scene.ts';
+import { mooredGame } from './moored-game.ts';
+import { runNewCareer } from './new-career-scene.ts';
+import { runRace } from './race-scene.ts';
+import { indexedStore, loadCareer, saveQueue, sendAndSave } from './save.ts';
+import type { Services } from './services.ts';
+import { createSettings, deviceStore } from './settings-store.ts';
+import { RELEASE, createStage } from './stage.ts';
 
-const DEMO = import.meta.env.MODE === 'demo';
+const RETRY = { first: 500, most: 8000 } as const;
 
 startTrace();
 loaded('script');
 
 const frames = createFrames();
-const stage = (setup: Setup) => createStage(setup, frames);
+const loading = createLoading();
+void loading.show(true, true);
+const store = indexedStore();
+const queue = saveQueue(store, {
+  retry: (attempt) =>
+    wait('save retry', Math.min(RETRY.most, RETRY.first * 2 ** (attempt - 1))),
+  failing: (on) => {
+    trace('life', `saving ${on ? 'FAILING' : 'recovered'}`);
+    loading.refused(on);
+  },
+});
 
-if (DEMO) {
-  const [{ home }, { demoRace, stageDemo }, { indexedStore }] =
-    await Promise.all([
-      import('./start.ts'),
-      import('./demo.ts'),
-      import('./save.ts'),
-    ]);
-  await stageDemo(indexedStore(), sessionStorage);
-  await home(RELEASE, stage, demoRace);
+let staged: ((setup: MatchSetup) => MatchSetup) | undefined;
+if (import.meta.env.MODE === 'demo') {
+  const { demoRace, stageDemo } = await import('./demo.ts');
+  await stageDemo(store, sessionStorage);
+  staged = demoRace;
+}
+
+const launch = launchOf(await loadCareer(store));
+trace('life', `launch: ${launch.kind}`, {
+  planet: launch.planet,
+  ...('state' in launch && { career: careerSummary(launch.state) }),
+});
+const stage = await createStage(
+  { ...RELEASE, seed: seedOf(launch.planet), name: launch.planet },
+  frames
+);
+const settings = createSettings(deviceStore());
+const inLobby = launch.kind === 'lobby' || launch.kind === 'flow';
+const moored = await mooredGame(stage, inLobby, settings);
+const audio = createAudio(stage.world.planet.height);
+audio.level(settings.get().sound);
+const services: Services = { stage, moored, audio, settings };
+
+async function reload(saved: Promise<void>) {
+  trace('life', 'reloading after the save settles');
+  await Promise.all([saved, queue.settled(), loading.show(true)]);
+  location.replace(location.href);
+}
+
+const founded = (f: Founded) => void reload(queue.save(f.before, f.state));
+
+function sail(start: CareerState, lobbyGone: Promise<void> | null) {
+  let state = start;
+  return runRace(services, state, {
+    lobbyGone,
+    ...(staged && { staged }),
+    seen(id) {
+      const { applied } = sendAndSave(queue, state, {
+        type: 'MarkSeen',
+        team: YOURS,
+        id,
+      });
+      trace(
+        'career',
+        `MarkSeen ${id} ${applied.ok ? 'applied' : `refused: ${applied.reason}`}`
+      );
+      if (applied.ok) state = applied.state;
+      return state.seen;
+    },
+    ended({ result, forfeited, settle }) {
+      trace('career', `race ended${forfeited ? ' (forfeited)' : ''}`);
+      const { saved } = sendAndSave(queue, state, recordOf(result, forfeited));
+      void settle().then(() => reload(saved));
+    },
+  });
+}
+
+if (launch.kind === 'new')
+  runNewCareer(services, null, {
+    ready: () => loading.show(false),
+    started: founded,
+    closed: () => undefined,
+  });
+else if (launch.kind === 'race') {
+  await sail(launch.state, null);
+  void stage.ready.then(() => loading.show(false));
 } else {
-  const { home } = await import('./start.ts');
-  await home(RELEASE, stage);
+  const lobby = runLobby(services, launch.state, {
+    queue,
+    ready: () => loading.show(false),
+    founded,
+    sailed: (state) => void sail(state, lobby.leave()),
+  });
 }

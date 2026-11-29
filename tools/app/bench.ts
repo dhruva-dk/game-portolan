@@ -1,19 +1,20 @@
 import { budget } from '../../src/app/frames.ts';
-import { createAudio } from '../../src/audio/audio.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
-import { createGame } from '../../src/play/game.ts';
-import { IDLE, type End } from '../../src/play/player.ts';
+import { createGame, type Game } from '../../src/play/game.ts';
+import { IDLE } from '../../src/play/player.ts';
 import { lineOf, type Line } from '../../src/career/guide.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
 import { createGuide } from '../../src/ui/guide/guide.ts';
-import { createReferee } from '../../src/play/referee.ts';
+import { createReferee, type Referee } from '../../src/play/referee.ts';
 import { watersOf } from '../../src/play/depths-client.ts';
 import { loaded } from '../../src/render/load.ts';
 import type { Snapshot } from '../../src/render/snapshot.ts';
+import type { MatchSetup } from '../../src/sim/setup.ts';
 import { shoresOf } from '../../src/ui/globe/coasts.ts';
 import { createGlobe } from '../../src/ui/globe/globe.ts';
 import { MOTION } from '../../src/ui/base/tokens.ts';
 import { onBeats } from '../../src/ui/base/beats.ts';
+import { now } from '../../src/ui/base/clock.ts';
 import { onPressed } from '../../src/ui/base/touch.ts';
 import { fade, uiLayer, view } from '../../src/ui/base/page.ts';
 import { PLAYER } from '../../src/sim/match.ts';
@@ -23,25 +24,40 @@ import { createInput } from '../../src/ui/sea/input.ts';
 import { createPause } from '../../src/ui/sea/pause.ts';
 import { createSettling } from '../../src/ui/sea/fast-forward.ts';
 import { createStick } from '../../src/ui/sea/stick.ts';
-import { clamp, lerp } from '../../src/math/scalar.ts';
-import type { Played, Stage } from './debug.ts';
+import { lerp } from '../../src/math/scalar.ts';
+import { seaScreen, teamWon } from '../../src/app/race-phase.ts';
 import {
-  pausable,
-  seaScreen,
-  teamWon,
-  type SeaPhase,
-} from '../../src/app/race-phase.ts';
-import {
-  deviceStore,
-  keepSettings,
-  keptSettings,
-} from '../../src/app/settings-store.ts';
+  paceOf,
+  raced,
+  startRace,
+  type RaceEffect,
+  type RaceEvent,
+} from '../../src/app/race-screen.ts';
 import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
-import { raceSetup } from './race-setup.ts';
-import { SETTLE } from '../../src/app/race.ts';
+import { SETTLE } from '../../src/app/race-scene.ts';
 import { edge } from '../../src/ui/base/trace.ts';
+import type { Sea } from './plan.ts';
+import { raceSetup } from './race-setup.ts';
 
-export async function bench(s: Stage): Promise<Played> {
+export interface Played {
+  game: Game;
+  referee: Referee;
+  race: MatchSetup;
+  go(to: 'match' | 'sunk' | 'spectate' | 'over'): void;
+  map(): void;
+  pause(): void;
+  hand(left: boolean): void;
+  wingman(seed: number | null): void;
+  say(id: string): void;
+  next(dt: number): Snapshot;
+  drawn(canvas: HTMLCanvasElement): void;
+}
+
+export async function bench({
+  stage: s,
+  audio,
+  settings,
+}: Sea): Promise<Played> {
   const sounding = performance.now();
   const { waters } = await watersOf(s.world.seed, s.world.land);
   console.info(
@@ -51,17 +67,16 @@ export async function bench(s: Stage): Promise<Played> {
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
   const game = createGame(s.world, s.anchors, waters, s.start, MOORED_SHIP);
   const referee = createReferee(game);
-  const device = deviceStore();
-  let settings = keptSettings(device),
-    forced: boolean | null = null,
+  let forced: boolean | null = null,
     left: boolean | null = null,
-    stats: boolean | null = null;
+    stats: boolean | null = null,
+    covered = false;
   const input = createInput(
     s.canvas,
     () => game.steering(),
     () => ({
-      leftHanded: forced ?? settings.leftHanded,
-      sensitivity: settings.sensitivity,
+      leftHanded: forced ?? settings.get().leftHanded,
+      sensitivity: settings.get().sensitivity,
     })
   );
   const layer = uiLayer();
@@ -74,11 +89,7 @@ export async function bench(s: Stage): Promise<Played> {
   const globe = createGlobe(shores.coasts);
   let said: Line[] = [],
     seen: readonly string[] = [],
-    phase: SeaPhase = 'sailing',
-    judged = false,
-    paused = false,
-    released = -Infinity,
-    offered = false;
+    state = startRace();
   const status: HudState = Object.assign(
     { bubble: null },
     game.status(),
@@ -90,104 +101,100 @@ export async function bench(s: Stage): Promise<Played> {
     });
   const map = () => globe.show(hudState());
   const seaFacts = createSeaFacts();
-  const pauseMatch = () => {
-    if (paused || !pausable(phase)) return;
-    paused = true;
-    input.fire(false);
-    pause.open({ forfeit: phase === 'sailing' });
-  };
   const hud = createHud(layer, shores, {
     heal: input.heal,
     gust: input.gust,
     fire: input.fire,
     aim: input.aim,
     map,
-    pause() {
-      if (!paused && pausable(phase)) audio.cue('tap');
-      pauseMatch();
-    },
+    pause: () => send({ type: 'Pause', tapped: true }),
   });
   const guide = createGuide({
     host: hud.host,
     mark(key) {
       seen = [...seen, key];
-      if (phase === 'sailing') after.show(false);
+      if (state.phase === 'sailing') after.show(false);
     },
   });
   const after = createAfter({
-    watch() {
-      if (phase !== 'sunk') return;
-      phase = 'watching';
-      referee.watch();
-      after.show(true, true);
-    },
+    watch: () => send({ type: 'Watch' }),
     switch(by) {
-      if (phase === 'watching') referee.switch(by);
+      if (state.phase === 'watching') referee.switch(by);
     },
-    result() {
-      if (phase !== 'sunk' && phase !== 'watching') return;
-      phase = 'settling';
-      after.show(false);
-      globe.close();
-      fade(hud.root, false);
-      settling.show(true);
-    },
+    result: () => send({ type: 'Result' }),
   });
   const settling = createSettling();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pauseMatch();
+    if (document.hidden) send({ type: 'Pause', tapped: false });
   });
-  const audio = createAudio(s.world.planet.height);
-  audio.level(settings.sound);
   const pause = createPause(
     {
-      get: () => settings,
-      set(next) {
-        settings = { ...settings, ...next };
-        keepSettings(device, settings);
-      },
+      get: settings.get,
+      set: settings.set,
       heard(id) {
         if (id === 'sound') audio.sample();
       },
     },
     {
-      resume() {
-        paused = false;
-        released = performance.now();
-      },
-      replay() {
-        paused = false;
-        released = performance.now();
-        guide.replay();
-      },
-      forfeit() {
-        paused = false;
-        released = -Infinity;
-        game.forfeit();
-      },
+      resume: () => send({ type: 'Resume', at: now() }),
+      replay: () => send({ type: 'Replay', at: now() }),
+      forfeit: () => send({ type: 'Forfeit' }),
     }
   );
-  const ended = (end: End) => {
-    if (!judged && (end.how === 'won' || end.over)) {
-      judged = true;
-      const race = game.race();
-      if (race && teamWon(game.result().ships, race.teams, PLAYER))
-        audio.cue('salute');
+
+  function act(f: RaceEffect) {
+    switch (f.type) {
+      case 'openPause':
+        if (f.tapped) audio.cue('tap');
+        input.fire(false);
+        pause.open({ forfeit: f.forfeit });
+        return;
+      case 'replayGuide':
+        guide.replay();
+        return;
+      case 'forfeitGame':
+        game.forfeit();
+        return;
+      case 'watchLeader':
+        referee.watch();
+        after.show(true, true);
+        return;
+      case 'settle':
+        covered = true;
+        after.show(false);
+        globe.close();
+        fade(hud.root, false);
+        settling.show(true);
+        return;
+      case 'judge': {
+        const sailed = game.race();
+        if (sailed && teamWon(game.result().ships, sailed.teams, PLAYER))
+          audio.cue('salute');
+        return;
+      }
+      case 'sink':
+        hud.watch(true);
+        globe.close();
+        return;
+      case 'offer':
+        after.show(true);
+        return;
+      case 'finish':
+        if (f.settling) settling.settled();
+        return;
+      case 'begin':
+        return;
     }
-    if (phase === 'sailing' && end.how !== 'won') {
-      phase = 'sunk';
-      paused = false;
-      hud.watch(true);
-      globe.close();
-    }
-    if (phase === 'sunk' && end.settled && !offered) {
-      offered = true;
-      after.show(true);
-    }
-  };
-  const pace = () =>
-    paused ? 0 : clamp((performance.now() - released) / MOTION.paused.release);
-  const screenOf = () => seaScreen(phase, { offered, paused: pause.state });
+  }
+
+  function send(e: RaceEvent) {
+    const next = raced(state, e);
+    state = next.state;
+    next.effects.forEach(act);
+  }
+
+  const screenOf = () =>
+    seaScreen(state.phase, { offered: state.offered, paused: pause.state });
   onPressed(layer, () =>
     audio.tap(pause.state === 'playing' ? screenOf() : 'settings')
   );
@@ -204,13 +211,10 @@ export async function bench(s: Stage): Promise<Played> {
   const settle = (real: number): Snapshot => {
     const dt = game.hasten(budget(SETTLE.slice));
     const end = referee.update(dt);
-    const now = hudState();
-    settling.update(now.storm, now.afloat);
+    const shown = hudState();
+    settling.update(shown.storm, shown.afloat);
     audio.update(hearing, 0, real);
-    if (game.done() || end?.over) {
-      phase = 'over';
-      settling.settled();
-    }
+    if (game.done() || end?.over) send({ type: 'Done' });
     return game.snapshot();
   };
 
@@ -219,7 +223,7 @@ export async function bench(s: Stage): Promise<Played> {
     referee,
     race,
     map,
-    pause: pauseMatch,
+    pause: () => send({ type: 'Pause', tapped: false }),
     hand: (on: boolean) => (forced = on),
     wingman: (seed: number | null) => hud.wingman(seed),
     say(id: string) {
@@ -229,8 +233,8 @@ export async function bench(s: Stage): Promise<Played> {
         seaFacts(hudState(), {
           live: true,
           rival: game.rival(),
-          offered,
-          watching: phase === 'watching',
+          offered: state.offered,
+          watching: state.phase === 'watching',
           refused: false,
           clock: game.snapshot().clock,
         })
@@ -242,22 +246,27 @@ export async function bench(s: Stage): Promise<Played> {
       hud.watch(to !== 'match');
       fade(hud.root, to !== 'over');
       if (to === 'match') return;
-      offered = true;
       if (to === 'over') {
-        phase = 'over';
+        state = { ...state, offered: true, phase: 'over' };
+        covered = true;
         settling.show(true);
-        const now = hudState();
-        settling.update(now.storm, now.afloat);
+        const shown = hudState();
+        settling.update(shown.storm, shown.afloat);
         settling.settled();
         return;
       }
-      phase = to === 'sunk' ? 'sunk' : 'watching';
+      state = {
+        ...state,
+        offered: true,
+        phase: to === 'sunk' ? 'sunk' : 'watching',
+      };
       if (to === 'spectate') referee.watch();
       after.show(true, to === 'spectate');
     },
     next(real: number): Snapshot {
-      if (phase === 'settling') return settle(real);
-      const k = pace(),
+      if (state.phase === 'settling') return settle(real);
+      const { paused } = state;
+      const k = paceOf(state, now()),
         dt = real * k,
         read = input.read(),
         hands = paused ? IDLE : read;
@@ -267,14 +276,14 @@ export async function bench(s: Stage): Promise<Played> {
       edge('sea.steering', game.steering());
       edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
       edge('sea.paused', paused);
-      edge('sea.phase', phase);
+      edge('sea.phase', state.phase);
       edge('sea.watched', referee.watched());
       edge('sea.map', globe.open);
       game.step(dt, hands);
       const end = referee.update(dt);
-      if (end) ended(end);
+      if (end) send({ type: 'Ended', end });
       const scene = game.snapshot();
-      if (phase !== 'over') {
+      if (!covered) {
         guide.hear('sea', said, seen, hud.anchor);
         hud.update(hudState(), scene.sea, scene.own, globe.open);
         globe.update(status);
@@ -282,17 +291,14 @@ export async function bench(s: Stage): Promise<Played> {
       hearing.scene = scene;
       hearing.screen = screenOf();
       hearing.map = globe.open;
-      audio.update(
-        hearing,
-        settings.sound * lerp(MOTION.paused.duck, 1, k),
-        real
-      );
-      const lefty = forced ?? settings.leftHanded;
+      const kept = settings.get();
+      audio.update(hearing, kept.sound * lerp(MOTION.paused.duck, 1, k), real);
+      const lefty = forced ?? kept.leftHanded;
       if (lefty !== left) {
         hud.hand((left = lefty));
         document.getElementById('meter')?.classList.toggle('right', lefty);
       }
-      if (settings.stats !== stats) s.stats((stats = settings.stats));
+      if (kept.stats !== stats) s.stats((stats = kept.stats));
       scene.eye = globe.step(dt, scene.storm) ?? scene.eye;
       return scene;
     },

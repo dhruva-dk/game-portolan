@@ -18,12 +18,11 @@ import { paperView } from '../career/views/paper.ts';
 import { offseasonPages } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
 import { dressOf, lookOf } from '../play/livery-look.ts';
-import { createGame } from '../play/game.ts';
-import { PARTS, openingPose, type Framing } from '../play/lobby-camera.ts';
-import { sunAt } from '../planet/sky/sun.ts';
+import { PARTS } from '../play/lobby-camera.ts';
+import { ASIDE, BESIDE, LIFTED } from './framings.ts';
 import type { Chart, PlanetMarks } from '../play/player.ts';
 import { surveyor } from '../play/chart-preview.ts';
-import { watersOf, type Berther } from '../play/depths-client.ts';
+import type { Berther } from '../play/depths-client.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { fade, uiLayer } from '../ui/base/page.ts';
@@ -48,21 +47,14 @@ import { createSettingsScreen } from '../ui/lobby/settings.ts';
 import { createNewCareer } from '../ui/lobby/new-career.ts';
 import { newCareerView } from '../career/views/new-career.ts';
 import type { NewCareerPort } from '../ui/lobby/port.ts';
-import type { Settings } from '../ui/widgets/settings.ts';
 import { PLAIN } from '../play/livery-look.ts';
 import { rolled } from '../planet/seeds.ts';
-import { createAudio } from '../audio/audio.ts';
 import { loaded } from '../render/load.ts';
-import type { Hearing } from '../audio/listen.ts';
-import { view } from '../ui/base/page.ts';
-import { onBeats } from '../ui/base/beats.ts';
-import { onPressed } from '../ui/base/touch.ts';
-import { deviceStore, keepSettings, keptSettings } from './settings-store.ts';
 import { begun, type Founded } from './launch.ts';
-import { createInput } from '../ui/sea/input.ts';
+import { mooredLoop } from './moored-loop.ts';
+import type { Services } from './services.ts';
 import type { Stage } from './stage.ts';
 import { painter } from './repaint.ts';
-import { MOORED_SHIP } from './moored-ship.ts';
 import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './career-trace.ts';
 import { compact, expose, trace, watch } from '../ui/base/trace.ts';
@@ -90,36 +82,12 @@ import {
   type World,
 } from './lobby-nav.ts';
 
-const LIFTED: Framing = { center: [0, -0.5], size: 0.86 };
-const ASIDE: Framing = { center: [-0.3, 0.02], size: 0.82 };
-const BESIDE: Framing = { center: [0.34, -0.04], size: 0.66 };
-
-type Ashore = {
+type Lobby = {
   open(screen: ScreenName, argument?: ScreenArgument): void;
   state(): CareerState;
   settled: Promise<void>;
-  leave(): Crew;
+  leave(): Promise<void>;
 };
-
-export type Crew = Awaited<ReturnType<typeof anchorage>> & {
-  audio: ReturnType<typeof createAudio>;
-};
-
-export async function anchorage(
-  s: Stage,
-  two: boolean,
-  hands?: () => { leftHanded: boolean; sensitivity: number }
-) {
-  const { waters, berth } = await watersOf(s.world.seed, s.world.land);
-  const { climate } = s.world,
-    sun = sunAt(climate.sunPlaces, climate.timeOfDay, s.start.at);
-  const opening = openingPose(s.start.at, s.world.wind(s.start.at), sun);
-  const start = { at: s.start.at, bearing: opening.bearing };
-  const game = createGame(s.world, s.anchors, waters, start, MOORED_SHIP);
-  game.moor(two, opening.side);
-  const input = createInput(s.canvas, () => game.steering(), hands);
-  return { game, input, berth };
-}
 
 async function markedOn(
   s: Stage,
@@ -146,8 +114,8 @@ async function markedOn(
   };
 }
 
-export async function ashore(
-  s: Stage,
+export function runLobby(
+  services: Services,
   career: CareerState,
   o: {
     queue: SaveQueue;
@@ -155,12 +123,10 @@ export async function ashore(
     ready(): Promise<void>;
     founded?(founded: Founded): void;
   }
-): Promise<Ashore> {
-  const device = deviceStore();
-  let settings: Settings = keptSettings(device),
-    gone = false;
-  const crew = await anchorage(s, true, () => settings);
-  const { game, input } = crew;
+): Lobby {
+  const { stage: s, moored, audio, settings } = services;
+  let gone = false;
+  const { game } = moored;
   const repaint = painter(
     (look) => game.paint(look),
     lookOf(dressOf(career.teams[YOURS]))
@@ -300,11 +266,8 @@ export async function ashore(
   const opponents = createOpponents(port);
   const settingsScreen = createSettingsScreen(
     {
-      get: () => settings,
-      set(next) {
-        settings = next;
-        keepSettings(device, next);
-      },
+      get: settings.get,
+      set: settings.set,
       heard(id) {
         if (id === 'sound') audio.sample();
       },
@@ -461,8 +424,7 @@ export async function ashore(
         const leaving = founding?.el;
         founding = null;
         if (!leaving) return;
-        rise(leaving, false);
-        window.setTimeout(() => leaving.remove(), MOTION.sheet.leave);
+        rise(leaving, false, false, () => leaving.remove());
         repaint(lookOf(dressOf(world.career.teams[YOURS])));
       },
     },
@@ -670,7 +632,7 @@ export async function ashore(
   present();
   if (world.nav.flow !== null) loaded('result flow');
 
-  const marked = markedOn(s, world.career, crew.berth).then((m) => {
+  const marked = markedOn(s, world.career, moored.berth).then((m) => {
     marks = m;
   });
 
@@ -686,36 +648,12 @@ export async function ashore(
       uncovered = true;
       return o.ready().then(() => lobby.arrive());
     });
-  const audio = createAudio(s.world.planet.height);
-  const status = Object.assign({}, game.status(), game.kit());
-  const hearing: Hearing = {
-    scene: game.snapshot(),
-    status,
-    screen: 'lobby',
-    map: false,
-  };
-  onPressed(uiLayer(), () => {
-    if (!gone) audio.tap(hearing.screen);
-  });
-  onBeats(uiLayer(), (b) => {
-    if (uncovered) audio.cue(b);
-  });
-  audio.level(settings.sound);
-  void s.draw((dt) => {
-    game.step(dt, input.read());
-    const scene = game.snapshot();
-    const sky = aloft ? planet.step(dt, scene.eye) : null;
-    if (sky) scene.eye = sky;
-    hearing.scene = scene;
-    hearing.status = Object.assign(
-      status,
-      game.status(view.w, view.h),
-      game.kit()
-    );
-    hearing.screen =
-      topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby';
-    audio.update(hearing, settings.sound, dt);
-    return scene;
+  mooredLoop(services, {
+    screen: () =>
+      topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby',
+    tapped: () => !gone,
+    cued: () => uncovered,
+    sky: (dt, ground) => (aloft ? planet.step(dt, ground) : null),
   });
 
   const settled = Promise.all([marked, s.ready]).then(() => {
@@ -731,12 +669,18 @@ export async function ashore(
       trace('nav', 'leaving the lobby for the race', world.nav);
       gone = true;
       const layer = uiLayer();
-      Array.from(layer.children).forEach((el) => {
-        if (!(el instanceof HTMLElement)) return;
-        fade(el, false, MOTION.casting.leave);
-        window.setTimeout(() => el.remove(), MOTION.casting.leave);
-      });
-      return { ...crew, audio };
+      return Promise.all(
+        Array.from(layer.children).map(
+          (el) =>
+            new Promise<void>((done) => {
+              if (!(el instanceof HTMLElement)) return done();
+              fade(el, false, MOTION.casting.leave, () => {
+                el.remove();
+                done();
+              });
+            })
+        )
+      ).then(() => undefined);
     },
   };
 }
