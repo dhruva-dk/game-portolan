@@ -51,9 +51,8 @@ interface Shift {
 const SLICE = 1 << 11;
 export const SLICES = 30;
 
-const EMPTY = new Uint8Array(CELLS);
-
 export function createClaimed(slices = SLICES) {
+  const unclaimed = new Uint8Array(CELLS);
   const cells = new Uint8Array(CELLS * 4);
   const words = new Uint32Array(cells.buffer);
   const reveal = new Float32Array(CELLS).fill(-1e6);
@@ -327,7 +326,7 @@ export function createClaimed(slices = SLICES) {
     follow(sea: Sea | undefined): boolean {
       const { fresh, missed, from } = cursor.read(sea);
       if (fresh || missed) {
-        load(sea?.owner ?? EMPTY);
+        load(sea?.owner ?? unclaimed);
         return true;
       }
       if (!sea) return false;

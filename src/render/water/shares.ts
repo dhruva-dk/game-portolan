@@ -1,16 +1,19 @@
 import { N, beyond, columnOf, faceOf, rowOf } from '../../planet/cells.ts';
 import { MIN_SHARE, SIGMA, FLAT, WIN } from './tuning.ts';
 
-const SMOOTH = new Float64Array(WIN * WIN);
-{
+function smoothing(): Float64Array {
+  const weights = new Float64Array(WIN * WIN);
   let sum = 0;
   for (let k = 0; k < WIN * WIN; k++) {
     const i = (k % WIN) - FLAT,
       j = Math.floor(k / WIN) - FLAT;
-    sum += SMOOTH[k] = Math.exp(-(i * i + j * j) / (2 * SIGMA * SIGMA));
+    sum += weights[k] = Math.exp(-(i * i + j * j) / (2 * SIGMA * SIGMA));
   }
-  for (let k = 0; k < WIN * WIN; k++) SMOOTH[k] /= sum;
+  for (let k = 0; k < WIN * WIN; k++) weights[k] /= sum;
+  return weights;
 }
+
+const SMOOTH = smoothing();
 const FLAT_SUM = 1 - SMOOTH[0] / 2;
 const shareOf = (s: number) =>
   s > FLAT_SUM ? 255 : Math.min(254, Math.round(Math.max(s, MIN_SHARE) * 255));

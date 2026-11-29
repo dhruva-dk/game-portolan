@@ -8,12 +8,17 @@ const SIDE = (R * Math.PI) / 2;
 const size = (level: number) => SIDE / 2 ** level;
 const range = (level: number) => LOD.RANGE * size(level);
 
-const AXES = new Float32Array(6 * 9);
-FACES.forEach((face, f) =>
-  [face.across, face.u, face.v].forEach(
-    ([axis, sign], m) => (AXES[9 * f + 3 * m + axis] = sign)
-  )
-);
+function axesOf(): Float32Array {
+  const axes = new Float32Array(6 * 9);
+  FACES.forEach((face, f) =>
+    [face.across, face.u, face.v].forEach(
+      ([axis, sign], m) => (axes[9 * f + 3 * m + axis] = sign)
+    )
+  );
+  return axes;
+}
+
+const AXES = axesOf();
 
 export interface LodEye {
   position: Vec3;
