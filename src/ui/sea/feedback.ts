@@ -1,11 +1,6 @@
 import { now } from '../base/clock.ts';
-import {
-  PLAYER_SHIP,
-  blowOf,
-  felt,
-  type Moment,
-  type Status,
-} from '../../play/player.ts';
+import { blowOf, felt, type Moment } from '../../play/deed.ts';
+import { PLAYER_SHIP, type Status } from '../../play/status.ts';
 import { rankOf } from '../../sim/gun-kinds.ts';
 import { clamp } from '../../math/scalar.ts';
 import { createFlash, PICKUP, SCREEN } from './flash.ts';

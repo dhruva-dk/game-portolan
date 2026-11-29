@@ -1,5 +1,5 @@
 import type { PlanetView } from '../../career/views/planet.ts';
-import type { PlanetMarks } from '../../play/player.ts';
+import type { PlanetMarks } from '../../play/chart.ts';
 import type { Eye } from '../../render/snapshot.ts';
 import { clamp, smoother } from '../../math/scalar.ts';
 import { R, dot, normalize, add, type Vec3 } from '../../math/sphere.ts';

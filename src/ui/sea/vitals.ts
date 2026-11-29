@@ -1,5 +1,5 @@
 import { now } from '../base/clock.ts';
-import type { Status } from '../../play/player.ts';
+import type { Status } from '../../play/status.ts';
 import { clamp } from '../../math/scalar.ts';
 import { MOTION } from '../base/tokens.ts';
 import {

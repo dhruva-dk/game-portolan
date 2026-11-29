@@ -1,4 +1,4 @@
-import { LARGE } from './card.ts';
+import { LARGE } from '../widgets/card.ts';
 import { MOTION } from '../base/tokens.ts';
 import { r2 } from '../draw/ink.ts';
 import { interrupt, whenStill } from '../base/still.ts';

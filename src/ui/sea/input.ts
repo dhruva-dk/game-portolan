@@ -1,4 +1,4 @@
-import type { Thumbs } from '../../play/player.ts';
+import type { Thumbs } from '../../play/thumbs.ts';
 import { clamp } from '../../math/scalar.ts';
 import { viewport } from '../base/page.ts';
 import { aimed } from './aim.ts';

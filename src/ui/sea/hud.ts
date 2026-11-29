@@ -6,7 +6,7 @@ import {
   type Kit,
   type Spoken,
   type Status,
-} from '../../play/player.ts';
+} from '../../play/status.ts';
 import type { Sea } from '../../render/snapshot.ts';
 import { clamp, lerp } from '../../math/scalar.ts';
 import type { Shores } from '../globe/coasts.ts';

@@ -8,7 +8,7 @@ import {
   deviceOf,
   type Livery,
 } from '../../livery/livery.ts';
-import { pressable } from './button.ts';
+import { pressable } from '../widgets/button.ts';
 import { emblemAt, liveryColors } from '../draw/emblem.ts';
 import { FAINT, SPACE } from '../base/tokens.ts';
 import { GILT, INK, r2, roughCircle, slip } from '../draw/ink.ts';

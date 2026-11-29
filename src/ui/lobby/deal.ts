@@ -8,7 +8,7 @@ import {
   cardLarge,
   type Candidacy,
 } from '../widgets/card.ts';
-import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { growFrom, shrinkBack } from './enlarge.ts';
 import { MOTION, SPACE } from '../base/tokens.ts';
 import { r2, svgNode } from '../draw/ink.ts';
 import { sheet } from '../widgets/sheet.ts';

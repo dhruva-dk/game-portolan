@@ -17,7 +17,7 @@ import {
   type Candidacy,
 } from '../widgets/card.ts';
 import { emblemAt, liveryColors } from '../draw/emblem.ts';
-import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { growFrom, shrinkBack } from './enlarge.ts';
 import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
 import { ROLE, STAT, least } from '../draw/stat-names.ts';

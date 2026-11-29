@@ -1,5 +1,5 @@
 import type { Hearing } from '../audio/listen.ts';
-import type { Screen } from '../play/player.ts';
+import type { Screen } from '../play/status.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { onBeats } from '../ui/base/beats.ts';
 import { viewport } from '../ui/base/page.ts';

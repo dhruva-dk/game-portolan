@@ -1,4 +1,4 @@
-import type { Screen } from '../play/player.ts';
+import type { Screen } from '../play/status.ts';
 import type { Paused } from '../ui/sea/pause.ts';
 
 export type SeaPhase = 'sailing' | 'sunk' | 'watching' | 'settling' | 'over';

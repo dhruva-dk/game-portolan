@@ -1,4 +1,4 @@
-import type { Chart } from '../../play/player.ts';
+import type { Chart } from '../../play/chart.ts';
 import { clamp } from '../../math/scalar.ts';
 import { INK, LAND, WASH, alpha } from '../draw/ink.ts';
 import { onDrag } from '../base/touch.ts';

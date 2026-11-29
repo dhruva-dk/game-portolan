@@ -1,5 +1,5 @@
 import { clamp } from '../math/scalar.ts';
-import type { End } from '../play/player.ts';
+import type { End } from '../play/status.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { pausable, type SeaPhase } from './race-phase.ts';
 

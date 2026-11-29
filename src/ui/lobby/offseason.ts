@@ -25,7 +25,7 @@ import { sheet } from '../widgets/sheet.ts';
 import { counted, morphed, type Count } from '../base/count-up.ts';
 import { onTap } from '../base/touch.ts';
 import { interrupt, whenStill } from '../base/still.ts';
-import { createLanding } from '../widgets/landing.ts';
+import { createLanding } from './landing.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';

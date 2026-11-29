@@ -1,19 +1,19 @@
-import { uiLayer } from '../ui/base/page.ts';
-import { createDeal } from '../ui/lobby/deal.ts';
-import { createLobby } from '../ui/lobby/lobby.ts';
-import { createNegotiation } from '../ui/lobby/negotiation.ts';
-import { createOffseason } from '../ui/lobby/offseason.ts';
-import { createOpponents } from '../ui/lobby/opponents.ts';
-import { createPaint } from '../ui/lobby/paint.ts';
-import { createPaper } from '../ui/lobby/paper.ts';
-import { createPlanet } from '../ui/lobby/planet.ts';
-import type { LobbyCalls } from '../ui/lobby/calls.ts';
-import { createResult } from '../ui/lobby/result.ts';
-import { createSettingsScreen } from '../ui/lobby/settings.ts';
-import { createShip } from '../ui/lobby/ship.ts';
-import { createSponsors } from '../ui/lobby/sponsors.ts';
-import { createTeam } from '../ui/lobby/team.ts';
-import type { LobbyRows, SettingsCalls } from '../ui/widgets/settings.ts';
+import { uiLayer } from '../base/page.ts';
+import { createDeal } from './deal.ts';
+import { createLobby } from './lobby.ts';
+import { createNegotiation } from './negotiation.ts';
+import { createOffseason } from './offseason.ts';
+import { createOpponents } from './opponents.ts';
+import { createPaint } from './paint.ts';
+import { createPaper } from './paper.ts';
+import { createPlanet } from './planet.ts';
+import type { LobbyCalls } from './calls.ts';
+import { createResult } from './result.ts';
+import { createSettingsScreen } from './settings.ts';
+import { createShip } from './ship.ts';
+import { createSponsors } from './sponsors.ts';
+import { createTeam } from './team.ts';
+import type { LobbyRows, SettingsCalls } from '../widgets/settings.ts';
 
 export function createLobbyScreens(
   calls: LobbyCalls,

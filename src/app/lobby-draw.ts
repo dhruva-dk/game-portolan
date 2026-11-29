@@ -18,7 +18,7 @@ import { sponsorsView } from '../career/views/sponsors.ts';
 import { teamView } from '../career/views/team.ts';
 import { trace } from '../ui/base/trace.ts';
 import { named, nowhere, type Anchor } from '../ui/guide/bubble-host.ts';
-import type { LobbyScreens } from './lobby-screens.ts';
+import type { LobbyScreens } from '../ui/lobby/screens.ts';
 import type { Sheet, World } from './lobby-frames.ts';
 import type { CareerState } from '../career/state.ts';
 

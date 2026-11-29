@@ -1,4 +1,4 @@
-import type { Thumbs } from '../../play/player.ts';
+import type { Thumbs } from '../../play/thumbs.ts';
 import { INK, PAPER, alpha } from '../draw/ink.ts';
 import { STICK } from './input.ts';
 import { show } from '../base/page.ts';

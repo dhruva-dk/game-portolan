@@ -16,7 +16,7 @@ import { laurel } from '../draw/marks.ts';
 import { sponsorCloth } from '../draw/pennant.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { counted, type Count } from '../base/count-up.ts';
-import { createLanding } from '../widgets/landing.ts';
+import { createLanding } from './landing.ts';
 import { onTap } from '../base/touch.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';

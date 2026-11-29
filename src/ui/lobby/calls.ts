@@ -1,4 +1,4 @@
-import type { Chart, PlanetMarks } from '../../play/player.ts';
+import type { Chart, PlanetMarks } from '../../play/chart.ts';
 import type { Command, Livery, Reason, Role } from '../../career/commands.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';

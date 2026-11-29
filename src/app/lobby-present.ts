@@ -9,7 +9,7 @@ import { cameraFor, type Camera } from './framings.ts';
 import { drawLobby } from './lobby-draw.ts';
 import { startNav, type Flow, type Frame, type World } from './lobby-frames.ts';
 import type { lobbyPresenters } from './lobby-presenters.ts';
-import type { LobbyScreens } from './lobby-screens.ts';
+import type { LobbyScreens } from '../ui/lobby/screens.ts';
 
 export function lobbyPresent(o: {
   screens: LobbyScreens;

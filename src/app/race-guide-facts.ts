@@ -4,9 +4,8 @@ import {
   GUST_NOTCH,
   PLAYER_SHIP,
   type Kit,
-  type Moment,
   type Status,
-} from '../play/player.ts';
+} from '../play/status.ts';
 
 export const GUIDE_AT_SEA = { near: 150 } as const;
 
@@ -19,7 +18,7 @@ export interface Around {
   clock: number;
 }
 
-const ours = (m: Moment) => m.ship === PLAYER_SHIP;
+const ours = (m: Status['moments'][number]) => m.ship === PLAYER_SHIP;
 
 export function createSeaFacts() {
   let since: number | null = null,

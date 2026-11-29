@@ -9,7 +9,7 @@ import {
   cardLarge,
   type Actions,
 } from '../widgets/card.ts';
-import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { growFrom, shrinkBack } from './enlarge.ts';
 import { portrait } from '../draw/gull.ts';
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { figure, glyph, r2, slip, svgNode } from '../draw/ink.ts';

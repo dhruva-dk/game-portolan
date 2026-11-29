@@ -1,4 +1,4 @@
-import type { Status } from '../../play/player.ts';
+import type { Status } from '../../play/status.ts';
 import { lookingAt, type Eye, type StormDraw } from '../../render/snapshot.ts';
 import { clamp, smoother } from '../../math/scalar.ts';
 import { rotate } from '../../math/turn.ts';

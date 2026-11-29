@@ -11,7 +11,7 @@ import {
   liveryFace,
   setLivery,
   type LiveryPick,
-} from '../widgets/livery.ts';
+} from './livery.ts';
 import { die, rhumbs, rose } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
