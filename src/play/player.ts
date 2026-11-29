@@ -125,7 +125,6 @@ export interface Chart {
   runs: Uint32Array;
   land: Float32Array;
   start: Vec3;
-  ms: number;
 }
 
 export interface PlanetMarks {

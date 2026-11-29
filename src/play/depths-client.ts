@@ -5,7 +5,7 @@ import type { Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
 type Sounded =
-  | { open: Uint8Array; clear: Uint8Array; berths: Float64Array; ms: number }
+  | { open: Uint8Array; clear: Uint8Array; berths: Float64Array }
   | { match: number; spawns: Float64Array };
 
 export type Berther = (match: number, count: number) => Promise<Berthed>;
@@ -13,7 +13,7 @@ export type Berther = (match: number, count: number) => Promise<Berthed>;
 export function watersOf(
   seed: number,
   land: Land
-): Promise<{ waters: Soundings; ms: number; berth: Berther }> {
+): Promise<{ waters: Soundings; berth: Berther }> {
   const worker = new Worker(new URL('./depths-worker.ts', import.meta.url), {
     type: 'module',
   });
@@ -45,11 +45,7 @@ export function watersOf(
       }
       const b = e.data.berths,
         points = Array.from({ length: b.length / 3 }, (_, i) => vec(b, 3 * i));
-      resolve({
-        waters: { chart: charted(e.data), water: { points } },
-        ms: e.data.ms,
-        berth,
-      });
+      resolve({ waters: { chart: charted(e.data), water: { points } }, berth });
     };
     worker.onerror = (e) => reject(new Error(e.message));
     worker.postMessage({ seed, land });

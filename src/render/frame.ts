@@ -80,7 +80,8 @@ export interface FrameOptions {
 export function createFrame(
   renderer: WebGPURenderer,
   world: World,
-  options: FrameOptions
+  options: FrameOptions,
+  nextFrame: () => Promise<void>
 ) {
   renderer.setPixelRatio(SCALE);
   renderer.toneMapping = NoToneMapping;
@@ -315,7 +316,7 @@ export function createFrame(
 
   async function prime() {
     for (let k = 0; k < 2; k++) {
-      if (k > 0) await new Promise(requestAnimationFrame);
+      if (k > 0) await nextFrame();
       for (const eye of WARM) {
         cameraFor(eye);
         eyes[eye.kind].pipeline.render();

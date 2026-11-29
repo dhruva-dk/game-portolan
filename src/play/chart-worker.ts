@@ -8,8 +8,7 @@ const EVERY = 2;
 const DOTS = 14000;
 
 self.onmessage = (e: MessageEvent<{ name: string }>) => {
-  const t = performance.now(),
-    { name } = e.data,
+  const { name } = e.data,
     seed = seedOf(name);
   const land = landOf(seed);
   const lines = coastLines(land.shore);
@@ -36,7 +35,6 @@ self.onmessage = (e: MessageEvent<{ name: string }>) => {
     runs: Uint32Array.from(runs),
     land: Float32Array.from(dots),
     start: planetOf(seed, land).start.at,
-    ms: performance.now() - t,
   };
   self.postMessage(chart, {
     transfer: [chart.points.buffer, chart.runs.buffer, chart.land.buffer],
