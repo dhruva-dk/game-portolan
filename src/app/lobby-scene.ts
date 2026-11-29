@@ -9,7 +9,7 @@ import { lookOf, teamLivery } from '../play/livery-look.ts';
 import { PARTS } from '../play/lobby-camera.ts';
 import { ASIDE, BESIDE, LIFTED } from './framings.ts';
 import type { Chart, PlanetMarks } from '../play/player.ts';
-import { surveyor } from '../play/chart-preview.ts';
+import { createChartPreview } from '../play/chart-preview.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { fade, uiLayer } from '../ui/base/page.ts';
@@ -300,7 +300,7 @@ export function runLobby(
     marks = m;
   });
 
-  void surveyor()(planetSeed(world.career)).then((c) => {
+  void createChartPreview()(planetSeed(world.career)).then((c) => {
     chart = c;
     redraw();
   });

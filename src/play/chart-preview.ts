@@ -1,6 +1,6 @@
 import type { Chart } from './player.ts';
 
-export function surveyor(): (name: string) => Promise<Chart | null> {
+export function createChartPreview(): (name: string) => Promise<Chart | null> {
   let worker: Worker | null = null,
     asked: ((chart: Chart | null) => void) | null = null,
     last: Chart | null = null;
