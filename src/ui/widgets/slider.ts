@@ -1,6 +1,7 @@
 import { INK, PAPER, WASH, paperDisc, r2, roughRect } from '../draw/ink.ts';
 import { nameOf, trace } from '../base/trace.ts';
 import { own } from '../base/tap-gate.ts';
+import { reflow } from '../base/page.ts';
 
 const SLIDER = { h: 44, track: 10, knob: 12.5, notch: 5 } as const;
 
@@ -102,7 +103,7 @@ export function bindSlider(
     const kept = act.done(last);
     placeSlider(svg, id, t, kept);
     el.classList.remove('held');
-    void el.getBoundingClientRect();
+    reflow(el);
     el.classList.add('settled');
   };
   el.addEventListener('pointerup', end);

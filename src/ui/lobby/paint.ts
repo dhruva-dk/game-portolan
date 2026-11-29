@@ -15,7 +15,7 @@ import {
 } from './livery.ts';
 import { dyePot } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { piece, screen } from '../base/page.ts';
+import { piece, screen, reflow } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 
@@ -99,7 +99,7 @@ export function createPaint(calls: LobbyCalls) {
   function replay(target: Element | null | undefined, name: string) {
     if (!target) return;
     target.classList.remove(name);
-    void target.getBoundingClientRect();
+    reflow(target);
     target.classList.add(name);
   }
 

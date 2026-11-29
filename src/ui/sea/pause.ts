@@ -16,7 +16,7 @@ import {
 } from '../widgets/settings.ts';
 import { rise, sheet } from '../widgets/sheet.ts';
 import { interrupt, whenStill } from '../base/still.ts';
-import { piece, screen } from '../base/page.ts';
+import { piece, screen, reflow } from '../base/page.ts';
 import { word, type Word } from '../draw/word.ts';
 
 const PAUSE = { w: 312, h: 156, r: 29, cy: 66, words: 118 } as const;
@@ -120,7 +120,7 @@ export function createPause(
     for (const el of [pair, face])
       el?.setAttribute('transform', o.forfeit ? '' : `translate(${NARROW} 0)`);
     el.hidden = false;
-    void dim.offsetWidth;
+    reflow(dim);
     dim.style.opacity = '1';
     rise(sheetPiece, false, true);
     rise(card, true);

@@ -24,7 +24,7 @@ import {
 import { seal } from '../draw/seal.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { createRegions } from '../base/redraw.ts';
-import { piece, placed, screen, show as reveal } from '../base/page.ts';
+import { piece, placed, screen, show as reveal, reflow } from '../base/page.ts';
 import { measured, label } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
@@ -233,7 +233,7 @@ export function createSponsors(calls: LobbyCalls) {
 
   const restart = (node: HTMLElement, ...names: string[]) => {
     node.classList.remove(...names);
-    void node.offsetWidth;
+    reflow(node);
     node.classList.add(...names);
   };
 

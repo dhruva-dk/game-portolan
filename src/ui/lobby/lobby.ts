@@ -17,7 +17,7 @@ import { INK, figure, galleon, glyph, r2, slip, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
 import { laurel } from '../draw/marks.ts';
 import { rise } from '../widgets/sheet.ts';
-import { onResize, piece, screen } from '../base/page.ts';
+import { onResize, piece, screen, reflow } from '../base/page.ts';
 import { label, measured, word, type Word } from '../draw/word.ts';
 import { createOrb } from './planet-orb.ts';
 import type { LobbyCalls, ScreenName } from './calls.ts';
@@ -391,7 +391,7 @@ export function createLobby(calls: LobbyCalls) {
       const slip = corner.querySelector('#money > g');
       if (!slip || shown >= 0) return;
       slip.classList.remove('debt-in');
-      void slip.getBoundingClientRect();
+      reflow(slip);
       slip.classList.add('debt-in');
     },
     cover(on: boolean) {

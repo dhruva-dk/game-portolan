@@ -24,7 +24,7 @@ import { ROLE, STAT, least } from '../draw/stat-names.ts';
 import { laurel } from '../draw/marks.ts';
 import { LEVELS, rangeBar } from '../draw/rangebar.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { placed } from '../base/page.ts';
+import { placed, reflow } from '../base/page.ts';
 import { whenStill } from '../base/still.ts';
 import { fitted, label, word } from '../draw/word.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
@@ -287,7 +287,7 @@ export function createTeamSheet(
         if (!dealing) return;
         const at = smallAt(i),
           { after, stagger } = MOTION.deal;
-        void host.offsetWidth;
+        reflow(host);
         host.classList.add('dealt');
         host.style.setProperty('--x', `${r2(PAD - at.x)}px`);
         host.style.setProperty('--y', `${r2(PAD - at.y)}px`);

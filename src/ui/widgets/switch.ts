@@ -1,5 +1,6 @@
 import { pressable } from './button.ts';
 import { INK, PAPER, WASH, paperDisc, r2 } from '../draw/ink.ts';
+import { reflow } from '../base/page.ts';
 
 export const SWITCH = { w: 56, h: 28, hit: 44 } as const;
 
@@ -29,7 +30,7 @@ function throwSwitch(svg: SVGSVGElement, id: string, on: boolean) {
   if (!el) return;
   el.classList.toggle('on', on);
   el.classList.remove('snap');
-  void el.getBoundingClientRect();
+  reflow(el);
   el.classList.add('snap');
 }
 

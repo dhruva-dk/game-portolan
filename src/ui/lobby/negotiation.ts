@@ -14,7 +14,7 @@ import { bindPicker, pickTo, pickerFace } from '../widgets/picker.ts';
 import { seal } from '../draw/seal.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { holdable, stepperFace, stepperValue } from '../widgets/stepper.ts';
-import { piece, placed, screen } from '../base/page.ts';
+import { piece, placed, screen, reflow } from '../base/page.ts';
 import { measured, word, type Word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
@@ -204,7 +204,7 @@ export function createNegotiation(calls: LobbyCalls) {
     const face = target?.querySelector<SVGElement>('.face') ?? target;
     if (!face) return;
     face.classList.remove('refuse');
-    void face.getBoundingClientRect();
+    reflow(face);
     face.classList.add('refuse');
   }
 
@@ -231,7 +231,7 @@ export function createNegotiation(calls: LobbyCalls) {
       ) {
         const mark = part(id);
         mark?.classList.remove('ping');
-        void mark?.getBoundingClientRect();
+        reflow(mark);
         mark?.classList.add('ping');
       }
     }
@@ -300,7 +300,7 @@ export function createNegotiation(calls: LobbyCalls) {
     mark.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
     cardBox.append(mark);
     cardBox.classList.remove('struck');
-    void cardBox.getBoundingClientRect();
+    reflow(cardBox);
     cardBox.classList.add('struck');
   }
 

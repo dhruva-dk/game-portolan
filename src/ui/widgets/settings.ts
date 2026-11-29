@@ -7,6 +7,7 @@ import { whenStill } from '../base/still.ts';
 import { bindSlider, sliderFace, type Track } from './slider.ts';
 import { bindSwitch, switchFace, SWITCH } from './switch.ts';
 import { fitted, label, measured, word, type Word } from '../draw/word.ts';
+import { reflow } from '../base/page.ts';
 
 export type Settings = {
   sound: number;
@@ -295,14 +296,14 @@ export function createSettingsSheet(
             const seed = svg.querySelector<SVGElement>('#seed');
             const refused = () => {
               seed?.classList.remove('refuse');
-              void seed?.getBoundingClientRect();
+              reflow(seed);
               seed?.classList.add('refuse');
             };
             clip.writeText(lobby.seed).then(() => {
               const answer = svg.querySelector<SVGElement>('#copied');
               if (!answer) return;
               answer.classList.remove('copied');
-              void answer.getBoundingClientRect();
+              reflow(answer);
               answer.classList.add('copied');
               whenStill(answer, () => answer.classList.remove('copied'));
             }, refused);

@@ -27,7 +27,7 @@ import {
 import { createJuice } from './feedback.ts';
 import { createMinimap, type More } from './minimap.ts';
 import { onHold, onTap } from '../base/touch.ts';
-import { piece, show, viewport } from '../base/page.ts';
+import { piece, show, viewport, reflow } from '../base/page.ts';
 import {
   FIRE,
   GUST,
@@ -160,7 +160,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
     busy = false;
   const shake = (el: Element) => {
     el.classList.remove('refuse');
-    void el.getBoundingClientRect();
+    reflow(el);
     el.classList.add('refuse');
   };
   const slots = Array.from({ length: HEAL_SLOTS }, (_, i) => {

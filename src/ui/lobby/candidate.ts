@@ -9,6 +9,7 @@ import { grouped } from '../base/number-text.ts';
 import { measured, word, type Word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { nameOf, trace } from '../base/trace.ts';
+import { reflow } from '../base/page.ts';
 
 export type Act = 'report' | 'approach' | 'negotiate';
 
@@ -104,7 +105,7 @@ export function refuse(el: Element | null) {
   const face = el?.querySelector<SVGElement>('.face');
   if (!face) return;
   face.classList.remove('refuse');
-  void face.getBoundingClientRect();
+  reflow(face);
   face.classList.add('refuse');
 }
 

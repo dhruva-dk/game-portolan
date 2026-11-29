@@ -3,6 +3,7 @@ import { MOTION, SIZE } from '../base/tokens.ts';
 import { INK, r2, roughRect } from '../draw/ink.ts';
 import { interrupt, whenStill } from '../base/still.ts';
 import { nameOf, trace } from '../base/trace.ts';
+import { reflow } from '../base/page.ts';
 
 export const RISE = 28;
 
@@ -51,7 +52,7 @@ export function rise(
       el.style.transform = lift;
       el.style.opacity = '0';
       el.hidden = false;
-      void el.offsetWidth;
+      reflow(el);
     }
     el.style.transition = `transform ${ms}ms ${ease}, opacity ${ms * 0.7}ms ease`;
     el.style.transform = '';

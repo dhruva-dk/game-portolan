@@ -18,7 +18,7 @@ import {
   svgNode,
 } from '../draw/ink.ts';
 import { STAT, least } from '../draw/stat-names.ts';
-import { fade, piece, placed, screen } from '../base/page.ts';
+import { fade, piece, placed, screen, reflow } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
@@ -465,7 +465,7 @@ export function createPaper(calls: LobbyCalls) {
     trace('screen', `refused on screen: ${nameOf(target)}`);
     if (!target) return;
     target.classList.remove('refuse');
-    void target.getBoundingClientRect();
+    reflow(target);
     target.classList.add('refuse');
   }
 
@@ -513,7 +513,7 @@ export function createPaper(calls: LobbyCalls) {
     next.classList.toggle('heavy', v.kind === 'special');
     body.classList.remove('quaking');
     if (v.kind === 'special') {
-      void body.getBoundingClientRect();
+      reflow(body);
       body.classList.add('quaking');
     }
     next.querySelectorAll<SVGElement>('.link').forEach((link) => {

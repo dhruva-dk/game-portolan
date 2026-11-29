@@ -12,6 +12,7 @@ import {
   slip,
   svgNode,
 } from '../draw/ink.ts';
+import { reflow } from '../base/page.ts';
 
 export const VITALS = { w: 116, h: 60 } as const;
 
@@ -191,7 +192,7 @@ export function createVitals(face: HTMLElement) {
 
   const restart = (el: Element, name: string) => {
     el.classList.remove(name);
-    void el.getBoundingClientRect();
+    reflow(el);
     el.classList.add(name);
   };
 

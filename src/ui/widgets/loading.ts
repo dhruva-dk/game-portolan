@@ -2,6 +2,7 @@ import { whenStill } from '../base/still.ts';
 import { MOTION } from '../base/tokens.ts';
 import { INK, PAPER, WASH, galleon } from '../draw/ink.ts';
 import { rhumbs, rose } from '../draw/marks.ts';
+import { reflow } from '../base/page.ts';
 
 const LOADING = {
   page: { w: 960, h: 640 },
@@ -52,7 +53,7 @@ export function createLoading() {
     if (!instant) swing.commitStyles();
     swing.cancel();
     swing = null;
-    void needle.getBoundingClientRect();
+    reflow(needle);
     needle.style.transition = instant
       ? 'none'
       : `transform ${MOTION.loading.settle}ms ${MOTION.loading.ease}`;
@@ -71,7 +72,7 @@ export function createLoading() {
       el.style.transition = instant
         ? 'none'
         : `opacity ${MOTION.loading.fade}ms ${on ? 'ease' : 'ease-in'}`;
-      void el.offsetWidth;
+      reflow(el);
       el.style.opacity = on ? '1' : '0';
       return new Promise((done) => {
         changing = done;

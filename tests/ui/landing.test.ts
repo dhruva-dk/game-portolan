@@ -32,8 +32,8 @@ class Box {
     },
     remove: (c: string) => this.classes.delete(c),
   };
-  get offsetWidth() {
-    return 0;
+  getBoundingClientRect() {
+    return { width: 0, height: 0 };
   }
   append(...kids: Box[]) {
     for (const k of kids) {

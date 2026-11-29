@@ -570,8 +570,7 @@ const THREE = [
 
 const LAYOUT = [
   {
-    selector:
-      "CallExpression[callee.property.name='getBoundingClientRect']:not(UnaryExpression[operator='void'] *)",
+    selector: "CallExpression[callee.property.name='getBoundingClientRect']",
     message:
       'Draw from your own numbers: layout read while drawing is caught mid-animation',
   },
@@ -582,7 +581,7 @@ const LAYOUT = [
   },
   {
     selector:
-      "MemberExpression[property.name=/^(offset(Width|Height|Top|Left)|client(Width|Height))$/]:not(UnaryExpression[operator='void'] *)",
+      'MemberExpression[property.name=/^(offset(Width|Height|Top|Left)|client(Width|Height))$/]',
     message:
       'Draw from your own numbers: layout read while drawing is caught mid-animation',
   },

@@ -1,5 +1,5 @@
 import { createTicker, type Count } from '../base/count-up.ts';
-import { placed } from '../base/page.ts';
+import { placed, reflow } from '../base/page.ts';
 import { whenStill } from '../base/still.ts';
 import { cancel, later } from '../base/timers.ts';
 
@@ -62,7 +62,7 @@ export function createLanding(body: HTMLElement, leaves: 'tossed' | 'leafed') {
       if (!old) return;
       finished(old);
       old.classList.remove('landed');
-      void old.offsetWidth;
+      reflow(old);
       old.classList.add(leaves);
       whenStill(old, () => old.remove(), { subtree: true });
     },

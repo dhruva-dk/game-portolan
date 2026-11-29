@@ -20,7 +20,7 @@ import {
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, WASH, alpha, glyph, slip, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
-import { onResize, piece, screen, viewport } from '../base/page.ts';
+import { onResize, piece, screen, viewport, reflow } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { trace as note } from '../base/trace.ts';
@@ -405,7 +405,7 @@ export function createPlanet(calls: LobbyCalls) {
         card.hidden = false;
         drawSlip(true);
         card.classList.remove('arrive');
-        void card.offsetWidth;
+        reflow(card);
         card.classList.add('arrive');
       });
       calls.scene.planet(true);

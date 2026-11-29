@@ -12,6 +12,7 @@ import { pressable } from '../widgets/button.ts';
 import { emblemAt, liveryColors } from '../draw/emblem.ts';
 import { FAINT, SPACE } from '../base/tokens.ts';
 import { GILT, INK, r2, roughCircle, slip } from '../draw/ink.ts';
+import { reflow } from '../base/page.ts';
 
 export type Swatch = { chosen: boolean; faint: boolean };
 
@@ -252,7 +253,7 @@ export function bindLivery(
           const face = el?.querySelector<SVGElement>('.face'),
             answer = pick(kind, i) === false ? 'refuse' : 'answer';
           face?.classList.remove('answer', 'refuse');
-          void face?.getBoundingClientRect();
+          reflow(face);
           face?.classList.add(answer);
         },
         `${kind}-${i}`

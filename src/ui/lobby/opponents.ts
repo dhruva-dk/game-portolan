@@ -10,7 +10,7 @@ import { least } from '../draw/stat-names.ts';
 import { createList } from '../widgets/list.ts';
 import { LEVELS, rangeBar } from '../draw/rangebar.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { piece, placed, screen } from '../base/page.ts';
+import { piece, placed, screen, reflow } from '../base/page.ts';
 import { fitted, label } from '../draw/word.ts';
 import { grouped } from '../base/number-text.ts';
 import type { LobbyCalls } from './calls.ts';
@@ -107,7 +107,7 @@ const rowsKey = (v: OpponentsView) => JSON.stringify(v);
 function shake(el: Element | null) {
   if (!el) return;
   el.classList.remove('refuse');
-  void el.getBoundingClientRect();
+  reflow(el);
   el.classList.add('refuse');
 }
 

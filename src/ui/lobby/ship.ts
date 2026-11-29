@@ -22,7 +22,7 @@ import {
 } from '../draw/ink.ts';
 import { dyePot } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { piece, screen } from '../base/page.ts';
+import { piece, screen, reflow } from '../base/page.ts';
 import { word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { nameOf, trace } from '../base/trace.ts';
@@ -91,7 +91,7 @@ export function createShip(calls: LobbyCalls) {
   function replay(target: Element | null | undefined, name: string) {
     if (!target) return;
     target.classList.remove(name);
-    void target.getBoundingClientRect();
+    reflow(target);
     target.classList.add(name);
   }
 
@@ -354,7 +354,7 @@ export function createShip(calls: LobbyCalls) {
     if (!bar) return;
     bar.style.transition = 'none';
     bar.style.transform = `scaleX(${r2(from / most)})`;
-    void bar.getBoundingClientRect();
+    reflow(bar);
     bar.style.transition = '';
     bar.style.transform = `scaleX(${r2(to / most)})`;
   }
@@ -432,7 +432,7 @@ export function createShip(calls: LobbyCalls) {
     if (marker) {
       marker.style.transition = 'none';
       marker.setAttribute('style', pickAt(v, before.pick));
-      void marker.getBoundingClientRect();
+      reflow(marker);
       marker.setAttribute('style', pickAt(v));
     }
     countUp('design-figure', before.design, v.design);

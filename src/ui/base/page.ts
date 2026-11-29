@@ -71,8 +71,8 @@ export function fade(
   });
 }
 
-export function reflow(el: HTMLElement) {
-  void el.offsetWidth;
+export function reflow(el: Element | null | undefined) {
+  void el?.getBoundingClientRect();
 }
 
 export const boxOf = (el: Element): DOMRect => el.getBoundingClientRect();

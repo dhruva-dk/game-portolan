@@ -3,6 +3,7 @@ import { MOTION } from '../base/tokens.ts';
 import { r2 } from '../draw/ink.ts';
 import { interrupt, whenStill } from '../base/still.ts';
 import { nameOf, trace } from '../base/trace.ts';
+import { reflow } from '../base/page.ts';
 
 type Enlarging = { large: HTMLElement; under: () => readonly HTMLElement[] };
 
@@ -24,7 +25,7 @@ export function growFrom(
   large.style.transform = squeezed(cardW);
   large.style.opacity = '0';
   large.hidden = false;
-  void large.offsetWidth;
+  reflow(large);
   large.style.transition = `transform ${ms}ms ${ease}, opacity ${ms * 0.6}ms ease`;
   large.style.transform = '';
   large.style.opacity = '1';

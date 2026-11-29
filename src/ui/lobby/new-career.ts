@@ -14,7 +14,7 @@ import {
 } from './livery.ts';
 import { die, rhumbs, rose } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { piece, screen } from '../base/page.ts';
+import { piece, screen, reflow } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { NewCareerCalls } from './calls.ts';
 import { whenStill } from '../base/still.ts';
@@ -126,7 +126,7 @@ export function createNewCareer(calls: NewCareerCalls) {
     trace('screen', `refused on screen: ${nameOf(target)}`);
     if (!target) return;
     target.classList.remove('refuse');
-    void target.getBoundingClientRect();
+    reflow(target);
     target.classList.add('refuse');
   }
 
@@ -150,7 +150,7 @@ export function createNewCareer(calls: NewCareerCalls) {
     if (v.start.faint) disarm();
     if (before?.start.faint && !v.start.faint) {
       face.classList.remove('waking');
-      void face.getBoundingClientRect();
+      reflow(face);
       face.classList.add('waking');
     }
   }
@@ -185,7 +185,7 @@ export function createNewCareer(calls: NewCareerCalls) {
   function roll() {
     const dieMark = part('roll-die');
     dieMark?.classList.remove('rolling');
-    void dieMark?.getBoundingClientRect();
+    reflow(dieMark);
     dieMark?.classList.add('rolling');
     const seed = calls.roll();
     const id = later('roll lands', MOTION.roll.land, () => {
@@ -283,7 +283,7 @@ export function createNewCareer(calls: NewCareerCalls) {
       body.style.transition = 'none';
       body.style.transform = `translateX(${-RISE}px)`;
       body.style.opacity = '0';
-      void body.offsetWidth;
+      reflow(body);
       body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
       body.style.transform = '';
       body.style.opacity = '1';

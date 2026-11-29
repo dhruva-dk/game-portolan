@@ -2,7 +2,7 @@ import { clock } from '../base/time-text.ts';
 import { MOTION } from '../base/tokens.ts';
 import { DUSK, INK, alpha, figure, glyph, svgNode } from '../draw/ink.ts';
 import { rise, sheet } from '../widgets/sheet.ts';
-import { piece, screen } from '../base/page.ts';
+import { piece, screen, reflow } from '../base/page.ts';
 
 const SETTLING = { w: 300, h: 120, size: 40, glyph: 40 } as const;
 
@@ -44,7 +44,7 @@ export function createSettling() {
     show(on: boolean) {
       if (on) {
         el.hidden = false;
-        void dim.offsetWidth;
+        reflow(dim);
         dim.style.opacity = '1';
         spin ??=
           storm?.animate([{ rotate: '0deg' }, { rotate: '360deg' }], {
