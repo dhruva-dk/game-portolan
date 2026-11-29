@@ -7,6 +7,12 @@ import type {
   ResultView,
 } from '../../../src/career/views/result.ts';
 import type { OffseasonPages } from '../../../src/career/views/offseason.ts';
+import { sheeted, unsheeted } from '../../../src/ui/lobby/team-sheet.ts';
+import type {
+  SheetCard,
+  TeamSheetView,
+} from '../../../src/career/views/opponents.ts';
+import type { CardView } from '../../../src/career/views/card.ts';
 
 const race = {} as ResultView,
   money = {} as MoneyView;
@@ -45,4 +51,62 @@ test('the offseason lands its page, a continue finishes first and then asks for 
   });
   const h = seasoned(s, { type: 'Hide' });
   assert.deepEqual([h.page, h.finishes, h.hides], [0, 1, 1]);
+});
+
+test('a team sheet builds once per team, grows and shrinks its card, resolves it frame by frame and goes away', () => {
+  const face = (lo: number, hi: number) =>
+    ({ stars: { lo, hi }, stats: [], wage: null }) as unknown as CardView;
+  const card = (exact: boolean, pinned = false) =>
+    ({ card: face(exact ? 2 : 0, exact ? 2 : 5), exact, pinned }) as SheetCard;
+  const sheet = (team: number, c: SheetCard) =>
+    ({ team, cards: [c] }) as unknown as TeamSheetView;
+  const opened = sheeted(unsheeted, {
+    type: 'Show',
+    next: { view: sheet(1, card(false)), enlarged: null },
+    at: 0,
+  });
+  assert.deepEqual([opened.builds, opened.aways, opened.over], [1, 0, false]);
+  const grown = sheeted(opened, {
+    type: 'Show',
+    next: { view: sheet(1, card(false)), enlarged: 0 },
+    at: 0,
+  });
+  assert.deepEqual([grown.builds, grown.grows, grown.enlarged], [1, 1, 0]);
+  const resolving = sheeted(grown, {
+    type: 'Show',
+    next: { view: sheet(1, card(true)), enlarged: 0 },
+    at: 100,
+  });
+  assert.deepEqual([resolving.frames, resolving.resolve?.t], [true, 0]);
+  const ended = sheeted(resolving, { type: 'Frame', at: 100 + 1e9 });
+  assert.deepEqual([ended.frames, ended.resolve?.t], [false, 1]);
+  const stamped = sheeted(ended, {
+    type: 'Show',
+    next: { view: sheet(1, card(true, true)), enlarged: 0 },
+    at: 200,
+  });
+  assert.equal(stamped.stamps, 1);
+  const shrunk = sheeted(resolving, {
+    type: 'Show',
+    next: { view: sheet(1, card(true)), enlarged: null },
+    at: 150,
+  });
+  assert.deepEqual(
+    [shrunk.shrinks, shrunk.instant, shrunk.resolve, shrunk.frames],
+    [1, false, null, false]
+  );
+  const swapped = sheeted(grown, {
+    type: 'Show',
+    next: { view: sheet(2, card(true)), enlarged: null },
+    at: 0,
+  });
+  assert.deepEqual(
+    [swapped.builds, swapped.aways, swapped.how, swapped.over],
+    [2, 1, 'swap-out', true]
+  );
+  const away = sheeted(swapped, { type: 'Show', next: null, at: 0 });
+  assert.deepEqual([away.view, away.aways, away.how], [null, 2, 'swap-away']);
+  assert.equal(sheeted(away, { type: 'Show', next: null, at: 0 }), away);
+  assert.equal(sheeted(away, { type: 'Reset' }), away);
+  assert.equal(sheeted(swapped, { type: 'Reset' }).resets, 1);
 });

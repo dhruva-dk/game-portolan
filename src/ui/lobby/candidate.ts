@@ -152,6 +152,21 @@ export function between(a: CardView, b: CardView, t: number): CardView {
 
 const settle = (t: number) => 1 - (1 - t) ** 3;
 
+export interface Resolving {
+  readonly from: CardView;
+  readonly to: CardView;
+  readonly start: number;
+  readonly t: number;
+}
+
+export const resolvedAt = (r: Resolving, at: number): Resolving => {
+  const ms = MOTION.number.ms;
+  return { ...r, t: ms > 0 ? Math.min(1, (at - r.start) / ms) : 1 };
+};
+
+export const resolvedFace = (r: Resolving): CardView =>
+  between(r.from, r.to, settle(r.t));
+
 export function resolving(
   from: CardView,
   to: CardView,

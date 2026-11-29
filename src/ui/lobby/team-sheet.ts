@@ -4,7 +4,8 @@ import type {
   SheetSeat,
   TeamSheetView,
 } from '../../career/views/opponents.ts';
-import { createRegions } from '../base/redraw.ts';
+import { now } from '../base/clock.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { pressable } from '../widgets/button.ts';
 import {
   CANDIDATE,
@@ -27,7 +28,14 @@ import { sheet } from '../widgets/sheet.ts';
 import { placed, reflow } from '../base/page.ts';
 import { whenStill } from '../base/still.ts';
 import { fitted, label, word } from '../draw/word.ts';
-import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
+import {
+  actionRow,
+  bindActs,
+  resolvedAt,
+  resolvedFace,
+  type Acting,
+  type Resolving,
+} from './candidate.ts';
 import type { LobbyCalls } from './calls.ts';
 
 const PAD = SPACE.pad - 2;
@@ -190,113 +198,241 @@ const enlargeable = (c: SheetCard) => c.card !== null;
 
 export type SheetShown = { view: TeamSheetView; enlarged: number | null };
 
-type Shown = {
-  view: TeamSheetView;
-  node: HTMLElement;
-  under: HTMLElement[];
-  smalls: HTMLElement[];
-  large: HTMLElement;
-  enlarged: number | null;
-  tween: (() => void) | null;
+const keyOf = (c: SheetCard) => JSON.stringify(c);
+
+export interface Sheeted {
+  readonly view: TeamSheetView | null;
+  readonly enlarged: number | null;
+  readonly builds: number;
+  readonly over: boolean;
+  readonly opened: boolean;
+  readonly aways: number;
+  readonly how: 'swap-out' | 'swap-away';
+  readonly resets: number;
+  readonly smalls: readonly string[];
+  readonly large: string;
+  readonly grows: number;
+  readonly shrinks: number;
+  readonly instant: boolean;
+  readonly resolve: (Resolving & { readonly card: SheetCard }) | null;
+  readonly frames: boolean;
+  readonly stamps: number;
+}
+
+export type SheetEvent =
+  | {
+      readonly type: 'Show';
+      readonly next: SheetShown | null;
+      readonly at: number;
+    }
+  | { readonly type: 'Reset' };
+
+export const unsheeted: Sheeted = {
+  view: null,
+  enlarged: null,
+  builds: 0,
+  over: false,
+  opened: false,
+  aways: 0,
+  how: 'swap-out',
+  resets: 0,
+  smalls: [],
+  large: '',
+  grows: 0,
+  shrinks: 0,
+  instant: false,
+  resolve: null,
+  frames: false,
+  stamps: 0,
 };
+
+const still = { resolve: null, frames: false } as const;
+
+function opened(s: Sheeted, v: TeamSheetView, i: number | null): Sheeted {
+  const over = s.view !== null;
+  const built: Sheeted = {
+    ...s,
+    ...still,
+    view: v,
+    enlarged: i,
+    builds: s.builds + 1,
+    over,
+    opened: i !== null,
+    aways: over ? s.aways + 1 : s.aways,
+    how: 'swap-out',
+    smalls: v.cards.map(keyOf),
+    large: '',
+  };
+  const c = i === null ? undefined : v.cards[i];
+  return c?.card ? { ...built, large: keyOf(c) } : built;
+}
+
+function updated(
+  s: Sheeted,
+  before: TeamSheetView,
+  v: TeamSheetView,
+  enlarged: number | null,
+  at: number
+): Sheeted {
+  const n: Sheeted = { ...s, view: v, smalls: v.cards.map(keyOf) };
+  if (s.enlarged !== null && enlarged === null)
+    return {
+      ...n,
+      ...still,
+      enlarged: null,
+      shrinks: s.shrinks + 1,
+      instant: !v.cards[s.enlarged]?.card,
+    };
+  if (enlarged !== null && s.enlarged !== enlarged) {
+    const c = v.cards[enlarged];
+    return {
+      ...n,
+      enlarged,
+      grows: s.grows + 1,
+      large: c?.card ? keyOf(c) : s.large,
+    };
+  }
+  if (s.enlarged === null) return n;
+  const was = before.cards[s.enlarged],
+    card = v.cards[s.enlarged];
+  if (!card?.card) return n;
+  const resolves = !!was?.card && !was.exact && card.exact;
+  return {
+    ...n,
+    large: keyOf(card),
+    ...(resolves && was?.card
+      ? {
+          resolve: { from: was.card, to: card.card, start: at, t: 0, card },
+          frames: true,
+        }
+      : {}),
+    stamps: was && !was.pinned && card.pinned ? s.stamps + 1 : s.stamps,
+  };
+}
+
+export function sheeted(s: Sheeted, e: SheetEvent | Clocked): Sheeted {
+  switch (e.type) {
+    case 'Show': {
+      const next = e.next;
+      if (next === null)
+        return s.view === null
+          ? s
+          : {
+              ...s,
+              ...still,
+              view: null,
+              enlarged: null,
+              aways: s.aways + 1,
+              how: 'swap-away',
+            };
+      if (s.view?.team === next.view.team)
+        return updated(s, s.view, next.view, next.enlarged, e.at);
+      return opened(s, next.view, next.enlarged);
+    }
+    case 'Reset':
+      return s.view === null
+        ? s
+        : { ...s, ...still, view: null, enlarged: null, resets: s.resets + 1 };
+    case 'Frame': {
+      if (!s.resolve) return s;
+      const resolve = { ...resolvedAt(s.resolve, e.at), card: s.resolve.card };
+      return { ...s, resolve, frames: resolve.t < 1 };
+    }
+    default:
+      return s;
+  }
+}
+
+export interface TeamSheet {
+  team(): number | null;
+  show(next: SheetShown | null): void;
+  reset(): void;
+}
 
 export function createTeamSheet(
   calls: LobbyCalls,
   host: HTMLElement,
   o: { closable?: boolean } = {}
-) {
-  const regions = createRegions();
-  let shown: Shown | null = null;
+): TeamSheet {
   const closable = o.closable ?? false;
   function largeArt(c: SheetCard, face: CardView) {
     if (c.report === null) return cardFront(face, 43);
     return cardCandidate(face, candidacy(c), 43);
   }
 
-  function drawLarge(s: Shown) {
-    const c = s.enlarged === null ? null : s.view.cards[s.enlarged];
-    if (!c || !c.card) return;
-    const card = c.card;
-    regions.draw(s.large, JSON.stringify(c), () => {
-      const acts = c.report !== null,
-        h = acts ? CANDIDATE.h + GAP + ACT.h : CARD.h;
-      const svg = svgNode(
-        CARD.w,
-        h,
-        `<g id="large"><g class="art">${largeArt(c, card)}</g></g>` +
-          (acts
-            ? actionRow(acting(c), 'large', {
-                x: 0,
-                y: CANDIDATE.h + GAP,
-                w: CANDIDATE.w,
-                h: ACT.h,
-              })
-            : '')
-      );
-      s.large.replaceChildren(svg);
-      s.large.style.height = `${h}px`;
-      pressable(
-        svg.querySelector<SVGElement>('#large'),
-        () => calls.enlarge(null),
-        'large'
-      );
-      if (acts) bindActs(svg, acting(c), card.person, 'large', calls);
-    });
-  }
-
-  const enlarging = (s: Shown) => ({ large: s.large, under: () => s.under });
-
-  function enlarge(i: number) {
-    const s = shown;
-    if (!s) return;
-    s.enlarged = i;
-    drawLarge(s);
-    const at = smallAt(i);
-    growFrom(
-      enlarging(s),
-      { x: at.x + SMALL.w / 2 - BIG.x, y: at.y + SMALL.h / 2 - BIG.y },
-      SMALL.w
+  const current = () =>
+    Array.from(host.children).findLast(
+      (c): c is HTMLElement =>
+        c instanceof HTMLElement &&
+        !c.classList.contains('swap-out') &&
+        !c.classList.contains('swap-away')
+    ) ?? null;
+  const parts = (node: HTMLElement) => {
+    const kids = Array.from(node.children).filter(
+      (c): c is HTMLElement => c instanceof HTMLElement
     );
+    const large = kids[kids.length - 1];
+    return { under: kids.slice(0, -1), smalls: kids.slice(1, -1), large };
+  };
+
+  function drawLarge(large: HTMLElement, c: SheetCard) {
+    const card = c.card;
+    if (!card) return;
+    const acts = c.report !== null,
+      h = acts ? CANDIDATE.h + GAP + ACT.h : CARD.h;
+    const svg = svgNode(
+      CARD.w,
+      h,
+      `<g id="large"><g class="art">${largeArt(c, card)}</g></g>` +
+        (acts
+          ? actionRow(acting(c), 'large', {
+              x: 0,
+              y: CANDIDATE.h + GAP,
+              w: CANDIDATE.w,
+              h: ACT.h,
+            })
+          : '')
+    );
+    large.replaceChildren(svg);
+    large.style.height = `${h}px`;
+    pressable(
+      svg.querySelector<SVGElement>('#large'),
+      () => calls.enlarge(null),
+      'large'
+    );
+    if (acts) bindActs(svg, acting(c), card.person, 'large', calls);
   }
 
-  function shrink(instant = false) {
-    const s = shown;
-    if (!s || s.enlarged === null) return;
-    s.enlarged = null;
-    s.tween?.();
-    shrinkBack(enlarging(s), SMALL.w, instant);
+  function drawSmall(
+    host: HTMLElement,
+    c: SheetCard,
+    i: number,
+    dealing: boolean
+  ) {
+    const svg = svgNode(
+      SMALL.w,
+      SMALL.h,
+      `<g id="small-${c.seat}"${c.helm ? ' data-guide="owner"' : ''}>${small(c, i)}</g>`
+    );
+    host.replaceChildren(svg);
+    if (enlargeable(c))
+      pressable(
+        svg.querySelector<SVGElement>(`#small-${c.seat}`),
+        () => calls.enlarge(i),
+        `card-${c.seat}`
+      );
+    host.classList.remove('dealt');
+    if (!dealing) return;
+    const at = smallAt(i),
+      { after, stagger } = MOTION.deal;
+    reflow(host);
+    host.classList.add('dealt');
+    host.style.setProperty('--x', `${r2(PAD - at.x)}px`);
+    host.style.setProperty('--y', `${r2(PAD - at.y)}px`);
+    host.style.animationDelay = `${after + MOTION.swap.after + i * stagger}ms`;
   }
 
-  function drawSmalls(s: Shown, dealing: boolean) {
-    s.view.cards.forEach((c, i) => {
-      const host = s.smalls[i];
-      regions.draw(host, JSON.stringify(c), () => {
-        const svg = svgNode(
-          SMALL.w,
-          SMALL.h,
-          `<g id="small-${c.seat}"${c.helm ? ' data-guide="owner"' : ''}>${small(c, i)}</g>`
-        );
-        host.replaceChildren(svg);
-        if (enlargeable(c))
-          pressable(
-            svg.querySelector<SVGElement>(`#small-${c.seat}`),
-            () => calls.enlarge(i),
-            `card-${c.seat}`
-          );
-        host.classList.remove('dealt');
-        if (!dealing) return;
-        const at = smallAt(i),
-          { after, stagger } = MOTION.deal;
-        reflow(host);
-        host.classList.add('dealt');
-        host.style.setProperty('--x', `${r2(PAD - at.x)}px`);
-        host.style.setProperty('--y', `${r2(PAD - at.y)}px`);
-        host.style.animationDelay = `${after + MOTION.swap.after + i * stagger}ms`;
-      });
-    });
-  }
-
-  function build(v: TeamSheetView): Shown {
+  function build(v: TeamSheetView, over: boolean) {
     const node = placed(host, 0, 0, SIDE.w, SIDE.h);
     node.append(
       svgNode(
@@ -323,92 +459,69 @@ export function createTeamSheet(
     });
     const large = placed(node, BIG.x, BIG.y, BIG.w, BIG.h);
     large.hidden = true;
-    const s: Shown = {
-      view: v,
-      node,
-      under: [lines, ...smalls],
-      smalls,
-      large,
-      enlarged: null,
-      tween: null,
-    };
-    drawSmalls(s, true);
-    return s;
-  }
-
-  function away(s: Shown, how: 'swap-out' | 'swap-away') {
-    s.tween?.();
-    s.node.inert = true;
-    s.node.classList.remove('swap-in');
-    s.node.classList.add(how);
-    whenStill(s.node, () => s.node.remove(), { subtree: true });
-  }
-
-  function open(v: TeamSheetView, i: number | null) {
-    if (shown) away(shown, 'swap-out');
-    const s = build(v);
-    s.node.classList.add('swap-in');
-    if (shown) s.node.style.setProperty('--d', `${MOTION.swap.after}ms`);
-    shown = s;
+    v.cards.forEach((c, i) => drawSmall(smalls[i], c, i, true));
+    node.classList.add('swap-in');
+    if (over) node.style.setProperty('--d', `${MOTION.swap.after}ms`);
     host.hidden = false;
-    if (i === null) return;
-    s.enlarged = i;
-    drawLarge(s);
-    s.large.hidden = false;
-    for (const u of s.under) {
-      u.style.opacity = '0';
-      u.style.pointerEvents = 'none';
-    }
   }
 
-  function update(s: Shown, v: TeamSheetView, enlarged: number | null) {
-    const before = s.view;
-    s.view = v;
-    drawSmalls(s, false);
-    if (s.enlarged !== null && enlarged === null) {
-      shrink(!v.cards[s.enlarged]?.card);
-      return;
-    }
-    if (enlarged !== null && s.enlarged !== enlarged) {
-      enlarge(enlarged);
-      return;
-    }
-    if (s.enlarged === null) return;
-    const was = before.cards[s.enlarged],
-      now = v.cards[s.enlarged];
-    if (!now?.card) return;
-    drawLarge(s);
-    if (was?.card && !was.exact && now.exact) {
-      const from = was.card,
-        to = now.card;
-      s.tween?.();
-      s.tween = resolving(from, to, (face) => {
-        const art = s.large.querySelector('#large .art');
-        if (art) art.innerHTML = largeArt(now, face);
-      });
-    }
-    if (was && !was.pinned && now.pinned)
-      s.large.querySelector('#pin')?.classList.add('stamp');
+  function away(node: HTMLElement, how: 'swap-out' | 'swap-away') {
+    node.inert = true;
+    node.classList.remove('swap-in');
+    node.classList.add(how);
+    whenStill(node, () => node.remove(), { subtree: true });
   }
+
+  const draw = (was: Sheeted, s: Sheeted) => {
+    if (s.aways !== was.aways) {
+      const old = current();
+      if (old) away(old, s.how);
+    }
+    if (s.resets !== was.resets) current()?.remove();
+    const built = s.builds !== was.builds;
+    if (built && s.view) build(s.view, s.over);
+    const node = current(),
+      v = s.view;
+    if (!node || !v) return;
+    const p = parts(node),
+      on = s.enlarged === null ? undefined : v.cards[s.enlarged];
+    if (!built)
+      v.cards.forEach((c, i) => {
+        if (s.smalls[i] !== was.smalls[i]) drawSmall(p.smalls[i], c, i, false);
+      });
+    if (on && s.large !== '' && (built || s.large !== was.large))
+      drawLarge(p.large, on);
+    if (built && s.opened) {
+      p.large.hidden = false;
+      for (const u of p.under) {
+        u.style.opacity = '0';
+        u.style.pointerEvents = 'none';
+      }
+    }
+    const enlarging = { large: p.large, under: () => p.under };
+    if (s.grows !== was.grows && s.enlarged !== null) {
+      const at = smallAt(s.enlarged);
+      growFrom(
+        enlarging,
+        { x: at.x + SMALL.w / 2 - BIG.x, y: at.y + SMALL.h / 2 - BIG.y },
+        SMALL.w
+      );
+    }
+    if (s.shrinks !== was.shrinks) shrinkBack(enlarging, SMALL.w, s.instant);
+    const r = s.resolve;
+    if (r && r !== was.resolve && r.start === was.resolve?.start) {
+      const art = p.large.querySelector('#large .art');
+      if (art) art.innerHTML = largeArt(r.card, resolvedFace(r));
+    }
+    if (s.stamps !== was.stamps)
+      p.large.querySelector('#pin')?.classList.add('stamp');
+  };
+
+  const held = hold<Sheeted, SheetEvent>(unsheeted, sheeted, draw);
 
   return {
-    team: (): number | null => shown?.view.team ?? null,
-    show(next: SheetShown | null) {
-      if (next === null) {
-        if (shown) away(shown, 'swap-away');
-        shown = null;
-        return;
-      }
-      if (shown?.view.team === next.view.team)
-        update(shown, next.view, next.enlarged);
-      else open(next.view, next.enlarged);
-    },
-    reset() {
-      if (shown) {
-        shown.tween?.();
-        shown.node.remove();
-      }
-      shown = null;
-    },
+    team: () => held.state.view?.team ?? null,
+    show: (next) => held.send({ type: 'Show', next, at: now() }),
+    reset: () => held.send({ type: 'Reset' }),
   };
 }
