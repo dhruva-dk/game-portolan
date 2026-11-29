@@ -262,6 +262,11 @@ const NO_WALL_TIME = {
       property,
       message: 'Time comes from the one clock (ui/base/clock.ts)',
     })),
+    {
+      object: 'AbortSignal',
+      property: 'timeout',
+      message: 'Time comes from the one clock (ui/base/clock.ts)',
+    },
   ],
 };
 
