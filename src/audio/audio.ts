@@ -97,7 +97,7 @@ function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
       level: number,
       at: number,
       dt: number,
-      sounding = true
+      playing = true
     ) {
       const { scene, status } = hearing;
       deeds.length = 0;
@@ -120,7 +120,7 @@ function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
           });
       }
       const b = listen.listen(hearing, dt, calls);
-      if (!sounding) return;
+      if (!playing) return;
       mixer.level(level, at);
       bed.steer(levelsOf(b, lv), at);
       for (const call of calls) play(call, scene.eye, at);

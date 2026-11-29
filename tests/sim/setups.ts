@@ -51,7 +51,7 @@ export const HANDY: ShipValues = {
 type Sighted = Omit<Seen, 'hull' | 'shield'> &
   Partial<Pick<Seen, 'hull' | 'shield'>>;
 
-export const aboard = (s: Sighted, values: ShipValues = EVEN_SHIP): Own => {
+export const ownOf = (s: Sighted, values: ShipValues = EVEN_SHIP): Own => {
   const crew = s.crew ?? crewOf(s.id, values);
   return {
     ...s,

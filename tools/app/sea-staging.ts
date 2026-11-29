@@ -7,7 +7,7 @@ import {
   normalize,
 } from '../../src/math/sphere.ts';
 import { IDLE } from '../../src/play/thumbs.ts';
-import { atSea, strew, type Berth, type Held } from '../play/debug.ts';
+import { atSea, strew, type DressedShip, type Held } from '../play/debug.ts';
 import { rigged } from '../sim/debug.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { RARITIES } from '../../src/sim/gun-kinds.ts';
@@ -120,13 +120,13 @@ function drive({ game, held }: Played, legs: string) {
     game.step(STEP, IDLE);
 }
 
-export function placeSea(held: Held, others: readonly Berth[], s: Stage) {
+export function placeSea(held: Held, others: readonly DressedShip[], s: Stage) {
   if (params.has('race')) return;
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
   atSea(held, race, others, s.rig ?? undefined);
 }
 
-export function stageSea(p: Played, others: readonly Berth[], s: Stage) {
+export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
   const { game, held, referee } = p,
     { rig } = s;
   const screen = params.get('screen') ?? 'match';

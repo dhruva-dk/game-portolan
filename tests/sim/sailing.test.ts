@@ -81,12 +81,12 @@ test('it gathers way to its top speed and no further, and turns no faster than i
     60
   );
   assert.ok(Math.abs(half.speed - WORST.topSpeed / 2) < 0.05, `${half.speed}`);
-  const astern = run(
+  const reversing = run(
     shipAt(start, north),
     () => ({ course: null, throttle: -1 }),
     10
   );
-  assert.equal(astern.speed, 0);
+  assert.equal(reversing.speed, 0);
 });
 
 test('by its own handling: its top speed and fastest turn are its own, not the tables’; cut under its way, it sheds what is over it', () => {

@@ -101,7 +101,7 @@ export function assigned(
   return out;
 }
 
-export function berths(
+export function spawnsFor(
   water: SpawnPoints,
   seed: number,
   count: number,

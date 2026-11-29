@@ -23,7 +23,7 @@ export function fightPhase(
   for (const h of fought.hits)
     s.struck.set(h.struck, { by: h.shooter, tick: s.tick });
   for (const k of fought.strikes) {
-    const a = s.aboard.get(k.struck);
+    const a = s.manned.get(k.struck);
     if (a?.mind)
       a.mind = k.ram
         ? bruised(a.mind, k.damage)

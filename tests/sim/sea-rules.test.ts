@@ -120,17 +120,17 @@ test('a cache of eight heals drops at the start of each storm phase after the fi
     closed = closings(table),
     heart = planStorm(setup.match, waters.depth, table).at(-1)!,
     rim = 0.9 * table.phases.at(-1)!.radius,
-    berth = (a: number) => along(heart, bearingAt(heart, a), rim).p;
+    place = (a: number) => along(heart, bearingAt(heart, a), rim).p;
   const debug = m;
-  placeAtSea(debug.state, { at: berth(0), bearing: Math.PI / 2 }, [
+  placeAtSea(debug.state, { at: place(0), bearing: Math.PI / 2 }, [
     {
-      at: berth(Math.PI),
-      heading: bearingAt(berth(Math.PI), Math.PI / 2),
+      at: place(Math.PI),
+      heading: bearingAt(place(Math.PI), Math.PI / 2),
       fixedHelm: { course: null, throttle: 0 },
     },
   ]);
   const full: Rarity[] = Array.from({ length: HEAL.slots }, () => 'legendary');
-  for (const a of [0, Math.PI]) strewn(debug.state, berth(a), full);
+  for (const a of [0, Math.PI]) strewn(debug.state, place(a), full);
   m.step(STILL);
   assert.deepEqual(
     m.view.crews().map((c) => c.hold.items),

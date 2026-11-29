@@ -24,12 +24,12 @@ import {
   rigged,
   strewn,
   volleyed,
-  type Mooring,
+  type ShipAtSea,
   type Rig,
 } from '../sim/debug.ts';
 import { heldMatch, type HeldMatch } from '../sim/held.ts';
 
-export interface Berth extends Mooring {
+export interface DressedShip extends ShipAtSea {
   look: Look;
 }
 
@@ -50,11 +50,11 @@ export interface Held {
 export function heldState(
   waters: Waters,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues
+  idle: ShipValues
 ): Held {
   let made: HeldMatch | null = null,
     staged: ((m: HeldMatch) => void) | null = null;
-  const state = createState(waters, start, moored, (setup, w) => {
+  const state = createState(waters, start, idle, (setup, w) => {
     const m = heldMatch(setup, w);
     staged?.(m);
     staged = null;
@@ -82,7 +82,7 @@ export function heldParts(
   anchors: readonly Anchor[],
   charts: WaterCharts,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues
+  idle: ShipValues
 ): HeldParts {
   const sea = createSwell(anchors, world.planet.height, world.climate.seaWind, {
     shortest: RIDE.shortest,
@@ -90,7 +90,7 @@ export function heldParts(
   const held = heldState(
     watersFrom(world.planet, charts, sea.hull),
     start,
-    moored
+    idle
   );
   held.state.anchor(start);
   return { ...held, sea };
@@ -99,7 +99,7 @@ export function heldParts(
 export function atSea(
   held: Held,
   setup: MatchSetup,
-  others: readonly Berth[],
+  others: readonly DressedShip[],
   rig?: Rig
 ): ShipPose {
   held.next((m) => {

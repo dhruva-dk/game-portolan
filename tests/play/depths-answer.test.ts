@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sounder } from '../../src/play/depths-answer.ts';
-import { berths, measureWaters } from '../../src/sim/depths.ts';
+import { depthAnswers } from '../../src/play/depths-answer.ts';
+import { spawnsFor, measureWaters } from '../../src/sim/depths.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';
@@ -11,22 +11,22 @@ const land = landOf(SEED),
   depth = (p: Vec3) => -planet.height(p);
 
 test('the depths answered: berths asked before the waters are none; then the waters measured, and a match’s berths dealt from them, each sent with its buffers', () => {
-  const answer = sounder();
+  const answer = depthAnswers();
   const early = answer({ match: 3, count: 4 });
   assert.deepEqual(early.reply, { match: 3, spawns: new Float64Array() });
-  const sounded = answer({ seed: SEED, land }),
+  const charted = answer({ seed: SEED, land }),
     measured = measureWaters(depth);
-  assert.ok('open' in sounded.reply);
-  assert.deepEqual(sounded.reply.open, measured.open);
-  assert.deepEqual(sounded.reply.clear, measured.clear);
+  assert.ok('open' in charted.reply);
+  assert.deepEqual(charted.reply.open, measured.open);
+  assert.deepEqual(charted.reply.clear, measured.clear);
   assert.deepEqual(
-    sounded.reply.berths,
+    charted.reply.points,
     Float64Array.from(measured.water.points.flat())
   );
-  assert.deepEqual(sounded.transfer, [
-    sounded.reply.open.buffer,
-    sounded.reply.clear.buffer,
-    sounded.reply.berths.buffer,
+  assert.deepEqual(charted.transfer, [
+    charted.reply.open.buffer,
+    charted.reply.clear.buffer,
+    charted.reply.points.buffer,
   ]);
   const dealt = answer({ match: 7, count: 4 });
   assert.ok('spawns' in dealt.reply);
@@ -34,7 +34,7 @@ test('the depths answered: berths asked before the waters are none; then the wat
   assert.deepEqual(
     dealt.reply.spawns,
     Float64Array.from(
-      berths(measured.water, 7, 4, depth).flatMap((b) => [
+      spawnsFor(measured.water, 7, 4, depth).flatMap((b) => [
         ...b.at,
         ...b.heading,
       ])

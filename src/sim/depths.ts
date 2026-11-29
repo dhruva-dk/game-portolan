@@ -2,7 +2,7 @@ import { navGridFrom, measureDepths, type NavGrid } from './route.ts';
 import { spawnPoints, type SpawnPoints, type Spawn } from './spawn.ts';
 import type { Depth } from './grounding.ts';
 export { navGridFrom } from './route.ts';
-export { berths, type Spawn, type SpawnPoints } from './spawn.ts';
+export { spawnsFor, type Spawn, type SpawnPoints } from './spawn.ts';
 import type { Planet, Rise } from '../planet/land/planet.ts';
 import type { Vec3 } from '../math/sphere.ts';
 import { flat, type Hull } from '../planet/sea/swell.ts';
@@ -12,7 +12,7 @@ export interface WaterCharts {
   water: SpawnPoints;
 }
 
-export interface MatchBerths {
+export interface MatchSpawns {
   match: number;
   spawns: readonly Spawn[];
 }
@@ -21,7 +21,7 @@ export interface Waters extends WaterCharts {
   depth: Depth;
   rises: readonly Rise[];
   sea: Hull;
-  berthed?: MatchBerths;
+  dealt?: MatchSpawns;
 }
 
 export type Ground = Pick<Planet, 'height' | 'rises'>;

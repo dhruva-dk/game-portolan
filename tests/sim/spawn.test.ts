@@ -5,7 +5,7 @@ import { createMatch } from '../../src/sim/engine.ts';
 import {
   spawnPoints,
   assigned,
-  berths,
+  spawnsFor,
   byStanding,
   pathOf,
   type Spawn,
@@ -31,9 +31,9 @@ const depth = (p: readonly [number, number, number]) => -planet.height(p);
 const water = spawnPoints(depth);
 
 test("a match's berths are its seed's alone: the same seed the same berths, to the bit; another seed others", () => {
-  const a = berths(water, 1234, FLEET_SIZE.most, depth),
-    b = berths(spawnPoints(depth), 1234, FLEET_SIZE.most, depth),
-    c = berths(water, 1235, FLEET_SIZE.most, depth);
+  const a = spawnsFor(water, 1234, FLEET_SIZE.most, depth),
+    b = spawnsFor(spawnPoints(depth), 1234, FLEET_SIZE.most, depth),
+    c = spawnsFor(water, 1235, FLEET_SIZE.most, depth);
   assert.deepEqual(a, b);
   assert.notDeepEqual(
     a.map((s) => s.at),
@@ -44,7 +44,7 @@ test("a match's berths are its seed's alone: the same seed the same berths, to t
 
 test('every ship starts afloat in open water, clear of land all round, heading a tangent with open water ahead', () => {
   for (const seed of [1, 2, 3]) {
-    for (const s of berths(water, seed, FLEET_SIZE.most, depth)) {
+    for (const s of spawnsFor(water, seed, FLEET_SIZE.most, depth)) {
       assert.ok(
         Math.abs(length(s.at) - 1) < 1e-9 &&
           Math.abs(length(s.heading) - 1) < 1e-9 &&
@@ -87,7 +87,7 @@ test("the berths spread over all the open water: no two within a few ships' leng
     water.points.length /
     Math.round((4 * Math.PI * R * R) / SPAWN.lattice ** 2);
   for (const n of [20, 50, FLEET_SIZE.most, 100]) {
-    const least = closest(berths(water, 7, n, depth)),
+    const least = closest(spawnsFor(water, 7, n, depth)),
       even = Math.sqrt((2 * 4 * Math.PI * R * R * open) / (Math.sqrt(3) * n));
     assert.ok(
       least > 2.5 * SHIP.length,
@@ -104,12 +104,12 @@ test('each match is berthed ahead of its start (off the main thread in the game)
   const waters = watersAt(planet),
     setup = setupOf(SEED),
     count = setup.ships.length;
-  const at = (berthed?: { match: number; spawns: readonly Spawn[] }) =>
-    createMatch(setup, { ...waters, berthed })
+  const at = (dealt?: { match: number; spawns: readonly Spawn[] }) =>
+    createMatch(setup, { ...waters, dealt })
       .view.vessels()
       .map((v) => v.ship.at);
-  const own = berths(water, SEED, count, depth),
-    other = berths(water, SEED + 1, count, depth);
+  const own = spawnsFor(water, SEED, count, depth),
+    other = spawnsFor(water, SEED + 1, count, depth);
   const placed = (spawns: readonly Spawn[]) =>
     assigned(spawns, SEED, setup.ships).map((b) => shipAt(b.at, b.heading).at);
   assert.deepEqual(at(), placed(own), 'worked out at the start without them');
@@ -142,7 +142,7 @@ function started(seed: number) {
   const setup = setupOf(seed, { standings: shuffledStandings(seed) }),
     m = createMatch(setup, watersAt(planet)),
     at = m.view.vessels().map((v) => v.ship.at),
-    path = pathOf(berths(water, seed, setup.ships.length, depth), seed).map(
+    path = pathOf(spawnsFor(water, seed, setup.ships.length, depth), seed).map(
       (b) => shipAt(b.at, b.heading).at
     );
   const onPath = at.map((p) => path.findIndex((q) => distance(p, q) < 1e-9));
@@ -198,7 +198,7 @@ test('teams close in standing start nearer each other than teams far apart in it
 test("a match's seed fixes its path: the same seed the same berths for every ship, another seed starts the path elsewhere", () => {
   const a = started(SEEDS[0]);
   assert.deepEqual(started(SEEDS[0]).at, a.at);
-  const spawns = berths(water, SEEDS[0], FLEET_SIZE.most, depth);
+  const spawns = spawnsFor(water, SEEDS[0], FLEET_SIZE.most, depth);
   const starts = new Set(
     [1, 2, 3, 4, 5, 6].map((seed) => pathOf(spawns, seed)[0].at.join())
   );

@@ -16,7 +16,7 @@ import type {
 } from '../../src/sim/setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import { closedBy } from '../../src/sim/storm.ts';
-import { berths } from '../../src/sim/spawn.ts';
+import { spawnsFor } from '../../src/sim/spawn.ts';
 import type { Waters } from '../../src/sim/depths.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
@@ -95,16 +95,13 @@ function swellOf(seed: number, height: (p: Vec3) => number): Hull {
   return createSwell(sea, height, MEAN.wind, { shortest: RIDE.shortest }).hull;
 }
 
-export function closeBerths(w: World, seed: number, count: number): Waters {
-  const all = berths(w.waters.water, seed, FLEET_SIZE.most, w.depth),
+export function closeSpawns(w: World, seed: number, count: number): Waters {
+  const all = spawnsFor(w.waters.water, seed, FLEET_SIZE.most, w.depth),
     first = all[0].at;
   const near = [...all].sort(
     (x, y) => distance(x.at, first) - distance(y.at, first)
   );
-  return {
-    ...w.waters,
-    berthed: { match: seed, spawns: near.slice(0, count) },
-  };
+  return { ...w.waters, dealt: { match: seed, spawns: near.slice(0, count) } };
 }
 
 export type Summary = ReturnType<typeof summaryOf>;
@@ -142,7 +139,7 @@ export function runMatch(sc: MatchScenario, dir?: string): Summary {
       }
     : even;
   const waters: Waters = {
-    ...(sc.close ? closeBerths(w, seed, setup.ships.length) : w.waters),
+    ...(sc.close ? closeSpawns(w, seed, setup.ships.length) : w.waters),
     ...(sc.sea === 'swell' && { sea: swellOf(w.seed, w.planet.height) }),
   };
   return sail(setup, waters, sc, dir);
@@ -166,7 +163,7 @@ export function sail(
     for (const k of state.ships())
       if ((k.id + (sc.match ?? 1)) % sc.players === 0) {
         players.add(k.id);
-        if (m.state.aboard.get(k.id)?.mind)
+        if (m.state.manned.get(k.id)?.mind)
           sights.set(k.id, standIn(hash(seed, k.id), sc.thumb));
       }
   const rules = rulesOf(setup.storm),

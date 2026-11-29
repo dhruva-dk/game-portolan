@@ -69,11 +69,11 @@ function played(
 export function createMatch(setup: MatchSetup, waters: Waters): Match {
   const { ships } = checkedSetup(setup);
   return played(waters, courseOf(setup, waters.depth), (s) =>
-    started(s, ships, waters.berthed)
+    started(s, ships, waters.dealt)
   );
 }
 
-export function createMooring(
+export function createIdleMatch(
   waters: Waters,
   at: { at: Vec3; bearing: number },
   values: ShipValues

@@ -69,7 +69,7 @@ export function step(
       helm.course && length(helm.course) > 0 ? offCourse(s, helm.course) : 0,
     rudder = Math.max(-1, Math.min(1, SHIP.steer * off)),
     power = Math.max(0, Math.min(1, helm.throttle));
-  const astern =
+  const reversing =
     power > 0 &&
     !helm.gust &&
     (s.speed < 0
@@ -85,7 +85,7 @@ export function step(
       bite(Math.abs(s.speed), fit.topSpeed) -
       s.turn) *
       close(SHIP.answer, dt);
-  const want = (astern ? -SHIP.astern : 1) * power * fit.topSpeed;
+  const want = (reversing ? -SHIP.reverse : 1) * power * fit.topSpeed;
   let speed: number;
   if (helm.gust)
     speed =
@@ -101,7 +101,9 @@ export function step(
       s.speed +
       (want - s.speed) *
         close(
-          (astern ? want < s.speed : want > s.speed) ? fit.gather : SHIP.drag,
+          (reversing ? want < s.speed : want > s.speed)
+            ? fit.gather
+            : SHIP.drag,
           dt
         );
   return navigate({ ...s, speed, turn }, turned(s, turn * dt), dt, depth);

@@ -23,7 +23,7 @@ import {
 } from 'three/tsl';
 import type { Compute } from '../gpu.ts';
 import type { Vec3 } from '../../math/sphere.ts';
-import { BERTHS } from './berths.ts';
+import { PLACES } from './places.ts';
 import { cutCanvas } from './canvas.ts';
 import { CLOTH } from './kit.ts';
 import {
@@ -101,7 +101,7 @@ export type Cloth = ReturnType<typeof createCloth>;
 export function createCloth() {
   const canvas = cutCanvas(),
     n = canvas.count,
-    total = BERTHS * n;
+    total = PLACES * n;
   const X = instancedArray(total, 'vec4'),
     Vel = instancedArray(total, 'vec4'),
     P = instancedArray(total, 'vec4');
@@ -112,7 +112,7 @@ export function createCloth() {
     canvas.cell,
     canvas.mast,
   ].map((a) => instancedArray(a, 'vec4').toReadOnly());
-  const values = Array.from({ length: BERTHS * PARAMS }, () => new Vector4());
+  const values = Array.from({ length: PLACES * PARAMS }, () => new Vector4());
   const params = uniformArray<'vec4'>(values, 'vec4');
   const h = uniform(1 / 240);
   const clock = uniform(0);

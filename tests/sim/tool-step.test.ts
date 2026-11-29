@@ -55,8 +55,8 @@ test('ships placed at sea start where they are put, at the way they are given, a
   assert.deepEqual(vessels[0].ship.at, OPEN);
   assert.deepEqual(vessels[1].ship.at, at);
   assert.equal(vessels[1].ship.speed, 3);
-  assert.equal(m.state.aboard.get(1)!.steady, held);
-  assert.equal(m.state.aboard.get(0)!.steady.throttle, 0);
+  assert.equal(m.state.manned.get(1)!.steady, held);
+  assert.equal(m.state.manned.get(0)!.steady.throttle, 0);
 });
 
 test('a ship handed sights by a tool aims along them, and its own mind still chooses its foe', () => {

@@ -1,24 +1,24 @@
-import { berths, measureWaters, type SpawnPoints } from '../sim/depths.ts';
+import { spawnsFor, measureWaters, type SpawnPoints } from '../sim/depths.ts';
 import { planetOf, type Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export type Sounding =
+export type DepthAsk =
   | { seed: number; land: Land }
   | { match: number; count: number };
 
-export type Sounded =
-  | { open: Uint8Array; clear: Uint8Array; berths: Float64Array }
+export type DepthAnswer =
+  | { open: Uint8Array; clear: Uint8Array; points: Float64Array }
   | { match: number; spawns: Float64Array };
 
-export function sounder(): (asked: Sounding) => {
-  reply: Sounded;
+export function depthAnswers(): (asked: DepthAsk) => {
+  reply: DepthAnswer;
   transfer: Transferable[];
 } {
   let kept: { water: SpawnPoints; depth: (p: Vec3) => number } | null = null;
   return (asked) => {
     if ('match' in asked) {
       const { match, count } = asked;
-      const dealt = kept ? berths(kept.water, match, count, kept.depth) : [];
+      const dealt = kept ? spawnsFor(kept.water, match, count, kept.depth) : [];
       const spawns = Float64Array.from(
         dealt.flatMap((b) => [...b.at, ...b.heading])
       );
@@ -30,7 +30,7 @@ export function sounder(): (asked: Sounding) => {
     kept = { water, depth };
     const points = Float64Array.from(water.points.flat());
     return {
-      reply: { open, clear, berths: points },
+      reply: { open, clear, points },
       transfer: [open.buffer, clear.buffer, points.buffer],
     };
   };

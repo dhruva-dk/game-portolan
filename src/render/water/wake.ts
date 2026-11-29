@@ -225,7 +225,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const air = churned
           .mul(exp(age.div(-AIR_FADE)))
           .mul(exp(behind.div(-AIR_REACH * LENGTH)));
-        const astern = exp(behind.div(-BOW_REACH * LENGTH));
+        const trailing = exp(behind.div(-BOW_REACH * LENGTH));
         const off = abs(across).sub(v.mul(age).mul(KELVIN));
         const width = v.mul(age).mul(WIDEN).add(ARM_WIDTH);
         const life = exp(age.div(calm.mul(-ARM_FADE)))
@@ -263,7 +263,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           max(rim, curls.mul(CURL))
             .mul(pace)
             .mul(exp(age.div(-BOW_LIFE)).mul(0.9))
-            .mul(astern)
+            .mul(trailing)
         );
         const streak = min(width.mul(0.5).add(0.6), STREAK_WIDEST),
           gone = age.div(calm.mul(ARM_LIFE)).add(rough.mul(0.2));
@@ -276,7 +276,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           float(1.2).div(streak).sqrt()
         );
         foam.addAssign(
-          streaks.mul(life).mul(feathers).mul(left).mul(STREAK).mul(astern)
+          streaks.mul(life).mul(feathers).mul(left).mul(STREAK).mul(trailing)
         );
         return vec4(foam, height, air, 0);
       })()
@@ -318,8 +318,8 @@ export function createWake(view: View, sky: Sky, capacity: number) {
             max(d, 0).div(pace.mul(fore).mul(1.4).add(scallop.mul(LAPPING_OUT)))
           ).negate()
         ).mul(smoothstep(-0.8, 0, d));
-        const astern = float(WATERLINE.stern).sub(ahead);
-        const boil = exp(sq(astern.sub(1.5).div(2.5)).negate())
+        const back = float(WATERLINE.stern).sub(ahead);
+        const boil = exp(sq(back.sub(1.5).div(2.5)).negate())
           .mul(exp(sq(across.div(1.8)).negate()))
           .mul(pace);
         const foam = ring
@@ -558,7 +558,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           const x = k === 1 || k === 2 ? wide : -wide,
             z =
               k < 2
-                ? WATERLINE.stern - PATCH.astern
+                ? WATERLINE.stern - PATCH.behind
                 : WATERLINE.stem + PATCH.ahead;
           sphere.chartAt(
             chart,

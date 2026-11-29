@@ -1,7 +1,7 @@
 import { matchSetup } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { R } from '../math/sphere.ts';
-import type { Berther } from '../play/depths-client.ts';
+import type { Dealer as Berther } from '../play/depths-client.ts';
 import type { PlanetMarks } from '../play/chart.ts';
 import { rulesOf } from '../sim/rules.ts';
 import { assigned } from '../sim/spawn.ts';

@@ -193,7 +193,7 @@ export function openingPose(
   return { bearing: best.bearing, side: best.side };
 }
 
-export function teammateBerth(
+export function teammatePlace(
   at: Vec3,
   heading: Vec3,
   depth: (p: Vec3) => number,
@@ -205,7 +205,7 @@ export function teammateBerth(
     [0, TEAMMATE.reach, -TEAMMATE.reach].every(
       (m) => depth(along(p, t, m).p) > TEAMMATE.depth
     );
-  for (const [back, across] of TEAMMATE.berths) {
+  for (const [back, across] of TEAMMATE.places) {
     const inLine = along(up, ahead, back);
     const sideways = normalize(rotateAbout(inLine.t, inLine.p, Math.PI / 2));
     const beside = along(inLine.p, sideways, across * side);

@@ -88,7 +88,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
   return (
     fleet: readonly Vessel[],
     crews: ReadonlyMap<number, Crew>,
-    aboard: ReadonlyMap<number, Hand>,
+    manned: ReadonlyMap<number, Hand>,
     player: { helm: Helm; gun: Order; ask: Ask },
     now: SeaNow
   ) => {
@@ -96,7 +96,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
     seen.length = helms.length = orders.length = 0;
     asks.clear();
     for (const v of fleet)
-      seen.push(sight(v, crews.get(v.id)!, aboard.get(v.id)?.team));
+      seen.push(sight(v, crews.get(v.id)!, manned.get(v.id)?.team));
     sea.storm = now.storm;
     const next = now.storm.next;
     if (
@@ -124,7 +124,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
     sea.gunfire = now.gunfire;
     for (let i = 0; i < fleet.length; i++) {
       const id = fleet[i].id,
-        a = aboard.get(id)!;
+        a = manned.get(id)!;
       if (id === PLAYER && !a.mind) {
         helms.push(helm);
         orders.push(gun);

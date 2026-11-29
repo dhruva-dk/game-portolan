@@ -21,7 +21,7 @@ import {
   scale,
   type Vec3,
 } from '../../../src/math/sphere.ts';
-import { EVEN_SHIP, aboard, botOf } from '../setups.ts';
+import { EVEN_SHIP, ownOf, botOf } from '../setups.ts';
 
 const DEEP: Depth = () => 30;
 const c0 = fromLatLon(0.3, 0.1);
@@ -59,7 +59,7 @@ function sail(gunfire: readonly Report[], seconds: number) {
       hull: crew.health.hull,
       shield: crew.health.shield,
     };
-    const r = think(aboard(own), [], { depth: DEEP, gunfire }, m, botOf(11));
+    const r = think(ownOf(own), [], { depth: DEEP, gunfire }, m, botOf(11));
     m = r.memory;
     if (modes.at(-1) !== m.mode) modes.push(m.mode);
     const helms: Helm[] = [r.helm];

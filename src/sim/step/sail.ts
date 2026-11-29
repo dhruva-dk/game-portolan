@@ -24,7 +24,7 @@ export function sailPhase(
   const met = stepFleet(s.fleet, helms, STEP, s.depth, s.fits);
   s.fleet = met.fleet;
   for (const b of met.blows) {
-    const a = s.aboard.get(b.struck.id);
+    const a = s.manned.get(b.struck.id);
     if (a?.mind && !mates(s.teams, b.struck.id, b.striker.id))
       a.mind = rammed(a.mind, b.striker.id);
   }

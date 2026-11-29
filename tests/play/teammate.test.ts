@@ -13,7 +13,7 @@ import { poseOut } from '../../src/sim/pose.ts';
 import { R, type Vec3 } from '../../src/math/sphere.ts';
 import { EVEN_SHIP } from '../sim/setups.ts';
 
-const berth = { at: [0, 0, 1] as Vec3, heading: [1, 0, 0] as Vec3 };
+const place = { at: [0, 0, 1] as Vec3, heading: [1, 0, 0] as Vec3 };
 const look = lookOf(LIVERY, 0);
 const top = EVEN_SHIP.topSpeed;
 
@@ -29,7 +29,7 @@ test('a teammate is drawn only while moored, riding its berth, in the look it wa
   assert.equal(draw(null), 3);
   assert.equal(redressed(null, look), null);
   assert.equal(rode(null, flat, top, 1 / 30), null);
-  const at = mateAt(1, berth, look, 0, flat, top),
+  const at = mateAt(1, place, look, 0, flat, top),
     after = rode(at, flat, top, 1 / 30);
   assert.ok(after);
   assert.equal(after.before, at.after);

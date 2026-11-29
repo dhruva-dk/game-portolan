@@ -11,7 +11,7 @@ export function ridePhase(
   for (const id of blew) s.blown.add(id);
   for (let i = 0; i < s.fleet.length; i++) {
     const v = s.fleet[i],
-      a = s.aboard.get(v.id)!;
+      a = s.manned.get(v.id)!;
     if (s.blown.has(v.id)) a.ride = hopped(a.ride);
     a.ride = ride(
       knocked(a.ride, v.ship, met.jolts[i]),

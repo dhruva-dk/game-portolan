@@ -206,8 +206,8 @@ export function createTerritory(count: number, teams?: readonly number[]) {
     ships: count,
     sides,
 
-    begin(berths: readonly (Vec3 | null)[], time: number) {
-      berths.forEach((at, id) => {
+    begin(starts: readonly (Vec3 | null)[], time: number) {
+      starts.forEach((at, id) => {
         if (!at) return;
         home(id, at, time);
         under[id] = cellOf(at);

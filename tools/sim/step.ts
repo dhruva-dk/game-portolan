@@ -45,7 +45,7 @@ function sighted(
   if (!sights.size) return orders;
   return orders.map((o, i) => {
     const v = s.fleet[i],
-      a = s.aboard.get(v.id),
+      a = s.manned.get(v.id),
       sight = sights.get(v.id);
     if (!sight || !a?.mind || !a.bot) return o;
     const foeId = a.mind.foe,

@@ -11,7 +11,7 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import { lookOf, rivalLivery } from '../../src/play/livery-look.ts';
-import type { Berth } from '../play/debug.ts';
+import type { DressedShip } from '../play/debug.ts';
 import { degrees, number, params } from './params.ts';
 
 export function demoShips(
@@ -19,8 +19,8 @@ export function demoShips(
   most: number,
   seed: number,
   livery: Livery
-): Berth[] {
-  const others: Berth[] = [];
+): DressedShip[] {
+  const others: DressedShip[] = [];
   const ships = Math.min(number('ships', 0), most),
     { up, north } = frameAt(south),
     way = number('way', 0);

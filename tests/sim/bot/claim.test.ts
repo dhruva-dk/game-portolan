@@ -18,7 +18,7 @@ import {
   distance,
   fromLatLon,
 } from '../../../src/math/sphere.ts';
-import { EVEN_SHIP, aboard, botOf, statsWith } from '../setups.ts';
+import { EVEN_SHIP, ownOf, botOf, statsWith } from '../setups.ts';
 
 const start = fromLatLon(0.2, 0.3);
 const deep: Depth = () => 30;
@@ -60,8 +60,8 @@ function voyage(
       const m = minds[i];
       if (!m) return o.held!(v);
       const r = think(
-        aboard(v),
-        fleet.filter((k) => k.id !== v.id).map((k) => aboard(k)),
+        ownOf(v),
+        fleet.filter((k) => k.id !== v.id).map((k) => ownOf(k)),
         { depth: deep, storm: o.storm ?? null, holdings: t },
         m,
         botOf(seeds[i]!, o.stats)

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, mooredAt } from '../../src/play/game.ts';
+import { createGame, idleAt } from '../../src/play/game.ts';
 import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { teamLook } from '../../src/play/dressing.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
@@ -20,7 +20,7 @@ const charts = { chart: navGridFrom(depths), water: depths.water };
 const made = () =>
   createGame(
     world,
-    mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP),
+    idleAt(world, sea, charts, world.planet.start, EVEN_SHIP),
     world.planet.start,
     EVEN_SHIP
   );
@@ -81,7 +81,7 @@ function record(): string[] {
     if (f % 15 === 0) take(`lobby ${f}`);
   }
   game.stage({ framing: { center: [0.2, -0.1], size: 0.7 }, focus: 'sails' });
-  game.moor(true, -1);
+  game.teamUp(true, -1);
   game.wear(LIVERY);
   game.arm('mortar');
   game.jolt('built');
@@ -122,14 +122,14 @@ test('a scripted game in the lobby, at a race, watching, ending, hastened and an
 });
 
 test('a game is made around its play state as the root hands it: moored in the lobby, or already at sea and at the helm', () => {
-  const moored = mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP);
-  assert.equal(moored.state.anchored(), true);
+  const idle = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP);
+  assert.equal(idle.state.anchored(), true);
   assert.equal(
-    createGame(world, moored, world.planet.start, EVEN_SHIP).steering(),
+    createGame(world, idle, world.planet.start, EVEN_SHIP).steering(),
     false
   );
   const race = setupOf(7, { player: true, teams: 6 }),
-    afloat = mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP);
+    afloat = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP);
   afloat.state.start(race, teamLook(race, [LIVERY]));
   assert.equal(afloat.state.anchored(), false);
   const game = createGame(world, afloat, world.planet.start, EVEN_SHIP);

@@ -29,7 +29,7 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import { random } from '../../src/math/random.ts';
-import { EVEN_SHIP, aboard, botOf } from './setups.ts';
+import { EVEN_SHIP, ownOf, botOf } from './setups.ts';
 
 const start = fromLatLon(0.2, 0.3);
 const { east, north } = frameAt(start);
@@ -141,7 +141,7 @@ function voyage(
     least = Infinity;
   for (let n = 1; n <= most / STEP; n++) {
     m = { ...m, goal: mark, since: 0 };
-    const r = think(aboard(fleet[0]), [], { depth, chart: ch }, m, botOf(seed));
+    const r = think(ownOf(fleet[0]), [], { depth, chart: ch }, m, botOf(seed));
     m = r.memory;
     fleet = stepFleet(
       fleet,
@@ -262,19 +262,19 @@ test('on the real planet: the chart, a route and 16 routed bots', () => {
   const home = planet.start.at;
   const ring = (bearing: number, meters: number) =>
     along(home, bearingAt(home, bearing), meters).p;
-  const berthed: Vessel[] = [];
-  for (let k = 0; berthed.length < 16; k++) {
+  const ringed: Vessel[] = [];
+  for (let k = 0; ringed.length < 16; k++) {
     const p = ring(k * 0.7, 20 + 6 * k);
     if (openAt(ch, p) && depth(p) > 6)
-      berthed.push(afloat(berthed.length, shipAt(p, frameAt(p).east)));
+      ringed.push(afloat(ringed.length, shipAt(p, frameAt(p).east)));
   }
-  let fleet = berthed;
+  let fleet = ringed;
   const minds = fleet.map((v) => freshMemory(v.id + 1, v.ship.at));
   for (let n = 0; n < 20 / STEP; n++) {
     const helms = fleet.map((v, i) => {
       const r = think(
-        aboard(v),
-        fleet.filter((o) => o.id !== v.id).map((o) => aboard(o)),
+        ownOf(v),
+        fleet.filter((o) => o.id !== v.id).map((o) => ownOf(o)),
         { depth, chart: ch },
         minds[i],
         botOf(v.id + 1)

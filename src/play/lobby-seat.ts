@@ -27,10 +27,10 @@ export function createLobbySeat(
   ground: (p: Vec3) => number,
   rise: (p: Vec3, time: number) => number
 ) {
-  let berth: Eye | null = null,
+  let stepped: Eye | null = null,
     floorAt = 0;
   const orbit: Orbit = { ...REST },
-    berthed = eyeOut(),
+    into = eyeOut(),
     floor = (p: Vec3) => Math.max(ground(p), rise(p, floorAt));
   let wanted: Readonly<Framing> = WHOLE,
     part: PartType | null = null;
@@ -49,7 +49,7 @@ export function createLobbySeat(
   return {
     reset() {
       Object.assign(orbit, REST);
-      berth = null;
+      stepped = null;
       wanted = WHOLE;
       part = null;
       Object.assign(seat.focus, LOOSE);
@@ -75,13 +75,13 @@ export function createLobbySeat(
       focused(seat.focus, part ? LOBBY_FOCI[part] : LOOSE, dt);
       floorAt = clock;
       framed(framing, wanted, dt);
-      berthed.center[0] = framing.center[0];
-      berthed.center[1] = framing.center[1];
-      berthed.size = framing.size;
-      berth = lobbyEye(pose, seat, floorAt, floor, berthed);
+      into.center[0] = framing.center[0];
+      into.center[1] = framing.center[1];
+      into.size = framing.size;
+      stepped = lobbyEye(pose, seat, floorAt, floor, into);
     },
     eye(pose: ShipPose, clock: number, shaken: (eye: Eye) => Eye): Eye {
-      return berth ?? shaken(lobbyEye(pose, seat, clock, ground, berthed));
+      return stepped ?? shaken(lobbyEye(pose, seat, clock, ground, into));
     },
   };
 }

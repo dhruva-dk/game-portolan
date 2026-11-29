@@ -25,7 +25,7 @@ test('the sim is a state record stepped by stepSim: stepping it by hand sails ex
     storm: createStorm(setup.match, waters.depth, table),
     closed: closings(table),
   });
-  started(s, setup.ships, waters.berthed);
+  started(s, setup.ships, waters.dealt);
   const m = createMatch(setup, waters);
   for (let k = 0; k < 600; k++) {
     stepSim(s, STILL);

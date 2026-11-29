@@ -12,7 +12,7 @@ import {
 
 function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.alive = null;
-  const a = s.aboard.get(id),
+  const a = s.manned.get(id),
     v = vesselOf(s, id);
   if (!a || !v) return;
   s.sinkings.push({
@@ -25,16 +25,16 @@ function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
     heading: v.ship.heading,
   });
   s.sunkNow.push({ id, by, at: v.ship.at, pose: a.after });
-  const victor = by === null ? undefined : s.aboard.get(by);
+  const victor = by === null ? undefined : s.manned.get(by);
   if (victor?.mind) victor.mind = sank(victor.mind);
   s.territory?.sink(id, s.tick * STEP);
-  s.aboard.delete(id);
+  s.manned.delete(id);
   s.fleet.splice(s.fleet.indexOf(v), 1);
   s.vessels.stale();
 }
 
 export function sinkOutright(s: SimState, id: number, by: number | null): void {
-  if (!s.aboard.has(id)) return;
+  if (!s.manned.has(id)) return;
   s.sunkNow.length = 0;
   const before = s.lootField.next,
     k = spilled(s.battle.crews, s.lootField, s.fleet, [id], s.course.seed);

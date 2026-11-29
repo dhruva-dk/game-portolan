@@ -14,7 +14,7 @@ import {
   frameAt,
   fromLatLon,
 } from '../../../src/math/sphere.ts';
-import { aboard, botOf } from '../setups.ts';
+import { ownOf, botOf } from '../setups.ts';
 
 const center = fromLatLon(0.2, 0.3),
   { north, east } = frameAt(center);
@@ -55,7 +55,7 @@ test('a bot behind a wall inside the next cap reckons itself outside it by water
     const own = afloat(1, shipAt(at, north));
     let m = freshMemory(seed, at);
     for (let k = 0; k < 7; k++)
-      m = think(aboard(own), [], sea, m, botOf(seed)).memory;
+      m = think(ownOf(own), [], sea, m, botOf(seed)).memory;
     assert.equal(m.mode, 'storm', `${seed}: ${m.mode}`);
     const here = fieldAt(ch, found.field, at),
       there = fieldAt(ch, found.field, m.goal);
@@ -63,7 +63,7 @@ test('a bot behind a wall inside the next cap reckons itself outside it by water
     let free = freshMemory(seed, at);
     for (let k = 0; k < 7; k++)
       free = think(
-        aboard(own),
+        ownOf(own),
         [],
         { depth: walled, chart: ch, storm },
         free,

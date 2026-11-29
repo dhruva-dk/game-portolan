@@ -38,7 +38,7 @@ function launch(
   const top = valuesOf(s, id).topSpeed,
     r = settled(ship, top, s.sea, s.tick * STEP, id),
     p = pose(ship, r);
-  s.aboard.set(id, {
+  s.manned.set(id, {
     top,
     mind: stats && !fixedHelm ? freshMemory(seedOf(s, id), ship.at) : null,
     bot: stats && botAt(seedOf(s, id), s.brain, driver(stats)),
@@ -70,7 +70,7 @@ function cleared(
   s.dropped = s.lay ? 0 : Infinity;
   s.gunfire = [];
   s.fleet = [];
-  s.aboard.clear();
+  s.manned.clear();
   s.aims.clear();
   s.sunkNow.length = 0;
   s.happened = null;

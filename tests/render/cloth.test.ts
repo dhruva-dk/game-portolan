@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BERTHS,
+  PLACES,
   CLOTH_REACH,
   FADE,
   SETTLE,
-  moor,
-  type Berth,
-} from '../../src/render/ship/berths.ts';
+  assignPlaces,
+  type Place,
+} from '../../src/render/ship/places.ts';
 import { buildShip } from '../../src/render/ship/build.ts';
 import { cutCanvas, pinned } from '../../src/render/ship/canvas.ts';
 import { CLOTH } from '../../src/render/ship/kit.ts';
@@ -138,24 +138,24 @@ test('a square sail hangs before its mast and is braced about it; the lateen bef
 const ships = (n: number, meters: (i: number) => number) =>
   Array.from({ length: n }, (_, i) => meters(i));
 const run = (
-  berths: (Berth | null)[],
+  places: (Place | null)[],
   meters: number[],
   own: number,
   seconds: number,
   dt = 1 / 30
 ) => {
-  let b = berths;
-  for (let t = 0; t < seconds; t += dt) b = moor(b, meters, own, dt);
+  let b = places;
+  for (let t = 0; t < seconds; t += dt) b = assignPlaces(b, meters, own, dt);
   return b;
 };
-const held = (b: (Berth | null)[]) =>
+const held = (b: (Place | null)[]) =>
   b.flatMap((x) => (x ? [x.ship] : [])).sort((p, q) => p - q);
 
 test('the berths go to the player and the nearest within reach, the cloth settling unseen before it is shown', () => {
   const meters = ships(10, (i) => 20 + i * 15);
   meters[7] = 5;
-  const empty = () => new Array(BERTHS).fill(null);
-  const first = moor(empty(), meters, 9, 1 / 30);
+  const empty = () => new Array(PLACES).fill(null);
+  const first = assignPlaces(empty(), meters, 9, 1 / 30);
   assert.deepEqual(held(first), [0, 1, 7, 9]);
   assert.ok(first.every((b) => b && b.fresh && b.share === 0));
   const settling = run(first, meters, 9, SETTLE * 0.9);
@@ -170,7 +170,7 @@ test('the berths go to the player and the nearest within reach, the cloth settli
   );
   assert.deepEqual(
     held(
-      moor(
+      assignPlaces(
         empty(),
         ships(3, () => CLOTH_REACH + 1),
         -1,
@@ -183,14 +183,14 @@ test('the berths go to the player and the nearest within reach, the cloth settli
 
 test('a ship that is no longer among the nearest fades out before its berth goes to another, with no jump', () => {
   const meters = ships(5, (i) => 20 + i * 10);
-  let b = run(new Array(BERTHS).fill(null), meters, -1, SETTLE + FADE + 0.1);
+  let b = run(new Array(PLACES).fill(null), meters, -1, SETTLE + FADE + 0.1);
   assert.deepEqual(held(b), [0, 1, 2, 3]);
   const after = [...meters];
   after[4] = 10;
   after[3] = 100;
   let last = b.find((x) => x?.ship === 3)!.share;
   for (let t = 0; t < FADE + 0.1; t += 1 / 30) {
-    b = moor(b, after, -1, 1 / 30);
+    b = assignPlaces(b, after, -1, 1 / 30);
     const three = b.find((x) => x?.ship === 3);
     if (!three) break;
     assert.ok(
@@ -208,12 +208,12 @@ test('a ship that is no longer among the nearest fades out before its berth goes
 });
 
 test("two ships at about the same distance don't trade a berth back and forth", () => {
-  const meters = ships(BERTHS + 1, (i) => 20 + i * 10);
-  let b = run(new Array(BERTHS).fill(null), meters, -1, 3);
-  const last = BERTHS - 1;
-  meters[BERTHS] = meters[last] - 2;
+  const meters = ships(PLACES + 1, (i) => 20 + i * 10);
+  let b = run(new Array(PLACES).fill(null), meters, -1, 3);
+  const last = PLACES - 1;
+  meters[PLACES] = meters[last] - 2;
   b = run(b, meters, -1, 3);
-  assert.ok(held(b).includes(last) && !held(b).includes(BERTHS));
+  assert.ok(held(b).includes(last) && !held(b).includes(PLACES));
 });
 
 const pose = (forward: Vec3, up: Vec3, at: Vec3 = [0, R, 0]): ShipPose => ({

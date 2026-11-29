@@ -27,7 +27,7 @@ import {
   normalize,
   type Vec3,
 } from '../../../src/math/sphere.ts';
-import { EVEN_SHIP, WORST, aboard, botOf, statsWith } from '../setups.ts';
+import { EVEN_SHIP, WORST, ownOf, botOf, statsWith } from '../setups.ts';
 import type { DriverStats, ShipValues } from '../../../src/sim/setup.ts';
 
 const deg = Math.PI / 180;
@@ -62,8 +62,8 @@ function sail(
       const m = minds[i];
       if (!m) return held!(v, fleet);
       const r = think(
-        aboard(v, values),
-        fleet.filter((o) => o.id !== v.id).map((o) => aboard(o, values)),
+        ownOf(v, values),
+        fleet.filter((o) => o.id !== v.id).map((o) => ownOf(o, values)),
         { depth, storm: storm?.(n * STEP) },
         m,
         botOf(seeds[i]!, stats)

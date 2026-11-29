@@ -331,7 +331,7 @@ function sailed(
   return { id: v.id, ship, shove, engaged: [...v.engaged], jolt: [0, 0, 0] };
 }
 
-function astern(s: ShipState, dt: number, depth: Depth): ShipState {
+function backOff(s: ShipState, dt: number, depth: Depth): ShipState {
   const to = {
     ...s,
     ...moved(s.at, s.heading, scale(s.heading, -GROUNDING.ease * dt)),
@@ -372,7 +372,7 @@ export function stepFleet(
   const was = new Map(fleet.map((v) => [v.id, v.ship])),
     backed = new Map<number, number>();
   const backs = [
-    (s: ShipState) => astern(s, dt, depth),
+    (s: ShipState) => backOff(s, dt, depth),
     (s: ShipState) => ({ ...s, speed: 0, turn: 0 }),
   ];
   for (let again = true; again; ) {

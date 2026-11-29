@@ -206,7 +206,7 @@ export const LOBBY_FOCI: Readonly<Record<PartType, Readonly<Focus>>> = {
 
 export const TEAMMATE = {
   id: 1,
-  berths: [
+  places: [
     [-78, 34],
     [-96, 42],
     [-62, 26],

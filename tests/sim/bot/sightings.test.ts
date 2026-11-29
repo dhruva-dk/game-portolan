@@ -4,7 +4,7 @@ import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import { along, frameAt, fromLatLon } from '../../../src/math/sphere.ts';
-import { aboard, botOf } from '../setups.ts';
+import { ownOf, botOf } from '../setups.ts';
 
 const here = fromLatLon(0.2, 0.3),
   { north } = frameAt(here);
@@ -24,7 +24,7 @@ test('a wounded ship it saw and lost, it goes back for, to where it saw that shi
     let m = freshMemory(seed, here);
     for (let k = 0; k < 12; k++)
       m = think(
-        aboard(own),
+        ownOf(own),
         [weak(seenAt)],
         { depth: deep },
         m,
@@ -36,7 +36,7 @@ test('a wounded ship it saw and lost, it goes back for, to where it saw that shi
     );
     for (let k = 0; k < 30 * 6; k++)
       m = think(
-        aboard(own),
+        ownOf(own),
         [weak(goneTo)],
         { depth: deep },
         m,
@@ -47,7 +47,7 @@ test('a wounded ship it saw and lost, it goes back for, to where it saw that shi
     let ran = freshMemory(seed, here);
     for (let k = 0; k < 12; k++)
       ran = think(
-        aboard(own),
+        ownOf(own),
         [weak(seenAt)],
         { depth: deep },
         { ...ran, mode: 'flee' },
@@ -55,7 +55,7 @@ test('a wounded ship it saw and lost, it goes back for, to where it saw that shi
       ).memory;
     for (let k = 0; k < 30 * 6; k++)
       ran = think(
-        aboard(own),
+        ownOf(own),
         [weak(goneTo)],
         { depth: deep },
         ran,

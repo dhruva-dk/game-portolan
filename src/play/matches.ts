@@ -1,7 +1,7 @@
-import type { MatchBerths, Waters } from '../sim/depths.ts';
+import type { MatchSpawns, Waters } from '../sim/depths.ts';
 import {
   blendPose,
-  createMooring,
+  createIdleMatch,
   type Hands,
   type Match,
   STEP,
@@ -20,7 +20,7 @@ import type { Livery } from '../livery/livery.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
 import { held } from './territory-changes.ts';
-import { MOORED, cleared, sunkInto, type PlayParts } from './parts.ts';
+import { IDLE_PARTS, cleared, sunkInto, type PlayParts } from './parts.ts';
 import { NOTHING_DONE, logged } from './deeds.ts';
 import { createStandings } from './standings.ts';
 import { drawWrecks, settled, wreckPose } from './wrecks.ts';
@@ -42,15 +42,15 @@ const later =
 export function createState(
   waters: Waters,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues,
+  idle: ShipValues,
   race: (setup: MatchSetup, waters: Waters) => Match
 ) {
   let offset = 0;
   const shifted = (): Waters => ({ ...waters, sea: later(waters.sea, offset) });
-  let match: Match = createMooring(shifted(), start, moored);
+  let match: Match = createIdleMatch(shifted(), start, idle);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  let parts: PlayParts = MOORED;
+  let parts: PlayParts = IDLE_PARTS;
   let standings: ReturnType<typeof createStandings> | null = null;
   const drawing = createDrawing();
 
@@ -90,7 +90,7 @@ export function createState(
       match.step(hands);
       parts = {
         ...parts,
-        teammate: rode(parts.teammate, waters.sea, moored.topSpeed, clock(1)),
+        teammate: rode(parts.teammate, waters.sea, idle.topSpeed, clock(1)),
       };
       const v = view();
       markSunk();
@@ -197,9 +197,9 @@ export function createState(
     start(
       setup: MatchSetup,
       look: (id: number) => Look,
-      berthed?: MatchBerths
+      dealt?: MatchSpawns
     ): ShipPose {
-      next((w) => race(setup, { ...w, berthed }));
+      next((w) => race(setup, { ...w, dealt }));
       outfitted(look);
       return view().after(PLAYER)!;
     },
@@ -221,7 +221,7 @@ export function createState(
       };
     },
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
-      next((w) => createMooring(w, start, moored));
+      next((w) => createIdleMatch(w, start, idle));
       clearedFor(true);
       parts = {
         ...parts,
@@ -229,8 +229,8 @@ export function createState(
       };
       return view().after(PLAYER)!;
     },
-    moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
-      if (!parts.anchored || !berth) {
+    placeMate(id: number, place: { at: Vec3; heading: Vec3 } | null) {
+      if (!parts.anchored || !place) {
         parts = { ...parts, teammate: null };
         return;
       }
@@ -238,11 +238,11 @@ export function createState(
         ...parts,
         teammate: mateAt(
           id,
-          berth,
+          place,
           ownLook(parts.dressing),
           clock(1),
           waters.sea,
-          moored.topSpeed
+          idle.topSpeed
         ),
       };
     },

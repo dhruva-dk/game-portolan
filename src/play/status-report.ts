@@ -64,7 +64,7 @@ const far = (eye: Eye, fall: Vec3) => {
 export function createStatusReport(
   state: PlayState,
   start: { at: Vec3 },
-  moored: { topSpeed: number; hullPoints: number },
+  idle: { topSpeed: number; hullPoints: number },
   ground: Ground,
   lens: Lens
 ) {
@@ -78,9 +78,9 @@ export function createStatusReport(
     heading: start.at,
     facing: start.at,
     arriving: 0,
-    top: moored.topSpeed,
+    top: idle.topSpeed,
     hull: 0,
-    hullMax: moored.hullPoints,
+    hullMax: idle.hullPoints,
     shield: 0,
     shieldMax: SHIELD.most,
     refilling: false,

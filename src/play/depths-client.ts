@@ -1,39 +1,39 @@
 import {
-  type MatchBerths,
+  type MatchSpawns,
   navGridFrom,
   type Spawn,
   type WaterCharts,
 } from '../sim/depths.ts';
 import type { Land } from '../planet/land/land.ts';
-import type { Sounded, Sounding } from './depths-answer.ts';
+import type { DepthAnswer, DepthAsk } from './depths-answer.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export type Berther = (match: number, count: number) => Promise<MatchBerths>;
+export type Dealer = (match: number, count: number) => Promise<MatchSpawns>;
 
 export function watersOf(
   seed: number,
   land: Land
-): Promise<{ waters: WaterCharts; berth: Berther }> {
+): Promise<{ waters: WaterCharts; deal: Dealer }> {
   const worker = new Worker(new URL('./depths-worker.ts', import.meta.url), {
     type: 'module',
   });
   const asked = new Map<number, (spawns: Spawn[]) => void>(),
-    berths = new Map<string, Promise<MatchBerths>>();
-  const berth: Berther = (match, count) => {
+    dealing = new Map<string, Promise<MatchSpawns>>();
+  const deal: Dealer = (match, count) => {
     const key = `${match}/${count}`,
-      known = berths.get(key);
+      known = dealing.get(key);
     if (known) return known;
-    const berthed = new Promise<MatchBerths>((resolve) => {
+    const dealt = new Promise<MatchSpawns>((resolve) => {
       asked.set(match, (spawns) => resolve({ match, spawns }));
-      const ask: Sounding = { match, count };
+      const ask: DepthAsk = { match, count };
       worker.postMessage(ask);
     });
-    berths.set(key, berthed);
-    return berthed;
+    dealing.set(key, dealt);
+    return dealt;
   };
   const vec = (b: Float64Array, i: number): Vec3 => [b[i], b[i + 1], b[i + 2]];
   return new Promise((resolve, reject) => {
-    worker.onmessage = (e: MessageEvent<Sounded>) => {
+    worker.onmessage = (e: MessageEvent<DepthAnswer>) => {
       if ('match' in e.data) {
         const { match, spawns: b } = e.data;
         const spawn = (_: unknown, i: number): Spawn => ({
@@ -44,15 +44,15 @@ export function watersOf(
         asked.delete(match);
         return;
       }
-      const b = e.data.berths,
+      const b = e.data.points,
         points = Array.from({ length: b.length / 3 }, (_, i) => vec(b, 3 * i));
       resolve({
         waters: { chart: navGridFrom(e.data), water: { points } },
-        berth,
+        deal,
       });
     };
     worker.onerror = (e) => reject(new Error(e.message));
-    const ask: Sounding = { seed, land };
+    const ask: DepthAsk = { seed, land };
     worker.postMessage(ask);
   });
 }

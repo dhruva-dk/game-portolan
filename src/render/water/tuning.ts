@@ -104,7 +104,7 @@ export const LAPPING = 0.85,
   BOW = 0.45;
 export const LAP_SCALLOP = 0.6,
   LAP_WAVE = 2.1;
-export const PATCH = { astern: 7, ahead: 4, out: 4.5 };
+export const PATCH = { behind: 7, ahead: 4, out: 4.5 };
 export const LOW_SUN = 0.15;
 export const SOFT = 3;
 

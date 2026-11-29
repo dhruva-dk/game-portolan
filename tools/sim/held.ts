@@ -52,6 +52,6 @@ export function heldMatch(setup: MatchSetup, waters: Waters): HeldMatch {
     view,
     state: s,
   };
-  started(s, ships, waters.berthed);
+  started(s, ships, waters.dealt);
   return held;
 }

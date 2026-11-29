@@ -16,7 +16,7 @@ export interface PlayParts {
   readonly generation: number;
 }
 
-export const MOORED: PlayParts = {
+export const IDLE_PARTS: PlayParts = {
   dressing: UNDRESSED,
   wrecks: NO_WRECKS,
   log: NO_LOG,

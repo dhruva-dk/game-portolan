@@ -231,7 +231,7 @@ export function createShipMaterials(
     fy = fv.sub(j0);
   const row = int(g.y.add(1));
   const first = int(
-    ship.berth
+    ship.place
       .mul(canvas.count)
       .add(g.x)
       .add(i0)

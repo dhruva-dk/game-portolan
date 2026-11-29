@@ -132,7 +132,7 @@ function whyNow(m: Readonly<Memory>, depth: (p: Vec3) => number): Why[] {
 }
 
 interface Fell {
-  astern: number;
+  behind: number;
   ahead: number;
 }
 
@@ -174,9 +174,9 @@ export function watch(
         player: players.has(k.id),
         aim: {},
         fell: {
-          close: { astern: 0, ahead: 0 },
-          mid: { astern: 0, ahead: 0 },
-          far: { astern: 0, ahead: 0 },
+          close: { behind: 0, ahead: 0 },
+          mid: { behind: 0, ahead: 0 },
+          far: { behind: 0, ahead: 0 },
         },
         sunk: null,
         fighting: {
@@ -235,7 +235,7 @@ export function watch(
     const { heading: h, at: p } = v.ship;
     const along =
       (at[0] - p[0]) * h[0] + (at[1] - p[1]) * h[1] + (at[2] - p[2]) * h[2];
-    w.r.fell[l.band][along < 0 ? 'astern' : 'ahead']++;
+    w.r.fell[l.band][along < 0 ? 'behind' : 'ahead']++;
   };
 
   return {

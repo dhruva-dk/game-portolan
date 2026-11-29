@@ -10,7 +10,7 @@ import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import type { Report } from './bot/hunt.ts';
 import type { Vessel } from './collision.ts';
 import { createOrders, type Hand } from './crew-orders.ts';
-import type { MatchBerths, Waters } from './depths.ts';
+import type { MatchSpawns, Waters } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
 import { indexed } from './indexed.ts';
@@ -47,7 +47,7 @@ export interface Sinking extends Sunk {
   heading: Vec3;
 }
 
-interface Aboard extends Hand {
+interface Manned extends Hand {
   top: number;
   ride: Ride;
   before: ShipPose;
@@ -102,11 +102,11 @@ export interface SimState {
   lay: ReturnType<typeof lootLayout> | null;
   specs: readonly ShipSpec[] | null;
   teams: readonly number[] | undefined;
-  berthed: MatchBerths | undefined;
+  dealt: MatchSpawns | undefined;
   tally: Tally | null;
   loose: boolean;
   fleet: Vessel[];
-  readonly aboard: Map<number, Aboard>;
+  readonly manned: Map<number, Manned>;
   battle: Battle;
   readonly aims: Map<number, Vec3 | null>;
   readonly from: Map<number, Vec3>;
@@ -151,11 +151,11 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     lay: null,
     specs: null,
     teams: undefined,
-    berthed: undefined,
+    dealt: undefined,
     tally: null,
     loose: false,
     fleet: [],
-    aboard: new Map(),
+    manned: new Map(),
     battle: battleOf([], first.seed),
     aims: new Map(),
     from: new Map(),

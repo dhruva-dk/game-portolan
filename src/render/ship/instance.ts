@@ -7,7 +7,7 @@ export const SLOTS = [
   'shipUp',
   'shipPaint',
   'shipCloth',
-  'shipBerth',
+  'shipPlace',
 ] as const;
 export const STRIDE = SLOTS.length * 4;
 
@@ -21,7 +21,7 @@ export interface Instance {
   sail: Vec3;
   pattern: number;
   phase: number;
-  berth: number;
+  place: number;
   share: number;
   emblem: number;
   ink: number;
@@ -40,7 +40,7 @@ export function pack(a: Float32Array, o: number, s: Instance) {
   a[o + 11] = s.wind[1];
   a[o + 15] = s.pattern;
   a[o + 19] = s.phase;
-  a[o + 20] = s.berth;
+  a[o + 20] = s.place;
   a[o + 21] = s.share;
   a[o + 22] = s.emblem;
   a[o + 23] = s.ink;
@@ -52,7 +52,7 @@ export function read() {
     up = attribute('shipUp', 'vec4');
   const paint = attribute('shipPaint', 'vec4'),
     cloth = attribute('shipCloth', 'vec4'),
-    berth = attribute('shipBerth', 'vec4');
+    place = attribute('shipPlace', 'vec4');
   return {
     position: at.xyz,
     brace: at.w,
@@ -63,9 +63,9 @@ export function read() {
     pattern: paint.w,
     sail: cloth.rgb,
     phase: cloth.w,
-    berth: berth.x,
-    share: berth.y,
-    emblem: berth.z,
-    ink: berth.w,
+    place: place.x,
+    share: place.y,
+    emblem: place.z,
+    ink: place.w,
   };
 }

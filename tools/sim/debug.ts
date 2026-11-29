@@ -14,7 +14,7 @@ import { bearingAt, type Vec3 } from '../../src/math/sphere.ts';
 
 const HURT = { least: 1 } as const;
 
-export interface Mooring {
+export interface ShipAtSea {
   at: Vec3;
   heading: Vec3;
   fixedHelm: Helm | null;
@@ -27,7 +27,7 @@ export interface Rig {
 export function placeAtSea(
   s: SimState,
   start: { at: Vec3; bearing: number },
-  others: readonly Mooring[]
+  others: readonly ShipAtSea[]
 ): void {
   const count = others.length + 1,
     given = s.specs;
@@ -55,7 +55,7 @@ export function placeAtSea(
 
 export function rigged(s: SimState, { storm }: Rig): void {
   s.course = { ...s.course, ...(storm && { storm }) };
-  if (s.specs) started(s, s.specs, s.berthed);
+  if (s.specs) started(s, s.specs, s.dealt);
 }
 
 export function strewn(s: SimState, at: Vec3, heals: readonly Rarity[]): void {
@@ -85,4 +85,4 @@ export function hurt(s: SimState, id: number, points: number): void {
 }
 
 export const mindOf = (s: SimState, id: number): Readonly<Memory> | null =>
-  s.aboard.get(id)?.mind ?? null;
+  s.manned.get(id)?.mind ?? null;

@@ -8,7 +8,7 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import type { Berth } from '../play/debug.ts';
+import type { DressedShip } from '../play/debug.ts';
 import type {
   ShipDraw,
   Snapshot,
@@ -26,7 +26,7 @@ import { FLEET_SIZE } from '../../src/sim/tuning.ts';
 function flyer(
   element: HTMLElement,
   start: Vec3,
-  others: readonly Berth[],
+  others: readonly DressedShip[],
   storm: (seconds: number) => StormDraw
 ) {
   const cap = storm(0),
@@ -50,7 +50,7 @@ function flyer(
     pitch: number('look', -6) * degrees,
   });
   const kind = params.get('kind'),
-    armed = (i: number, o: Berth): ShipDraw['gun'] =>
+    armed = (i: number, o: DressedShip): ShipDraw['gun'] =>
       kind === null
         ? null
         : {

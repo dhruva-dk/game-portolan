@@ -1,7 +1,7 @@
 import { TEAMMATE, CAMERA } from './tuning.ts';
 import type { World } from '../planet/world.ts';
 import {
-  type MatchBerths,
+  type MatchSpawns,
   type WaterCharts,
   watersFrom,
 } from '../sim/depths.ts';
@@ -15,7 +15,7 @@ import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
 import type { Thumbs } from './thumbs.ts';
-import { teammateBerth, type Side } from './lobby-camera.ts';
+import { teammatePlace, type Side } from './lobby-camera.ts';
 import { createLobbySeat } from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
@@ -58,12 +58,12 @@ interface GameParts {
   readonly state: PlayState;
 }
 
-export function mooredAt(
+export function idleAt(
   world: World,
   anchors: readonly Anchor[],
   charts: WaterCharts,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues
+  idle: ShipValues
 ): GameParts {
   const sea = createSwell(anchors, world.planet.height, world.climate.seaWind, {
     shortest: RIDE.shortest,
@@ -71,7 +71,7 @@ export function mooredAt(
   const state = createState(
     watersFrom(world.planet, charts, sea.hull),
     start,
-    moored,
+    idle,
     createMatch
   );
   state.anchor(start);
@@ -82,7 +82,7 @@ export function createGame(
   world: World,
   { sea, state }: GameParts,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues
+  idle: ShipValues
 ) {
   const ground = world.planet.height,
     depth = (p: Vec3) => -ground(p),
@@ -98,7 +98,7 @@ export function createGame(
   const statusOf = createStatusReport(
     state,
     start,
-    moored,
+    idle,
     { depth, rises },
     chase
   );
@@ -257,23 +257,19 @@ export function createGame(
     race: () => raceOf(PLAYER, state.teams(), state.done(), state.order),
     done: state.done,
     result: state.result,
-    start(
-      setup: MatchSetup,
-      liveries: readonly Livery[],
-      berthed?: MatchBerths
-    ) {
-      restart(state.start(setup, teamLook(setup, liveries), berthed));
+    start(setup: MatchSetup, liveries: readonly Livery[], dealt?: MatchSpawns) {
+      restart(state.start(setup, teamLook(setup, liveries), dealt));
       g = launched(g);
     },
     anchor() {
       restart(state.anchor(start), true);
     },
-    moor(two: boolean, side: Side = 1) {
+    teamUp(two: boolean, side: Side = 1) {
       seat.side(side);
-      const berth = two
-        ? teammateBerth(normalize(g.last.position), g.last.forward, depth, side)
+      const place = two
+        ? teammatePlace(normalize(g.last.position), g.last.forward, depth, side)
         : null;
-      state.moor(TEAMMATE.id, berth);
+      state.placeMate(TEAMMATE.id, place);
     },
     view(next: View) {
       if (next.watch !== g.view.watch) chase.fly();

@@ -66,11 +66,11 @@ export function createListen(ground: (p: Vec3) => number) {
     roll = 0,
     whistled = -Infinity;
   const land = new Uint8Array(LISTENING.rings.length * LISTENING.ways);
-  let sounding = 0;
+  let scanned = 0;
   const probe: [number, number, number] = [0, 0, 1];
 
-  const sound = (at: Vec3) => {
-    const w = sounding % LISTENING.ways,
+  const scan = (at: Vec3) => {
+    const w = scanned % LISTENING.ways,
       phi = (2 * Math.PI * w) / LISTENING.ways;
     const off = Math.abs(at[0]) < 0.9,
       k = off ? at[0] : at[1];
@@ -97,7 +97,7 @@ export function createListen(ground: (p: Vec3) => number) {
       probe[2] = at[2] * c + tz * s;
       land[r * LISTENING.ways + w] = ground(probe) > 0 ? 1 : 0;
     }
-    sounding++;
+    scanned++;
     bed.coast = Infinity;
     for (let i = 0; i < land.length; i++)
       if (land[i])
@@ -199,7 +199,7 @@ export function createListen(ground: (p: Vec3) => number) {
       }
       bed.roll = roll;
       bed.wind = Math.min(1, 0.22 + 0.5 * bed.speed + (s.blowing ? 0.5 : 0));
-      sound(s.at);
+      scan(s.at);
       bed.wall = s.eye.radius - distance(s.at, s.eye.center);
       bed.hull = s.hullMax > 0 ? s.hull / s.hullMax : 1;
       bed.presence = 1 - s.arriving;

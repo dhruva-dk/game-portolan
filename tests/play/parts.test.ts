@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOORED, cleared, sunkInto } from '../../src/play/parts.ts';
+import { IDLE_PARTS, cleared, sunkInto } from '../../src/play/parts.ts';
 import { dressed, ownLook } from '../../src/play/dressing.ts';
 import { logged, NOTHING_DONE } from '../../src/play/deeds.ts';
 import { wreckPose } from '../../src/play/wrecks.ts';
@@ -20,7 +20,7 @@ const pose = {
 const look = lookOf(LIVERY, 0);
 
 test('the play parts: a sinking is noted on the log and leaves a wreck only for a ship that was dressed', () => {
-  const on = { ...MOORED, dressing: dressed(MOORED.dressing, 2, look) };
+  const on = { ...IDLE_PARTS, dressing: dressed(IDLE_PARTS.dressing, 2, look) };
   const sunk = sunkInto(on, { id: 2, by: 0, at, pose }, 5, 1),
     bare = sunkInto(on, { id: 3, by: null, at, pose }, 5, -1);
   assert.equal(sunk.log.sunk.length, 1);
@@ -34,8 +34,8 @@ test('the play parts cleared: undressed, no wrecks nor teammate, the blasts gone
   const told = logged(
     sunkInto(
       {
-        ...MOORED,
-        dressing: dressed(MOORED.dressing, 0, ownLook(MOORED.dressing)),
+        ...IDLE_PARTS,
+        dressing: dressed(IDLE_PARTS.dressing, 0, ownLook(IDLE_PARTS.dressing)),
       },
       { id: 0, by: null, at, pose },
       1,
@@ -49,10 +49,10 @@ test('the play parts cleared: undressed, no wrecks nor teammate, the blasts gone
     1
   );
   const before = {
-    ...MOORED,
-    dressing: dressed(MOORED.dressing, 0, look),
+    ...IDLE_PARTS,
+    dressing: dressed(IDLE_PARTS.dressing, 0, look),
     wrecks: sunkInto(
-      { ...MOORED, dressing: dressed(MOORED.dressing, 0, look) },
+      { ...IDLE_PARTS, dressing: dressed(IDLE_PARTS.dressing, 0, look) },
       { id: 0, by: null, at, pose },
       1,
       1
@@ -77,6 +77,6 @@ test('the play parts cleared: undressed, no wrecks nor teammate, the blasts gone
   assert.equal(after.anchored, false);
   assert.equal(cleared(after, true).anchored, true);
   assert.equal(before.wrecks.length, 1, 'kept as it was');
-  assert.equal(MOORED.anchored, true);
-  assert.equal(MOORED.generation, 0);
+  assert.equal(IDLE_PARTS.anchored, true);
+  assert.equal(IDLE_PARTS.generation, 0);
 });

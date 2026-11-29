@@ -24,13 +24,13 @@ export interface Teammate {
 
 export function mateAt(
   id: number,
-  berth: { at: Vec3; heading: Vec3 },
+  place: { at: Vec3; heading: Vec3 },
   look: Look,
   time: number,
   sea: Hull,
   top: number
 ): Teammate {
-  const ship = shipAt(berth.at, berth.heading),
+  const ship = shipAt(place.at, place.heading),
     r = settled(ship, top, sea, time),
     p = pose(ship, r);
   return { id, look, ship, ride: r, before: p, after: p };

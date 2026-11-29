@@ -24,7 +24,7 @@ export function commandPhase(
   const told = s.orders(
     s.fleet,
     s.crewsById(s.battle.crews),
-    s.aboard,
+    s.manned,
     { helm, gun, ask },
     { storm, loot: s.lootField, holdings: s.territory, gunfire: s.gunfire }
   );

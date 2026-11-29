@@ -54,11 +54,11 @@ export function viewOf(s: SimState) {
     storm(between: number): Storm {
       return stormAt(s, Math.max(0, clockOf(s, between) - s.begun * STEP));
     },
-    after: (id: number): ShipPose | null => s.aboard.get(id)?.after ?? null,
+    after: (id: number): ShipPose | null => s.manned.get(id)?.after ?? null,
     poses: (
       id: number
     ): { readonly before: ShipPose; readonly after: ShipPose } | null =>
-      s.aboard.get(id) ?? null,
+      s.manned.get(id) ?? null,
     aim: (id: number): Vec3 | null | undefined => s.aims.get(id),
     balls: (): Battle['balls'] => s.battle.balls,
     loot: (): LootField => s.lootField,

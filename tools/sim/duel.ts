@@ -9,7 +9,7 @@ import {
   type DuelTally,
 } from './figures.ts';
 import {
-  closeBerths,
+  closeSpawns,
   matchSeed,
   sail,
   statsAt,
@@ -66,7 +66,7 @@ export function runDuel(
   });
   const s = sail(
     setup,
-    closeBerths(w, seed, setup.ships.length),
+    closeSpawns(w, seed, setup.ships.length),
     { match },
     dir
   );

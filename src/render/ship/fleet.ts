@@ -17,7 +17,7 @@ import type { Eye } from '../view/view.ts';
 import { inFrame, type ShipPose } from '../../sim/pose.ts';
 import { length, scale, type Out3, type Vec3 } from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
-import { BERTHS, moor, type Berth } from './berths.ts';
+import { PLACES, assignPlaces, type Place } from './places.ts';
 import { buildShip, type Packed } from './build.ts';
 import { createCloth, type Felt } from './cloth.ts';
 import { SLOTS, STRIDE, pack, type Instance } from './instance.ts';
@@ -115,10 +115,10 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
     pinned = -1,
     own = -1,
     simulating = true;
-  const berths: (Berth | null)[] = new Array(BERTHS).fill(null);
-  const motions = Array.from({ length: BERTHS }, motionOut),
-    moving: boolean[] = new Array(BERTHS).fill(false);
-  const felts = Array.from({ length: BERTHS }, (): Felt & FeelingOut => ({
+  const places: (Place | null)[] = new Array(PLACES).fill(null);
+  const motions = Array.from({ length: PLACES }, motionOut),
+    moving: boolean[] = new Array(PLACES).fill(false);
+  const felts = Array.from({ length: PLACES }, (): Felt & FeelingOut => ({
     brace: 0,
     phase: 0,
     wind: [0, 0, 0],
@@ -144,7 +144,7 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
     ink: 1,
     pattern: 0,
     phase: 0,
-    berth: 0,
+    place: 0,
     share: 0,
   };
 
@@ -184,9 +184,9 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
       filling(blowing, speed, braces[i], (sails[i] ??= [0, 0, 0]));
       if (simulating) meters[i] = eye.distanceTo(middleOf(pose));
     }
-    moor(berths, meters, simulating && shown[own] ? own : -1, dt);
-    for (let k = 0; k < BERTHS; k++) {
-      const b = berths[k];
+    assignPlaces(places, meters, simulating && shown[own] ? own : -1, dt);
+    for (let k = 0; k < PLACES; k++) {
+      const b = places[k];
       if (!b) {
         moving[k] = false;
         cloth.set(k, null);
@@ -263,11 +263,11 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
       drawn.emblem = look.emblem;
       drawn.ink = look.ink ?? 1;
       drawn.phase = phaseOf(i);
-      drawn.berth = drawn.share = 0;
-      for (let b = 0; b < BERTHS; b++) {
-        const held = berths[b];
+      drawn.place = drawn.share = 0;
+      for (let b = 0; b < PLACES; b++) {
+        const held = places[b];
         if (held?.ship === i) {
-          drawn.berth = b;
+          drawn.place = b;
           drawn.share = held.share;
         }
       }
