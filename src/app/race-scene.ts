@@ -49,7 +49,8 @@ export async function runRace(
   o: {
     lobbyGone: Promise<void> | null;
     staged?: (setup: MatchSetup) => MatchSetup;
-    seen(key: string): readonly string[];
+    seen(): readonly string[];
+    mark(key: string): void;
     ended(end: {
       result: MatchResult;
       forfeited: boolean;
@@ -74,14 +75,12 @@ export async function runRace(
   );
   const globe = createGlobe(shores.coasts);
   const seaFacts = createSeaFacts();
-  let seen: readonly string[] = career.seen;
-  const status: HudState = Object.assign(
-    { bubble: null },
-    game.status(),
-    game.kit()
-  );
-  const hudState = (): HudState =>
-    Object.assign(status, game.status(view.w, view.h), game.kit());
+  const hudState = (bubble: HudState['bubble']): HudState => ({
+    ...game.status(view.w, view.h),
+    ...game.kit(),
+    bubble,
+  });
+  let status: HudState = { ...game.status(), ...game.kit(), bubble: null };
   let race = startRace(),
     left: boolean | null = null,
     stats: boolean | null = null;
@@ -101,16 +100,10 @@ export async function runRace(
       if (down) guide.acted('fire');
     },
     aim: input.aim,
-    map: () => globe.show(hudState()),
+    map: () => globe.show(hudState(status.bubble)),
     pause: () => send({ type: 'Pause', tapped: true }),
   });
-  const guide = createGuide({
-    host: hud.host,
-    mark(key) {
-      seen = o.seen(key);
-    },
-    linger: true,
-  });
+  const guide = createGuide({ host: hud.host, mark: o.mark, linger: true });
   fade(hud.root, false, 0);
   hud.wingman(seatHolder(career, YOURS, 'driver')?.portrait ?? null);
   document.addEventListener('visibilitychange', () => {
@@ -213,7 +206,7 @@ export async function runRace(
     }),
     true
   );
-  const hearing: Hearing = {
+  let hearing: Hearing = {
     scene: game.snapshot(),
     status,
     screen: 'match',
@@ -229,8 +222,9 @@ export async function runRace(
   const settle = (real: number): null => {
     const dt = game.hasten(budget(SETTLE.slice));
     const end = referee.update(dt);
-    const shown = hudState();
-    settling.update(shown.storm, shown.afloat);
+    status = hudState(status.bubble);
+    settling.update(status.storm, status.afloat);
+    hearing = { ...hearing, status };
     audio.update(hearing, 0, real);
     if (game.done() || end?.over) send({ type: 'Done' });
     return null;
@@ -258,8 +252,8 @@ export async function runRace(
     const end = referee.update(dt);
     if (end) send({ type: 'Ended', end });
     const scene = game.snapshot();
-    const shown = hudState();
-    const facts = seaFacts(shown, {
+    const reading = hudState(status.bubble);
+    const facts = seaFacts(reading, {
       live: race.begun && race.phase === 'sailing',
       rival: game.rival(),
       offered: race.offered,
@@ -267,14 +261,12 @@ export async function runRace(
       refused: race.refused,
       clock: scene.clock,
     });
-    guide.hear('sea', linesOf('sea', facts), seen, hud.anchor);
-    shown.bubble = guide.showing;
-    edge('sea.bubble', shown.bubble);
-    hud.update(shown, scene.sea, scene.own, globe.open);
+    guide.hear('sea', linesOf('sea', facts), o.seen(), hud.anchor);
+    status = { ...reading, bubble: guide.showing };
+    edge('sea.bubble', status.bubble);
+    hud.update(status, scene.sea, scene.own, globe.open);
     globe.update(status);
-    hearing.scene = scene;
-    hearing.screen = screenOf();
-    hearing.map = globe.open;
+    hearing = { scene, status, screen: screenOf(), map: globe.open };
     const kept = settings.get();
     audio.update(hearing, kept.sound * lerp(MOTION.paused.duck, 1, k), real);
     if (kept.leftHanded !== left) hud.hand((left = kept.leftHanded));

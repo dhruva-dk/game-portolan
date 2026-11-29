@@ -82,7 +82,8 @@ function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
   return runRace(services, state, {
     lobbyGone,
     ...(staged && { staged }),
-    seen(id) {
+    seen: () => state.seen,
+    mark(id) {
       const { applied } = sendAndSave(queue, state, {
         type: 'MarkSeen',
         team: YOURS,
@@ -93,7 +94,6 @@ function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
         `MarkSeen ${id} ${applied.ok ? 'applied' : `refused: ${applied.reason}`}`
       );
       if (applied.ok) state = applied.state;
-      return state.seen;
     },
     ended({ result, forfeited, settle }) {
       trace('career', `race ended${forfeited ? ' (forfeited)' : ''}`);
