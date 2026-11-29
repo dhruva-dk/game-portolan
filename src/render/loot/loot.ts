@@ -35,48 +35,38 @@ import {
 } from 'three/tsl';
 import { GILDING, RARITY_GLOW, TAR, TIMBER } from '../palette.ts';
 import type { Light } from '../sky/light.ts';
-import { rankOf, type Rarity } from '../../sim/gun-kinds.ts';
+import { rankOf } from '../../sim/gun-kinds.ts';
 import type { LootDraw } from '../snapshot.ts';
 import type { Eye } from '../view/view.ts';
 import { additive } from '../gpu.ts';
 import { tangentFrame, type Vec3Node } from '../tsl.ts';
-
-const PIECES = 512;
-const BEAM = 520,
-  SHAPE = 320,
-  HALO = 140;
-const RIDE = 2.2,
-  BOB = 0.25,
-  BOB_RATE = 2,
-  SPIN = 1.4,
-  ROCK = 0.15,
-  SINK = 2,
-  RISE = 2.5;
-const SHAPE_PIXELS = 22,
-  BEAM_PIXELS = 3,
-  SHAPE_ACROSS = 3.5;
-const TALL = 14,
-  TALLER = 7,
-  FOOT = 0.3,
-  HEAD = 0.18;
-const EMIT = 1.3,
-  BEAM_EMIT = 3,
-  HALO_EMIT = 1.2,
-  RIM = 0.62;
-const SIZE: Record<Rarity, number> = {
-  common: 1.6,
-  rare: 1.8,
-  epic: 2.05,
-  legendary: 2.3,
-};
-const GLOW: Record<Rarity, number> = {
-  common: 0,
-  rare: 2,
-  epic: 3,
-  legendary: 4,
-};
-
-const BEAMS = 1;
+import {
+  PIECES,
+  BEAM,
+  SHAPE,
+  HALO,
+  RIDE,
+  BOB,
+  BOB_RATE,
+  SPIN,
+  ROCK,
+  SINK,
+  RISE,
+  SHAPE_PIXELS,
+  BEAM_PIXELS,
+  SHAPE_ACROSS,
+  TALL,
+  TALLER,
+  FOOT,
+  HEAD,
+  EMIT,
+  BEAM_EMIT,
+  HALO_EMIT,
+  RIM,
+  SIZE,
+  GLOW,
+  BEAMS,
+} from './tuning.ts';
 
 let changed = false;
 function put(
