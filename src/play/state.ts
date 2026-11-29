@@ -23,7 +23,14 @@ import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
 import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
-import { NO_WRECKS, drawWrecks, sank, settled, wreckPose } from './wrecks.ts';
+import {
+  NO_WRECKS,
+  drawWrecks,
+  sank,
+  settled,
+  wreckPose,
+  type Wrecks,
+} from './wrecks.ts';
 import { createTeammate } from './teammate.ts';
 import {
   UNDRESSED,
@@ -34,6 +41,7 @@ import {
   repainted,
   undressed,
   wearing,
+  type Dressing,
 } from './dressing.ts';
 
 const later =
@@ -51,8 +59,8 @@ export function createState(
   let match: Match = createMooring(shifted(), start, moored);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  let dressing = UNDRESSED;
-  let wrecks = NO_WRECKS;
+  let dressing: Dressing = UNDRESSED;
+  let wrecks: Wrecks = NO_WRECKS;
   const log = createLog(PLAYER);
   const held = createHeld();
   let anchored = true,
