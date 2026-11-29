@@ -22,7 +22,10 @@ import type { Screen } from '../play/status.ts';
 const VOICE_SEED = 0x5ea;
 const PITCH_SPREAD = 0.06;
 
-function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
+export function createEngine(
+  ctx: BaseAudioContext,
+  ground: (p: Vec3) => number
+) {
   const mixer = createMixer(ctx);
   const r = random(VOICE_SEED);
   const noise = ctx.createBuffer(
