@@ -4,7 +4,7 @@ import type { Shot } from './chase-camera.ts';
 
 export type Ending = 'sunk' | 'won';
 
-export function finale(end: Ending | null, seconds: number): Shot {
+export function endingShot(end: Ending | null, seconds: number): Shot {
   if (!end) return {};
   const f = ENDING_CAMERA[end],
     t = Math.max(0, seconds),

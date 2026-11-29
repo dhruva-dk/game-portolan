@@ -39,7 +39,7 @@ export interface Berth extends Mooring {
   look: Look;
 }
 
-interface Consort {
+interface Teammate {
   id: number;
   look: Look;
   ship: ShipState;
@@ -80,7 +80,7 @@ export function createState(
     anchored = true,
     generation = 0;
   let standings: ReturnType<typeof createStandings> | null = null;
-  let consort: Consort | null = null,
+  let teammate: Teammate | null = null,
     fitted: { kind: GunKind } | null = null;
   const drawing = createDrawing();
 
@@ -100,7 +100,7 @@ export function createState(
     log.clear();
     generation++;
     anchored = lobby;
-    consort = null;
+    teammate = null;
     const teams = view().teams();
     standings = teams ? createStandings(teams) : null;
   };
@@ -140,8 +140,8 @@ export function createState(
   const state = {
     step(hands: Hands): Stepped {
       match.step(hands);
-      if (consort) {
-        const c = consort;
+      if (teammate) {
+        const c = teammate;
         c.ride = ride(
           c.ride,
           c.ship,
@@ -196,9 +196,9 @@ export function createState(
       }
       for (const w of wrecks)
         if (wreckAt(w, now, drawing.slot(n, w.id, w.look, false).pose)) n++;
-      if (consort) {
-        const d = drawing.slot(n++, consort.id, consort.look, true);
-        blendPose(consort.before, consort.after, between, d.pose);
+      if (teammate) {
+        const d = drawing.slot(n++, teammate.id, teammate.look, true);
+        blendPose(teammate.before, teammate.after, between, d.pose);
       }
       return drawing.ships(n);
     },
@@ -261,13 +261,13 @@ export function createState(
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
       if (!anchored || !berth) {
-        consort = null;
+        teammate = null;
         return;
       }
       const ship = shipAt(berth.at, berth.heading),
         r = settled(ship, moored.topSpeed, waters.sea, clock(1)),
         p = pose(ship, r);
-      consort = {
+      teammate = {
         id,
         look: lookOf(livery, 0),
         ship,
@@ -280,7 +280,7 @@ export function createState(
       livery = worn(l);
       if (anchored && view().poses(PLAYER))
         looks.set(PLAYER, lookOf(livery, 0));
-      if (consort) consort.look = lookOf(livery, 0);
+      if (teammate) teammate.look = lookOf(livery, 0);
       return livery;
     },
     worn: (): Livery => livery,
@@ -289,7 +289,7 @@ export function createState(
     },
     paint(look: Look) {
       if (anchored && view().poses(PLAYER)) looks.set(PLAYER, look);
-      if (consort) consort.look = look;
+      if (teammate) teammate.look = look;
     },
   };
   DEBUG.set(state, {

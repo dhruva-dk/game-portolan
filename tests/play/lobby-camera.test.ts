@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LOOSE,
   REST,
-  anchorageEye,
+  lobbyEye,
   dragged,
   relaxed,
 } from '../../src/play/lobby-camera.ts';
@@ -33,7 +33,7 @@ const where = (p: Vec3) => {
 };
 
 test("at rest it stands off the ship's starboard bow on the quarter, a little above it, and looks at it", () => {
-  const e = anchorageEye(pose, { orbit: REST, focus: LOOSE }, 0, flat),
+  const e = lobbyEye(pose, { orbit: REST, focus: LOOSE }, 0, flat),
     w = where(e.position);
   assert.ok(Math.abs(w.off - LOBBY_CAMERA.quarter) < 0.01, `${w.off}`);
   assert.ok(
@@ -55,10 +55,10 @@ test('a drag turns it freely round the ship, and tilts it only within its limits
   assert.equal(dragged(REST, { x: 0, y: 1e4 }).pitch, LOBBY_ORBIT.pitch[1]);
   assert.equal(dragged(REST, { x: 0, y: -1e4 }).pitch, LOBBY_ORBIT.pitch[0]);
   const before = where(
-      anchorageEye(pose, { orbit: REST, focus: LOOSE }, 0, flat).position
+      lobbyEye(pose, { orbit: REST, focus: LOOSE }, 0, flat).position
     ).off,
     after = where(
-      anchorageEye(
+      lobbyEye(
         pose,
         { orbit: dragged(REST, { x: 100, y: 0 }), focus: LOOSE },
         0,
@@ -73,13 +73,12 @@ test('it never goes under the sea or into the land, at any turn and tilt', () =>
     for (const pitch of LOBBY_ORBIT.pitch) {
       const o = { yaw, pitch };
       assert.ok(
-        where(anchorageEye(pose, { orbit: o, focus: LOOSE }, 37, flat).position)
+        where(lobbyEye(pose, { orbit: o, focus: LOOSE }, 37, flat).position)
           .height > 1.5
       );
       assert.ok(
-        where(
-          anchorageEye(pose, { orbit: o, focus: LOOSE }, 37, () => 20).position
-        ).height >=
+        where(lobbyEye(pose, { orbit: o, focus: LOOSE }, 37, () => 20).position)
+          .height >=
           21.5 - 1e-9
       );
     }

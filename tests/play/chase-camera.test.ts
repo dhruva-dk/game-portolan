@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChase } from '../../src/play/chase-camera.ts';
 import { CHASE_CAMERA } from '../../src/play/tuning.ts';
-import { finale } from '../../src/play/ending-camera.ts';
+import { endingShot } from '../../src/play/ending-camera.ts';
 import { placed } from '../../src/play/projection.ts';
 import { toEdge, STORM_CLOUD } from '../../src/sim/storm.ts';
 import { GUNS } from '../../src/sim/tuning.ts';
@@ -213,7 +213,7 @@ test("by the storm, looked as low as it goes or in the ship's sunk shot, the eye
   for (const [cap, y, shot] of [
     [calmOf(75, 0), 0, {}],
     [calmOf(75, 0), 5000, {}],
-    [calmOf(75, 0), 0, finale('sunk', 10)],
+    [calmOf(75, 0), 0, endingShot('sunk', 10)],
     [calmOf(20, 60), 0, {}],
   ] as const) {
     const chase = createChase(flat, calm);

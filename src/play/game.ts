@@ -47,8 +47,8 @@ import {
   PARTS,
   REST,
   WHOLE,
-  anchorageEye,
-  consortBerth,
+  lobbyEye,
+  teammateBerth,
   type Side,
   dragged,
   eyeOut,
@@ -63,7 +63,7 @@ import {
 import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
 import { placed, type Point, type View as Viewport } from './projection.ts';
-import { finale, type Ending } from './ending-camera.ts';
+import { endingShot, type Ending } from './ending-camera.ts';
 import { see, seenOf } from './deeds.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 
@@ -422,7 +422,7 @@ export function createGame(
         berthed.center[0] = framing.center[0];
         berthed.center[1] = framing.center[1];
         berthed.size = framing.size;
-        berth = anchorageEye(last, seat, floorAt, floor, berthed);
+        berth = lobbyEye(last, seat, floorAt, floor, berthed);
         return;
       }
       const followed =
@@ -437,7 +437,7 @@ export function createGame(
         dt,
         state.clock(1),
         state.storm(1),
-        finale(view.end, ended)
+        endingShot(view.end, ended)
       );
       if (arrival !== null && !arriving((arrival += dt), last, chase.eye()))
         arrival = null;
@@ -447,7 +447,7 @@ export function createGame(
         time = state.clock(between),
         near = normalize(last.position);
       const seen = anchored
-        ? (berth ?? shake.on(anchorageEye(last, seat, time, ground, berthed)))
+        ? (berth ?? shake.on(lobbyEye(last, seat, time, ground, berthed)))
         : (arrival !== null && arriving(arrival, last, eye)) || shake.on(eye);
       let n = 0;
       for (const l of state.loot().pieces) {
@@ -610,7 +610,7 @@ export function createGame(
     moor(two: boolean, side: Side = 1) {
       seat.side = side;
       const berth = two
-        ? consortBerth(normalize(last.position), last.forward, depth, side)
+        ? teammateBerth(normalize(last.position), last.forward, depth, side)
         : null;
       state.moor(TEAMMATE.id, berth);
     },

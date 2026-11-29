@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHASE_CAMERA, ENDING_CAMERA } from '../../src/play/tuning.ts';
-import { finale } from '../../src/play/ending-camera.ts';
+import { endingShot } from '../../src/play/ending-camera.ts';
 
 test('no end, no shot: the chase as it is', () => {
-  assert.deepEqual(finale(null, 3), {});
+  assert.deepEqual(endingShot(null, 3), {});
 });
 
 for (const end of ['sunk', 'won'] as const) {
   const f = ENDING_CAMERA[end];
   test(`${end}: it starts on the chase's own boom and eases out to its own, still turning`, () => {
-    const at = (t: number) => finale(end, t);
+    const at = (t: number) => endingShot(end, t);
     assert.deepEqual(
       [at(0).boom, at(0).tilt, at(0).spin],
       [CHASE_CAMERA.boom, 0, 0]
@@ -26,9 +26,9 @@ for (const end of ['sunk', 'won'] as const) {
 
   test(`${end}: never a jump: the boom, tilt and turn move smoothly frame to frame, the turn only ever onward`, () => {
     const dt = 1 / 30;
-    let last = finale(end, 0);
+    let last = endingShot(end, 0);
     for (let t = dt; t < f.rise * 3; t += dt) {
-      const s = finale(end, t);
+      const s = endingShot(end, t);
       assert.ok(
         Math.abs(s.boom! - last.boom!) < f.back * dt * 2,
         `boom at ${t.toFixed(2)}`

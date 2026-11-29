@@ -128,7 +128,7 @@ const up: Out3 = [0, 0, 0],
 const end: CourseOut = { p: [0, 0, 0], t: [0, 0, 0] },
   pivot: CourseOut = { p: [0, 0, 0], t: [0, 0, 0] };
 
-export function anchorageEye(
+export function lobbyEye(
   pose: ShipPose,
   on: { orbit: Readonly<Orbit>; focus: Readonly<Focus>; side?: Side },
   clock: number,
@@ -209,7 +209,7 @@ export function openingPose(
   return { bearing: best.bearing, side: best.side };
 }
 
-export function consortBerth(
+export function teammateBerth(
   at: Vec3,
   heading: Vec3,
   depth: (p: Vec3) => number,
