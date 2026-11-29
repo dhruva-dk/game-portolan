@@ -8,13 +8,13 @@ import type { Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import type { ShipPose } from '../sim/pose.ts';
-import { R, bearingAt, normalize, scale, type Vec3 } from '../math/sphere.ts';
-import { IDLE, type Thumbs } from './player.ts';
+import { normalize, type Vec3 } from '../math/sphere.ts';
+import type { Thumbs } from './player.ts';
 import { teammateBerth, type Side } from './lobby-camera.ts';
 import { createLobbySeat } from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
-import { endingShot, type Ending } from './ending-camera.ts';
+import { endingShot } from './ending-camera.ts';
 import { seenOf } from './deeds.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
@@ -22,15 +22,29 @@ import { createState, debugOf, type Berth } from './state.ts';
 import { createKit } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
 import { leaderOf, nearestRival, raceOf } from './others.ts';
+import { UNPRESSED, handsOf, helmOf, stopped } from './orders.ts';
 import {
-  UNPRESSED,
-  handsOf,
-  helmOf,
-  pressed,
-  sent,
-  stepped,
-  stopped,
-} from './orders.ts';
+  answered,
+  arrived,
+  arrivedBy,
+  endedBy,
+  gameStateAt,
+  handed,
+  handsIn,
+  lashed,
+  launched,
+  lookFrom,
+  restarted,
+  steering,
+  steppedTo,
+  touched,
+  unanswering,
+  viewed,
+  wornAs,
+  type DebugDamage,
+  type GameState,
+  type View,
+} from './game-state.ts';
 import { createStatusReport } from './status-report.ts';
 import type { Rig } from '../sim/engine.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
@@ -39,16 +53,7 @@ import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
 
-export interface DebugDamage {
-  wear: 0 | 1 | 2;
-}
-
-interface View {
-  watch: number;
-  hands: boolean;
-  look: boolean;
-  end: Ending | null;
-}
+export type { DebugDamage };
 
 export function createGame(
   world: World,
@@ -70,23 +75,10 @@ export function createGame(
   );
   const chase = createChase(ground, sea.at);
   const clock = fixedClock();
-  let down = UNPRESSED,
-    between = 0;
-  let view: View = { watch: PLAYER, hands: true, look: true, end: null },
-    ended = 0;
-  let last: ShipPose = {
-    position: scale(start.at, R),
-    forward: bearingAt(start.at, start.bearing),
-    up: start.at,
-  };
-  let arrival: number | null = null;
-  let held: ((s: ShipState) => Helm) | null = null;
-  let anchored = false;
+  let g: GameState = gameStateAt(start);
   const seat = createLobbySeat(ground, sea.at);
   const shake = createShake(),
     stops = createStops();
-  let answered = 0;
-  let worn: DebugDamage | null = null;
 
   const kitOf = createKit();
   const lootOf = createLootDraw({ rise: sea.at, born: state.born });
@@ -114,26 +106,19 @@ export function createGame(
   };
 
   const restart = (pose: ShipPose, anchor = false) => {
-    view = { watch: PLAYER, hands: true, look: true, end: null };
-    ended = 0;
-    anchored = anchor;
     seat.reset();
     shake.clear();
     stops.clear();
-    answered = state.deeds().at(-1)?.seq ?? answered;
-    held = null;
-    arrival = null;
-    last = pose;
-    chase.reset(last, state.clock(1));
+    g = restarted(g, pose, anchor, state.deeds().at(-1)?.seq);
+    chase.reset(g.last, state.clock(1));
   };
-  const steering = () => view.hands && !anchored && arrival === null;
   const answer = () => {
-    const me = view.watch,
+    const me = g.view.watch,
       lens = chase.eye();
     for (const d of state.deeds()) {
-      if (d.seq <= answered) continue;
-      answered = d.seq;
-      const a = anchored || arrival !== null ? null : answerTo(d, me);
+      if (d.seq <= g.answered) continue;
+      g = answered(g, d.seq);
+      const a = unanswering(g) ? null : answerTo(d, me);
       if (!a) continue;
       const seen = seenOf(d, lens, 0, 0);
       shake.play(
@@ -149,7 +134,7 @@ export function createGame(
   restart(state.anchor(start), true);
 
   return {
-    steering,
+    steering: () => steering(g),
     wear: state.wear,
     worn: state.worn,
     paint: state.paint,
@@ -167,9 +152,8 @@ export function createGame(
       return steps * STEP;
     },
     step(dt: number, read: Thumbs) {
-      const hands = steering() ? read : IDLE;
-      if (hands.stick || hands.look.held) held = null;
-      down = pressed(down, hands);
+      const hands = handsIn(g, read);
+      g = touched(g, hands);
       answer();
       shake.update(dt);
       const time = clock(stops.update(dt));
@@ -177,61 +161,72 @@ export function createGame(
         const v = state.mine();
         const helm = !v
           ? stopped()
-          : held
-            ? held(v.ship)
+          : g.held
+            ? g.held(v.ship)
             : helmOf(hands.stick, chase.axes);
-        state.step(handsOf(helm, chase.sight(), down, !!v));
-        down = sent(down);
+        state.step(handsOf(helm, chase.sight(), g.down, !!v));
+        g = handed(g);
       }
-      down = stepped(down, time.steps);
-      between = time.between;
-      last = state.poseOf(PLAYER, between) ?? last;
-      if (anchored) {
-        seat.step(last, read.look, dt, state.clock(between));
+      g = steppedTo(
+        g,
+        time.steps,
+        time.between,
+        state.poseOf(PLAYER, time.between)
+      );
+      if (g.anchored) {
+        seat.step(g.last, read.look, dt, state.clock(g.between));
         return;
       }
       const followed =
-        view.watch === PLAYER
-          ? last
-          : (state.poseOf(view.watch, between) ?? last);
-      ended += dt;
-      const look = view.look && arrival === null ? read.look : hands.look;
+        g.view.watch === PLAYER
+          ? g.last
+          : (state.poseOf(g.view.watch, g.between) ?? g.last);
+      g = endedBy(g, dt);
       chase.update(
         followed,
-        look,
+        lookFrom(g, read, hands),
         dt,
         state.clock(1),
         state.storm(1),
-        endingShot(view.end, ended)
+        endingShot(g.view.end, g.ended)
       );
-      if (arrival !== null && !arriving((arrival += dt), last, chase.eye()))
-        arrival = null;
+      g = arrivedBy(g, dt);
+      if (g.arrival !== null && !arriving(g.arrival, g.last, chase.eye()))
+        g = arrived(g);
     },
     snapshot(): Snapshot {
       const eye = chase.eye(),
-        time = state.clock(between),
-        near = normalize(last.position);
-      const seen = anchored
-        ? seat.eye(last, time, shake.on)
-        : (arrival !== null && arriving(arrival, last, eye)) || shake.on(eye);
+        time = state.clock(g.between),
+        near = normalize(g.last.position);
+      const seen = g.anchored
+        ? seat.eye(g.last, time, shake.on)
+        : (g.arrival !== null && arriving(g.arrival, g.last, eye)) ||
+          shake.on(eye);
       drawn.loot = lootOf(state.loot().pieces, seen.position, near, time);
       drawn.eye = seen;
       drawn.clock = time;
-      const st = state.storm(between);
+      const st = state.storm(g.between);
       storm.center = st.center;
       storm.radius = st.radius;
-      storm.closing = st.closing && view.end !== 'won';
-      drawn.ships = state.drawn(between);
+      storm.closing = st.closing && g.view.end !== 'won';
+      drawn.ships = state.drawn(g.between);
+      const worn = g.worn;
       if (worn) for (const d of drawn.ships) if (d.afloat) d.wear = worn.wear;
-      drawn.balls = state.balls(between);
+      drawn.balls = state.balls(g.between);
       drawn.blasts = state.blasts();
-      drawn.sea = state.sea(between);
+      drawn.sea = state.sea(g.between);
       return drawn;
     },
     kit: () => kitOf(state.crew(PLAYER)),
     status: (width = 0, height = 0) =>
       statusOf(
-        { watch: view.watch, steering: steering(), last, arrival, between },
+        {
+          watch: g.view.watch,
+          steering: steering(g),
+          last: g.last,
+          arrival: g.arrival,
+          between: g.between,
+        },
         width,
         height
       ),
@@ -257,7 +252,7 @@ export function createGame(
     result: state.result,
     start(setup: MatchSetup, liveries: readonly Livery[], berthed?: Berthed) {
       restart(state.start(setup, liveries, berthed));
-      arrival = 0;
+      g = launched(g);
     },
     anchor() {
       restart(state.anchor(start), true);
@@ -265,14 +260,13 @@ export function createGame(
     moor(two: boolean, side: Side = 1) {
       seat.side(side);
       const berth = two
-        ? teammateBerth(normalize(last.position), last.forward, depth, side)
+        ? teammateBerth(normalize(g.last.position), g.last.forward, depth, side)
         : null;
       state.moor(TEAMMATE.id, berth);
     },
     view(next: View) {
-      if (next.watch !== view.watch) chase.fly();
-      if (next.end !== view.end) ended = 0;
-      view = next;
+      if (next.watch !== g.view.watch) chase.fly();
+      g = viewed(g, next);
     },
     debug: {
       atSea(setup: MatchSetup, others: readonly Berth[], rig?: Rig) {
@@ -280,17 +274,17 @@ export function createGame(
       },
       rig(rig: Rig, setup: MatchSetup, liveries: readonly Livery[]) {
         restart(debugOf(state).rig(rig, setup, liveries));
-        arrival = 0;
+        g = launched(g);
       },
       lash(helm: (s: ShipState) => Helm) {
-        held = helm;
+        g = lashed(g, helm);
       },
       sink: debugOf(state).sink,
       shoot: debugOf(state).shoot,
       strew: debugOf(state).strew,
       hurt: debugOf(state).hurt,
       wear(w: DebugDamage | null) {
-        worn = w;
+        g = wornAs(g, w);
       },
     },
   };
