@@ -20,7 +20,7 @@ import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/number-text.ts';
 import { play } from '../base/sequence.ts';
-import { createRegions } from '../base/redraw.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -172,8 +172,252 @@ const offerFace = (v: NegotiationView) =>
 
 type Pricing = (edit: Edit | null) => NegotiationView | null;
 
-export function createNegotiation(calls: LobbyCalls) {
-  const regions = createRegions();
+type Asked =
+  | {
+      readonly type: 'Offer';
+      readonly person: number;
+      readonly terms: NegotiationView['terms'];
+    }
+  | { readonly type: 'AcceptCounter'; readonly person: number };
+
+type Landed = {
+  readonly view: NegotiationView;
+  readonly before: NegotiationView | null;
+};
+
+export interface Negotiating {
+  readonly price: Pricing;
+  readonly view: NegotiationView | null;
+  readonly edit: Edit | null;
+  readonly person: number | null;
+  readonly built: boolean;
+  readonly builds: number;
+  readonly countered: number | null;
+  readonly done: boolean;
+  readonly revealing: boolean;
+  readonly termed: { readonly before: NegotiationView | null } | null;
+  readonly cost: string;
+  readonly offer: string;
+  readonly reveal: { readonly before: NegotiationView } | null;
+  readonly suspense: number;
+  readonly landed: Landed | null;
+  readonly refused: { readonly id: string } | null;
+  readonly skipped: {
+    readonly view: boolean;
+    readonly done: boolean;
+    readonly revealing: boolean;
+  } | null;
+  readonly asked: Asked | null;
+  readonly resets: number;
+}
+
+export type NegotiationEvent =
+  | { readonly type: 'Show'; readonly price: Pricing }
+  | {
+      readonly type: 'Step';
+      readonly key: Stepped;
+      readonly by: number;
+      readonly from: string;
+    }
+  | {
+      readonly type: 'Pick';
+      readonly seasons: Edit['seasons'];
+      readonly from: string;
+    }
+  | { readonly type: 'Offer' }
+  | {
+      readonly type: 'Accept';
+      readonly wage: number | null;
+      readonly person: number;
+    }
+  | { readonly type: 'Refuse'; readonly id: string }
+  | { readonly type: 'Suspense' }
+  | { readonly type: 'Revealed'; readonly before: NegotiationView }
+  | { readonly type: 'Seal'; readonly view: NegotiationView }
+  | {
+      readonly type: 'Land';
+      readonly view: NegotiationView;
+      readonly before: NegotiationView | null;
+    }
+  | { readonly type: 'Reset' };
+
+export const unnegotiated: Negotiating = {
+  price: () => null,
+  view: null,
+  edit: null,
+  person: null,
+  built: false,
+  builds: 0,
+  countered: null,
+  done: false,
+  revealing: false,
+  termed: null,
+  cost: '',
+  offer: '',
+  reveal: null,
+  suspense: 0,
+  landed: null,
+  refused: null,
+  skipped: null,
+  asked: null,
+  resets: 0,
+};
+
+const termed = (
+  s: Negotiating,
+  v: NegotiationView,
+  before: NegotiationView | null
+): Negotiating => ({
+  ...s,
+  termed: { before },
+  cost: costRow(v),
+  offer: offerFace(v),
+});
+
+function landing(
+  s: Negotiating,
+  view: NegotiationView,
+  before: NegotiationView | null
+): Negotiating {
+  const landed = { ...s, landed: { view, before } };
+  if (view.answer === 'signed') return { ...landed, done: true };
+  return { ...landed, cost: costRow(view), offer: offerFace(view) };
+}
+
+function negotiationShown(s: Negotiating, price: Pricing): Negotiating {
+  const next = price(s.edit);
+  if (!next) return { ...s, price };
+  const before = s.view;
+  if (s.person !== next.person || !s.built)
+    return {
+      ...s,
+      price,
+      person: next.person,
+      edit: next.edit,
+      view: next,
+      done: false,
+      built: true,
+      builds: s.builds + 1,
+      cost: costRow(next),
+      offer: offerFace(next),
+    };
+  const shown = { ...s, price, view: next };
+  if (s.revealing || s.done) return shown;
+  if (before && next.attempts.used > before.attempts.used)
+    return { ...shown, revealing: true, reveal: { before } };
+  return termed(shown, next, before);
+}
+
+function edited(
+  s: Negotiating,
+  change: (e: Edit, v: NegotiationView) => Edit,
+  from: string
+): Negotiating {
+  const view = s.view,
+    edit = s.edit;
+  if (!view || !edit || s.done) return s;
+  const next = s.price(change(edit, view));
+  if (!next) return s;
+  const same =
+    next.terms.wage === view.terms.wage &&
+    next.terms.fee === view.terms.fee &&
+    next.terms.clause === view.terms.clause &&
+    next.terms.seasons === view.terms.seasons;
+  if (same) return { ...s, refused: { id: from } };
+  return termed(
+    {
+      ...s,
+      view: next,
+      edit:
+        next.edit.clause === null
+          ? { ...next.terms, clause: null }
+          : { ...next.terms },
+    },
+    next,
+    view
+  );
+}
+
+function offered(s: Negotiating): Negotiating {
+  const view = s.view;
+  if (!view || s.done || s.revealing)
+    return {
+      ...s,
+      skipped: { view: view !== null, done: s.done, revealing: s.revealing },
+    };
+  if (view.offer.faint) return { ...s, refused: { id: 'offer' } };
+  return {
+    ...s,
+    countered: null,
+    asked: { type: 'Offer', person: view.person, terms: view.terms },
+  };
+}
+
+export function negotiated(
+  s: Negotiating,
+  e: NegotiationEvent | Clocked
+): Negotiating {
+  switch (e.type) {
+    case 'Show':
+      return negotiationShown(s, e.price);
+    case 'Step': {
+      const { key, by } = e;
+      return edited(
+        s,
+        (ed, v) =>
+          key === 'clause'
+            ? { ...ed, clause: (ed.clause ?? v.terms.clause ?? 0) + by }
+            : { ...ed, [key]: ed[key] + by },
+        e.from
+      );
+    }
+    case 'Pick':
+      return edited(s, (ed) => ({ ...ed, seasons: e.seasons }), e.from);
+    case 'Offer':
+      return offered(s);
+    case 'Accept':
+      return {
+        ...s,
+        countered: e.wage,
+        asked: { type: 'AcceptCounter', person: e.person },
+      };
+    case 'Refuse':
+      return { ...s, refused: { id: e.id } };
+    case 'Suspense':
+      return { ...s, suspense: s.suspense + 1 };
+    case 'Revealed': {
+      const shown = { ...s, revealing: false };
+      return s.view ? landing(shown, s.view, e.before) : shown;
+    }
+    case 'Seal':
+      return { ...s, done: true, view: e.view };
+    case 'Land':
+      return landing(s, e.view, e.before);
+    case 'Reset':
+      return {
+        ...s,
+        done: false,
+        revealing: false,
+        countered: null,
+        person: null,
+        view: null,
+        edit: null,
+        built: false,
+        resets: s.resets + 1,
+      };
+    default:
+      return s;
+  }
+}
+
+export interface Negotiation {
+  readonly el: HTMLElement;
+  show(pricing: Pricing): NegotiationView | null;
+  seal(pricing: Pricing): Promise<void> | null;
+  reset(): void;
+}
+
+export function createNegotiation(calls: LobbyCalls): Negotiation {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -185,18 +429,14 @@ export function createNegotiation(calls: LobbyCalls) {
   const cardBox = placed(body, PAD, PAD, CARD.w, H);
   const area = placed(body, AREA.x, AREA.y, W, H);
 
-  let price: Pricing = () => null,
-    view: NegotiationView | null = null,
-    edit: Edit | null = null,
-    svg: SVGSVGElement | null = null,
-    person: number | null = null,
-    countered: number | null = null,
-    done = false,
-    revealing = false;
+  const svgOf = () => {
+    const svg = area.firstElementChild;
+    return svg instanceof SVGSVGElement ? svg : null;
+  };
+  const part = (id: string) =>
+    svgOf()?.querySelector<SVGElement>(`#${id}`) ?? null;
 
-  const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
-
-  function refuse(target: SVGElement | null) {
+  function refuse(target: SVGElement | null, view: NegotiationView | null) {
     trace('screen', `refused on screen: ${nameOf(target)}`, {
       offer: view?.offer.why ?? null,
       counter: view?.counter?.why ?? null,
@@ -237,7 +477,11 @@ export function createNegotiation(calls: LobbyCalls) {
     }
   }
 
-  function setTerms(v: NegotiationView, before: NegotiationView | null) {
+  function setTerms(
+    v: NegotiationView,
+    before: NegotiationView | null,
+    redraw: { cost: boolean; offer: boolean }
+  ) {
     for (const { key, row } of STEPPED) {
       if (before && before[key].value === v[key].value) continue;
       const host = part(`${key}-value`);
@@ -248,13 +492,12 @@ export function createNegotiation(calls: LobbyCalls) {
           grouped(v[key].value)
         );
     }
+    const svg = svgOf();
     if (svg) pickTo(svg, 'seasons', TERMS.w, 3, v.seasons.value - 1);
-    const cost = part('cost'),
-      row = costRow(v);
-    if (cost) regions.draw(cost, row, () => (cost.innerHTML = row));
-    const offer = part('offer')?.querySelector('.face'),
-      face = offerFace(v);
-    if (offer) regions.draw(offer, face, () => (offer.innerHTML = face));
+    const cost = part('cost');
+    if (cost && redraw.cost) cost.innerHTML = costRow(v);
+    const offer = part('offer')?.querySelector('.face');
+    if (offer && redraw.offer) offer.innerHTML = offerFace(v);
     setBar(v, before);
   }
 
@@ -268,23 +511,19 @@ export function createNegotiation(calls: LobbyCalls) {
     const accept = part('accept');
     if (accept && v.counter) {
       const faint = v.counter.faint,
-        id = v.person;
+        person = v.person,
+        wage = v.counter.wage ?? null;
       pressable(
         accept,
         faint
-          ? () => refuse(accept)
-          : () => {
-              countered = v.counter?.wage ?? null;
-              if (calls.send({ type: 'AcceptCounter', team: 0, person: id }))
-                refuse(accept);
-            },
+          ? () => held.send({ type: 'Refuse', id: 'accept' })
+          : () => held.send({ type: 'Accept', wage, person }),
         'accept'
       );
     }
   }
 
-  function signing() {
-    done = true;
+  function signing(countered: number | null) {
     if (countered !== null) {
       const host = part('wage-value');
       if (host)
@@ -304,35 +543,15 @@ export function createNegotiation(calls: LobbyCalls) {
     cardBox.classList.add('struck');
   }
 
-  function land(v: NegotiationView, before: NegotiationView | null) {
-    if (v.answer !== 'signed') setTerms(v, before);
-    setAnswer(v, true);
-    if (v.answer === 'signed') signing();
-  }
-
-  function edited(
-    change: (e: Edit, v: NegotiationView) => Edit,
-    from: SVGElement | null
+  function land(
+    v: NegotiationView,
+    before: NegotiationView | null,
+    s: Negotiating,
+    redraw: { cost: boolean; offer: boolean }
   ) {
-    if (!view || !edit || done) return;
-    const next = price(change(edit, view));
-    if (!next) return;
-    const same =
-      next.terms.wage === view.terms.wage &&
-      next.terms.fee === view.terms.fee &&
-      next.terms.clause === view.terms.clause &&
-      next.terms.seasons === view.terms.seasons;
-    if (same) {
-      refuse(from);
-      return;
-    }
-    const before = view;
-    view = next;
-    edit =
-      next.edit.clause === null
-        ? { ...next.terms, clause: null }
-        : { ...next.terms };
-    setTerms(next, before);
+    if (v.answer !== 'signed') setTerms(v, before, redraw);
+    setAnswer(v, true);
+    if (v.answer === 'signed') signing(s.countered);
   }
 
   function build(v: NegotiationView) {
@@ -368,131 +587,122 @@ export function createNegotiation(calls: LobbyCalls) {
     s += barFrame(v);
     s += `<g id="answer"></g><g id="attempts" data-guide="attempts"></g>`;
     s += `<g id="offer"><g class="face">${offerFace(v)}</g></g>`;
-    svg = svgNode(W, H, s);
+    const svg = svgNode(W, H, s);
     area.replaceChildren(svg);
     for (const { key } of STEPPED) {
-      const step = v[key].step,
-        moved = (sign: number, times: number) => (e: Edit) =>
-          key === 'clause'
-            ? {
-                ...e,
-                clause:
-                  (e.clause ?? view?.terms.clause ?? 0) + sign * step * times,
-              }
-            : { ...e, [key]: e[key] + sign * step * times };
+      const step = v[key].step;
       for (const [side, sign] of [
         ['minus', -1],
         ['plus', 1],
-      ] as const) {
-        const button = part(`${key}-${side}`);
+      ] as const)
         holdable(
-          button,
-          (times) => edited(moved(sign, times), button),
+          part(`${key}-${side}`),
+          (times) =>
+            held.send({
+              type: 'Step',
+              key,
+              by: sign * step * times,
+              from: `${key}-${side}`,
+            }),
           `${key}-${side}`
         );
-      }
     }
-    if (svg)
-      bindPicker(svg, 'seasons', 3, (i) => {
-        const seasons = v.seasons.choices[i];
-        if (seasons !== undefined)
-          edited((e) => ({ ...e, seasons }), part(`seasons-${i}`));
-      });
-    const offer = part('offer');
-    pressable(
-      offer,
-      () => {
-        if (!view || done || revealing) {
-          trace('screen', 'offer skipped', {
-            view: view !== null,
-            done,
-            revealing,
-          });
-          return;
-        }
-        if (view.offer.faint) {
-          refuse(offer);
-          return;
-        }
-        countered = null;
-        if (
-          calls.send({
-            type: 'Offer',
-            team: 0,
-            person: view.person,
-            terms: view.terms,
-          })
-        )
-          refuse(offer);
-      },
-      'offer'
-    );
-    setTerms(v, null);
+    bindPicker(svg, 'seasons', 3, (i) => {
+      const seasons = v.seasons.choices[i];
+      if (seasons !== undefined)
+        held.send({ type: 'Pick', seasons, from: `seasons-${i}` });
+    });
+    pressable(part('offer'), () => held.send({ type: 'Offer' }), 'offer');
+    setTerms(v, null, { cost: true, offer: true });
     setAnswer(v, false, true);
   }
 
-  const suspense = () => {
+  function suspense() {
     const host = part('answer');
     if (host) host.innerHTML = waiting();
+  }
+
+  function ask(a: Asked) {
+    const refused =
+      a.type === 'Offer'
+        ? calls.send({
+            type: 'Offer',
+            team: 0,
+            person: a.person,
+            terms: a.terms,
+          })
+        : calls.send({ type: 'AcceptCounter', team: 0, person: a.person });
+    if (refused)
+      held.send({
+        type: 'Refuse',
+        id: a.type === 'Offer' ? 'offer' : 'accept',
+      });
+  }
+
+  const draw = (was: Negotiating, s: Negotiating) => {
+    const v = s.view;
+    if (s.resets !== was.resets) cardBox.classList.remove('struck');
+    if (s.builds !== was.builds && v) build(v);
+    else if (s.termed !== was.termed && s.termed && v)
+      setTerms(v, s.termed.before, {
+        cost: s.cost !== was.cost,
+        offer: s.offer !== was.offer,
+      });
+    if (s.refused !== was.refused && s.refused) refuse(part(s.refused.id), v);
+    if (s.skipped !== was.skipped && s.skipped)
+      trace('screen', 'offer skipped', s.skipped);
+    if (s.reveal !== was.reveal && s.reveal) {
+      const before = s.reveal.before;
+      void play('negotiation answer', [
+        { ms: MOTION.suspense.ms, show: () => held.send({ type: 'Suspense' }) },
+        { ms: 0, show: () => held.send({ type: 'Revealed', before }) },
+      ]);
+    }
+    if (s.suspense !== was.suspense) suspense();
+    if (s.landed !== was.landed && s.landed)
+      land(s.landed.view, s.landed.before, s, {
+        cost: s.cost !== was.cost,
+        offer: s.offer !== was.offer,
+      });
+    if (s.asked !== was.asked && s.asked) ask(s.asked);
   };
 
-  function reveal(before: NegotiationView) {
-    revealing = true;
-    void play('negotiation answer', [
-      { ms: MOTION.suspense.ms, show: suspense },
-      {
-        ms: 0,
-        show() {
-          revealing = false;
-          if (view) land(view, before);
-        },
-      },
-    ]);
-  }
+  const held = hold<Negotiating, NegotiationEvent>(
+    unnegotiated,
+    negotiated,
+    draw
+  );
 
   return {
     el,
-    show(pricing: Pricing): NegotiationView | null {
-      price = pricing;
-      const next = price(edit);
-      if (!next) return null;
-      const before = view;
-      if (person !== next.person || !svg) {
-        person = next.person;
-        edit = next.edit;
-        view = next;
-        done = false;
-        build(next);
-        return next;
-      }
-      view = next;
-      if (revealing || done) return next;
-      if (before && next.attempts.used > before.attempts.used) reveal(before);
-      else setTerms(next, before);
+    show(pricing) {
+      const next = pricing(held.state.edit);
+      held.send({ type: 'Show', price: pricing });
       return next;
     },
-    seal(pricing: Pricing): Promise<void> | null {
-      const next = pricing(edit),
-        before = view;
-      if (!next || !svg || next.answer !== 'signed' || done) return null;
-      done = true;
-      view = next;
-      const offered =
+    seal(pricing) {
+      const s = held.state,
+        next = pricing(s.edit),
+        before = s.view;
+      if (!next || !s.built || next.answer !== 'signed' || s.done) return null;
+      held.send({ type: 'Seal', view: next });
+      const offers =
         before !== null && next.attempts.used > before.attempts.used;
       return play('negotiation seal', [
-        ...(offered ? [{ ms: MOTION.suspense.ms, show: suspense }] : []),
-        { ms: MOTION.signed.hold, show: () => land(next, before) },
+        ...(offers
+          ? [
+              {
+                ms: MOTION.suspense.ms,
+                show: () => held.send({ type: 'Suspense' }),
+              },
+            ]
+          : []),
+        {
+          ms: MOTION.signed.hold,
+          show: () => held.send({ type: 'Land', view: next, before }),
+        },
       ]);
     },
-    reset() {
-      done = false;
-      revealing = false;
-      countered = null;
-      cardBox.classList.remove('struck');
-      person = null;
-      view = null;
-      edit = null;
-      svg = null;
-    },
+    reset: () => held.send({ type: 'Reset' }),
   };
 }

@@ -25,6 +25,11 @@ import { teamView, type TeamView } from '../../../src/career/views/team.ts';
 import { rehearsed } from '../../../tools/career/staging.ts';
 import { lobbied, unlobbied } from '../../../src/ui/lobby/lobby.ts';
 import type { LobbyView } from '../../../src/career/views/lobby.ts';
+import { negotiated, unnegotiated } from '../../../src/ui/lobby/negotiation.ts';
+import {
+  negotiationView,
+  type Edit,
+} from '../../../src/career/views/negotiation.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
@@ -393,4 +398,69 @@ test('the lobby shows the balance at once, then counts each change over frames, 
   assert.notEqual(covered.corner, done.corner);
   assert.equal(lobbied(covered, { type: 'Cover', on: true }), covered);
   assert.equal(lobbied(covered, { type: 'Arrive' }).arrivals, 1);
+});
+
+test('a negotiation builds per person, prices each step, refuses an unmoved one, reveals a used attempt, lands it and stays done once signed', () => {
+  const career = rehearsed('test', 1);
+  const person = career.teams[0].deals.driver?.candidates[0] ?? -1;
+  const price = (edit: Edit | null) => negotiationView(career, person, edit);
+  const built = negotiated(unnegotiated, { type: 'Show', price });
+  assert.deepEqual(
+    [built.builds, built.person, built.built],
+    [1, person, true]
+  );
+  const v = built.view!;
+  const up = negotiated(built, {
+    type: 'Step',
+    key: 'wage',
+    by: v.wage.step,
+    from: 'wage-plus',
+  });
+  assert.deepEqual(
+    [up.view?.terms.wage, up.termed?.before],
+    [v.terms.wage + v.wage.step, v]
+  );
+  const floor = negotiated(built, {
+    type: 'Step',
+    key: 'fee',
+    by: -v.fee.step,
+    from: 'fee-minus',
+  });
+  assert.deepEqual(floor.refused, { id: 'fee-minus' });
+  const asked = negotiated(up, { type: 'Offer' });
+  assert.deepEqual(asked.asked?.type, 'Offer');
+  const used = (e: Edit | null) => {
+    const w = price(e);
+    return (
+      w && { ...w, attempts: { ...w.attempts, used: w.attempts.used + 1 } }
+    );
+  };
+  const revealing = negotiated(asked, { type: 'Show', price: used });
+  assert.deepEqual(
+    [revealing.revealing, revealing.reveal?.before],
+    [true, up.view]
+  );
+  assert.deepEqual(negotiated(revealing, { type: 'Offer' }).skipped, {
+    view: true,
+    done: false,
+    revealing: true,
+  });
+  const landed = negotiated(revealing, { type: 'Revealed', before: up.view! });
+  assert.deepEqual(
+    [landed.revealing, landed.landed?.view],
+    [false, revealing.view]
+  );
+  const signedView = { ...revealing.view!, answer: 'signed' as const };
+  const sealed = negotiated(
+    negotiated(landed, { type: 'Seal', view: signedView }),
+    { type: 'Land', view: signedView, before: landed.view }
+  );
+  assert.deepEqual([sealed.done, sealed.landed?.view], [true, signedView]);
+  assert.equal(
+    negotiated(sealed, { type: 'Step', key: 'wage', by: 1, from: 'wage-plus' }),
+    sealed
+  );
+  const reset = negotiated(sealed, { type: 'Reset' });
+  assert.deepEqual([reset.done, reset.built, reset.view], [false, false, null]);
+  assert.equal(negotiated(reset, { type: 'Show', price }).builds, 2);
 });
