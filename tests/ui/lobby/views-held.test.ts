@@ -35,6 +35,11 @@ import { shipLine, shipped, unshipped } from '../../../src/ui/lobby/ship.ts';
 import { shipView } from '../../../src/career/views/ship.ts';
 import { papered, unpapered } from '../../../src/ui/lobby/paper.ts';
 import type { PaperView } from '../../../src/career/views/paper.ts';
+import { careered, uncareered } from '../../../src/ui/lobby/new-career.ts';
+import {
+  newCareerView,
+  type NewCareerForm,
+} from '../../../src/career/views/new-career.ts';
 import { apply } from '../../../src/career/apply.ts';
 import { MOTION } from '../../../src/ui/base/tokens.ts';
 
@@ -581,4 +586,46 @@ test('a paper refuses its continue until ready, wakes it only once and only when
   assert.deepEqual([tossed.tosses, tossed.view], [1, view]);
   const again = papered(tossed, { type: 'Show', view });
   assert.deepEqual([again.shows, again.waiting], [2, false]);
+});
+
+test('a new career sheet prices each edit, lands each roll by its own wait, cancels rolls on a reopen, refuses a start without options, arms a second tap, disarms when faint and leaves once', () => {
+  const price = (form: NewCareerForm | null) =>
+    newCareerView(form, { rolled: 'first', existing: true });
+  const opened = careered(uncareered, { type: 'Open', price });
+  assert.deepEqual([opened.opens, opened.view?.form.seed], [1, 'first']);
+  const rolled = careered(
+    careered(opened, { type: 'Roll', seed: 'one', at: 0 }),
+    { type: 'Roll', seed: 'two', at: 10 }
+  );
+  assert.deepEqual(Object.keys(rolled.waits), ['roll-1', 'roll-2']);
+  assert.deepEqual(rolled.waits['roll-1'], {
+    at: MOTION.roll.land,
+    as: 'roll lands',
+  });
+  const one = careered(rolled, { type: 'Woke', name: 'roll-1', at: 1 });
+  assert.deepEqual(
+    [one.view?.form.seed, one.landed, Object.keys(one.waits)],
+    ['one', { seed: 'one' }, ['roll-2']]
+  );
+  assert.equal(careered(one, { type: 'Woke', name: 'roll-1', at: 2 }), one);
+  const reopened = careered(rolled, { type: 'Open', price });
+  assert.deepEqual([reopened.waits, reopened.rolling], [{}, {}]);
+  const empty = careered(opened, { type: 'Typed', key: 'name', value: '' });
+  assert.equal(empty.view?.options, null);
+  assert.equal(careered(empty, { type: 'Start' }).refusals, 1);
+  const armed = careered(opened, { type: 'Start' });
+  assert.deepEqual([armed.armed, armed.leaving], [true, false]);
+  assert.equal(
+    careered(armed, { type: 'Typed', key: 'name', value: '' }).armed,
+    false
+  );
+  assert.equal(careered(armed, { type: 'Disarm' }).armed, false);
+  const leaving = careered(armed, { type: 'Start' });
+  assert.deepEqual([leaving.armed, leaving.leaving], [false, true]);
+  assert.equal(careered(leaving, { type: 'Start' }), leaving);
+  const dyed = careered(opened, { type: 'Pick', kind: 'dye', i: 3 });
+  assert.deepEqual(
+    [dyed.view?.form.livery.dye, dyed.view?.form.dyed],
+    [3, true]
+  );
 });

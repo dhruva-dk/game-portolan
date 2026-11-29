@@ -1,9 +1,10 @@
-import type {
-  NewCareerForm,
-  NewCareerView,
+import {
+  NEW_CAREER,
+  type NewCareerForm,
+  type NewCareerView,
 } from '../../career/views/new-career.ts';
 import { pressable, ribbon, roundButton } from '../widgets/button.ts';
-import { field, type Field } from '../widgets/field.ts';
+import { field } from '../widgets/field.ts';
 import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, glyph, r2, svgNode } from '../draw/ink.ts';
 import {
@@ -18,7 +19,8 @@ import { piece, screen, reflow } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { NewCareerCalls } from './calls.ts';
 import { whenStill } from '../base/still.ts';
-import { cancel, later } from '../base/timers.ts';
+import { now } from '../base/clock.ts';
+import { hold, type Clocked, type Waits } from '../base/hold.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const SHEET = { w: 272, h: 440 } as const;
@@ -101,26 +103,180 @@ const arriving = (i: number) =>
   `class="arrive" style="animation-delay:${delayOf(i)}ms"`;
 
 function arrive(el: HTMLElement, i: number) {
+  el.classList.remove('arrive');
+  reflow(el);
   el.classList.add('arrive');
   el.style.animationDelay = `${delayOf(i)}ms`;
 }
 
-export function createNewCareer(calls: NewCareerCalls) {
+export interface Careering {
+  readonly price: NewCareerPricing | null;
+  readonly view: NewCareerView | null;
+  readonly opens: number;
+  readonly updates: number;
+  readonly armed: boolean;
+  readonly leaving: boolean;
+  readonly refusals: number;
+  readonly rolls: number;
+  readonly rolling: Readonly<Record<string, string>>;
+  readonly landed: { readonly seed: string } | null;
+  readonly waits: Waits;
+}
+
+export type NewCareerEvent =
+  | { readonly type: 'Open'; readonly price: NewCareerPricing }
+  | {
+      readonly type: 'Typed';
+      readonly key: 'name' | 'seed';
+      readonly value: string;
+    }
+  | { readonly type: 'Pick'; readonly kind: LiveryPick; readonly i: number }
+  | { readonly type: 'Roll'; readonly seed: string; readonly at: number }
+  | { readonly type: 'Start' }
+  | { readonly type: 'Disarm' };
+
+export const uncareered: Careering = {
+  price: null,
+  view: null,
+  opens: 0,
+  updates: 0,
+  armed: false,
+  leaving: false,
+  refusals: 0,
+  rolls: 0,
+  rolling: {},
+  landed: null,
+  waits: {},
+};
+
+function formed(s: Careering, form: NewCareerForm): Careering {
+  if (!s.price) return s;
+  const view = s.price(form);
+  return {
+    ...s,
+    view,
+    updates: s.updates + 1,
+    armed: view.start.faint ? false : s.armed,
+  };
+}
+
+function picked(s: Careering, kind: LiveryPick, i: number): Careering {
+  const form = s.view?.form;
+  if (!form) return s;
+  if (kind === 'dye')
+    return formed(s, {
+      ...form,
+      livery: { ...form.livery, dye: i },
+      dyed: true,
+    });
+  if (kind === 'pattern')
+    return formed(s, { ...form, livery: { ...form.livery, pattern: i } });
+  return formed(s, { ...form, emblem: i });
+}
+
+const without = <T>(r: Readonly<Record<string, T>>, name: string) =>
+  Object.fromEntries(Object.entries(r).filter(([n]) => n !== name));
+
+function landed(s: Careering, name: string): Careering {
+  if (!Object.hasOwn(s.rolling, name)) return s;
+  const seed = s.rolling[name],
+    rolled: Careering = {
+      ...s,
+      rolling: without(s.rolling, name),
+      waits: without(s.waits, name),
+      landed: { seed },
+    },
+    form = s.view?.form;
+  return form ? formed(rolled, { ...form, seed }) : rolled;
+}
+
+function started(s: Careering): Careering {
+  const v = s.view;
+  if (!v || s.leaving) return s;
+  if (!v.options) return { ...s, refusals: s.refusals + 1 };
+  if (v.start.twoTap && !s.armed) return { ...s, armed: true };
+  return { ...s, armed: false, leaving: true };
+}
+
+export function careered(s: Careering, e: NewCareerEvent | Clocked): Careering {
+  switch (e.type) {
+    case 'Open':
+      return {
+        ...s,
+        price: e.price,
+        view: e.price(null),
+        opens: s.opens + 1,
+        armed: false,
+        leaving: false,
+        rolling: {},
+        waits: {},
+      };
+    case 'Typed': {
+      const form = s.view?.form;
+      return form ? formed(s, { ...form, [e.key]: e.value }) : s;
+    }
+    case 'Pick':
+      return picked(s, e.kind, e.i);
+    case 'Roll': {
+      const rolls = s.rolls + 1,
+        name = `roll-${rolls}`;
+      return {
+        ...s,
+        rolls,
+        rolling: { ...s.rolling, [name]: e.seed },
+        waits: {
+          ...s.waits,
+          [name]: { at: e.at + MOTION.roll.land, as: 'roll lands' },
+        },
+      };
+    }
+    case 'Woke':
+      return landed(s, e.name);
+    case 'Start':
+      return started(s);
+    case 'Disarm':
+      return s.armed ? { ...s, armed: false } : s;
+    default:
+      return s;
+  }
+}
+
+export interface NewCareer {
+  readonly el: HTMLElement;
+  open(pricing: NewCareerPricing): void;
+}
+
+export function createNewCareer(calls: NewCareerCalls): NewCareer {
   const el = screen();
   const body = piece(el, 'top left', false, true);
   body.style.width = `${SHEET.w}px`;
   body.style.height = `${SHEET.h}px`;
+  const fieldX = PAD + ROW.label;
+  const fields = {
+    name: field(body, fieldX, ROW.name, INNER - ROW.label, {
+      most: NEW_CAREER.name.most,
+      value: '',
+      name: 'name',
+      changed: (value) => held.send({ type: 'Typed', key: 'name', value }),
+    }),
+    seed: field(
+      body,
+      fieldX,
+      ROW.seed,
+      INNER - ROW.label - SPACE.gap - 2 * DIE.r,
+      {
+        most: NEW_CAREER.seed.most,
+        value: '',
+        name: 'seed',
+        changed: (value) => held.send({ type: 'Typed', key: 'seed', value }),
+      }
+    ),
+  } as const;
+  body.replaceChildren();
 
-  let price: NewCareerPricing | null = null,
-    view: NewCareerView | null = null,
-    form: NewCareerForm | null = null,
-    svg: SVGSVGElement | null = null,
-    fields: { name: Field; seed: Field } | null = null,
-    armed = false,
-    leaving = false;
-  const landing = new Set<number>();
-
-  const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
+  const sheetSvg = () => body.querySelector<SVGSVGElement>('svg');
+  const part = (id: string) =>
+    sheetSvg()?.querySelector<SVGElement>(`#${id}`) ?? null;
 
   function refuse(target: SVGElement | null) {
     trace('screen', `refused on screen: ${nameOf(target)}`);
@@ -130,16 +286,16 @@ export function createNewCareer(calls: NewCareerCalls) {
     target.classList.add('refuse');
   }
 
-  function disarm() {
-    armed = false;
-    part('start')?.querySelector('.two')?.classList.remove('armed');
-    document.removeEventListener('pointerdown', elsewhere, true);
-  }
-
   function elsewhere(e: PointerEvent) {
     const start = part('start');
     if (e.target instanceof Node && start?.contains(e.target)) return;
-    disarm();
+    held.send({ type: 'Disarm' });
+  }
+
+  function arm(on: boolean) {
+    part('start')?.querySelector('.two')?.classList.toggle('armed', on);
+    if (on) document.addEventListener('pointerdown', elsewhere, true);
+    else document.removeEventListener('pointerdown', elsewhere, true);
   }
 
   function setStart(v: NewCareerView, before: NewCareerView | null) {
@@ -147,7 +303,7 @@ export function createNewCareer(calls: NewCareerCalls) {
       face = start?.querySelector<SVGElement>('.lively');
     if (!start || !face) return;
     face.style.opacity = v.start.faint ? '0.42' : '1';
-    if (v.start.faint) disarm();
+    if (v.start.faint) arm(false);
     if (before?.start.faint && !v.start.faint) {
       face.classList.remove('waking');
       reflow(face);
@@ -155,12 +311,8 @@ export function createNewCareer(calls: NewCareerCalls) {
     }
   }
 
-  function update(next: NewCareerForm) {
-    if (!price) return;
-    const before = view,
-      v = price(next);
-    view = v;
-    form = v.form;
+  function updated(v: NewCareerView, before: NewCareerView | null) {
+    const svg = sheetSvg();
     if (svg) setLivery(svg, 'livery', INNER, v);
     setStart(v, before);
     const was = before?.wearing ?? null,
@@ -173,48 +325,18 @@ export function createNewCareer(calls: NewCareerCalls) {
       calls.scene.wear(now, v.emblem);
   }
 
-  function picked(kind: LiveryPick, i: number) {
-    if (!form) return;
-    if (kind === 'dye')
-      update({ ...form, livery: { ...form.livery, dye: i }, dyed: true });
-    else if (kind === 'pattern')
-      update({ ...form, livery: { ...form.livery, pattern: i } });
-    else update({ ...form, emblem: i });
-  }
-
   function roll() {
     const dieMark = part('roll-die');
     dieMark?.classList.remove('rolling');
     reflow(dieMark);
     dieMark?.classList.add('rolling');
-    const seed = calls.roll();
-    const id = later('roll lands', MOTION.roll.land, () => {
-      landing.delete(id);
-      fields?.seed.set(seed, true);
-      if (form) update({ ...form, seed });
-    });
-    landing.add(id);
   }
 
-  function start() {
-    const v = view,
-      target = part('start');
-    if (!v || leaving) return;
-    if (!v.options) {
-      refuse(target);
-      return;
-    }
-    if (v.start.twoTap && !armed) {
-      armed = true;
-      target?.querySelector('.two')?.classList.add('armed');
-      document.addEventListener('pointerdown', elsewhere, true);
-      return;
-    }
-    disarm();
-    leaving = true;
+  function leave(v: NewCareerView) {
     const options = v.options;
-    fields?.name.input.blur();
-    fields?.seed.input.blur();
+    if (!options) return;
+    fields.name.input.blur();
+    fields.seed.input.blur();
     body.style.transition = `transform ${MOTION.sheet.leave}ms ${MOTION.sheet.leaveEase}, opacity ${MOTION.sheet.leave}ms ease`;
     body.style.transform = `translateX(${-RISE}px)`;
     body.style.opacity = '0';
@@ -222,72 +344,69 @@ export function createNewCareer(calls: NewCareerCalls) {
   }
 
   function build(v: NewCareerView) {
+    fields.name.input.blur();
+    fields.seed.input.blur();
     body.replaceChildren();
-    let s = sheet(0, 0, SHEET.w, SHEET.h, {
-      seed: 61,
-      close: v.close ? 'back' : undefined,
-    });
-    s += title(v);
-    s += `<g ${arriving(0)}>${word(PAD, ROW.name, 'Name', TYPE.word, { anchor: 'start', weight: 600 })}</g>`;
-    s += `<g ${arriving(1)}>${word(PAD, ROW.seed, 'Seed', TYPE.word, { anchor: 'start', weight: 600 })}`;
     const dx = PAD + INNER - DIE.r;
-    s += `<g id="roll">${roundButton(dx, ROW.seed, DIE.r, `<g id="roll-die">${die(dx, ROW.seed, DIE.size)}</g>`)}</g></g>`;
-    s += `<g ${arriving(2)}><g transform="translate(${PAD} ${CHOOSER.y})">${liveryFace('livery', INNER, v)}</g></g>`;
-    s += `<g ${arriving(3)}><g id="start"><g class="lively">${startFace(v)}</g></g></g>`;
-    svg = svgNode(SHEET.w, SHEET.h, s);
-    body.append(svg);
-    const fieldX = PAD + ROW.label;
-    fields = {
-      name: field(body, fieldX, ROW.name, INNER - ROW.label, {
-        most: v.name.most,
-        value: v.name.value,
-        name: 'name',
-        changed: (name) => form && update({ ...form, name }),
-      }),
-      seed: field(
-        body,
-        fieldX,
-        ROW.seed,
-        INNER - ROW.label - SPACE.gap - 2 * DIE.r,
-        {
-          most: v.seed.most,
-          value: v.seed.value,
-          name: 'seed',
-          changed: (seed) => form && update({ ...form, seed }),
-        }
-      ),
-    };
+    const svg = svgNode(
+      SHEET.w,
+      SHEET.h,
+      sheet(0, 0, SHEET.w, SHEET.h, {
+        seed: 61,
+        close: v.close ? 'back' : undefined,
+      }) +
+        title(v) +
+        `<g ${arriving(0)}>${word(PAD, ROW.name, 'Name', TYPE.word, { anchor: 'start', weight: 600 })}</g>` +
+        `<g ${arriving(1)}>${word(PAD, ROW.seed, 'Seed', TYPE.word, { anchor: 'start', weight: 600 })}` +
+        `<g id="roll">${roundButton(dx, ROW.seed, DIE.r, `<g id="roll-die">${die(dx, ROW.seed, DIE.size)}</g>`)}</g></g>` +
+        `<g ${arriving(2)}><g transform="translate(${PAD} ${CHOOSER.y})">${liveryFace('livery', INNER, v)}</g></g>` +
+        `<g ${arriving(3)}><g id="start"><g class="lively">${startFace(v)}</g></g></g>`
+    );
+    body.append(svg, fields.name.el, fields.seed.el);
+    fields.name.set(v.name.value);
+    fields.seed.set(v.seed.value);
     arrive(fields.name.el, 0);
     arrive(fields.seed.el, 1);
-    pressable(part('roll'), roll, 'roll');
-    pressable(part('start'), start, 'start');
+    pressable(
+      part('roll'),
+      () => held.send({ type: 'Roll', seed: calls.roll(), at: now() }),
+      'roll'
+    );
+    pressable(part('start'), () => held.send({ type: 'Start' }), 'start');
     if (v.close) pressable(part('back'), () => calls.close(), 'back');
-    if (svg) bindLivery(svg, 'livery', picked);
+    bindLivery(svg, 'livery', (kind, i) => {
+      held.send({ type: 'Pick', kind, i });
+    });
     setStart(v, null);
   }
 
-  return {
-    el,
-    open(pricing: NewCareerPricing) {
-      for (const id of landing) cancel(id, 'open');
-      landing.clear();
-      disarm();
-      leaving = false;
-      el.style.cssText = '';
-      price = pricing;
-      const v = price(null);
-      view = v;
-      form = v.form;
-      build(v);
-      el.hidden = false;
-      body.style.transition = 'none';
-      body.style.transform = `translateX(${-RISE}px)`;
-      body.style.opacity = '0';
-      reflow(body);
-      body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
-      body.style.transform = '';
-      body.style.opacity = '1';
-      calls.scene.wear(v.wearing, v.emblem);
-    },
+  function opened(v: NewCareerView) {
+    el.style.cssText = '';
+    build(v);
+    el.hidden = false;
+    body.style.transition = 'none';
+    body.style.transform = `translateX(${-RISE}px)`;
+    body.style.opacity = '0';
+    reflow(body);
+    body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
+    body.style.transform = '';
+    body.style.opacity = '1';
+    calls.scene.wear(v.wearing, v.emblem);
+  }
+
+  const draw = (was: Careering, s: Careering) => {
+    const v = s.view;
+    if (s.armed !== was.armed || s.opens !== was.opens) arm(s.armed);
+    if (v && s.opens !== was.opens) opened(v);
+    if (s.rolls !== was.rolls) roll();
+    if (s.landed && s.landed !== was.landed)
+      fields.seed.set(s.landed.seed, true);
+    if (v && s.updates !== was.updates) updated(v, was.view);
+    if (s.refusals !== was.refusals) refuse(part('start'));
+    if (v && s.leaving && !was.leaving) leave(v);
   };
+
+  const held = hold<Careering, NewCareerEvent>(uncareered, careered, draw);
+
+  return { el, open: (price) => held.send({ type: 'Open', price }) };
 }
