@@ -1,4 +1,9 @@
-import { mindOf, placeAtSea, rigged, strewn } from '../../../tools/sim/debug.ts';
+import {
+  mindOf,
+  placeAtSea,
+  rigged,
+  strewn,
+} from '../../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Match, createMatch } from '../../../src/sim/engine.ts';
