@@ -3,7 +3,7 @@ import type { Edit, NegotiationView } from '../career/views/negotiation.ts';
 import { newCareerView } from '../career/views/new-career.ts';
 import { planetView } from '../career/views/planet.ts';
 import { rolled } from '../planet/seeds.ts';
-import { PLAIN, dressOf, lookOf } from '../play/livery-look.ts';
+import { PLAIN, lookOf, teamLivery } from '../play/livery-look.ts';
 import type { Look } from '../render/snapshot.ts';
 import { fade } from '../ui/base/page.ts';
 import { play } from '../ui/base/sequence.ts';
@@ -25,7 +25,7 @@ type Presenter = {
   cover?(on: boolean): void;
 };
 
-const dress = (w: World) => JSON.stringify(dressOf(w.career.teams[YOURS]));
+const dress = (w: World) => JSON.stringify(teamLivery(w.career.teams[YOURS]));
 
 const sheetStage = (el: HTMLElement, reset?: () => void): Presenter => ({
   el: () => el,
@@ -48,7 +48,7 @@ export function lobbyPresenters(
 ): Record<Frame['screen'], Presenter> {
   const { team, deal, negotiation, ship, paint, sponsors, opponents, planet } =
     screens;
-  const worn = () => lookOf(dressOf(o.world().career.teams[YOURS]));
+  const worn = () => lookOf(teamLivery(o.world().career.teams[YOURS]));
   let founding: HTMLElement | null = null;
 
   function foundingScreen(): HTMLElement {
@@ -105,7 +105,7 @@ export function lobbyPresenters(
       leave(_f, seen, { before, after }) {
         const off = () => {
           rise(paint.el, false, !seen);
-          o.repaint(lookOf(dressOf(after.career.teams[YOURS])));
+          o.repaint(lookOf(teamLivery(after.career.teams[YOURS])));
         };
         if (!seen || dress(before) === dress(after)) return off();
         return play('paint hold', [{ ms: MOTION.painted.hold }]).then(off);

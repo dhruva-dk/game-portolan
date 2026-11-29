@@ -10,7 +10,7 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import { dealt, lookOf } from '../../src/play/livery-look.ts';
+import { lookOf, rivalLivery } from '../../src/play/livery-look.ts';
 import type { Berth } from '../../src/play/state.ts';
 import { degrees, number, params } from './params.ts';
 
@@ -49,7 +49,7 @@ export function demoShips(
     others.push({
       at: u,
       heading: forward,
-      look: lookOf(dealt(seed, i + 1, livery)),
+      look: lookOf(rivalLivery(seed, i + 1, livery)),
       lashed:
         way > 0 ? { course: null, throttle: way / MOORED_SHIP.topSpeed } : null,
     });

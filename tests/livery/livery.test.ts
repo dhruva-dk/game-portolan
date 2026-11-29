@@ -2,7 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hexToLinear, linearToSrgbRgb } from '../../src/math/color.ts';
 import { ColorManagement, Vector3 } from 'three';
-import { dealt, lookOf, worn } from '../../src/play/livery-look.ts';
+import {
+  rivalLivery,
+  lookOf,
+  checkedLivery,
+} from '../../src/play/livery-look.ts';
 import {
   CREAM,
   FOAM,
@@ -140,15 +144,21 @@ test("a livery's look: its dye as paint and canvas, its pattern; one past the se
     { dye: 2.5, pattern: 1 },
     { dye: Number.NaN, pattern: 9 },
   ])
-    assert.deepEqual(worn(bad).dye, LIVERY.dye);
-  assert.deepEqual(worn({ dye: 3, pattern: 7 }), { dye: 3, pattern: 0 });
-  assert.deepEqual(worn({ dye: 5, pattern: 2 }), { dye: 5, pattern: 2 });
+    assert.deepEqual(checkedLivery(bad).dye, LIVERY.dye);
+  assert.deepEqual(checkedLivery({ dye: 3, pattern: 7 }), {
+    dye: 3,
+    pattern: 0,
+  });
+  assert.deepEqual(checkedLivery({ dye: 5, pattern: 2 }), {
+    dye: 5,
+    pattern: 2,
+  });
 });
 
 test('the seed deals every bot its own from the set, the same every time for the same seed', () => {
   assert.deepEqual(
     [1, 2, 3, 4, 5, 6].map((id) => {
-      const { dye, pattern } = dealt(1234, id, LIVERY);
+      const { dye, pattern } = rivalLivery(1234, id, LIVERY);
       return { dye, pattern };
     }),
     [
@@ -162,16 +172,16 @@ test('the seed deals every bot its own from the set, the same every time for the
   );
   for (const seed of SEEDS)
     for (let id = 1; id < FLEET_SIZE.most; id++) {
-      const a = dealt(seed, id, LIVERY);
+      const a = rivalLivery(seed, id, LIVERY);
       assert.deepEqual(
-        worn(a),
+        checkedLivery(a),
         a,
         `seed ${seed} ship ${id}: ${JSON.stringify(a)}`
       );
     }
   const fleet = (seed: number) =>
     Array.from({ length: FLEET_SIZE.most - 1 }, (_, i) =>
-      dealt(seed, i + 1, LIVERY)
+      rivalLivery(seed, i + 1, LIVERY)
     );
   assert.notDeepEqual(fleet(1), fleet(2));
 });
@@ -180,7 +190,7 @@ test('never her dye: whatever she wears, no bot of any seed wears it', () => {
   every((chosen) => {
     for (const seed of SEEDS)
       for (let id = 1; id < FLEET_SIZE.most; id++)
-        assert.notEqual(dealt(seed, id, chosen).dye, chosen.dye);
+        assert.notEqual(rivalLivery(seed, id, chosen).dye, chosen.dye);
   });
 });
 
@@ -189,7 +199,7 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
     const dyes = new Set<number>(),
       patterns = new Set<number>();
     for (let id = 1; id < FLEET_SIZE.most; id++) {
-      const l = dealt(1234, id, chosen);
+      const l = rivalLivery(1234, id, chosen);
       dyes.add(l.dye);
       patterns.add(l.pattern);
     }
@@ -199,7 +209,7 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
   const counts = new Array<number>(COLORS.length).fill(0);
   for (let seed = 0; seed < 200; seed++)
     for (let id = 1; id < FLEET_SIZE.most; id++)
-      counts[dealt(seed, id, LIVERY).dye]++;
+      counts[rivalLivery(seed, id, LIVERY).dye]++;
   const others = counts.slice(1),
     mean = others.reduce((a, b) => a + b) / others.length;
   assert.equal(counts[0], 0);
@@ -209,8 +219,8 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
 
 test('her pattern moves no bot: only her dye is kept from them', () => {
   for (let id = 1; id < FLEET_SIZE.most; id++) {
-    const a = dealt(99, id, { dye: 0, pattern: 0 }),
-      b = dealt(99, id, { dye: 0, pattern: 2 });
+    const a = rivalLivery(99, id, { dye: 0, pattern: 0 }),
+      b = rivalLivery(99, id, { dye: 0, pattern: 2 });
     assert.deepEqual(a, b, 'her pattern does not move the bots');
   }
 });
@@ -221,7 +231,7 @@ test('a look wears the emblem its livery carries, the one it is given otherwise,
   assert.equal(lookOf({ dye: 2, pattern: 1 }).emblem, -1);
   assert.equal(lookOf({ dye: 2, pattern: 1, emblem: 12 }).emblem, -1);
   const seen = new Set(
-    Array.from({ length: 79 }, (_, i) => dealt(99, i + 1, LIVERY).emblem)
+    Array.from({ length: 79 }, (_, i) => rivalLivery(99, i + 1, LIVERY).emblem)
   );
   assert.equal(seen.size, EMBLEMS);
 });

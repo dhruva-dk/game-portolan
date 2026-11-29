@@ -5,7 +5,7 @@ import { negotiationView } from '../career/views/negotiation.ts';
 import { paperView } from '../career/views/paper.ts';
 import { offseasonPages } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
-import { dressOf, lookOf } from '../play/livery-look.ts';
+import { lookOf, teamLivery } from '../play/livery-look.ts';
 import { PARTS } from '../play/lobby-camera.ts';
 import { ASIDE, BESIDE, LIFTED } from './framings.ts';
 import type { Chart, PlanetMarks } from '../play/player.ts';
@@ -67,9 +67,9 @@ export function runLobby(
   const { game } = moored;
   const repaint = painter(
     (look) => game.paint(look),
-    lookOf(dressOf(career.teams[YOURS]))
+    lookOf(teamLivery(career.teams[YOURS]))
   );
-  game.wear(dressOf(career.teams[YOURS]));
+  game.wear(teamLivery(career.teams[YOURS]));
   game.arm(career.teams[YOURS].ships[0].gun);
   uiLayer();
 
@@ -137,7 +137,7 @@ export function runLobby(
         repaint(
           lookOf(
             livery === null
-              ? dressOf(world.career.teams[YOURS])
+              ? teamLivery(world.career.teams[YOURS])
               : {
                   ...livery,
                   emblem: emblem ?? world.career.teams[YOURS].emblem,
@@ -151,7 +151,7 @@ export function runLobby(
       jolt(kind) {
         game.jolt(kind);
         if (kind === 'painted')
-          repaint(lookOf(dressOf(world.career.teams[YOURS])), true);
+          repaint(lookOf(teamLivery(world.career.teams[YOURS])), true);
       },
     },
     chart: () => chart,

@@ -3,7 +3,7 @@ import type { Vec3 } from '../math/sphere.ts';
 import type { GunKind } from '../sim/gun-kinds.ts';
 import type { MatchSetup } from '../sim/setup.ts';
 import type { Look } from '../render/snapshot.ts';
-import { lookOf, worn } from './livery-look.ts';
+import { lookOf, checkedLivery } from './livery-look.ts';
 
 export function createDressing() {
   const looks = new Map<number, Look>(),
@@ -41,7 +41,7 @@ export function createDressing() {
     },
     own: (): Look => lookOf(livery, 0),
     wear(l: Livery): Livery {
-      livery = worn(l);
+      livery = checkedLivery(l);
       return livery;
     },
     worn: (): Livery => livery,

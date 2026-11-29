@@ -3,7 +3,7 @@ import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/lookup.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
-import { dressOf } from '../play/livery-look.ts';
+import { teamLivery } from '../play/livery-look.ts';
 import { linesOf } from '../career/guide.ts';
 import { GUST_NOTCH, IDLE } from '../play/player.ts';
 import { createSeaFacts } from './race-guide-facts.ts';
@@ -62,7 +62,7 @@ export async function runRace(
   const fitted = matchSetup(career, { hands: 'player' }),
     setup = o.staged ? o.staged(fitted) : fitted;
   const berthed = await berth(setup.match, setup.ships.length);
-  const liveries = career.teams.map(dressOf);
+  const liveries = career.teams.map(teamLivery);
   input.fire(false);
 
   const layer = uiLayer();

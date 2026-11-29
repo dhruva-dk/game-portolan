@@ -16,7 +16,7 @@ export const PLAIN: Look = {
   emblem: -1,
 };
 
-export const worn = (l: Livery): Livery => ({
+export const checkedLivery = (l: Livery): Livery => ({
   dye: within(l.dye, COLORS.length) ? l.dye : LIVERY.dye,
   pattern: within(l.pattern, PATTERNS.length) ? l.pattern : LIVERY.pattern,
   ...(l.emblem !== undefined && within(l.emblem, EMBLEMS)
@@ -26,7 +26,7 @@ export const worn = (l: Livery): Livery => ({
 const within = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n;
 
 export const lookOf = (l: Livery, otherwise = -1): Look => {
-  const { dye, pattern, emblem } = worn(l),
+  const { dye, pattern, emblem } = checkedLivery(l),
     c = COLORS[dye];
   return {
     paint: c,
@@ -36,11 +36,11 @@ export const lookOf = (l: Livery, otherwise = -1): Look => {
   };
 };
 
-export function dealt(seed: number, id: number, player: Livery): Livery {
+export function rivalLivery(seed: number, id: number, player: Livery): Livery {
   const h = hash(seed, id),
     others = COLORS.length - 1,
     k = h % others,
-    mine = worn(player).dye;
+    mine = checkedLivery(player).dye;
   return {
     dye: k >= mine ? k + 1 : k,
     pattern: Math.floor(h / others) % PATTERNS.length,
@@ -48,7 +48,7 @@ export function dealt(seed: number, id: number, player: Livery): Livery {
   };
 }
 
-export const dressOf = (team: { livery: Livery; emblem: number }): Livery => ({
-  ...team.livery,
-  emblem: team.emblem,
-});
+export const teamLivery = (team: {
+  livery: Livery;
+  emblem: number;
+}): Livery => ({ ...team.livery, emblem: team.emblem });

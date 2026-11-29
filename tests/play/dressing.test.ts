@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDressing } from '../../src/play/dressing.ts';
-import { lookOf, worn } from '../../src/play/livery-look.ts';
+import { lookOf, checkedLivery } from '../../src/play/livery-look.ts';
 import { COLORS, EMBLEMS, LIVERY } from '../../src/livery/livery.ts';
 import { setupOf } from '../sim/setups.ts';
 
@@ -22,7 +22,7 @@ test('a fleet is dressed in its teams’ liveries and emblems, the plain livery 
 test('the player’s livery is worn as given, its look follows it, and a repaint changes the look but not the sail colour kept', () => {
   const d = createDressing();
   assert.deepEqual(d.worn(), LIVERY);
-  assert.deepEqual(d.wear(other), worn(other));
+  assert.deepEqual(d.wear(other), checkedLivery(other));
   assert.deepEqual(d.own(), lookOf(other, 0));
   d.dress(0, d.own());
   d.repaint(0, lookOf(LIVERY, 0));

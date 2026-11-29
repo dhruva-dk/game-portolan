@@ -1,6 +1,6 @@
 import type { Setup as Release } from '../../src/app/stage.ts';
 import type { DebugDamage } from '../../src/play/game.ts';
-import { worn } from '../../src/play/livery-look.ts';
+import { checkedLivery } from '../../src/play/livery-look.ts';
 import type { Livery } from '../../src/livery/livery.ts';
 import { named, seedOf } from '../../src/planet/seeds.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
@@ -20,7 +20,7 @@ export const kindOf = (name: string | null): GunKind =>
 
 export const asked: Livery = (() => {
   const [dye, pattern] = (params.get('livery') ?? '').split(',').map(Number);
-  return worn({ dye: dye || 0, pattern: pattern || 0 });
+  return checkedLivery({ dye: dye || 0, pattern: pattern || 0 });
 })();
 
 export const flying =
