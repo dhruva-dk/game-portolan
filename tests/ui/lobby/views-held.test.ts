@@ -20,6 +20,9 @@ import { dealt, undealt } from '../../../src/ui/lobby/deal.ts';
 import type { DealView } from '../../../src/career/views/deal.ts';
 import { sponsored, unsponsored } from '../../../src/ui/lobby/sponsors.ts';
 import type { SponsorsView } from '../../../src/career/views/sponsors.ts';
+import { teamed, unteamed } from '../../../src/ui/lobby/team.ts';
+import { teamView, type TeamView } from '../../../src/career/views/team.ts';
+import { rehearsed } from '../../../tools/career/staging.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
@@ -312,4 +315,51 @@ test('sponsors lift a signable offer, refuse a faint one, sign it into an empty 
   );
   const opened = sponsored(signed, { type: 'Open' });
   assert.deepEqual([opened.view, opened.slots], [null, ['', '', '']]);
+});
+
+test('the team redraws only changed faces and tabs, seats a new person, piles deals, and grows, keeps and shrinks the wanted card', () => {
+  const v = teamView(rehearsed('test', 1));
+  const role =
+    v.seats.find((seat) => (seat.card?.person ?? null) !== null)?.role ?? null;
+  assert.ok(role);
+  const first = teamed(unteamed, { type: 'Show', view: v, want: null });
+  assert.deepEqual(
+    [first.faces.length, first.seated, first.scouted, first.enlarged],
+    [3, null, -1, null]
+  );
+  assert.equal(typeof first.deals, 'string');
+  const grown = teamed(first, { type: 'Show', view: v, want: role });
+  assert.deepEqual([grown.grows, grown.enlarged], [1, role]);
+  assert.notEqual(grown.large, '');
+  const kept = teamed(grown, { type: 'Show', view: v, want: role });
+  assert.deepEqual([kept.grows, kept.large], [1, grown.large]);
+  const held = v.seats.find((seat) => seat.role === role)?.card ?? null;
+  const moved: TeamView = {
+    seats: v.seats.map((seat, i) =>
+      i === 2 ? { ...seat, card: held, scouting: !seat.scouting } : seat
+    ),
+  };
+  const seated = teamed(kept, { type: 'Show', view: moved, want: null });
+  assert.deepEqual(
+    [seated.shrinks, seated.instant, seated.shrunk, seated.enlarged],
+    [1, false, role, null]
+  );
+  assert.equal(seated.faces[0], kept.faces[0]);
+  if (v.seats[2].card?.person !== held?.person)
+    assert.deepEqual(seated.seated, [2]);
+  const swapped = teamed(grown, {
+    type: 'Show',
+    view: v,
+    want: v.seats.find((seat) => seat.role !== role)?.role ?? null,
+  });
+  assert.deepEqual(
+    [swapped.shrinks, swapped.instant, swapped.grows],
+    [1, true, 2]
+  );
+  const reset = teamed(grown, { type: 'Reset' });
+  assert.deepEqual(
+    [reset.enlarged, reset.instant, reset.deals],
+    [null, true, null]
+  );
+  assert.equal(teamed(reset, { type: 'Reset' }).shrinks, 1);
 });

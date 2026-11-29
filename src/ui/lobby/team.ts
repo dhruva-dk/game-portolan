@@ -20,7 +20,7 @@ import { piece, placed, screen } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
-import { createRegions } from '../base/redraw.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;
@@ -146,8 +146,115 @@ function actions(seat: SeatView, at: Actions) {
   );
 }
 
-export function createTeam(calls: LobbyCalls) {
-  const regions = createRegions();
+const faceOf = (seat: SeatView, i: number) =>
+  seat.card ? cardFront(seat.card, 3 + i * 7) : cardEmpty(seat.role, 3 + i * 7);
+
+const dealsKey = (v: TeamView) =>
+  v.seats
+    .filter((seat) => seat.deal.length > 0)
+    .map((seat) => `${seat.role}${seat.deal}`)
+    .join('|');
+
+const largeKey = (v: TeamView, role: Role | null, fallback: string) => {
+  const seat = role ? v.seats.find((s) => s.role === role) : undefined;
+  return seat?.card ? JSON.stringify(seat) : fallback;
+};
+
+export interface Teaming {
+  readonly view: TeamView | null;
+  readonly faces: readonly string[];
+  readonly tabs: readonly string[];
+  readonly scouted: number;
+  readonly seated: readonly number[] | null;
+  readonly deals: string | null;
+  readonly large: string;
+  readonly enlarged: Role | null;
+  readonly grows: number;
+  readonly shrinks: number;
+  readonly shrunk: Role | null;
+  readonly instant: boolean;
+}
+
+export type TeamEvent =
+  | {
+      readonly type: 'Show';
+      readonly view: TeamView;
+      readonly want: Role | null;
+    }
+  | { readonly type: 'Reset' };
+
+export const unteamed: Teaming = {
+  view: null,
+  faces: [],
+  tabs: [],
+  scouted: -1,
+  seated: null,
+  deals: null,
+  large: '',
+  enlarged: null,
+  grows: 0,
+  shrinks: 0,
+  shrunk: null,
+  instant: false,
+};
+
+const teamShrunk = (s: Teaming, instant: boolean): Teaming =>
+  s.enlarged === null
+    ? s
+    : {
+        ...s,
+        enlarged: null,
+        shrinks: s.shrinks + 1,
+        shrunk: s.enlarged,
+        instant,
+      };
+
+function teamShown(s: Teaming, v: TeamView, want: Role | null): Teaming {
+  const sat = s.view?.seats.map((seat) => seat.card?.person ?? null) ?? null;
+  const seated: number[] = [];
+  for (const [i, seat] of v.seats.entries()) {
+    const now = seat.card?.person ?? null;
+    if (sat !== null && now !== null && now !== sat[i]) seated.push(i);
+  }
+  const base: Teaming = {
+    ...s,
+    view: v,
+    faces: v.seats.map(faceOf),
+    tabs: v.seats.map((seat) => scoutTab(seat.scouting)),
+    scouted: s.view?.seats.findIndex((seat) => seat.scouting) ?? -1,
+    seated: seated.length > 0 ? seated : null,
+    deals: dealsKey(v),
+  };
+  if (want === s.enlarged)
+    return { ...base, large: largeKey(v, s.enlarged, s.large) };
+  const small = teamShrunk(base, want !== null);
+  if (!want) return small;
+  return {
+    ...small,
+    enlarged: want,
+    grows: s.grows + 1,
+    large: largeKey(v, want, s.large),
+  };
+}
+
+export function teamed(s: Teaming, e: TeamEvent | Clocked): Teaming {
+  switch (e.type) {
+    case 'Show':
+      return teamShown(s, e.view, e.want);
+    case 'Reset':
+      return { ...teamShrunk(s, true), deals: null };
+    default:
+      return s;
+  }
+}
+
+export interface Team {
+  readonly el: HTMLElement;
+  show(v: TeamView, want: Role | null): void;
+  reset(): void;
+}
+
+export function createTeam(calls: LobbyCalls): Team {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -168,12 +275,6 @@ export function createTeam(calls: LobbyCalls) {
   const deals = piece(el, 'top left', false, true);
   large.hidden = true;
 
-  let view: TeamView | null = null,
-    enlarged: Role | null = null;
-
-  const seatAt = (role: Role) =>
-    view?.seats.find((s) => s.role === role) ?? null;
-
   function seated(card: HTMLElement) {
     card.classList.add('seated');
     card.addEventListener(
@@ -183,23 +284,16 @@ export function createTeam(calls: LobbyCalls) {
     );
   }
 
-  function drawCard(i: number, seat: SeatView, was: number) {
-    const face = seat.card
-      ? cardFront(seat.card, 3 + i * 7)
-      : cardEmpty(seat.role, 3 + i * 7);
-    regions.draw(cards[i], face, () => {
-      trace('draw', `team card ${seat.role} rebuilt`);
-      const svg = svgNode(CARD.w, CARD.h, `<g id="card">${face}</g>`);
-      cards[i].replaceChildren(svg);
-      if (seat.card)
-        pressable(
-          svg.querySelector<SVGElement>('#card'),
-          () => calls.enlarge(seat.role),
-          `card-${seat.role}`
-        );
-    });
-    const tab = scoutTab(seat.scouting);
-    regions.draw(fans[i], tab, () => drawTab(i, seat, was, tab));
+  function drawCard(i: number, seat: SeatView, face: string) {
+    trace('draw', `team card ${seat.role} rebuilt`);
+    const svg = svgNode(CARD.w, CARD.h, `<g id="card">${face}</g>`);
+    cards[i].replaceChildren(svg);
+    if (seat.card)
+      pressable(
+        svg.querySelector<SVGElement>('#card'),
+        () => calls.enlarge(seat.role),
+        `card-${seat.role}`
+      );
   }
 
   function drawTab(i: number, seat: SeatView, was: number, tab: string) {
@@ -231,23 +325,24 @@ export function createTeam(calls: LobbyCalls) {
     );
   }
 
-  let dealt: string | null = null;
-
-  function drawDeals(v: TeamView) {
+  function drawDeals(v: TeamView, key: string) {
     const waiting = v.seats.filter((seat) => seat.deal.length > 0);
-    const key = waiting.map((seat) => `${seat.role}${seat.deal}`).join('|');
-    if (key === dealt) return;
-    dealt = key;
-    let x = 0,
-      h = 0,
-      body = '';
-    for (const [i, seat] of waiting.entries()) {
-      const one = candidates(seat.role, seat.deal, i, waiting.length);
-      body += `<g transform="translate(${x} 0)">${one.svg}</g>`;
-      x += one.w + SPACE.gap;
-      h = Math.max(h, one.h);
-    }
-    const svg = svgNode(Math.max(1, x - SPACE.gap), Math.max(1, h), body);
+    const piles = waiting.reduce(
+      (at, seat, i) => {
+        const one = candidates(seat.role, seat.deal, i, waiting.length);
+        return {
+          x: at.x + one.w + SPACE.gap,
+          h: Math.max(at.h, one.h),
+          svg: at.svg + `<g transform="translate(${at.x} 0)">${one.svg}</g>`,
+        };
+      },
+      { x: 0, h: 0, svg: '' }
+    );
+    const svg = svgNode(
+      Math.max(1, piles.x - SPACE.gap),
+      Math.max(1, piles.h),
+      piles.svg
+    );
     deals.replaceChildren(svg);
     deals.hidden = waiting.length === 0;
     trace('draw', 'team deal pile rebuilt', { piles: key });
@@ -259,82 +354,70 @@ export function createTeam(calls: LobbyCalls) {
       );
   }
 
-  function drawLarge() {
-    const seat = enlarged ? seatAt(enlarged) : null;
-    if (!seat || !seat.card) return;
+  function drawLarge(seat: SeatView) {
     const card = seat.card;
-    regions.draw(large, JSON.stringify(seat), () => {
-      const drawn = cardLarge(card, 41);
-      const svg = svgNode(
-        LARGE.w,
-        LARGE.h,
-        `<g id="large">${drawn.svg}</g>` + actions(seat, drawn.actions)
-      );
-      large.replaceChildren(svg);
+    if (!card) return;
+    const drawn = cardLarge(card, 41);
+    const svg = svgNode(
+      LARGE.w,
+      LARGE.h,
+      `<g id="large">${drawn.svg}</g>` + actions(seat, drawn.actions)
+    );
+    large.replaceChildren(svg);
+    pressable(
+      svg.querySelector<SVGElement>('#large'),
+      () => calls.enlarge(null),
+      'large'
+    );
+    const person = card.person;
+    if (person !== null && seat.renew && !seat.renew.faint)
       pressable(
-        svg.querySelector<SVGElement>('#large'),
-        () => calls.enlarge(null),
-        'large'
+        svg.querySelector<SVGElement>('#renew'),
+        () => calls.open('negotiation', { person }),
+        'renew'
       );
-      const person = card.person;
-      if (person !== null && seat.renew && !seat.renew.faint)
-        pressable(
-          svg.querySelector<SVGElement>('#renew'),
-          () => calls.open('negotiation', { person }),
-          'renew'
-        );
-      if (person !== null && seat.release)
-        twoTap(
-          svg.querySelector<SVGElement>('#release'),
-          () => calls.send({ type: 'Release', team: 0, person }),
-          'release'
-        );
-    });
+    if (person !== null && seat.release)
+      twoTap(
+        svg.querySelector<SVGElement>('#release'),
+        () => calls.send({ type: 'Release', team: 0, person }),
+        'release'
+      );
   }
 
   const enlarging = { large, under: () => [...cards, ...fans, deals] };
 
-  function enlarge(role: Role) {
-    trace('screen', `team enlarge ${role}`);
-    enlarged = role;
-    drawLarge();
-    const i = view?.seats.findIndex((s) => s.role === role) ?? 0;
-    growFrom(
-      enlarging,
-      { x: cardX(i) + CARD.w / 2 - PAD, y: CARD.h / 2 },
-      CARD.w
-    );
-  }
+  const draw = (was: Teaming, s: Teaming) => {
+    const v = s.view;
+    if (v && v !== was.view) {
+      for (const [i, seat] of v.seats.entries()) {
+        if (s.faces[i] !== was.faces[i]) drawCard(i, seat, s.faces[i]);
+        if (s.tabs[i] !== was.tabs[i]) drawTab(i, seat, s.scouted, s.tabs[i]);
+        if (s.seated !== was.seated && s.seated?.includes(i)) seated(cards[i]);
+      }
+      if (s.deals !== null && s.deals !== was.deals) drawDeals(v, s.deals);
+    }
+    if (s.shrinks !== was.shrinks) {
+      trace('screen', `team shrink ${s.shrunk}${s.instant ? ' instant' : ''}`);
+      shrinkBack(enlarging, CARD.w, s.instant);
+    }
+    if (s.grows !== was.grows) trace('screen', `team enlarge ${s.enlarged}`);
+    const seat = v?.seats.find((seat) => seat.role === s.enlarged);
+    if (s.large !== was.large && seat) drawLarge(seat);
+    if (s.grows !== was.grows) {
+      const i = v?.seats.findIndex((seat) => seat.role === s.enlarged) ?? 0;
+      growFrom(
+        enlarging,
+        { x: cardX(i) + CARD.w / 2 - PAD, y: CARD.h / 2 },
+        CARD.w
+      );
+    }
+  };
 
-  function shrink(instant = false) {
-    if (enlarged === null) return;
-    trace('screen', `team shrink ${enlarged}${instant ? ' instant' : ''}`);
-    enlarged = null;
-    shrinkBack(enlarging, CARD.w, instant);
-  }
+  const held = hold<Teaming, TeamEvent>(unteamed, teamed, draw);
 
   return {
     el,
-    show(v: TeamView, want: Role | null) {
-      const was = view?.seats.findIndex((seat) => seat.scouting) ?? -1;
-      const sat = view?.seats.map((seat) => seat.card?.person ?? null) ?? null;
-      view = v;
-      v.seats.forEach((seat, i) => {
-        drawCard(i, seat, was);
-        const now = seat.card?.person ?? null;
-        if (sat !== null && now !== null && now !== sat[i]) seated(cards[i]);
-      });
-      drawDeals(v);
-      if (want === enlarged) {
-        if (enlarged) drawLarge();
-        return;
-      }
-      if (enlarged) shrink(want !== null);
-      if (want) enlarge(want);
-    },
-    reset() {
-      shrink(true);
-      dealt = null;
-    },
+    show: (view, want) => held.send({ type: 'Show', view, want }),
+    reset: () => held.send({ type: 'Reset' }),
   };
 }
