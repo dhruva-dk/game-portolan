@@ -1,5 +1,6 @@
 import type { WakePoint } from './wake-points.ts';
 import * as sphere from '../../math/sphere.ts';
+import { ARM_REACH, ARM_ROOM, CHURN_ROOM, INSIDE } from './tuning.ts';
 
 export const KELVIN = Math.tan((19.47 * Math.PI) / 180);
 export const CHURN = 1.6,
@@ -7,10 +8,6 @@ export const CHURN = 1.6,
 export const ARM_LIFE = 22;
 export const ARM_WIDTH = 0.9,
   WIDEN = 0.05;
-const ARM_REACH = 4,
-  ARM_ROOM = 4,
-  CHURN_ROOM = 2.6;
-const INSIDE = 0.8;
 
 export interface Route {
   head: WakePoint;

@@ -25,11 +25,7 @@ import {
   type FloatNode,
   type Vec3Node,
 } from '../tsl.ts';
-
-const NEAREST = 4;
-const INSET = 0.12;
-const SHADE = 0.55,
-  SHADE_REACH = 1.6;
+import { NEAREST, INSET, SHADE, SHADE_REACH } from './tuning.ts';
 
 const last = WATERLINE.half.length - 1;
 const halves = uniformArray<'float'>(WATERLINE.half, 'float');

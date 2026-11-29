@@ -1,9 +1,5 @@
 import { N, beyond, columnOf, faceOf, rowOf } from '../../planet/cells.ts';
-
-const MIN_SHARE = 0.52;
-const SIGMA = 1.6;
-const FLAT = 4,
-  WIN = 2 * FLAT + 1;
+import { MIN_SHARE, SIGMA, FLAT, WIN } from './tuning.ts';
 
 const SMOOTH = new Float64Array(WIN * WIN);
 {

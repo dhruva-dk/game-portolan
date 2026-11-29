@@ -18,23 +18,30 @@ import { FOAM, SEA_DEEP, SEA_MIDDLE, SEA_SHALLOW } from '../palette.ts';
 import type { Sky } from '../sky/sky.ts';
 import type { View } from '../view/view.ts';
 import { cut, type FloatNode, type Vec3Node, type Vec4Node } from '../tsl.ts';
+import {
+  ABSORPTION,
+  F0,
+  MIRROR,
+  BLURRED,
+  SHALLOW_TO,
+  MIDDLE_AT,
+  DEEP_AT,
+  CLOUDY,
+  AIRED,
+  AIR_VEIL,
+  TROUGH,
+  TROUGH_AT,
+  GLINT,
+  GLINT_EDGE,
+  GLINT_LIGHT,
+  TINT_CHROMA,
+  TINT_RICH,
+  FAR_RICH,
+  TINT_LIGHT,
+  MIDDLE,
+} from './tuning.ts';
 
-const ABSORPTION = [0.45, 0.068, 0.025];
 export const N_WATER = 1.34;
-const F0 = 0.02;
-const MIRROR = 0.45;
-const BLURRED = 0.55;
-const SHALLOW_TO = 0,
-  MIDDLE_AT = 4,
-  DEEP_AT = 14;
-const CLOUDY = 0.22;
-const AIRED = 0.6,
-  AIR_VEIL = 2;
-const TROUGH = 0.88,
-  TROUGH_AT = 0.4;
-const GLINT = 0.9985,
-  GLINT_EDGE = 0.0006,
-  GLINT_LIGHT = 0.5;
 
 const absorption = vec3(...ABSORPTION);
 
@@ -100,11 +107,6 @@ interface Held {
   far: FloatNode;
 }
 
-const TINT_CHROMA = 1.5,
-  TINT_RICH = 0.3,
-  FAR_RICH = 0.9;
-const TINT_LIGHT = 0.6,
-  MIDDLE = 0.55;
 const oklab = (c: Vec3Node): Vec3Node => {
   const l = pow(
     max(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)), 0),

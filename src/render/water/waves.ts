@@ -58,10 +58,10 @@ import {
   type Vec2Node,
   type Vec4Node,
 } from '../tsl.ts';
+import { RIPPLE_FLOOR } from './tuning.ts';
 
 export const CURVED = [1, 2];
 export const FOAMING = 2;
-const RIPPLE_FLOOR = 4e-4;
 
 const HALF = SIZE / 2;
 const AREA = SIZE * SIZE;

@@ -70,25 +70,26 @@ import { createHulls } from './hulls.ts';
 import { N_WATER, createOptics } from './optics.ts';
 import { createWake, type Afloat } from './wake.ts';
 import { createWaves } from './waves.ts';
-
-const SPOKES = 128;
-const FIRST = 1;
-const GROWTH = 1.05;
-const FACING = 0.05;
-const MAX_REFRACT_DEPTH = 20;
-const LIKENESS_WINDS = [5, 10, 15, 20];
-const GATHER = 0.8;
-const STORM_ROUGH = 0.03,
-  STORM_FOAM = 0.45,
-  STORM_DARK = 0.3;
-const FOOT = [6, 26] as const,
-  EDGE_LINE = 0.3,
-  EDGE_LIGHT = 1.6;
-const WAKE_BOLD = 1.8;
-const SMOOTHEST = 1e-4;
-const RUNUP = 0.5,
-  BACKWASH = 0.3,
-  SWASH_FROM = 0.5;
+import {
+  SPOKES,
+  FIRST,
+  GROWTH,
+  FACING,
+  MAX_REFRACT_DEPTH,
+  LIKENESS_WINDS,
+  GATHER,
+  STORM_ROUGH,
+  STORM_FOAM,
+  STORM_DARK,
+  FOOT,
+  EDGE_LINE,
+  EDGE_LIGHT,
+  WAKE_BOLD,
+  SMOOTHEST,
+  RUNUP,
+  BACKWASH,
+  SWASH_FROM,
+} from './tuning.ts';
 
 export type SeaShows = 'water' | 'charts' | 'wake';
 

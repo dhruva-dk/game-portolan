@@ -34,20 +34,21 @@ import type {
 import { gnomonic } from '../view/cube.ts';
 import { N } from '../../planet/cells.ts';
 import { HOLD, SIDE, WORDS, createClaimed } from './claimed.ts';
-
-const TINT = 0.1,
-  OWN_TINT = 0.14,
-  FAR_TINT = 0.9;
-const OWN_LINE = 2;
-const LINE_HALF = 1.1,
-  OWN_WIDE = 1.5;
-const FAINTEST = 0.5;
-const INK = 1;
+import {
+  TINT,
+  OWN_TINT,
+  FAR_TINT,
+  OWN_LINE,
+  LINE_HALF,
+  OWN_WIDE,
+  FAINTEST,
+  INK,
+  CREST,
+  CREST_GAIN,
+} from './tuning.ts';
 
 const lineLight = (color: Vec3Node): Vec3Node =>
   color.div(max(max(color.x, color.y), max(color.z, 0.02))).mul(INK);
-const CREST = 0.03,
-  CREST_GAIN = 1.2;
 
 interface Claim {
   dye: Vec4Node;

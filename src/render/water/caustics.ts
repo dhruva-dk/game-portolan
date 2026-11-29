@@ -22,10 +22,7 @@ import { CASCADES, LONG, SIZE } from '../../planet/sea/cascades.ts';
 import { N_WATER } from './optics.ts';
 import { CURVED, type Waves } from './waves.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
-
-const FOCUS = 2.5;
-const PIXELS = 4;
-const BLUR = 0.05;
+import { FOCUS, PIXELS, BLUR } from './tuning.ts';
 
 export function createCaustics(
   view: View,

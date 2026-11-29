@@ -13,15 +13,16 @@ import type { Read } from '../view/charts.ts';
 import { CASCADES } from '../../planet/sea/cascades.ts';
 import { FOAMING, type Waves } from './waves.ts';
 import type { FloatNode } from '../tsl.ts';
-
-const LOBE = 1.6,
-  BENT = 0.9;
-const SCALLOP = 0.8;
-const CRISP = 0.03;
-const LINE = 0.3,
-  EDGE = 0.012;
-const AIR = 0.7,
-  PLUME = 1;
+import {
+  LOBE,
+  BENT,
+  SCALLOP,
+  CRISP,
+  LINE,
+  EDGE,
+  AIR,
+  PLUME,
+} from './tuning.ts';
 
 export function createFoam(waves: Waves) {
   return (

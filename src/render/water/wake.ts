@@ -66,41 +66,42 @@ import {
   createRibbon,
   type Route,
 } from './ribbon.ts';
+import {
+  SIZE,
+  REACH,
+  TEXEL,
+  FULL,
+  TONGUE,
+  TONGUE_SLANT,
+  TONGUE_CREST,
+  TONGUE_LANE,
+  ARM,
+  ARM_FADE,
+  ROUGH,
+  BOW_LIFE,
+  BOW_FOAM,
+  STREAK,
+  STREAK_WIDEST,
+  BOW_REACH,
+  AIR_REACH,
+  RIM_SHARE,
+  CURL_REACH,
+  FEATHER,
+  CURL,
+  ROUGHEST,
+  LAPPING,
+  LAPPING_OUT,
+  AIR_OUT,
+  LAPPING_AIR,
+  BOW,
+  LAP_SCALLOP,
+  LAP_WAVE,
+  PATCH,
+  LOW_SUN,
+  SOFT,
+} from './tuning.ts';
 
-const SIZE = 512,
-  REACH = 128;
-const TEXEL = (2 * REACH) / SIZE;
-const FULL = 10;
 const LENGTH = WATERLINE.stem - WATERLINE.stern;
-
-const TONGUE = 3.5,
-  TONGUE_SLANT = 1.2,
-  TONGUE_CREST = 1.35,
-  TONGUE_LANE = 0.2;
-const ARM = 0.18,
-  ARM_FADE = 10,
-  ROUGH = 0.45;
-const BOW_LIFE = 3,
-  BOW_FOAM = 2.4,
-  STREAK = 0.12,
-  STREAK_WIDEST = 1.4,
-  BOW_REACH = 1.5,
-  AIR_REACH = 1.5;
-const RIM_SHARE = 0.3,
-  CURL_REACH = 0.9;
-const FEATHER = [0.1, 0.6] as const;
-const CURL = 1.8;
-const ROUGHEST = 14;
-const LAPPING = 0.85,
-  LAPPING_OUT = 0.6,
-  AIR_OUT = 3,
-  LAPPING_AIR = 0.6,
-  BOW = 0.45;
-const LAP_SCALLOP = 0.6,
-  LAP_WAVE = 2.1;
-const PATCH = { astern: 7, ahead: 4, out: 4.5 };
-const LOW_SUN = 0.15;
-const SOFT = 3;
 
 const vertices = WAKE.most + 1;
 
