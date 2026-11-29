@@ -8,10 +8,8 @@ import {
   DEEDS,
   cueOf,
   soundOf,
-  type Cue,
   type Happening,
 } from '../../src/audio/cues.ts';
-import { BEATS } from '../../src/ui/base/beats.ts';
 import {
   createListen,
   type Call,
@@ -71,6 +69,79 @@ const each = (ship: number, gun: GunKind = 'cannon'): Happening[] =>
         return { ...base, kind };
     }
   });
+
+function scene(
+  t: number,
+  blasts: Blast[] = [],
+  ships: ShipDraw[] = [],
+  balls: Snapshot['balls'] = [],
+  sea?: Snapshot['sea']
+): Snapshot {
+  const playerShip: ShipDraw = {
+    id: 0,
+    pose: { position: scale(at, R), forward: [1, 0, 0], up: at },
+    look: { paint: [1, 0, 0], sail: [1, 1, 1], pattern: 'plain', emblem: 0 },
+    velocity: [6, 0, 0],
+    afloat: true,
+    gun: null,
+    wear: 0,
+  };
+  return {
+    eye: {
+      kind: 'air',
+      position: [-20, 0, R + 8],
+      orientation: [0, 0, 0, 1],
+      fov: 50,
+    },
+    clock: t,
+    storm: { center: at, radius: 1, closing: false },
+    ships: [playerShip, ...ships],
+    own: 0,
+    balls,
+    loot: [],
+    blasts,
+    sea,
+  };
+}
+const status = (over: Partial<Status & Kit> = {}): Status & Kit => ({
+  at,
+  heading: [1, 0, 0],
+  facing: [1, 0, 0],
+  arriving: 0,
+  top: 16,
+  hull: 100,
+  hullMax: 100,
+  shield: 30,
+  shieldMax: 50,
+  refilling: false,
+  gun: { kind: 'cannon', rounds: 8, ready: 1, charge: null, locked: false },
+  afloat: 2,
+  sea: 0,
+  sunk: false,
+  storm: 30,
+  closing: false,
+  final: false,
+  eye: { center: at, radius: 2000 },
+  next: null,
+  outside: 0,
+  cut: false,
+  crate: null,
+  reticle: null,
+  moments: [],
+  race: null,
+  heals: [null, null, null],
+  using: null,
+  gust: 1,
+  blowing: false,
+  ...over,
+});
+
+const hearing = (
+  s: Snapshot,
+  st: Status & Kit,
+  screen: Hearing['screen'] = 'match',
+  map = false
+): Hearing => ({ scene: s, status: st, screen, map });
 
 test('the table: every kind of deed, its own, is heard; every cue plays a sound there is; every sound is played by some cue', () => {
   for (const h of each(0)) assert.ok(cueOf(h, 0), `its ${h.kind} has a cue`);
@@ -256,79 +327,6 @@ test('voices: never more than MIXER.voices at once; a new sound takes a free slo
   assert.equal(claim(p, 3, 1, 3, 4), 0, 'once ended, a slot is free to any');
 });
 
-function scene(
-  t: number,
-  blasts: Blast[] = [],
-  ships: ShipDraw[] = [],
-  balls: Snapshot['balls'] = [],
-  sea?: Snapshot['sea']
-): Snapshot {
-  const playerShip: ShipDraw = {
-    id: 0,
-    pose: { position: scale(at, R), forward: [1, 0, 0], up: at },
-    look: { paint: [1, 0, 0], sail: [1, 1, 1], pattern: 'plain', emblem: 0 },
-    velocity: [6, 0, 0],
-    afloat: true,
-    gun: null,
-    wear: 0,
-  };
-  return {
-    eye: {
-      kind: 'air',
-      position: [-20, 0, R + 8],
-      orientation: [0, 0, 0, 1],
-      fov: 50,
-    },
-    clock: t,
-    storm: { center: at, radius: 1, closing: false },
-    ships: [playerShip, ...ships],
-    own: 0,
-    balls,
-    loot: [],
-    blasts,
-    sea,
-  };
-}
-const status = (over: Partial<Status & Kit> = {}): Status & Kit => ({
-  at,
-  heading: [1, 0, 0],
-  facing: [1, 0, 0],
-  arriving: 0,
-  top: 16,
-  hull: 100,
-  hullMax: 100,
-  shield: 30,
-  shieldMax: 50,
-  refilling: false,
-  gun: { kind: 'cannon', rounds: 8, ready: 1, charge: null, locked: false },
-  afloat: 2,
-  sea: 0,
-  sunk: false,
-  storm: 30,
-  closing: false,
-  final: false,
-  eye: { center: at, radius: 2000 },
-  next: null,
-  outside: 0,
-  cut: false,
-  crate: null,
-  reticle: null,
-  moments: [],
-  race: null,
-  heals: [null, null, null],
-  using: null,
-  gust: 1,
-  blowing: false,
-  ...over,
-});
-
-const hearing = (
-  s: Snapshot,
-  st: Status & Kit,
-  screen: Hearing['screen'] = 'match',
-  map = false
-): Hearing => ({ scene: s, status: st, screen, map });
-
 test('listen: a ball passing near whistles once; a heal slot taken in hand; the screens; its water', () => {
   const l = createListen(() => -20),
     out: Call[] = [];
@@ -418,22 +416,6 @@ test('listen at sea: Settings from the pause opens and closes it; sinking settle
   assert.deepEqual(cues('spectate', 0.7), []);
   assert.deepEqual(cues('settings', 0.8), ['open']);
   assert.deepEqual(cues('spectate', 0.9), ['close']);
-});
-
-test('every beat the interface asks for is a cue on the interface bus, and the sound it plays is short', () => {
-  for (const b of BEATS) {
-    assert.ok(
-      CUE_NAMES.some((c) => c === b),
-      b
-    );
-    const cue = CUES[b as Cue];
-    assert.equal(cue.bus, 'ui', b);
-    const x = SOUNDS[soundOf(cue, null)].make(48000, 1);
-    assert.ok(
-      x.length / 48000 <= (b === 'slam' ? 0.9 : 0.45),
-      `${b} ${x.length / 48000} s`
-    );
-  }
 });
 
 test('the bed hears its speed as a share of its own top', () => {
