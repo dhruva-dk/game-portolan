@@ -147,49 +147,74 @@ export interface CourseOut {
   t: Out3;
 }
 
-const u0: Out3 = [0, 0, 0],
-  q0: Out3 = [0, 0, 0],
-  k0: Out3 = [0, 0, 0];
-
 export function along(
   p: Vec3,
   t: Vec3,
   meters: number,
   out?: CourseOut
 ): Course {
-  const u = normalize(p, u0),
-    a = meters / R,
+  const [px, py, pz] = p,
+    [tx, ty, tz] = t;
+  const lu = 1 / Math.sqrt(px * px + py * py + pz * pz),
+    ux = px * lu,
+    uy = py * lu,
+    uz = pz * lu;
+  const a = meters / R,
     c = Math.cos(a),
     s = Math.sin(a);
-  const q = normalize(add(scale(u, c, q0), t, s, q0), q0);
-  const k = add(scale(t, c, k0), u, -s, k0);
-  const to = add(k, q, -dot(k, q), k0);
-  if (!out) return { p: [q[0], q[1], q[2]], t: normalize(to) };
-  normalize(to, out.t);
-  put(out.p, q[0], q[1], q[2]);
+  const sx = ux * c + tx * s,
+    sy = uy * c + ty * s,
+    sz = uz * c + tz * s,
+    lq = 1 / Math.sqrt(sx * sx + sy * sy + sz * sz),
+    qx = sx * lq,
+    qy = sy * lq,
+    qz = sz * lq;
+  const kx = tx * c + ux * -s,
+    ky = ty * c + uy * -s,
+    kz = tz * c + uz * -s,
+    d = -(kx * qx + ky * qy + kz * qz);
+  const ox = kx + qx * d,
+    oy = ky + qy * d,
+    oz = kz + qz * d,
+    lo = 1 / Math.sqrt(ox * ox + oy * oy + oz * oz);
+  if (!out) return { p: [qx, qy, qz], t: [ox * lo, oy * lo, oz * lo] };
+  put(out.t, ox * lo, oy * lo, oz * lo);
+  put(out.p, qx, qy, qz);
   return out;
 }
 
-const ta: Out3 = [0, 0, 0],
-  tb: Out3 = [0, 0, 0],
-  tw: Out3 = [0, 0, 0],
-  tv: Out3 = [0, 0, 0],
-  tx: Out3 = [0, 0, 0];
-
 export function transport(t: Vec3, from: Vec3, to: Vec3, out?: Out3): Vec3 {
-  const a = normalize(from, ta),
-    b = normalize(to, tb);
-  const w = cross(a, b, tw),
-    c = dot(a, b);
+  const [tx, ty, tz] = t;
+  const la = 1 / length(from),
+    ax = from[0] * la,
+    ay = from[1] * la,
+    az = from[2] * la;
+  const lb = 1 / length(to),
+    bx = to[0] * lb,
+    by = to[1] * lb,
+    bz = to[2] * lb;
+  const wx = ay * bz - az * by,
+    wy = az * bx - ax * bz,
+    wz = ax * by - ay * bx,
+    c = ax * bx + ay * by + az * bz;
   const size = length(t);
-  let v: Vec3 = t;
+  let vx = tx,
+    vy = ty,
+    vz = tz;
   if (c > -1 + 1e-9) {
-    const k = dot(w, t) / (1 + c);
-    v = add(add(scale(t, c, tv), cross(w, t, tx), 1, tv), w, k, tv);
+    const k = (wx * tx + wy * ty + wz * tz) / (1 + c);
+    vx = tx * c + (wy * tz - wz * ty) + wx * k;
+    vy = ty * c + (wz * tx - wx * tz) + wy * k;
+    vz = tz * c + (wx * ty - wy * tx) + wz * k;
   }
-  v = add(v, b, -dot(v, b), tv);
-  const l = length(v);
-  return l > 1e-12 ? scale(v, size / l, out) : put(out, v[0], v[1], v[2]);
+  const d = -(vx * bx + vy * by + vz * bz);
+  vx = vx + bx * d;
+  vy = vy + by * d;
+  vz = vz + bz * d;
+  const l = Math.sqrt(vx * vx + vy * vy + vz * vz);
+  if (!(l > 1e-12)) return put(out, vx, vy, vz);
+  const k = size / l;
+  return put(out, vx * k, vy * k, vz * k);
 }
 
 export const tangent = (v: Vec3, up: Vec3, out?: Out3): Vec3 =>
@@ -355,16 +380,17 @@ export function faceUV(p: Vec3, out?: FaceUV): FaceUV {
   return out;
 }
 
-const onCube: Out3 = [0, 0, 0];
-
 export function faceDir(face: number, u: number, v: number, out?: Out3): Vec3 {
   const gu = Math.tan(u * (Math.PI / 4)),
     gv = Math.tan(v * (Math.PI / 4));
-  if (face === 0) put(onCube, 1, gv, -gu);
-  else if (face === 1) put(onCube, -1, gv, gu);
-  else if (face === 2) put(onCube, gu, 1, -gv);
-  else if (face === 3) put(onCube, gu, -1, gv);
-  else if (face === 4) put(onCube, gu, gv, 1);
-  else put(onCube, -gu, gv, -1);
-  return normalize(onCube, out);
+  let x = -gu,
+    y = gv,
+    z = -1;
+  if (face === 0) ((x = 1), (z = -gu));
+  else if (face === 1) ((x = -1), (z = gu));
+  else if (face === 2) ((x = gu), (y = 1), (z = -gv));
+  else if (face === 3) ((x = gu), (y = -1), (z = gv));
+  else if (face === 4) ((x = gu), (z = 1));
+  const l = 1 / Math.sqrt(x * x + y * y + z * z);
+  return put(out, x * l, y * l, z * l);
 }
