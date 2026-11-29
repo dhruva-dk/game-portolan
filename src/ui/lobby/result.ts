@@ -17,6 +17,7 @@ import { sponsorCloth } from '../draw/pennant.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { counted, type Count } from '../base/count-up.ts';
 import { createLanding } from './landing.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { onTap } from '../base/touch.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
@@ -478,25 +479,84 @@ function moved(n: number, x: number, cy: number, at: number) {
   );
 }
 
-export function createResult(calls: LobbyCalls) {
+export interface Resulting {
+  readonly race: ResultView | null;
+  readonly money: MoneyView | null;
+  readonly step: number;
+  readonly shows: number;
+  readonly lands: number;
+  readonly finishes: number;
+  readonly lifts: number;
+  readonly hides: number;
+  readonly asked: { readonly to: 'result' | 'paper' } | null;
+}
+
+export type ResultEvent =
+  | {
+      readonly type: 'Show';
+      readonly race: ResultView;
+      readonly money: MoneyView;
+      readonly from: number;
+    }
+  | { readonly type: 'Tap'; readonly done: boolean }
+  | { readonly type: 'Hide' };
+
+export const unresulted: Resulting = {
+  race: null,
+  money: null,
+  step: 0,
+  shows: 0,
+  lands: 0,
+  finishes: 0,
+  lifts: 0,
+  hides: 0,
+  asked: null,
+};
+
+export function resulted(s: Resulting, e: ResultEvent | Clocked): Resulting {
+  switch (e.type) {
+    case 'Show': {
+      const lands =
+        (e.from === 1 && e.race) || (e.from === 2 && e.money) ? 1 : 0;
+      return {
+        ...s,
+        race: e.race,
+        money: e.money,
+        step: e.from,
+        shows: s.shows + 1,
+        lands: s.lands + lands,
+      };
+    }
+    case 'Tap':
+      if (!e.done) return { ...s, finishes: s.finishes + 1 };
+      if (s.step === 1) return { ...s, asked: { to: 'result' } };
+      if (s.step === 2)
+        return { ...s, step: 3, lifts: s.lifts + 1, asked: { to: 'paper' } };
+      return s;
+    case 'Hide':
+      return { ...s, step: 0, hides: s.hides + 1 };
+    default:
+      return s;
+  }
+}
+
+export interface Result {
+  readonly el: HTMLElement;
+  show(r: ResultView, m: MoneyView, from?: number): void;
+  hide(): void;
+}
+
+export function createResult(calls: LobbyCalls): Result {
   const el = screen(true);
   el.setAttribute('data-tap', 'result');
   const body = piece(el, 'center', false, true);
   body.style.top = '50%';
   body.style.translate = '-50% -50%';
 
-  let race: ResultView | null = null,
-    money: MoneyView | null = null,
-    step = 0;
   const landing = createLanding(body, 'tossed');
   const beats = createBeats();
 
-  function finish() {
-    beats.stop();
-    landing.finish();
-  }
-
-  function land(timed: Timed, w: number, h: number, instant: boolean) {
+  function land(timed: Timed, w: number, h: number) {
     landing.land(
       w,
       h,
@@ -510,45 +570,38 @@ export function createResult(calls: LobbyCalls) {
     );
     beats.stop();
     beats.play(timed.beats);
-    if (instant) finish();
   }
 
-  function go(to: number, instant = false) {
-    step = to;
-    if (to === 1 && race) land(raceArt(race), RACE.w, RACE.h, instant);
-    if (to === 2 && money)
-      land(ledgerArt(money), LEDGER.w, ledgerHeight(money), instant);
-  }
-
-  onTap(el, () => {
-    if (!landing.done) {
-      finish();
-      return;
+  const draw = (was: Resulting, s: Resulting) => {
+    if (s.shows !== was.shows) el.hidden = false;
+    if (s.lands !== was.lands) {
+      if (s.step === 1 && s.race) land(raceArt(s.race), RACE.w, RACE.h);
+      if (s.step === 2 && s.money)
+        land(ledgerArt(s.money), LEDGER.w, ledgerHeight(s.money));
     }
-    if (step === 1) {
-      calls.open('result', { step: 2 });
-      return;
+    if (s.finishes !== was.finishes) {
+      beats.stop();
+      landing.finish();
     }
-    if (step === 2) {
-      landing.lift();
-      step = 3;
-      calls.open('paper');
+    if (s.lifts !== was.lifts) landing.lift();
+    if (s.asked !== was.asked && s.asked) {
+      if (s.asked.to === 'result') calls.open('result', { step: 2 });
+      else calls.open('paper');
     }
-  });
-
-  return {
-    el,
-    show(r: ResultView, m: MoneyView, from = 1) {
-      race = r;
-      money = m;
-      el.hidden = false;
-      go(from);
-    },
-    hide() {
+    if (s.hides !== was.hides) {
       beats.stop();
       landing.clear();
       el.hidden = true;
-      step = 0;
-    },
+    }
+  };
+
+  const held = hold<Resulting, ResultEvent>(unresulted, resulted, draw);
+  onTap(el, () => held.send({ type: 'Tap', done: landing.done }));
+
+  return {
+    el,
+    show: (race, money, from = 1) =>
+      held.send({ type: 'Show', race, money, from }),
+    hide: () => held.send({ type: 'Hide' }),
   };
 }

@@ -26,6 +26,7 @@ import { counted, morphed, type Count } from '../base/count-up.ts';
 import { onTap } from '../base/touch.ts';
 import { interrupt, whenStill } from '../base/still.ts';
 import { createLanding } from './landing.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
@@ -385,18 +386,75 @@ function winterArt(v: WinterView): Page {
   return { art, counts, ends, w: W.w, h: W.h };
 }
 
-export function createOffseason(calls: LobbyCalls) {
+export interface Seasoned {
+  readonly pages: OffseasonPages | null;
+  readonly page: number;
+  readonly shows: number;
+  readonly lands: number;
+  readonly finishes: number;
+  readonly hides: number;
+  readonly asked: { readonly page: number } | null;
+}
+
+export type OffseasonEvent =
+  | {
+      readonly type: 'Show';
+      readonly pages: OffseasonPages;
+      readonly from: number;
+    }
+  | { readonly type: 'Tap'; readonly done: boolean }
+  | { readonly type: 'Continue'; readonly done: boolean }
+  | { readonly type: 'Hide' };
+
+export const unseasoned: Seasoned = {
+  pages: null,
+  page: 0,
+  shows: 0,
+  lands: 0,
+  finishes: 0,
+  hides: 0,
+  asked: null,
+};
+
+export function seasoned(s: Seasoned, e: OffseasonEvent | Clocked): Seasoned {
+  switch (e.type) {
+    case 'Show':
+      return {
+        ...s,
+        pages: e.pages,
+        page: e.from,
+        shows: s.shows + 1,
+        lands: s.lands + 1,
+      };
+    case 'Tap':
+      return e.done ? s : { ...s, finishes: s.finishes + 1 };
+    case 'Continue':
+      return e.done
+        ? { ...s, asked: { page: s.page + 1 } }
+        : { ...s, finishes: s.finishes + 1 };
+    case 'Hide':
+      return { ...s, page: 0, finishes: s.finishes + 1, hides: s.hides + 1 };
+    default:
+      return s;
+  }
+}
+
+export interface Offseason {
+  readonly el: HTMLElement;
+  show(next: OffseasonPages, from?: number): void;
+  hide(): void;
+}
+
+export function createOffseason(calls: LobbyCalls): Offseason {
   const el = screen(true);
   el.setAttribute('data-tap', 'offseason');
   const body = piece(el, 'center', false, true);
   body.style.top = '50%';
   body.style.translate = '-50% -50%';
 
-  let pages: OffseasonPages | null = null,
-    page = 0;
   const landing = createLanding(body, 'leafed');
 
-  function land(p: Page, at: string, instant: boolean) {
+  function land(p: Page, at: string) {
     const h = p.h + CONTINUE.gap + 26;
     const svg = svgNode(
       p.w,
@@ -406,41 +464,28 @@ export function createOffseason(calls: LobbyCalls) {
     );
     pressable(
       svg.querySelector<SVGElement>('#continue'),
-      () => {
-        if (!landing.done) landing.finish();
-        else calls.open('offseason', { page: page + 1 });
-      },
+      () => held.send({ type: 'Continue', done: landing.done }),
       'continue'
     );
     landing.land(p.w, h, svg, p.counts, p.ends + MOTION.landed.ms);
-    if (instant) landing.finish();
   }
 
-  function go(to: number, instant = false) {
-    if (!pages) return;
-    page = to;
-    if (to === 1) land(tableArt(pages.table), 'season-table', instant);
-    if (to === 2) land(peopleArt(pages.people), 'people', instant);
-    if (to === 3) land(winterArt(pages.winter), 'winter-bars', instant);
-  }
-
-  onTap(el, () => {
-    if (!landing.done) landing.finish();
-  });
-
-  return {
-    el,
-    show(next: OffseasonPages, from = 1) {
-      pages = next;
+  const draw = (was: Seasoned, s: Seasoned) => {
+    if (s.shows !== was.shows) {
       interrupt(el);
       el.hidden = false;
       el.style.pointerEvents = '';
-      go(from);
-    },
-    hide() {
-      landing.finish();
+    }
+    if (s.lands !== was.lands && s.pages) {
+      if (s.page === 1) land(tableArt(s.pages.table), 'season-table');
+      if (s.page === 2) land(peopleArt(s.pages.people), 'people');
+      if (s.page === 3) land(winterArt(s.pages.winter), 'winter-bars');
+    }
+    if (s.finishes !== was.finishes) landing.finish();
+    if (s.asked !== was.asked && s.asked)
+      calls.open('offseason', { page: s.asked.page });
+    if (s.hides !== was.hides) {
       landing.lift();
-      page = 0;
       el.style.pointerEvents = 'none';
       whenStill(
         el,
@@ -449,6 +494,15 @@ export function createOffseason(calls: LobbyCalls) {
         },
         { subtree: true }
       );
-    },
+    }
+  };
+
+  const held = hold<Seasoned, OffseasonEvent>(unseasoned, seasoned, draw);
+  onTap(el, () => held.send({ type: 'Tap', done: landing.done }));
+
+  return {
+    el,
+    show: (pages, from = 1) => held.send({ type: 'Show', pages, from }),
+    hide: () => held.send({ type: 'Hide' }),
   };
 }
