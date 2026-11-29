@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUNS } from '../../src/sim/handling.ts';
+import { GUNS } from '../../src/sim/tuning.ts';
 import type { MatchResult, ShipResult } from '../../src/sim/result.ts';
 import {
   bandOf,

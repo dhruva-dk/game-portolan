@@ -13,7 +13,7 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 import { gap } from '../collision.ts';
-import { RAM, SHIP } from '../handling.ts';
+import { RAM, SHIP } from '../tuning.ts';
 import { offCourse, turned, type Helm } from '../ship.ts';
 import { aground } from '../grounding.ts';
 import {

@@ -14,7 +14,7 @@ import {
 } from '../math/sphere.ts';
 import type { Vessel } from './collision.ts';
 import type { GunKind } from './gun-kinds.ts';
-import { FALLOFF, GUN, GUNS } from './handling.ts';
+import { FALLOFF, GUN, GUNS } from './tuning.ts';
 import { hullAt, type Depth } from './grounding.ts';
 import { thrown } from './shot.ts';
 import { meets, offSight, pointOn, type Sight } from './sight.ts';
@@ -121,8 +121,6 @@ function now(kind: GunKind, from: Vec3, target: Vessel): Vec3 | null {
     : target.ship.at;
 }
 
-const BEYOND = 1000;
-
 interface Lay {
   seed: number;
   depth: Depth;
@@ -159,7 +157,7 @@ export function laid(
     (lay.lead === false
       ? now(gun.kind, from, mark)
       : lead(gun.kind, from, mark));
-  const point = at ?? normalize(pointOn(s, meet ?? BEYOND));
+  const point = at ?? normalize(pointOn(s, meet ?? GUN.beyond));
   const t = toward(up, point) ?? toward(up, s.dir) ?? shooter.ship.heading;
   const d = distance(up, point),
     meters = Math.max(g.least, Math.min(d, g.range));

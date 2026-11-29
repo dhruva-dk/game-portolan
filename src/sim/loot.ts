@@ -1,3 +1,4 @@
+import { PIECE, SHIP, HEAL, HEAL_COUNT } from './tuning.ts';
 import { random, hash } from '../math/random.ts';
 import {
   R,
@@ -12,25 +13,11 @@ import {
 import type { Crew } from './battle.ts';
 import type { Vessel } from './collision.ts';
 import { RARITIES, type Rarity } from './gun-kinds.ts';
-import { SHIP } from './handling.ts';
 import { stowed } from './heal-slots.ts';
 import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
 import { weighed } from './tables.ts';
-import { HEAL, HEAL_COUNT } from './tuning.ts';
-
-export const PIECE = {
-  second: 0.4,
-  within: 0.5,
-  reach: 9.5,
-  drift: 2.2,
-  kick: 3,
-  open: 1,
-  room: 14,
-  ring: 8,
-  shore: 240,
-} as const;
 
 export interface Loot {
   id: number;

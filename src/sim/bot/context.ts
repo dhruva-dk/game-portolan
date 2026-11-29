@@ -1,7 +1,7 @@
 import { add, cross, scale, type Vec3 } from '../../math/sphere.ts';
 import { random } from '../../math/random.ts';
 import { STEP } from '../fixed-step.ts';
-import { SHIP } from '../handling.ts';
+import { SHIP } from '../tuning.ts';
 import type { Gunner } from './aim.ts';
 import type { ShipState } from '../ship.ts';
 import type { Chart, Field } from '../route.ts';

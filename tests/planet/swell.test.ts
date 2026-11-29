@@ -15,7 +15,8 @@ import {
   type Surface,
 } from '../../src/planet/sea/swell.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { pose, ride, settled, RIDE, type Ride } from '../../src/sim/ride.ts';
+import { pose, ride, settled, type Ride } from '../../src/sim/ride.ts';
+import { RIDE } from '../../src/sim/tuning.ts';
 import { shipAt, type ShipState } from '../../src/sim/ship.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
 import {

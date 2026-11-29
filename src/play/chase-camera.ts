@@ -1,4 +1,5 @@
-import { CLOUD, toEdge, type Cap } from '../sim/storm.ts';
+import { toEdge, type Cap } from '../sim/storm.ts';
+import { CLOUD } from '../sim/tuning.ts';
 import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import { smoother } from '../math/scalar.ts';

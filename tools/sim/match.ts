@@ -1,12 +1,7 @@
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
-import { RIDE } from '../../src/sim/ride.ts';
-import {
-  SETUP,
-  createMatch,
-  debugOf,
-  type MatchView,
-} from '../../src/sim/engine.ts';
+import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
+import { createMatch, debugOf, type MatchView } from '../../src/sim/engine.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
@@ -19,7 +14,6 @@ import type {
 } from '../../src/sim/setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import { closedBy } from '../../src/sim/storm.ts';
-import { MATCH_END } from '../../src/sim/tuning.ts';
 import { berths } from '../../src/sim/spawn.ts';
 import type { Waters } from '../../src/sim/depths.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
@@ -100,7 +94,7 @@ function swellOf(seed: number, height: (p: Vec3) => number): Hull {
 }
 
 export function closeBerths(w: World, seed: number, count: number): Waters {
-  const all = berths(w.waters.water, seed, SETUP.most, w.depth),
+  const all = berths(w.waters.water, seed, FLEET_SIZE.most, w.depth),
     first = all[0].at;
   const near = [...all].sort(
     (x, y) => distance(x.at, first) - distance(y.at, first)

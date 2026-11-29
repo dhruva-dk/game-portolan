@@ -1,3 +1,4 @@
+import { SIGHT_LINE, SHIP } from './tuning.ts';
 import type { Rise } from '../planet/land/planet.ts';
 import {
   R,
@@ -9,7 +10,6 @@ import {
   scale,
   type Vec3,
 } from '../math/sphere.ts';
-import { SHIP } from './handling.ts';
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
 
@@ -17,9 +17,6 @@ export interface Sight {
   from: Vec3;
   dir: Vec3;
 }
-
-const FAR = 600,
-  STEP = 2;
 
 export const pointOn = (s: Sight, t: number): Vec3 => add(s.from, s.dir, t);
 
@@ -74,7 +71,7 @@ export function meets(
   rises?: readonly Rise[]
 ): number | null {
   const sea = seaAlong(s),
-    end = Math.min(sea ?? FAR, FAR);
+    end = Math.min(sea ?? SIGHT_LINE.far, SIGHT_LINE.far);
   const under = (t: number) => {
     const p = pointOn(s, t);
     return length(p) - R <= -depth(normalize(p));
@@ -83,12 +80,15 @@ export function meets(
   for (let i = 0; i < n; i++) {
     const [a, z] = spans[i];
     for (
-      let t = Math.max(STEP, Math.ceil(a / STEP) * STEP);
+      let t = Math.max(
+        SIGHT_LINE.step,
+        Math.ceil(a / SIGHT_LINE.step) * SIGHT_LINE.step
+      );
       t < end && t <= z;
-      t += STEP
+      t += SIGHT_LINE.step
     ) {
       if (!under(t)) continue;
-      let lo = t - STEP,
+      let lo = t - SIGHT_LINE.step,
         hi = t;
       for (let k = 0; k < 12; k++) {
         const mid = (lo + hi) / 2;
@@ -98,7 +98,7 @@ export function meets(
       return hi;
     }
   }
-  return sea !== null && sea <= FAR ? sea : null;
+  return sea !== null && sea <= SIGHT_LINE.far ? sea : null;
 }
 
 export function offSight(

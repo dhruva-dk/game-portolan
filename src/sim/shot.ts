@@ -9,7 +9,7 @@ import {
 } from '../math/sphere.ts';
 import { KEEL, RADIUS } from './collision.ts';
 import { perKind, type GunKind } from './gun-kinds.ts';
-import { GUN, GUNS, SHIP } from './handling.ts';
+import { GUN, GUNS, SHIP } from './tuning.ts';
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
 

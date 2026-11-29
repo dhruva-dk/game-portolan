@@ -5,7 +5,7 @@ import {
   type Stepped,
 } from '../../src/sim/engine.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { GUNS } from '../../src/sim/handling.ts';
+import { GUNS } from '../../src/sim/tuning.ts';
 import {
   cross,
   distance,

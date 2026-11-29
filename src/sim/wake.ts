@@ -1,3 +1,4 @@
+import { WAKE } from './tuning.ts';
 import { distance, put, type Out3, type Vec3 } from '../math/sphere.ts';
 
 export interface WakePoint {
@@ -5,14 +6,6 @@ export interface WakePoint {
   time: number;
   speed: number;
 }
-
-export const WAKE = {
-  spacing: 1.5,
-  every: 0.25,
-  life: 24,
-  most: 64,
-  jump: 40,
-} as const;
 
 const spare: WakePoint[] = [];
 

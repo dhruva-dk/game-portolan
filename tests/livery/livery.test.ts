@@ -21,7 +21,7 @@ import {
   markOn,
   type Livery,
 } from '../../src/livery/livery.ts';
-import { SETUP } from '../../src/sim/engine.ts';
+import { FLEET_SIZE } from '../../src/sim/tuning.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';
 
 const SEEDS = [0, 1, 7, 1234, 0xdeadbeef, 4105590181];
@@ -161,7 +161,7 @@ test('the seed deals every bot its own from the set, the same every time for the
     ]
   );
   for (const seed of SEEDS)
-    for (let id = 1; id < SETUP.most; id++) {
+    for (let id = 1; id < FLEET_SIZE.most; id++) {
       const a = dealt(seed, id, LIVERY);
       assert.deepEqual(
         worn(a),
@@ -170,7 +170,7 @@ test('the seed deals every bot its own from the set, the same every time for the
       );
     }
   const fleet = (seed: number) =>
-    Array.from({ length: SETUP.most - 1 }, (_, i) =>
+    Array.from({ length: FLEET_SIZE.most - 1 }, (_, i) =>
       dealt(seed, i + 1, LIVERY)
     );
   assert.notDeepEqual(fleet(1), fleet(2));
@@ -179,7 +179,7 @@ test('the seed deals every bot its own from the set, the same every time for the
 test('never her dye: whatever she wears, no bot of any seed wears it', () => {
   every((chosen) => {
     for (const seed of SEEDS)
-      for (let id = 1; id < SETUP.most; id++)
+      for (let id = 1; id < FLEET_SIZE.most; id++)
         assert.notEqual(dealt(seed, id, chosen).dye, chosen.dye);
   });
 });
@@ -188,7 +188,7 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
   every((chosen) => {
     const dyes = new Set<number>(),
       patterns = new Set<number>();
-    for (let id = 1; id < SETUP.most; id++) {
+    for (let id = 1; id < FLEET_SIZE.most; id++) {
       const l = dealt(1234, id, chosen);
       dyes.add(l.dye);
       patterns.add(l.pattern);
@@ -198,7 +198,7 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
   });
   const counts = new Array<number>(COLORS.length).fill(0);
   for (let seed = 0; seed < 200; seed++)
-    for (let id = 1; id < SETUP.most; id++)
+    for (let id = 1; id < FLEET_SIZE.most; id++)
       counts[dealt(seed, id, LIVERY).dye]++;
   const others = counts.slice(1),
     mean = others.reduce((a, b) => a + b) / others.length;
@@ -208,7 +208,7 @@ test('the fleet is dealt across the whole set: every other dye and every pattern
 });
 
 test('her pattern moves no bot: only her dye is kept from them', () => {
-  for (let id = 1; id < SETUP.most; id++) {
+  for (let id = 1; id < FLEET_SIZE.most; id++) {
     const a = dealt(99, id, { dye: 0, pattern: 0 }),
       b = dealt(99, id, { dye: 0, pattern: 2 });
     assert.deepEqual(a, b, 'her pattern does not move the bots');

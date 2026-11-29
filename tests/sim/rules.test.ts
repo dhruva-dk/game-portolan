@@ -6,12 +6,11 @@ import {
   closedBy,
   closings,
   createStorm,
-  STORM,
   type StormTable,
 } from '../../src/sim/storm.ts';
+import { STORM, STORM_FACTOR, STORM_SCHEDULE } from '../../src/sim/tuning.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { stormFor } from '../../src/sim/rules.ts';
-import { STORM_FACTOR, STORM_SCHEDULE } from '../../src/sim/tuning.ts';
 import { sail, waters } from './small.ts';
 import { EVEN_SHIP, setupOf } from './setups.ts';
 import { createMatch } from '../../src/sim/engine.ts';

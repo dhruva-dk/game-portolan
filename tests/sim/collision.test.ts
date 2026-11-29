@@ -8,7 +8,7 @@ import {
   type Vessel,
 } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { RAM, SHIP } from '../../src/sim/handling.ts';
+import { RAM, SHIP } from '../../src/sim/tuning.ts';
 import { knocked, ride, settled } from '../../src/sim/ride.ts';
 import { clearance, hullAt, type Depth } from '../../src/sim/grounding.ts';
 import {

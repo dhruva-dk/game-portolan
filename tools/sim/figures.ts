@@ -1,4 +1,4 @@
-import { GUNS } from '../../src/sim/handling.ts';
+import { GUNS } from '../../src/sim/tuning.ts';
 import type { Rarity } from '../../src/sim/gun-kinds.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type { ShipSpec } from '../../src/sim/setup.ts';

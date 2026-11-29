@@ -7,7 +7,7 @@ import {
   scale,
   type Vec3,
 } from '../math/sphere.ts';
-import { GUST, SHIP } from './handling.ts';
+import { GUST, SHIP } from './tuning.ts';
 import type { ShipValues } from './setup.ts';
 import { aground, navigate, type Depth } from './grounding.ts';
 

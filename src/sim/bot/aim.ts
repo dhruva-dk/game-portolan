@@ -14,7 +14,7 @@ import {
 import type { Order } from '../battle.ts';
 import { roll, type Ctx } from './context.ts';
 import type { GunKind } from '../gun-kinds.ts';
-import { GUNS } from '../handling.ts';
+import { GUNS } from '../tuning.ts';
 import type { ShipState } from '../ship.ts';
 import { thrown } from '../shot.ts';
 import type { Sight } from '../sight.ts';

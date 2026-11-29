@@ -13,18 +13,16 @@ import {
 } from '../../src/sim/battle.ts';
 import { mind, think } from '../../src/sim/bot/bot.ts';
 import { mates, over } from '../../src/sim/teams.ts';
-import { MATCH_END } from '../../src/sim/tuning.ts';
+import { MATCH_END, SHIP, SHIELD, TERRITORY } from '../../src/sim/tuning.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { gunOf, laid } from '../../src/sim/gun.ts';
-import { SHIP } from '../../src/sim/handling.ts';
-import { SHIELD } from '../../src/sim/tuning.ts';
 import { startMatch, stepMatch, type Report } from '../../src/sim/match.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { shipAt, turned } from '../../src/sim/ship.ts';
 import { loosed, type Ball } from '../../src/sim/shot.ts';
 import type { Cap } from '../../src/sim/storm.ts';
-import { TERRITORY, createTerritory } from '../../src/sim/territory.ts';
+import { createTerritory } from '../../src/sim/territory.ts';
 import {
   R,
   add,

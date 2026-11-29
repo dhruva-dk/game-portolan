@@ -19,7 +19,7 @@ import {
   taps,
 } from '../../src/planet/land/terrain-grid.ts';
 import { WADE } from '../../src/planet/land/terrain-scatter.ts';
-import { SHIP } from '../../src/sim/handling.ts';
+import { SHIP } from '../../src/sim/tuning.ts';
 import { random } from '../../src/math/random.ts';
 
 const land = landOf(SEED),

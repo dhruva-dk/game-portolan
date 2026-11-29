@@ -1,3 +1,4 @@
+import { STORM, type Phase } from './tuning.ts';
 import {
   R,
   add,
@@ -13,35 +14,9 @@ import { random } from '../math/random.ts';
 import type { Depth } from './grounding.ts';
 import type { Widen } from './tables.ts';
 
-interface Phase {
-  readonly wait: number;
-  readonly close: number;
-  readonly radius: number;
-  readonly damage: number;
-}
-
 export type StormTable = Omit<Widen<typeof STORM>, 'phases'> & {
   readonly phases: readonly Phase[];
 };
-
-export const STORM = {
-  phases: [
-    { wait: 60, close: 70, radius: 800, damage: 0.01 },
-    { wait: 45, close: 40, radius: 480, damage: 0.02 },
-    { wait: 40, close: 32, radius: 320, damage: 0.03 },
-    { wait: 35, close: 26, radius: 220, damage: 0.05 },
-    { wait: 25, close: 20, radius: 150, damage: 0.07 },
-    { wait: 20, close: 16, radius: 110, damage: 0.09 },
-    { wait: 15, close: 14, radius: 75, damage: 0.12 },
-  ] satisfies readonly Phase[],
-  rise: 0.04,
-  every: 10,
-  open: 4,
-  wander: 0.9,
-  tries: 400,
-} as const;
-
-export const CLOUD = { base: 58, lowest: 40, out: 50 } as const;
 
 export interface Cap {
   center: Vec3;

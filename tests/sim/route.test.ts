@@ -5,7 +5,6 @@ import { ROAMING } from '../../src/sim/bot/roam.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import {
-  ROUTE,
   cellCenter,
   chart,
   course,
@@ -13,6 +12,7 @@ import {
   openAt,
   type Chart,
 } from '../../src/sim/route.ts';
+import { ROUTE } from '../../src/sim/tuning.ts';
 import { clearance, type Depth } from '../../src/sim/grounding.ts';
 import { shipAt } from '../../src/sim/ship.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';

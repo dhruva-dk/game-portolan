@@ -1,3 +1,4 @@
+import { HURT, FLEET_SIZE, EVEN, HEAL_COUNT, STORM_FACTOR } from './tuning.ts';
 import {
   battleOf,
   crewOf,
@@ -47,8 +48,6 @@ import { bearingAt, type Vec3 } from '../math/sphere.ts';
 import { indexed } from './indexed.ts';
 import { createOrders, type Hand, type Sighter } from './crew-orders.ts';
 import { createTally, finishing, type Standing, type Tally } from './tally.ts';
-import { EVEN } from './even-setup.ts';
-import { HEAL_COUNT, STORM_FACTOR } from './tuning.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };
 const MATCH = { loot: true, held: true },
@@ -141,10 +140,6 @@ export interface Founded {
   pose: ShipPose;
 }
 
-export const SETUP = { least: 2, most: 80 } as const;
-
-const HURT_LEAST = 1;
-
 const STATS = [
   'gunnery',
   'helm',
@@ -222,9 +217,9 @@ function checked(setup: MatchSetup): MatchSetup {
     throw new RangeError(
       `the heal rating is ${setup.heals}, not one of ${Object.keys(HEAL_COUNT).join(', ')}`
     );
-  if (ships.length < SETUP.least || ships.length > SETUP.most)
+  if (ships.length < FLEET_SIZE.least || ships.length > FLEET_SIZE.most)
     throw new RangeError(
-      `a match has ${SETUP.least} to ${SETUP.most} ships, not ${ships.length}`
+      `a match has ${FLEET_SIZE.least} to ${FLEET_SIZE.most} ships, not ${ships.length}`
     );
   const slots: (0 | 1)[][] = [];
   ships.forEach((s, id) => {
@@ -746,7 +741,7 @@ function createSea(waters: Waters, first: Course) {
               ...c,
               health: {
                 ...c.health,
-                hull: Math.max(HURT_LEAST, c.health.hull - points),
+                hull: Math.max(HURT.least, c.health.hull - points),
               },
             }
           : c;

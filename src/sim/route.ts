@@ -1,3 +1,4 @@
+import { ROUTE, SHIP } from './tuning.ts';
 import { cubeCells } from '../planet/cells.ts';
 import {
   add,
@@ -9,27 +10,7 @@ import {
   type Out3,
   type Vec3,
 } from '../math/sphere.ts';
-import { SHIP } from './handling.ts';
 import type { Depth } from './grounding.ts';
-
-export const ROUTE = {
-  n: 128,
-  open: 0.3,
-  sounding: 2.3,
-  offshore: 2,
-  hug: 2.5,
-  greed: 1.2,
-  work: 4000,
-  wade: 6,
-  far: 12,
-  repath: 2,
-  moved: 30,
-  spread: 6,
-  reached: 10,
-  ahead: 6,
-  step: 6,
-  wide: 2,
-} as const;
 
 export interface Chart {
   readonly open: Uint8Array;

@@ -1,4 +1,4 @@
-import { EVEN } from '../../src/sim/even-setup.ts';
+import { EVEN } from '../../src/sim/tuning.ts';
 import { RARITIES } from '../../src/sim/gun-kinds.ts';
 import type { Duel, DuelScenario } from './duel.ts';
 import {

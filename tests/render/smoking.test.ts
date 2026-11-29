@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SEED } from '../../src/planet/world.ts';
 import { createState } from '../../src/play/state.ts';
-import { SMOKE, wearOf } from '../../src/sim/health.ts';
+import { wearOf } from '../../src/sim/health.ts';
+import { SMOKE } from '../../src/sim/tuning.ts';
 import { watersAt } from '../../src/sim/depths.ts';
 import type { ShipDraw } from '../../src/render/snapshot.ts';
 import {

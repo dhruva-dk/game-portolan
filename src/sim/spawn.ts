@@ -1,21 +1,8 @@
+import { SPAWN, SHIP } from './tuning.ts';
 import { random } from '../math/random.ts';
 import { R, along, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
-import { SHIP } from './handling.ts';
 import type { ShipSpec } from './setup.ts';
 import type { Depth } from './grounding.ts';
-
-export const SPAWN = {
-  lattice: 32,
-  depth: 1.5,
-  clear: 45,
-  ring: 15,
-  round: 16,
-  shake: 0.08,
-  rounds: 6,
-  bearings: 16,
-  ahead: 160,
-  step: 8,
-} as const;
 
 export interface Spawn {
   at: Vec3;

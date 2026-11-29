@@ -1,15 +1,13 @@
 import type { World } from '../planet/world.ts';
-import { fixedClock } from '../sim/fixed-step.ts';
+import { fixedClock, STEP } from '../sim/fixed-step.ts';
 import type { Crew } from '../sim/battle.ts';
 import { laid, reloadOf, spreadOf, type Gun, type Laying } from '../sim/gun.ts';
 import { charged } from '../sim/gust.ts';
-import { GUN, GUNS } from '../sim/handling.ts';
-import { SHIELD } from '../sim/tuning.ts';
+import { GUN, GUNS, SHIELD, RIDE } from '../sim/tuning.ts';
 import { progress } from '../sim/heal-slots.ts';
 import { toEdge } from '../sim/storm.ts';
 import { calmShare, regainRate } from '../sim/territory-regain.ts';
 import { sunk } from '../sim/health.ts';
-import { RIDE } from '../sim/ride.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { Vessel } from '../sim/collision.ts';
 import type { Helm, ShipState } from '../sim/ship.ts';
@@ -70,7 +68,6 @@ import type { Rig } from '../sim/engine.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import { watered, type Berthed, type Soundings } from '../sim/depths.ts';
 import type { Livery } from '../livery/livery.ts';
-import { STEP } from '../sim/fixed-step.ts';
 
 export interface DebugDamage {
   wear: 0 | 1 | 2;

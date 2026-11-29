@@ -1,4 +1,4 @@
-import { SHIELD } from './tuning.ts';
+import { SMOKE, SHIELD } from './tuning.ts';
 
 export interface Health {
   hull: number;
@@ -19,8 +19,6 @@ export const whole = (most: number): Health => ({
 });
 
 export const sunk = (h: Health) => h.hull <= 0;
-
-export const SMOKE = { light: 0.4, heavy: 0.25 } as const;
 
 export const wearOf = (h: Health): 0 | 1 | 2 => {
   const share = h.hull / h.most;

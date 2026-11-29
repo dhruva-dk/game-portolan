@@ -1,3 +1,4 @@
+import { COLLISION, GROUNDING, RAM, SHIP } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import {
   R,
@@ -10,9 +11,8 @@ import {
   transport,
   type Vec3,
 } from '../math/sphere.ts';
-import { RAM, SHIP } from './handling.ts';
 import { step, type Helm, type Sailing, type ShipState } from './ship.ts';
-import { EASE, hullAt, moved, under, type Depth } from './grounding.ts';
+import { hullAt, moved, under, type Depth } from './grounding.ts';
 
 export interface Vessel {
   id: number;
@@ -45,8 +45,6 @@ export const afloat = (id: number, ship: ShipState): Vessel => ({
 
 export const RADIUS = SHIP.beam / 2;
 export const KEEL = SHIP.length / 2 - RADIUS;
-const PASSES = 8;
-const SLIDE = 0.25;
 
 type P = readonly [number, number];
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
@@ -299,7 +297,7 @@ function slid(
     { w: a, ahead: m.a.ahead, along: -dot2(m.a.ahead, m.n) },
     { w: b, ahead: m.b.ahead, along: dot2(m.b.ahead, m.n) },
   ]
-    .filter((k) => Math.abs(k.along) >= SLIDE)
+    .filter((k) => Math.abs(k.along) >= COLLISION.slide)
     .sort((x, y) => Math.abs(y.along) - Math.abs(x.along));
   for (const k of ways) {
     const to = pushed(k.w.ship, m, k.ahead, want / k.along, depth);
@@ -334,7 +332,10 @@ function sailed(
 }
 
 function astern(s: ShipState, dt: number, depth: Depth): ShipState {
-  const to = { ...s, ...moved(s.at, s.heading, scale(s.heading, -EASE * dt)) };
+  const to = {
+    ...s,
+    ...moved(s.at, s.heading, scale(s.heading, -GROUNDING.ease * dt)),
+  };
   return { ...(dry(to, s, depth) ? to : s), speed: 0, turn: 0 };
 }
 
@@ -359,7 +360,7 @@ export function stepFleet(
     const blow = m && m.gap < RAM.skin ? strike(a, b, m) : null;
     if (blow) blows.push(blow);
   });
-  for (let pass = 0, again = true; pass < PASSES && again; pass++) {
+  for (let pass = 0, again = true; pass < COLLISION.passes && again; pass++) {
     again = false;
     pairs((a, b) => {
       const m = meet(a.ship, b.ship);

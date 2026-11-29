@@ -10,8 +10,7 @@ import {
 import type { Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { RARITIES, rankOf, type Rarity } from '../../src/sim/gun-kinds.ts';
-import { SHIP } from '../../src/sim/handling.ts';
-import { SHIELD } from '../../src/sim/tuning.ts';
+import { SHIP, SHIELD, HEAL, PIECE } from '../../src/sim/tuning.ts';
 import {
   begun,
   emptyHold,
@@ -28,7 +27,6 @@ import {
   healSpots,
   laying,
   overboard,
-  PIECE,
   rolled,
   swept,
   type Flotsam,
@@ -37,7 +35,6 @@ import {
 import { asked, crewed, NOTHING, stored } from '../../src/sim/heal-use.ts';
 import { shipAt } from '../../src/sim/ship.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
-import { HEAL } from '../../src/sim/tuning.ts';
 import { random } from '../../src/math/random.ts';
 import {
   R,

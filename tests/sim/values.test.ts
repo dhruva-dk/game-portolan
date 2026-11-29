@@ -9,8 +9,7 @@ import {
 } from '../../src/sim/battle.ts';
 import { afloat } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { SHIP } from '../../src/sim/handling.ts';
-import { SHIELD } from '../../src/sim/tuning.ts';
+import { SHIP, SHIELD } from '../../src/sim/tuning.ts';
 import { harmed, healed, sunk } from '../../src/sim/health.ts';
 import { useful } from '../../src/sim/heal-slots.ts';
 import type { ShipValues } from '../../src/sim/setup.ts';

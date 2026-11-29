@@ -7,7 +7,7 @@ import { clearance, under } from '../../src/sim/grounding.ts';
 import { calm } from '../../src/sim/storm.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { gap } from '../../src/sim/collision.ts';
-import { RAM } from '../../src/sim/handling.ts';
+import { RAM } from '../../src/sim/tuning.ts';
 import type { Helm, ShipState } from '../../src/sim/ship.ts';
 import { watersAt, type Waters } from '../../src/sim/depths.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';

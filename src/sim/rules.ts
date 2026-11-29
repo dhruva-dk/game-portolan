@@ -1,6 +1,6 @@
 import type { MatchSetup } from './setup.ts';
-import { STORM, type StormTable } from './storm.ts';
-import { STORM_FACTOR, STORM_SCHEDULE } from './tuning.ts';
+import type { StormTable } from './storm.ts';
+import { STORM, STORM_FACTOR, STORM_SCHEDULE } from './tuning.ts';
 
 export interface Rules {
   readonly storm: StormTable;

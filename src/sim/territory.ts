@@ -1,3 +1,4 @@
+import { TERRITORY, SHIP } from './tuning.ts';
 import {
   CELLS,
   PLANET_QUANTA,
@@ -10,17 +11,7 @@ import {
 } from '../planet/cells.ts';
 import { R, add, dot, length, normalize, type Vec3 } from '../math/sphere.ts';
 import { enclose } from './enclose.ts';
-import { SHIP } from './handling.ts';
 import type { Cap } from './storm.ts';
-
-export const TERRITORY = {
-  home: 30,
-  brush: 5.5,
-  ahead: 3,
-  grace: 8,
-  sweep: 15,
-  kept: 8,
-} as const;
 
 type Change =
   | {

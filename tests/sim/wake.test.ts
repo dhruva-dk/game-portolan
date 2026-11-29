@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WAKE, lay, type WakePoint } from '../../src/sim/wake.ts';
+import { lay, type WakePoint } from '../../src/sim/wake.ts';
+import { WAKE } from '../../src/sim/tuning.ts';
 import {
   along,
   distance,

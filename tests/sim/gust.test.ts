@@ -16,11 +16,10 @@ import {
   toggled,
   type Gust,
 } from '../../src/sim/gust.ts';
-import { GUST } from '../../src/sim/handling.ts';
+import { GUST, GUST_METER } from '../../src/sim/tuning.ts';
 import { shipAt, step, type ShipState } from '../../src/sim/ship.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { asked, crewed, NOTHING, stored } from '../../src/sim/heal-use.ts';
-import { GUST_METER } from '../../src/sim/tuning.ts';
 import {
   R,
   along,

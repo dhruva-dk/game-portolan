@@ -18,8 +18,7 @@ import {
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { chosen, gunOf, laid, muzzle, spreadOf } from '../../src/sim/gun.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
-import { GUN, GUNS, SHIP } from '../../src/sim/handling.ts';
-import { SHIELD } from '../../src/sim/tuning.ts';
+import { GUN, GUNS, SHIP, SHIELD } from '../../src/sim/tuning.ts';
 import { FOOT } from '../../src/render/ship/gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT } from '../../src/render/ship/mount.ts';
 import { harmed, healed, sunk, whole } from '../../src/sim/health.ts';

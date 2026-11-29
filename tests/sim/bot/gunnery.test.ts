@@ -6,7 +6,7 @@ import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { gunOf, laid, spreadOf } from '../../../src/sim/gun.ts';
 import { spreadBy } from '../../../src/sim/bot/aim.ts';
-import { GUN } from '../../../src/sim/handling.ts';
+import { GUN } from '../../../src/sim/tuning.ts';
 import { loosed } from '../../../src/sim/shot.ts';
 import { offSight, type Sight } from '../../../src/sim/sight.ts';
 import { shipAt, turned } from '../../../src/sim/ship.ts';

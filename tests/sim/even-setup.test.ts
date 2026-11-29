@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EVEN, evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
+import { evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
+import { EVEN } from '../../src/sim/tuning.ts';
 import type { DriverStats, ShipValues } from '../../src/sim/setup.ts';
 
 const values = (topSpeed: number): ShipValues => ({

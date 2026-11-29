@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stormFor } from '../../src/sim/rules.ts';
 import {
-  STORM,
   calm,
   closedBy,
   createStorm,
@@ -11,6 +10,7 @@ import {
   toEdge,
   type Cap,
 } from '../../src/sim/storm.ts';
+import { STORM } from '../../src/sim/tuning.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';
 import {

@@ -1,24 +1,11 @@
+import { RIDE, GUST } from './tuning.ts';
 import type { ShipPose } from './pose.ts';
 import { R, add, along, cross, dot, scale, type Vec3 } from '../math/sphere.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import { STEP } from './fixed-step.ts';
-import { GUST, SHIP } from './handling.ts';
 import type { ShipState } from './ship.ts';
 
 type Sea = Hull;
-
-export const RIDE = {
-  heave: { frequency: 2.2, damping: 0.8, carried: true },
-  pitch: { frequency: 2, damping: 0.7, carried: true },
-  roll: { frequency: 1.6, damping: 0.7, carried: false },
-  reach: 0.4 * SHIP.length,
-  rail: 0.45 * SHIP.beam,
-  shortest: 0.25 * SHIP.length,
-  every: Math.round(0.2 / STEP),
-  heel: 0.274,
-  lean: 2.5,
-  knock: 0.045,
-} as const;
 
 export interface Ride {
   heave: number;

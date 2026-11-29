@@ -3,7 +3,7 @@ import { distance, type Vec3 } from '../math/sphere.ts';
 import { mates } from './teams.ts';
 import type { Blow, Vessel } from './collision.ts';
 import type { GunKind } from './gun-kinds.ts';
-import { FALLOFF, GUNS, GUST } from './handling.ts';
+import { FALLOFF, GUNS, GUST } from './tuning.ts';
 import { harmed, sunk, whole, type Health } from './health.ts';
 import { outside, type Storm } from './storm.ts';
 import {

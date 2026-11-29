@@ -1,9 +1,5 @@
+import { EVEN } from './tuning.ts';
 import type { DriverStats, MatchSetup, ShipSpec, ShipValues } from './setup.ts';
-
-export const EVEN = {
-  teams: { least: 2, most: 40 },
-  standing: { best: 1, worst: 40 },
-} as const;
 
 export type EvenOptions = {
   planet: string;

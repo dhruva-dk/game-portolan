@@ -22,11 +22,11 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import {
-  TERRITORY,
   createTerritory,
   type Move,
   type Territory,
 } from '../../src/sim/territory.ts';
+import { TERRITORY } from '../../src/sim/tuning.ts';
 import { random } from '../../src/math/random.ts';
 import type { Cap } from '../../src/sim/storm.ts';
 

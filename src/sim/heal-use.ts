@@ -1,6 +1,6 @@
 import type { Crew } from './battle.ts';
 import { stepGust, toggled } from './gust.ts';
-import { RIGGING } from './handling.ts';
+import { RIGGING, HEAL } from './tuning.ts';
 import { sunk } from './health.ts';
 import { begun, stepUse } from './heal-slots.ts';
 import type { Rarity } from './gun-kinds.ts';
@@ -15,7 +15,6 @@ import {
 import type { Vessel } from './collision.ts';
 import type { Helm } from './ship.ts';
 import type { Depth } from './grounding.ts';
-import { HEAL } from './tuning.ts';
 
 export interface Ask {
   heal: number | null;

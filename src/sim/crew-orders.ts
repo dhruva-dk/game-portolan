@@ -1,3 +1,4 @@
+import { CALM } from './tuning.ts';
 import type { Crew, Order } from './battle.ts';
 import type { Sight } from './sight.ts';
 import {
@@ -37,9 +38,6 @@ interface SeaNow {
 }
 
 const HOLD_FIRE: Order = { aim: null, fire: false };
-
-const HEART = 0.6;
-const CALM_WORK = 8000;
 
 const same = (a: Cap, b: Cap) =>
   a.radius === b.radius &&
@@ -109,7 +107,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: Chart) {
       !(coming && same(coming.cap, next)) &&
       !(sea.calm && same(sea.calm.cap, next))
     ) {
-      const heart = HEART * next.radius * R,
+      const heart = CALM.heart * next.radius * R,
         center = next.center;
       coming = {
         cap: { center, radius: next.radius },
@@ -117,7 +115,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: Chart) {
         found: building(chart, (p) => distance(p, center) <= heart),
       };
     }
-    if (coming?.found.build(CALM_WORK)) {
+    if (coming?.found.build(CALM.work)) {
       sea.calm = {
         cap: coming.cap,
         field: coming.found.field,
