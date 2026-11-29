@@ -7,7 +7,8 @@ import {
   type Applied,
 } from '../../src/career/apply.ts';
 import type { Command, Reason } from '../../src/career/commands.ts';
-import { draw, knowledgeYear, uniform } from '../../src/career/draw.ts';
+import { draw, uniform } from '../../src/career/draw.ts';
+import { knowledgeYear } from '../../src/career/race-key.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import {
   clauseOwed,

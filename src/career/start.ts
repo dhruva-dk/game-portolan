@@ -2,14 +2,8 @@ import { KINDS, type GunKind } from '../sim/gun-kinds.ts';
 import { DYES, EMBLEMS, PATTERNS, type Livery } from '../livery/livery.ts';
 import { designFrom, designOf } from './design.ts';
 import { dealAfterRace } from './hiring/deal.ts';
-import {
-  knowledgeYear,
-  ordered,
-  pick,
-  uniform,
-  whole,
-  type Key,
-} from './draw.ts';
+import { ordered, pick, uniform, whole, type Key } from './draw.ts';
+import { knowledgeYear } from './race-key.ts';
 import { leagueLines } from './knowledge/ships.ts';
 import { TEAM_NAMES } from './names.ts';
 import { ask, standardClause } from './rules/hiring.ts';

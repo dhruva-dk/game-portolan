@@ -1,7 +1,8 @@
 import type { Command } from '../commands.ts';
 import { designOf, targetOf } from '../design.ts';
 import { buildPrice, fitPrice, sameFocus } from '../development.ts';
-import { draw, raceKey } from '../draw.ts';
+import { draw } from '../draw.ts';
+import { raceKey } from '../race-key.ts';
 import { employees, personOf, seatHolder } from '../people.ts';
 import { focusValue, focusWeight } from '../rules/development.ts';
 import { ownerNerve, stars } from '../rules/person.ts';

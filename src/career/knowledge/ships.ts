@@ -1,4 +1,5 @@
-import { draw, knowledgeYear, raceKey, type Key } from '../draw.ts';
+import { draw, type Key } from '../draw.ts';
+import { knowledgeYear, raceKey } from '../race-key.ts';
 import { narrowed, shipRange } from '../rules/knowledge.ts';
 import {
   YOURS,

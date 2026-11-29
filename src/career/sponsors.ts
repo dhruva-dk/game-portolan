@@ -1,6 +1,7 @@
 import { announce, updateTeam } from './change.ts';
 import type { Reason } from './commands.ts';
-import { pick, raceKey, uniform, whole, type Key } from './draw.ts';
+import { pick, uniform, whole, type Key } from './draw.ts';
+import { raceKey } from './race-key.ts';
 import { SPONSOR_ROSTER } from './names.ts';
 import { objectiveTarget, sponsorBonus, sponsorFee } from './rules/money.ts';
 import type { Span } from './rules/person.ts';

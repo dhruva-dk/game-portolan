@@ -7,7 +7,8 @@ import {
   type Applied,
 } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
-import { OFFSEASON_RACE, pick } from '../../src/career/draw.ts';
+import { pick } from '../../src/career/draw.ts';
+import { OFFSEASON_RACE } from '../../src/career/race-key.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import {
   SLOTS,

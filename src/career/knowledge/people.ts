@@ -1,4 +1,5 @@
-import { knowledgeYear, uniform } from '../draw.ts';
+import { uniform } from '../draw.ts';
+import { knowledgeYear } from '../race-key.ts';
 import { ownerOf, personOf } from '../people.ts';
 import {
   askRange,

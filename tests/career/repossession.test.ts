@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, newCareer, type Applied } from '../../src/career/apply.ts';
 import { designOf } from '../../src/career/design.ts';
-import { draw, knowledgeYear } from '../../src/career/draw.ts';
+import { draw } from '../../src/career/draw.ts';
+import { knowledgeYear } from '../../src/career/race-key.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { redrawRepossessed } from '../../src/career/knowledge/ships.ts';
 import {
