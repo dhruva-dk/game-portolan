@@ -40,6 +40,7 @@ import {
   startRace,
   type RaceEffect,
   type RaceEvent,
+  type RaceScreen,
 } from '../../src/app/race-screen.ts';
 import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
 import { settingsCalls } from '../../src/app/settings-calls.ts';
@@ -76,21 +77,85 @@ export async function seaParts(s: Sea['stage']): Promise<HeldParts> {
   return heldParts(s.world, s.anchors, waters, s.start, IDLE_SHIP);
 }
 
+interface Kept {
+  forced: boolean | null;
+  left: boolean | null;
+  stats: boolean | null;
+  covered: boolean;
+  said: Line[];
+  seen: readonly string[];
+  state: RaceScreen;
+  damage: DebugDamage | null;
+}
+
+function forcing(k: Kept, on: boolean): void {
+  k.forced = on;
+}
+
+function marked(k: Kept, key: string): void {
+  k.seen = [...k.seen, key];
+}
+
+function covering(k: Kept): void {
+  k.covered = true;
+}
+
+function moved(k: Kept, state: RaceScreen): void {
+  k.state = state;
+}
+
+function saying(k: Kept, said: Line[]): void {
+  k.said = said;
+}
+
+function wearing(k: Kept, damage: DebugDamage | null): void {
+  k.damage = damage;
+}
+
+function handed(k: Kept, lefty: boolean): boolean {
+  if (lefty === k.left) return false;
+  k.left = lefty;
+  return true;
+}
+
+function counted(k: Kept, on: boolean): boolean {
+  if (on === k.stats) return false;
+  k.stats = on;
+  return true;
+}
+
+function heardAt(
+  h: Hearing,
+  scene: Snapshot,
+  screen: Hearing['screen'],
+  map: boolean
+): void {
+  h.scene = scene;
+  h.screen = screen;
+  h.map = map;
+}
+
 export function bench(
   { stage: s, audio, settings }: Sea,
   parts: HeldParts
 ): Played {
   const game = createGame(s.world, parts, s.start, IDLE_SHIP);
   const referee = refereeOf(game);
-  let forced: boolean | null = null,
-    left: boolean | null = null,
-    stats: boolean | null = null,
-    covered = false;
+  const k: Kept = {
+    forced: null,
+    left: null,
+    stats: null,
+    covered: false,
+    said: [],
+    seen: [],
+    state: startRace(),
+    damage: null,
+  };
   const input = createInput(
     s.canvas,
     () => game.steering(),
     () => ({
-      leftHanded: forced ?? settings.get().leftHanded,
+      leftHanded: k.forced ?? settings.get().leftHanded,
       sensitivity: settings.get().sensitivity,
     })
   );
@@ -104,9 +169,6 @@ export function bench(
   const globe = createGlobe(shores.coasts, {
     closed: () => send({ type: 'CloseMap' }),
   });
-  let said: Line[] = [],
-    seen: readonly string[] = [],
-    state = startRace();
   const status: HudState = Object.assign(
     { bubble: null },
     game.status(),
@@ -129,14 +191,14 @@ export function bench(
   const guide = createGuide({
     host: hud.host,
     mark(key) {
-      seen = [...seen, key];
-      if (state.phase === 'sailing') after.show(false);
+      marked(k, key);
+      if (k.state.phase === 'sailing') after.show(false);
     },
   });
   const after = createAfter({
     watch: () => send({ type: 'Watch' }),
     switch(by) {
-      if (state.phase === 'watching') switchShip(referee, by);
+      if (k.state.phase === 'watching') switchShip(referee, by);
     },
     result: () => send({ type: 'Result' }),
   });
@@ -185,7 +247,7 @@ export function bench(
         after.show(true, true);
         return;
       case 'settle':
-        covered = true;
+        covering(k);
         after.show(false);
         globe.close();
         fade(hud.root, false);
@@ -213,15 +275,18 @@ export function bench(
   }
 
   function send(e: RaceEvent) {
-    const next = raced(state, e);
-    state = next.state;
+    const next = raced(k.state, e);
+    moved(k, next.state);
     next.effects.forEach(act);
   }
 
   const screenOf = () =>
-    seaScreen(state.phase, { offered: state.offered, paused: state.sheet });
+    seaScreen(k.state.phase, {
+      offered: k.state.offered,
+      paused: k.state.sheet,
+    });
   onPressed(layer, () =>
-    audio.tap(state.sheet === 'playing' ? screenOf() : 'settings')
+    audio.tap(k.state.sheet === 'playing' ? screenOf() : 'settings')
   );
   onBeats(layer, (b) => audio.cue(b));
   const hearing: Hearing = {
@@ -233,7 +298,6 @@ export function bench(
   void s.ready.then(() => loaded('title', pageHost.now));
   loaded('play', pageHost.now);
 
-  let damage: DebugDamage | null = null;
   const settle = (real: number): Snapshot => {
     const dt = game.hasten(settleSlice());
     const end = refereed(referee, dt);
@@ -241,7 +305,7 @@ export function bench(
     settling.update(shown.storm, shown.afloat);
     audio.update(hearing, 0, real);
     if (game.done() || end?.over) send({ type: 'Done' });
-    return worn(game.snapshot(), damage);
+    return worn(game.snapshot(), k.damage);
   };
 
   return {
@@ -250,7 +314,7 @@ export function bench(
     referee,
     map,
     pause: () => send({ type: 'Pause', tapped: false }),
-    hand: (on: boolean) => (forced = on),
+    hand: (on: boolean) => forcing(k, on),
     wingman: (seed: number | null) => hud.wingman(seed),
     say(id: string) {
       const line = lineOf(
@@ -259,13 +323,13 @@ export function bench(
         seaFacts(hudState(), {
           live: true,
           rival: game.rival(),
-          offered: state.offered,
-          watching: state.phase === 'watching',
+          offered: k.state.offered,
+          watching: k.state.phase === 'watching',
           refused: false,
           clock: game.snapshot().clock,
         })
       );
-      said = line ? [{ ...line, closes: null }] : [];
+      saying(k, line ? [{ ...line, closes: null }] : []);
       after.show(id === 'sunk');
     },
     go(to: 'match' | 'sunk' | 'spectate' | 'over') {
@@ -273,27 +337,28 @@ export function bench(
       fade(hud.root, to !== 'over');
       if (to === 'match') return;
       if (to === 'over') {
-        state = { ...state, offered: true, phase: 'over' };
-        covered = true;
+        moved(k, { ...k.state, offered: true, phase: 'over' });
+        covering(k);
         settling.show(true);
         const shown = hudState();
         settling.update(shown.storm, shown.afloat);
         settling.settled();
         return;
       }
-      state = {
-        ...state,
+      moved(k, {
+        ...k.state,
         offered: true,
         phase: to === 'sunk' ? 'sunk' : 'watching',
-      };
+      });
       if (to === 'spectate') watchShips(referee);
       after.show(true, to === 'spectate');
     },
     next(real: number): Snapshot {
+      const { state } = k;
       if (state.phase === 'settling') return settle(real);
       const { paused } = state;
-      const k = paceOf(state, now()),
-        dt = real * k,
+      const pace = paceOf(state, now()),
+        dt = real * pace,
         read = input.read(),
         hands = paused ? IDLE : read;
       const held = game.steering() && !paused ? hands.stick : null;
@@ -310,31 +375,31 @@ export function bench(
       game.step(dt, hands);
       const end = refereed(referee, dt);
       if (end) send({ type: 'Ended', end });
-      const scene = worn(game.snapshot(), damage);
-      if (!covered) {
-        guide.hear('sea', said, seen, hud.anchor);
-        hud.update(hudState(), scene.sea, scene.own, state.map);
+      const scene = worn(game.snapshot(), k.damage);
+      if (!k.covered) {
+        guide.hear('sea', k.said, k.seen, hud.anchor);
+        hud.update(hudState(), scene.sea, scene.own, k.state.map);
         globe.update(status);
       }
-      hearing.scene = scene;
-      hearing.screen = screenOf();
-      hearing.map = state.map;
+      heardAt(hearing, scene, screenOf(), k.state.map);
       const kept = settings.get();
-      audio.update(hearing, kept.sound * lerp(MOTION.paused.duck, 1, k), real);
-      const lefty = forced ?? kept.leftHanded;
-      if (lefty !== left) {
-        hud.hand((left = lefty));
+      audio.update(
+        hearing,
+        kept.sound * lerp(MOTION.paused.duck, 1, pace),
+        real
+      );
+      const lefty = k.forced ?? kept.leftHanded;
+      if (handed(k, lefty)) {
+        hud.hand(lefty);
         document.getElementById('meter')?.classList.toggle('right', lefty);
       }
-      if (kept.stats !== stats) s.stats((stats = kept.stats));
+      if (counted(k, kept.stats)) s.stats(kept.stats);
       scene.eye = globe.step(dt, scene.storm) ?? scene.eye;
       return scene;
     },
     drawn(canvas) {
       if (globe.waiting) globe.hold(canvas);
     },
-    wear(w: DebugDamage | null) {
-      damage = w;
-    },
+    wear: (w: DebugDamage | null) => wearing(k, w),
   };
 }
