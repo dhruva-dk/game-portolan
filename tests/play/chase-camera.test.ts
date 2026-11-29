@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createChase } from '../../src/play/chase-camera.ts';
+import {
+  type Chase,
+  chaseAxes,
+  chaseEye,
+  chaseOf,
+  chaseSight,
+  followChase,
+  resetChase,
+} from '../../src/play/chase-camera.ts';
 import { CHASE_CAMERA } from '../../src/play/tuning.ts';
 import { endingShot } from '../../src/play/ending-camera.ts';
 import { placed } from '../../src/play/projection.ts';
@@ -42,13 +50,14 @@ const angle = (a: Vec3, b: Vec3) =>
 const still = { x: 0, y: 0 };
 
 test('panned, the look stays where it is left: its bearing against the world, however the ship turns under it', () => {
-  const chase = createChase(flat, calm);
-  chase.reset(pose(up, north), 0);
+  const chase = chaseOf(flat, calm);
+  resetChase(chase, pose(up, north), 0);
   assert.ok(
-    angle(chase.axes().ahead, north) < 1e-6,
+    angle(chaseAxes(chase).ahead, north) < 1e-6,
     "it starts along the ship's heading"
   );
-  chase.update(
+  followChase(
+    chase,
     pose(up, north),
     { x: -Math.PI / 2 / 0.0056, y: 0 },
     1 / 30,
@@ -56,10 +65,11 @@ test('panned, the look stays where it is left: its bearing against the world, ho
     null
   );
   const west = turned(north, up, Math.PI / 2);
-  assert.ok(angle(chase.axes().ahead, west) < 1e-6, 'turned 90° to port');
-  const dir = chase.sight().dir;
+  assert.ok(angle(chaseAxes(chase).ahead, west) < 1e-6, 'turned 90° to port');
+  const dir = chaseSight(chase).dir;
   for (let i = 1; i <= 150; i++)
-    chase.update(
+    followChase(
+      chase,
       pose(up, turned(north, up, i * 0.05)),
       still,
       1 / 30,
@@ -67,15 +77,15 @@ test('panned, the look stays where it is left: its bearing against the world, ho
       null
     );
   assert.ok(
-    angle(chase.axes().ahead, west) < 1e-6,
-    `held: ${(angle(chase.axes().ahead, west) / deg).toFixed(3)}° off`
+    angle(chaseAxes(chase).ahead, west) < 1e-6,
+    `held: ${(angle(chaseAxes(chase).ahead, west) / deg).toFixed(3)}° off`
   );
-  assert.ok(angle(chase.sight().dir, dir) < 1e-6, 'its line of sight too');
+  assert.ok(angle(chaseSight(chase).dir, dir) < 1e-6, 'its line of sight too');
 });
 
 test('as it sails on, the look is carried along with it over the sphere, its bearing kept', () => {
-  const chase = createChase(flat, calm);
-  chase.reset(pose(up, north), 0);
+  const chase = chaseOf(flat, calm);
+  resetChase(chase, pose(up, north), 0);
   let at = up,
     facing = north,
     heading = cross(north, up);
@@ -83,24 +93,24 @@ test('as it sails on, the look is carried along with it over the sphere, its bea
     const next = along(at, heading, 12 / 30);
     facing = transport(facing, at, next.p);
     [at, heading] = [next.p, next.t];
-    chase.update(pose(at, heading), still, 1 / 30, i / 30, null);
+    followChase(chase, pose(at, heading), still, 1 / 30, i / 30, null);
   }
   assert.ok(distance(at, up) > 100);
   assert.ok(
-    angle(chase.axes().ahead, facing) < 1e-6,
-    `${(angle(chase.axes().ahead, facing) / deg).toFixed(4)}° off`
+    angle(chaseAxes(chase).ahead, facing) < 1e-6,
+    `${(angle(chaseAxes(chase).ahead, facing) / deg).toFixed(4)}° off`
   );
 });
 
 test('the middle of the screen is the line of sight, and it passes clear of her own ship', () => {
-  const chase = createChase(flat, calm);
+  const chase = chaseOf(flat, calm);
   for (const off of [0, 45, 90, 135, 180, 270]) {
     const heading = turned(north, up, off * deg);
-    chase.reset(pose(up, north), 0);
-    chase.update(pose(up, heading), still, 1 / 30, 0, null);
-    const s = chase.sight(),
+    resetChase(chase, pose(up, north), 0);
+    followChase(chase, pose(up, heading), still, 1 / 30, 0, null);
+    const s = chaseSight(chase),
       p = add(s.from, s.dir, 100),
-      q = onScreen(chase.eye(), normalize(p), 956, 440, length(p) - R)!;
+      q = onScreen(chaseEye(chase), normalize(p), 956, 440, length(p) - R)!;
     assert.ok(
       Math.abs(q.x - 478) < 1e-6 && Math.abs(q.y - 220) < 1e-6,
       `${q.x}, ${q.y}`
@@ -114,12 +124,12 @@ test('the middle of the screen is the line of sight, and it passes clear of her 
 });
 
 test('as it starts, the ship is seen whole, low and left in the frame, its trucks about level with the reticle and its stern above the foot', () => {
-  const chase = createChase(flat, calm);
-  chase.reset(pose(up, north), 0);
+  const chase = chaseOf(flat, calm);
+  resetChase(chase, pose(up, north), 0);
   const right = cross(north, up);
   const seen = (fwd: number, high: number, side = 0) => {
     const p = add(add(scale(up, R + high), north, fwd), right, side);
-    return onScreen(chase.eye(), normalize(p), 956, 440, length(p) - R)!;
+    return onScreen(chaseEye(chase), normalize(p), 956, 440, length(p) - R)!;
   };
   const truck = seen(0, 21.5),
     stern = seen(-9.5, 4),
@@ -144,9 +154,9 @@ test('as it starts, the ship is seen whole, low and left in the frame, its truck
 });
 
 test("as it starts, the look meets the sea within a lobbed gun's reach, and where it meets it is on the screen", () => {
-  const chase = createChase(flat, calm);
-  chase.reset(pose(up, north), 0);
-  const s = chase.sight(),
+  const chase = chaseOf(flat, calm);
+  resetChase(chase, pose(up, north), 0);
+  const s = chaseSight(chase),
     b = dot(s.from, s.dir),
     c = dot(s.from, s.from) - R * R;
   assert.ok(b * b - c > 0, 'the look meets the sea, not the sky');
@@ -156,35 +166,35 @@ test("as it starts, the look meets the sea within a lobbed gun's reach, and wher
     off > GUNS.mortar.least + 10 && off < 90,
     `the sea met ${off.toFixed(0)} m from it`
   );
-  const q = onScreen(chase.eye(), normalize(hit), 956, 440, 0);
+  const q = onScreen(chaseEye(chase), normalize(hit), 956, 440, 0);
   assert.ok(q && q.y > 0 && q.y < 440, 'on the screen');
 });
 
 test('looked as high or as low as it goes, the eye stays over the sea; by a hill it is drawn in clear of it', () => {
-  const chase = createChase(flat, calm);
-  chase.reset(pose(up, north), 0);
+  const chase = chaseOf(flat, calm);
+  resetChase(chase, pose(up, north), 0);
   for (const y of [-5000, 5000]) {
-    chase.update(pose(up, north), { x: 0, y }, 1 / 30, 0, null);
-    const e = chase.eye().position;
+    followChase(chase, pose(up, north), { x: 0, y }, 1 / 30, 0, null);
+    const e = chaseEye(chase).position;
     assert.ok(length(e) - R > 1.5, `${y}: ${(length(e) - R).toFixed(2)} m up`);
     assert.ok(
-      dot(chase.sight().dir, normalize(e)) < 0.3,
+      dot(chaseSight(chase).dir, normalize(e)) < 0.3,
       'never looking far up into the sky'
     );
   }
   const south = scale(north, -1);
   const hill = (p: Vec3) => (dot(p, south) > Math.sin(15 / R) * 1 ? 22 : -30);
-  const hilly = createChase(hill, calm);
-  hilly.reset(pose(up, north), 0);
-  const before = hilly.sight().dir;
+  const hilly = chaseOf(hill, calm);
+  resetChase(hilly, pose(up, north), 0);
+  const before = chaseSight(hilly).dir;
   for (let i = 0; i < 60; i++)
-    hilly.update(pose(up, north), still, 1 / 30, i / 30, null);
-  const e = hilly.eye().position;
+    followChase(hilly, pose(up, north), still, 1 / 30, i / 30, null);
+  const e = chaseEye(hilly).position;
   assert.ok(
     length(e) - R > hill(normalize(e)) + 1.5,
     `${(length(e) - R).toFixed(1)} m up over ${hill(normalize(e))} m of land`
   );
-  assert.ok(angle(hilly.sight().dir, before) < 1e-6, 'its look unchanged');
+  assert.ok(angle(chaseSight(hilly).dir, before) < 1e-6, 'its look unchanged');
 });
 
 test("by the storm, looked as low as it goes or in the ship's sunk shot, the eye stays under its cloud; in the calm it is not drawn in", () => {
@@ -192,16 +202,16 @@ test("by the storm, looked as low as it goes or in the ship's sunk shot, the eye
     center: along(up, north, ahead).p,
     radius: meters / R,
   });
-  const height = (c: ReturnType<typeof createChase>) =>
-    length(c.eye().position) - R;
+  const height = (c: Chase) => length(chaseEye(c).position) - R;
   const settle = (
-    c: ReturnType<typeof createChase>,
+    c: Chase,
     cap: ReturnType<typeof calmOf> | null,
     y = 0,
     shot = {}
   ) => {
     for (let i = 0; i < 90; i++)
-      c.update(
+      followChase(
+        c,
         pose(up, north),
         { x: 0, y: i === 0 ? y : 0 },
         1 / 30,
@@ -216,17 +226,17 @@ test("by the storm, looked as low as it goes or in the ship's sunk shot, the eye
     [calmOf(75, 0), 0, endingShot('sunk', 10)],
     [calmOf(20, 60), 0, {}],
   ] as const) {
-    const chase = createChase(flat, calm);
-    chase.reset(pose(up, north), 0);
+    const chase = chaseOf(flat, calm);
+    resetChase(chase, pose(up, north), 0);
     settle(chase, cap, y, shot);
-    const inside = toEdge(chase.eye().position, cap);
+    const inside = toEdge(chaseEye(chase).position, cap);
     assert.ok(
       height(chase) < STORM_CLOUD.lowest || inside > STORM_CLOUD.out,
       `${height(chase).toFixed(1)} m up, ${inside.toFixed(1)} m into the calm`
     );
   }
-  const far = createChase(flat, calm);
-  far.reset(pose(up, north), 0);
+  const far = chaseOf(flat, calm);
+  resetChase(far, pose(up, north), 0);
   settle(far, calmOf(400, 0), 5000);
   assert.ok(
     height(far) > STORM_CLOUD.lowest + 10,

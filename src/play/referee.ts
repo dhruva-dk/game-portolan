@@ -19,86 +19,101 @@ export type Table = {
   share(): number;
 };
 
-export function createReferee(game: Table) {
-  let m: MatchState | null = null,
-    of = 0,
-    watching = false,
-    pick: (() => number | null) | null = null,
-    followed: number | null = null;
-  const report: Report = {
+export interface Referee {
+  readonly game: Table;
+  readonly report: Report;
+  m: MatchState | null;
+  of: number;
+  watching: boolean;
+  pick: (() => number | null) | null;
+  followed: number | null;
+}
+
+export const refereeOf = (game: Table): Referee => ({
+  game,
+  report: {
     sinkings: [],
     alive: [],
     share: 0,
     race: { teams: [], over: false, place: 0 },
-  };
-  const watched = (s: MatchState) =>
-    watching ? (followed ?? s.watch) : PLAYER;
-  const aim = (s: MatchState) =>
-    game.view({
-      watch: watched(s),
-      hands: s.phase === 'fighting',
-      look: s.phase === 'fighting' || watching,
-      end:
-        s.phase === 'won'
-          ? 'won'
-          : s.phase === 'spectating' && !watching
-            ? 'sunk'
-            : null,
-    });
+  },
+  m: null,
+  of: 0,
+  watching: false,
+  pick: null,
+  followed: null,
+});
+
+const watchedIn = (r: Referee, s: MatchState) =>
+  r.watching ? (r.followed ?? s.watch) : PLAYER;
+
+const aim = (r: Referee, s: MatchState) =>
+  r.game.view({
+    watch: watchedIn(r, s),
+    hands: s.phase === 'fighting',
+    look: s.phase === 'fighting' || r.watching,
+    end:
+      s.phase === 'won'
+        ? 'won'
+        : s.phase === 'spectating' && !r.watching
+          ? 'sunk'
+          : null,
+  });
+
+export function beginRefereeing(r: Referee) {
+  r.m = startMatch();
+  r.of = r.game.alive().length;
+  r.watching = false;
+  r.pick = null;
+  r.followed = null;
+  aim(r, r.m);
+}
+
+export const watchedBy = (r: Referee) => (r.m ? watchedIn(r, r.m) : PLAYER);
+
+export function watchShips(r: Referee, chosen?: () => number | null) {
+  if (!r.m || r.m.phase !== 'spectating') return;
+  r.watching = true;
+  r.pick = chosen ?? null;
+  r.followed = r.pick?.() ?? null;
+  aim(r, r.m);
+}
+
+export function switchShip(r: Referee, by: number) {
+  if (!r.m || !r.watching) return;
+  if (r.followed !== null) r.m = { ...r.m, watch: r.followed };
+  r.pick = null;
+  r.followed = null;
+  r.m = switched(r.m, r.game.alive(), by);
+  aim(r, r.m);
+}
+
+export function refereed(r: Referee, dt: number): End | null {
+  const { game, report } = r;
+  const race = game.race();
+  if (!r.m || !race) return null;
+  const was = r.m;
+  report.sinkings = game.sinkings();
+  report.alive = game.alive();
+  report.share = game.share();
+  report.race = race;
+  const m = (r.m = stepMatch(r.m, report, dt));
+  const lost =
+    r.pick !== null &&
+    r.followed !== null &&
+    !report.alive.includes(r.followed);
+  if (lost) r.followed = r.pick?.() ?? null;
+  if (lost || m.watch !== was.watch || m.phase !== was.phase) aim(r, m);
+  if (m.phase === 'fighting' || m.place === null) return null;
+  const how = m.phase === 'won' ? 'won' : (m.sunk?.cause ?? 'shot');
   return {
-    begin() {
-      m = startMatch();
-      of = game.alive().length;
-      watching = false;
-      pick = null;
-      followed = null;
-      aim(m);
-    },
-    end() {
-      m = null;
-    },
-    watched: () => (m ? watched(m) : PLAYER),
-    watch(chosen?: () => number | null) {
-      if (!m || m.phase !== 'spectating') return;
-      watching = true;
-      pick = chosen ?? null;
-      followed = pick?.() ?? null;
-      aim(m);
-    },
-    switch(by: number) {
-      if (!m || !watching) return;
-      if (followed !== null) m = { ...m, watch: followed };
-      pick = null;
-      followed = null;
-      m = switched(m, game.alive(), by);
-      aim(m);
-    },
-    update(dt: number): End | null {
-      const race = game.race();
-      if (!m || !race) return null;
-      const was = m;
-      report.sinkings = game.sinkings();
-      report.alive = game.alive();
-      report.share = game.share();
-      report.race = race;
-      m = stepMatch(m, report, dt);
-      const lost =
-        pick !== null && followed !== null && !report.alive.includes(followed);
-      if (lost) followed = pick?.() ?? null;
-      if (lost || m.watch !== was.watch || m.phase !== was.phase) aim(m);
-      if (m.phase === 'fighting' || m.place === null) return null;
-      const how = m.phase === 'won' ? 'won' : (m.sunk?.cause ?? 'shot');
-      return {
-        how,
-        gun: m.phase === 'won' ? null : (m.sunk?.gun ?? null),
-        place: m.place,
-        of,
-        share: m.share,
-        afloat: report.alive.length,
-        settled:
-          m.since >= ENDING_CAMERA[m.phase === 'won' ? 'won' : 'sunk'].beat,
-        over: m.over,
-      };
-    },
+    how,
+    gun: m.phase === 'won' ? null : (m.sunk?.gun ?? null),
+    place: m.place,
+    of: r.of,
+    share: m.share,
+    afloat: report.alive.length,
+    settled: m.since >= ENDING_CAMERA[m.phase === 'won' ? 'won' : 'sunk'].beat,
+    over: m.over,
   };
 }

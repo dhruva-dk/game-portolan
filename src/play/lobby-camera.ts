@@ -89,7 +89,7 @@ export function framed(f: Framing, to: Readonly<Framing>, dt: number): Framing {
   return f;
 }
 
-type EyeOut = Eye & {
+export type EyeOut = Eye & {
   position: Out3;
   orientation: Out4;
   center: [number, number];

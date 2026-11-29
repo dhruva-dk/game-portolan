@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMoments, seenOf } from '../../src/play/moments.ts';
+import { momentsAt, momentsOf, seenOf } from '../../src/play/moments.ts';
 import { type Deed, LIFT } from '../../src/play/deed.ts';
 import { PLAYER_SHIP } from '../../src/play/status.ts';
 import { bearingFrom, type Eye } from '../../src/render/snapshot.ts';
@@ -24,30 +24,30 @@ const deed = (seq: number): Deed => ({
 
 test('moments follow the deeds kept: new deeds are seen once, deeds let go are dropped, each one seen again from the eye', () => {
   const asked: number[] = [];
-  const momentsOf = createMoments((d) => {
+  const moments = momentsOf((d) => {
     asked.push(d.seq);
     return null;
   });
-  const first = momentsOf([deed(1), deed(2)], eye, screen);
+  const first = momentsAt(moments, [deed(1), deed(2)], eye, screen);
   assert.deepEqual(
     first.map((m) => m.seq),
     [1, 2]
   );
   assert.ok(Math.abs(first[0].meters - (50 - LIFT.gust)) < 1e-6);
-  const later = momentsOf([deed(2), deed(3)], eye, screen);
+  const later = momentsAt(moments, [deed(2), deed(3)], eye, screen);
   assert.equal(later, first);
   assert.deepEqual(
     later.map((m) => m.seq),
     [2, 3]
   );
   assert.deepEqual(asked, [1, 2, 2, 3]);
-  assert.deepEqual(momentsOf([], eye, screen), []);
+  assert.deepEqual(momentsAt(moments, [], eye, screen), []);
 });
 
 test('a moment struck by another ship carries the bearing it came from', () => {
   const from: Vec3 = [0, 1, 0];
-  const momentsOf = createMoments(() => from);
-  const [m] = momentsOf([deed(1)], eye, screen);
+  const moments = momentsOf(() => from);
+  const [m] = momentsAt(moments, [deed(1)], eye, screen);
   assert.notEqual(m.whence, null);
 });
 

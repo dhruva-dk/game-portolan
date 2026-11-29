@@ -16,6 +16,7 @@ import type { Played } from './bench.ts';
 import { degrees, number, params } from './params.ts';
 import type { Stage } from './plan.ts';
 import { raceSetup, teamLiveries } from './race-setup.ts';
+import { beginRefereeing, refereed } from '../../src/play/referee.ts';
 
 export function sinkPlayerShip({ game, held }: Played) {
   const by = game.alive().find((id) => id !== PLAYER);
@@ -136,17 +137,17 @@ export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
       liveries = teamLiveries(race, game.worn());
     if (rig) held.next((m) => rigged(m.state, rig));
     game.start(race, liveries);
-    referee.begin();
+    beginRefereeing(referee);
     p.go('match');
   } else {
     drive(p, params().get('drive') ?? '');
-    referee.begin();
+    beginRefereeing(referee);
     if (screen === 'sunk' || screen === 'spectate' || screen === 'over')
       sinkPlayerShip(p);
     if (screen === 'over')
       others.forEach((_, i) => i > 0 && held.state.sink(i + 1, 1));
     if (screen === 'won') winPlayerShip(p);
-    if (screen === 'spectate') referee.update(0);
+    if (screen === 'spectate') refereed(referee, 0);
     p.go(
       screen === 'sunk' || screen === 'spectate' || screen === 'over'
         ? screen
@@ -157,7 +158,7 @@ export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
   if (params().get('fire') === '') game.step(0, { ...IDLE, fire: true });
   for (let t = 0; t < number('ahead', 0); t += 0.1) {
     game.step(0.1, IDLE);
-    referee.update(0.1);
+    refereed(referee, 0.1);
   }
   if (screen === 'map' || params().has('map')) p.map();
 }

@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDrawing } from '../../src/play/draw-list.ts';
+import {
+  armedWith,
+  ballsDrawn,
+  drawListOf,
+  shipsDrawn,
+  slotOf,
+} from '../../src/play/draw-list.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import type { Ball } from '../../src/sim/read.ts';
@@ -21,21 +27,21 @@ const ball = (x: number): Ball => ({
 });
 
 test('a frame’s drawing: each slot taken afresh, armed or not, the lists cut to the frame’s count, the balls carried on by the seconds given', () => {
-  const d = createDrawing(),
+  const d = drawListOf(),
     aim: Vec3 = [0, 1, 0];
-  const a = d.slot(0, 4, look, true);
+  const a = slotOf(d, 0, 4, look, true);
   a.wear = 2;
   a.velocity[0] = 3;
-  a.gun = d.armed(a, { kind: 'mortar' }, aim);
-  d.slot(1, 5, other, false);
+  a.gun = armedWith(a, { kind: 'mortar' }, aim);
+  slotOf(d, 1, 5, other, false);
   assert.deepEqual(
-    d.ships(2).map((s) => [s.id, s.afloat, s.gun?.kind ?? null]),
+    shipsDrawn(d, 2).map((s) => [s.id, s.afloat, s.gun?.kind ?? null]),
     [
       [4, true, 'mortar'],
       [5, false, null],
     ]
   );
-  const again = d.slot(0, 6, other, false);
+  const again = slotOf(d, 0, 6, other, false);
   assert.equal(again, a, 'the slot is the frame before’s');
   assert.deepEqual(
     [
@@ -48,8 +54,8 @@ test('a frame’s drawing: each slot taken afresh, armed or not, the lists cut t
     ],
     [6, other, false, null, 0, [0, 0, 0]]
   );
-  assert.equal(d.ships(1).length, 1);
-  const flying = d.balls([ball(1), ball(2)], 0.5);
+  assert.equal(shipsDrawn(d, 1).length, 1);
+  const flying = ballsDrawn(d, [ball(1), ball(2)], 0.5);
   assert.deepEqual(
     flying.map((f) => [...f.at]),
     [
@@ -57,5 +63,5 @@ test('a frame’s drawing: each slot taken afresh, armed or not, the lists cut t
       [2, 1, 0],
     ]
   );
-  assert.equal(d.balls([ball(3)], 0).length, 1);
+  assert.equal(ballsDrawn(d, [ball(3)], 0).length, 1);
 });

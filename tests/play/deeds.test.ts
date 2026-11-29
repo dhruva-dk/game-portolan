@@ -20,7 +20,12 @@ import {
   envelope,
   noise,
 } from '../../src/play/camera-shake.ts';
-import { createStops, stopFor } from '../../src/play/hit-stops.ts';
+import {
+  requestStop,
+  stopFor,
+  slowed,
+  stopsOf,
+} from '../../src/play/hit-stops.ts';
 import { atSea, heldState } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { PLAYER } from '../../src/sim/match.ts';
@@ -334,17 +339,17 @@ test('shake: trauma drains, the shake is bounded and at rest after; a pulse rise
 });
 
 test("hit-stop: held, then eased back; a sinking's outlasts a hit's; a run of hits is budgeted", () => {
-  const s = createStops();
-  s.request(HIT_STOPS.hit);
-  assert.ok(s.update(1 / 60) < 0.1 / 60);
+  const s = stopsOf();
+  requestStop(s, HIT_STOPS.hit);
+  assert.ok(slowed(s, 1 / 60) < 0.1 / 60);
   let t = 0;
-  for (let i = 0; i < 30; i++) t += s.update(1 / 60);
-  assert.ok(Math.abs(s.update(1 / 60) - 1 / 60) < 1e-9, 'back to full speed');
-  const k = createStops();
+  for (let i = 0; i < 30; i++) t += slowed(s, 1 / 60);
+  assert.ok(Math.abs(slowed(s, 1 / 60) - 1 / 60) < 1e-9, 'back to full speed');
+  const k = stopsOf();
   let frozen = 0;
   for (let i = 0; i < 60; i++) {
-    if (i % 3 === 0) k.request(HIT_STOPS.shieldBreak);
-    frozen += 1 / 60 - k.update(1 / 60);
+    if (i % 3 === 0) requestStop(k, HIT_STOPS.shieldBreak);
+    frozen += 1 / 60 - slowed(k, 1 / 60);
   }
   assert.ok(frozen < 0.35, `${frozen}`);
   void t;

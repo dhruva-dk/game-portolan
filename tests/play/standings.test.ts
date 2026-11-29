@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
 import { createState } from '../../src/play/matches.ts';
-import { createStandings } from '../../src/play/standings.ts';
+import { raceOf, standingsOf } from '../../src/play/standings.ts';
 import { crewOf } from '../../src/sim/battle.ts';
 import type { Race } from '../../src/play/status.ts';
 import { STILL } from '../../tools/sim/still.ts';
@@ -114,7 +114,8 @@ const crew = (id: number, hull: number, shield: number) => {
 const crews = [crew(0, 90, 5), crew(1, 80, 4), crew(2, 70, 3), crew(3, 60, 2)];
 
 test('a ship’s race: its team, its place in the order, and its mates with their hulls, shields and places, itself left out', () => {
-  const race = createStandings(TEAMS)(
+  const race = raceOf(
+    standingsOf(TEAMS),
     0,
     { seconds: 1, crews },
     { order: () => [3, 0, 4, 2, 1] }
@@ -136,11 +137,17 @@ test('a ship’s race: its team, its place in the order, and its mates with thei
 });
 
 test('asked again in the same second for the same ship, the race is the one already made', () => {
-  const standings = createStandings(TEAMS),
+  const standings = standingsOf(TEAMS),
     order = [0, 1, 2, 3, 4];
-  const first = standings(1, { seconds: 2, crews }, { order: () => order });
+  const first = raceOf(
+    standings,
+    1,
+    { seconds: 2, crews },
+    { order: () => order }
+  );
   assert.equal(first.place, 2);
-  const again = standings(
+  const again = raceOf(
+    standings,
     1,
     { seconds: 2, crews: [] },
     { order: () => [4, 3, 2, 0, 1] }
@@ -151,14 +158,16 @@ test('asked again in the same second for the same ship, the race is the one alre
 });
 
 test('a new second or another ship makes the race anew in the same record, its mates cut to that ship’s', () => {
-  const standings = createStandings(TEAMS);
-  const first = standings(
+  const standings = standingsOf(TEAMS);
+  const first = raceOf(
+    standings,
     0,
     { seconds: 3, crews },
     { order: () => [0, 1, 2, 3, 4] }
   );
   assert.equal(first.mates.length, 2);
-  const other = standings(
+  const other = raceOf(
+    standings,
     3,
     { seconds: 3, crews },
     { order: () => [0, 1, 2, 3, 4] }
@@ -170,7 +179,8 @@ test('a new second or another ship makes the race anew in the same record, its m
     other.mates.map((m) => [m.id, m.hull, m.place]),
     [[1, 80, 2]]
   );
-  const later = standings(
+  const later = raceOf(
+    standings,
     3,
     { seconds: 4, crews },
     { order: () => [3, 1, 0, 2, 4] }

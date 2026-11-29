@@ -49,74 +49,79 @@ const toCome = (s: Live) =>
   (Math.max(0, s.hold - s.age) +
     (Math.min(s.release, s.hold + s.release - s.age) * 2) / EASE_AREA_DIVISOR);
 
-export function createStops() {
-  const live: Live[] = [],
-    spentAt: number[] = [],
-    frozen: number[] = [];
-  let now = 0;
+export interface Stops {
+  readonly live: Live[];
+  readonly spentAt: number[];
+  readonly frozen: number[];
+  now: number;
+}
 
-  const current = () => {
-    let floor = -1;
-    for (const s of live)
-      if (s.age < s.hold)
-        floor = Math.max(floor, HIT_STOP_PRIORITY[s.priority]);
-    let scale = 1;
-    for (const s of live)
-      if (HIT_STOP_PRIORITY[s.priority] >= floor)
-        scale = Math.min(scale, valueOf(s));
-    return scale;
-  };
-  const used = () => {
-    let spent = 0,
-      coming = 0;
-    for (const f of frozen) spent += f;
-    for (const s of live) if (budgeted(s)) coming += toCome(s);
-    return spent + coming;
-  };
+export const stopsOf = (): Stops => ({
+  live: [],
+  spentAt: [],
+  frozen: [],
+  now: 0,
+});
 
-  return {
-    request(spec: Stop, strength = 1) {
-      const depth = (1 - spec.scale) * Math.min(1, strength);
-      let hold = Math.min(
-        spec.hold * (strength < 1 ? 0.5 + strength / 2 : 1),
-        HIT_STOP.maxHold
-      );
-      if (budgeted(spec) && depth > 0) {
-        const left = HIT_STOP.budget - used(),
-          cost = depth * (hold + (spec.release * 2) / EASE_AREA_DIVISOR);
-        if (cost > left)
-          hold = Math.max(
-            0,
-            left / depth - (spec.release * 2) / EASE_AREA_DIVISOR
-          );
-        if (hold < HIT_STOP.frame && cost > left) return;
-      }
-      live.push({ ...spec, scale: 1 - depth, hold, age: 0 });
-    },
-    update(dt: number): number {
-      const scale = current();
-      now += dt;
-      let n = 0;
-      for (const s of live) {
-        s.age += dt;
-        if (s.age < s.hold + s.release) live[n++] = s;
-      }
-      live.length = n;
-      if (scale < 1 && live.length && live.every(budgeted)) {
-        spentAt.push(now);
-        frozen.push((1 - scale) * dt);
-      }
-      n = 0;
-      for (let i = 0; i < spentAt.length; i++) {
-        if (spentAt[i] < now - HIT_STOP.window) continue;
-        spentAt[n] = spentAt[i];
-        frozen[n++] = frozen[i];
-      }
-      spentAt.length = frozen.length = n;
-      return dt * scale;
-    },
-    clear() {
-      live.length = spentAt.length = frozen.length = 0;
-    },
-  };
+function current(st: Stops) {
+  let floor = -1;
+  for (const s of st.live)
+    if (s.age < s.hold) floor = Math.max(floor, HIT_STOP_PRIORITY[s.priority]);
+  let scale = 1;
+  for (const s of st.live)
+    if (HIT_STOP_PRIORITY[s.priority] >= floor)
+      scale = Math.min(scale, valueOf(s));
+  return scale;
+}
+
+function used(st: Stops) {
+  let spent = 0,
+    coming = 0;
+  for (const f of st.frozen) spent += f;
+  for (const s of st.live) if (budgeted(s)) coming += toCome(s);
+  return spent + coming;
+}
+
+export function requestStop(st: Stops, spec: Stop, strength = 1) {
+  const depth = (1 - spec.scale) * Math.min(1, strength);
+  let hold = Math.min(
+    spec.hold * (strength < 1 ? 0.5 + strength / 2 : 1),
+    HIT_STOP.maxHold
+  );
+  if (budgeted(spec) && depth > 0) {
+    const left = HIT_STOP.budget - used(st),
+      cost = depth * (hold + (spec.release * 2) / EASE_AREA_DIVISOR);
+    if (cost > left)
+      hold = Math.max(0, left / depth - (spec.release * 2) / EASE_AREA_DIVISOR);
+    if (hold < HIT_STOP.frame && cost > left) return;
+  }
+  st.live.push({ ...spec, scale: 1 - depth, hold, age: 0 });
+}
+
+export function slowed(st: Stops, dt: number): number {
+  const { live, spentAt, frozen } = st;
+  const scale = current(st);
+  st.now += dt;
+  let n = 0;
+  for (const s of live) {
+    s.age += dt;
+    if (s.age < s.hold + s.release) live[n++] = s;
+  }
+  live.length = n;
+  if (scale < 1 && live.length && live.every(budgeted)) {
+    spentAt.push(st.now);
+    frozen.push((1 - scale) * dt);
+  }
+  n = 0;
+  for (let i = 0; i < spentAt.length; i++) {
+    if (spentAt[i] < st.now - HIT_STOP.window) continue;
+    spentAt[n] = spentAt[i];
+    frozen[n++] = frozen[i];
+  }
+  spentAt.length = frozen.length = n;
+  return dt * scale;
+}
+
+export function clearStops(st: Stops) {
+  st.live.length = st.spentAt.length = st.frozen.length = 0;
 }

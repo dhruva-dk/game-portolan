@@ -38,11 +38,17 @@ import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
 import type { Deed } from './deed.ts';
 import type { Race } from './status.ts';
-import { createDrawing } from './draw-list.ts';
+import {
+  armedWith,
+  ballsDrawn,
+  drawListOf,
+  shipsDrawn,
+  slotOf,
+} from './draw-list.ts';
 import { held } from './territory-changes.ts';
 import { idleParts, cleared, sunkInto, type PlayParts } from './parts.ts';
 import { NOTHING_DONE, logged } from './deeds.ts';
-import { createStandings, type Standings } from './standings.ts';
+import { raceOf, standingsOf, type Standings } from './standings.ts';
 import { drawWrecks, settled, wreckPose } from './wrecks.ts';
 import { drawTeammate, mateAt, redressed, rode } from './teammate.ts';
 import {
@@ -117,7 +123,7 @@ export function createState(
   const crewIndex = indexed<Crew>();
   let parts: PlayParts = idleParts();
   let standings: Standings | null = null;
-  const drawing = createDrawing();
+  const drawing = drawListOf();
 
   const clock = (between: number) => offset + view().clock(between);
 
@@ -129,7 +135,7 @@ export function createState(
   const clearedFor = (lobby: boolean) => {
     parts = cleared(parts, lobby);
     const teams = view().teams();
-    standings = teams ? createStandings(teams) : null;
+    standings = teams ? standingsOf(teams) : null;
   };
 
   const markSunk = () => {
@@ -193,11 +199,11 @@ export function createState(
           look = parts.dressing.looks.get(id),
           c = crews.get(id);
         if (!a || !look) continue;
-        const d = drawing.slot(n++, id, look, true);
+        const d = slotOf(drawing, n++, id, look, true);
         blendPose(a.before, a.after, between, d.pose);
         add(scale(ship.heading, ship.speed, d.velocity), shove, 1, d.velocity);
         if (c)
-          d.gun = drawing.armed(
+          d.gun = armedWith(
             d,
             parts.anchored && id === PLAYER && fitted ? fitted : c.gun,
             v.aim(id) ?? ship.heading
@@ -205,12 +211,12 @@ export function createState(
         if (c) d.wear = wearOf(c.health);
       }
       n = drawWrecks(parts.wrecks, now, n, (k, id, look) =>
-        drawing.slot(k, id, look, false)
+        slotOf(drawing, k, id, look, false)
       );
       n = drawTeammate(parts.teammate, n, between, (k, id, look) =>
-        drawing.slot(k, id, look, true)
+        slotOf(drawing, k, id, look, true)
       );
-      return drawing.ships(n);
+      return shipsDrawn(drawing, n);
     },
     poseOf(id: number, between: number): ShipPose | null {
       const a = view().poses(id);
@@ -219,7 +225,7 @@ export function createState(
     },
     after: (id: number) => view().after(id),
     balls: (between: number): readonly BallDraw[] =>
-      drawing.balls(view().balls(), (between - 1) * STEP),
+      ballsDrawn(drawing, view().balls(), (between - 1) * STEP),
     blasts: () => parts.log.blasts,
     loot: () => view().loot(),
     born: (id: number): number | undefined => {
@@ -251,7 +257,8 @@ export function createState(
     done: () => match.done,
     result: () => match.result(),
     race: (id: number): Race | null =>
-      standings && standings(id, view().standing(), { order: view().order }),
+      standings &&
+      raceOf(standings, id, view().standing(), { order: view().order }),
     order: () => view().order(),
     teams: () => view().teams(),
     marks: (id: number) => view().marks(id),

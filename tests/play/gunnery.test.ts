@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createChase } from '../../src/play/chase-camera.ts';
+import {
+  chaseOf,
+  chaseSight,
+  resetChase,
+} from '../../src/play/chase-camera.ts';
 import { battleOf, crewOf, stepBattle } from '../../src/sim/battle.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
@@ -29,18 +33,19 @@ const deep = () => 30,
 const center = fromLatLon(0.2, 0.3);
 
 function sightOn(v: Vessel, o: Vessel, off: number): Sight {
-  const chase = createChase(
+  const chase = chaseOf(
     () => -30,
     () => 0
   );
   const toward = normalize(
     add(o.ship.at, v.ship.at, -dot(o.ship.at, v.ship.at))
   );
-  chase.reset(
+  resetChase(
+    chase,
     { position: scale(v.ship.at, R), forward: toward, up: v.ship.at },
     0
   );
-  const from = chase.sight().from,
+  const from = chaseSight(chase).from,
     up = normalize(from);
   const d = normalize(add(scale(o.ship.at, R + GUN.freeboard / 2), from, -1));
   const swung = (a: number): Sight => ({

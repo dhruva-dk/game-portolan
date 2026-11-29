@@ -24,17 +24,38 @@ import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
 import type { Thumbs } from './thumbs.ts';
 import { teammatePlace, type Side } from './lobby-camera.ts';
-import { createLobbySeat, type Staging } from './lobby-seat.ts';
+import {
+  lobbySeatOf,
+  resetSeat,
+  seatEye,
+  stageSeat,
+  stepSeat,
+  type Staging,
+} from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';
-import { createChase } from './chase-camera.ts';
+import {
+  chaseAxes,
+  chaseEye,
+  chaseOf,
+  chaseSight,
+  flyChase,
+  followChase,
+  resetChase,
+} from './chase-camera.ts';
 import { endingShot } from './ending-camera.ts';
 import { seenOf } from './moments.ts';
 import { answerTo, createShake } from './camera-shake.ts';
-import { createStops, stopFor } from './hit-stops.ts';
+import {
+  clearStops,
+  requestStop,
+  stopFor,
+  slowed,
+  stopsOf,
+} from './hit-stops.ts';
 import { createState, type PlayState } from './matches.ts';
 import { teamLook } from './dressing.ts';
 import { kitOf } from './kit.ts';
-import { createLootDraw } from './loot-draw.ts';
+import { drawLoot, lootDrawnOf } from './loot-draw.ts';
 import { leaderOf, nearestRival, raceOf } from './others.ts';
 import { UNPRESSED, handsOf, helmOf, stopped } from './orders.ts';
 import {
@@ -129,20 +150,22 @@ export function createGame(
   const ground = world.planet.height,
     depth = (p: Vec3) => -ground(p),
     rises = world.planet.rises;
-  const chase = createChase(ground, sea.at);
+  const chase = chaseOf(ground, sea.at),
+    axes = () => chaseAxes(chase),
+    lens = { eye: () => chaseEye(chase), axes, sight: () => chaseSight(chase) };
   const clock = fixedClock();
   let g: GameState = gameStateAt(start);
-  const seat = createLobbySeat(ground, sea.at);
+  const seat = lobbySeatOf(ground, sea.at);
   const shake = createShake(),
-    stops = createStops();
+    stops = stopsOf();
 
-  const lootOf = createLootDraw({ rise: sea.at, born: state.born });
+  const lootDrawn = lootDrawnOf({ rise: sea.at, born: state.born });
   const statusOf = createStatusReport(
     state,
     start,
     idle,
     { depth, rises },
-    chase
+    lens
   );
   const storm: StormDraw = {
     center: state.storm(0).center,
@@ -150,7 +173,7 @@ export function createGame(
     closing: false,
   };
   const drawn: Snapshot = {
-    eye: chase.eye(),
+    eye: chaseEye(chase),
     clock: 0,
     storm,
     ships: [],
@@ -161,21 +184,21 @@ export function createGame(
   };
 
   const restart = (pose: ShipPose, anchor = false) => {
-    seat.reset();
+    resetSeat(seat);
     shake.clear();
-    stops.clear();
+    clearStops(stops);
     g = restarted(g, pose, anchor, state.deeds().at(-1)?.seq);
-    chase.reset(g.last, state.clock(1));
+    resetChase(chase, g.last, state.clock(1));
   };
   const answer = () => {
     const me = g.view.watch,
-      lens = chase.eye();
+      eyeNow = chaseEye(chase);
     for (const d of state.deeds()) {
       if (d.seq <= g.answered) continue;
       g = answered(g, d.seq);
       const a = unanswering(g) ? null : answerTo(d, me);
       if (!a) continue;
-      const seen = seenOf(d, lens, 0, 0);
+      const seen = seenOf(d, eyeNow, 0, 0);
       shake.play(
         a.answer,
         a.strength,
@@ -183,7 +206,7 @@ export function createGame(
         seen.meters
       );
       const stop = stopFor(d, me);
-      if (stop) stops.request(stop.stop, stop.strength);
+      if (stop) requestStop(stops, stop.stop, stop.strength);
     }
   };
   restart(state.after(PLAYER)!, state.anchored());
@@ -197,11 +220,11 @@ export function createGame(
     jolt(kind: Jolt) {
       shake.play(CAMERA[kind], 1);
     },
-    stage: seat.stage,
+    stage: (to: Staging | null, eased?: boolean) => stageSeat(seat, to, eased),
     hasten(within: () => boolean): number {
       let steps = 0;
       while (!state.done() && within()) {
-        state.step(handsOf(stopped(), chase.sight(), UNPRESSED, false));
+        state.step(handsOf(stopped(), chaseSight(chase), UNPRESSED, false));
         steps++;
       }
       return steps * STEP;
@@ -211,11 +234,11 @@ export function createGame(
       g = touched(g, hands);
       answer();
       shake.update(dt);
-      const time = clock(stops.update(dt));
+      const time = clock(slowed(stops, dt));
       for (let i = 0; i < time.steps; i++) {
         const v = state.mine();
-        const helm = v ? helmOf(hands.stick, chase.axes) : stopped();
-        state.step(handsOf(helm, chase.sight(), g.down, !!v));
+        const helm = v ? helmOf(hands.stick, axes) : stopped();
+        state.step(handsOf(helm, chaseSight(chase), g.down, !!v));
         g = handed(g);
       }
       g = steppedTo(
@@ -225,7 +248,7 @@ export function createGame(
         state.poseOf(PLAYER, time.between)
       );
       if (g.anchored) {
-        seat.step(g.last, read.look, dt, state.clock(g.between));
+        stepSeat(seat, g.last, read.look, dt, state.clock(g.between));
         return;
       }
       const followed =
@@ -233,7 +256,8 @@ export function createGame(
           ? g.last
           : (state.poseOf(g.view.watch, g.between) ?? g.last);
       g = endedBy(g, dt);
-      chase.update(
+      followChase(
+        chase,
         followed,
         lookFrom(g, read, hands),
         dt,
@@ -242,18 +266,24 @@ export function createGame(
         endingShot(g.view.end, g.ended)
       );
       g = arrivedBy(g, dt);
-      if (g.arrival !== null && !arriving(g.arrival, g.last, chase.eye()))
+      if (g.arrival !== null && !arriving(g.arrival, g.last, chaseEye(chase)))
         g = arrived(g);
     },
     snapshot(): Snapshot {
-      const eye = chase.eye(),
+      const eye = chaseEye(chase),
         time = state.clock(g.between),
         near = normalize(g.last.position);
       const seen = g.anchored
-        ? seat.eye(g.last, time, shake.on)
+        ? seatEye(seat, g.last, time, shake.on)
         : (g.arrival !== null && arriving(g.arrival, g.last, eye)) ||
           shake.on(eye);
-      drawn.loot = lootOf(state.loot().pieces, seen.position, near, time);
+      drawn.loot = drawLoot(
+        lootDrawn,
+        state.loot().pieces,
+        seen.position,
+        near,
+        time
+      );
       drawn.eye = seen;
       drawn.clock = time;
       const st = state.storm(g.between);
@@ -307,14 +337,14 @@ export function createGame(
       restart(state.anchor(start), true);
     },
     teamUp(two: boolean, side: Side = 1) {
-      seat.side(side);
+      seat.seat.side = side;
       const place = two
         ? teammatePlace(normalize(g.last.position), g.last.forward, depth, side)
         : null;
       state.placeMate(TEAMMATE.id, place);
     },
     view(next: View) {
-      if (next.watch !== g.view.watch) chase.fly();
+      if (next.watch !== g.view.watch) flyChase(chase);
       g = viewed(g, next);
     },
   };

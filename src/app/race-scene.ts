@@ -8,7 +8,14 @@ import { linesOf } from '../career/guide.ts';
 import { GUST_NOTCH } from '../play/status.ts';
 import { IDLE } from '../play/thumbs.ts';
 import { createSeaFacts } from './race-guide-facts.ts';
-import { createReferee } from '../play/referee.ts';
+import {
+  beginRefereeing,
+  refereeOf,
+  refereed,
+  switchShip,
+  watchShips,
+  watchedBy,
+} from '../play/referee.ts';
 import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
 import { PLAYER } from '../sim/match.ts';
@@ -115,11 +122,11 @@ export async function runRace(
     },
     { signal: taken.signal }
   );
-  const referee = createReferee(game);
+  const referee = refereeOf(game);
   const after = createAfter({
     watch: () => send({ type: 'Watch' }),
     switch(by) {
-      if (race.phase === 'watching') referee.switch(by);
+      if (race.phase === 'watching') switchShip(referee, by);
     },
     result: () => send({ type: 'Result' }),
   });
@@ -137,7 +144,7 @@ export async function runRace(
     switch (f.type) {
       case 'begin':
         game.start(setup, liveries, placed);
-        referee.begin();
+        beginRefereeing(referee);
         hud.watch(false);
         fade(hud.root, true);
         return;
@@ -168,7 +175,7 @@ export async function runRace(
         game.forfeit();
         return;
       case 'watchLeader':
-        referee.watch(() => game.leader());
+        watchShips(referee, () => game.leader());
         after.show(true, true);
         return;
       case 'settle':
@@ -245,7 +252,7 @@ export async function runRace(
 
   const settle = (real: number): null => {
     const dt = game.hasten(settleSlice());
-    const end = referee.update(dt);
+    const end = refereed(referee, dt);
     status = hudState(status.bubble);
     settling.update(status.storm, status.afloat);
     hearing = { ...hearing, status };
@@ -270,10 +277,10 @@ export async function runRace(
     edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
     edge('sea.paused', paused);
     edge('sea.phase', race.phase);
-    edge('sea.watched', referee.watched());
+    edge('sea.watched', watchedBy(referee));
     edge('sea.map', race.map);
     game.step(dt, hands);
-    const end = referee.update(dt);
+    const end = refereed(referee, dt);
     if (end) send({ type: 'Ended', end });
     const scene = game.snapshot();
     const reading = hudState(status.bubble);

@@ -21,7 +21,7 @@ import type { Rise } from '../planet/land/planet.ts';
 import type { Eye } from '../render/snapshot.ts';
 import type { Deed } from './deed.ts';
 import { PLAYER_SHIP, type Status } from './status.ts';
-import { createMoments } from './moments.ts';
+import { momentsAt, momentsOf } from './moments.ts';
 import { placed, type Point, type View } from './projection.ts';
 import type { PlayState } from './matches.ts';
 import { halfAngleTan } from '../math/turn.ts';
@@ -166,7 +166,7 @@ export function createStatusReport(
     d.kind === 'struck' && d.ship === PLAYER_SHIP && !d.ram && d.by !== d.ship
       ? (state.vessel(d.by)?.ship.at ?? null)
       : null;
-  const momentsOf = createMoments(dealer);
+  const moments = momentsOf(dealer);
   const aimed = (v: Vessel, c: Crew): Laying =>
     laid(v, c.gun, lens.sight(), state.marks(v.id), {
       seed: 0,
@@ -232,7 +232,7 @@ export function createStatusReport(
     const spread =
       (off * height) / (2 * Math.max(1, seen) * halfAngleTan(eye.fov));
     report.reticle = lay && g ? reticleOf(lay, g, eye, spread) : null;
-    report.moments = momentsOf(state.deeds(), eye, screen);
+    report.moments = momentsAt(moments, state.deeds(), eye, screen);
     report.race = state.race(PLAYER);
     return report;
   };

@@ -12,6 +12,7 @@ import {
   framed,
   lobbyEye,
   relaxed,
+  type EyeOut,
   type Framing,
   type Orbit,
   type Side,
@@ -23,65 +24,84 @@ export interface Staging {
   focus?: string | null;
 }
 
-export function createLobbySeat(
+export interface LobbySeat {
+  readonly ground: (p: Vec3) => number;
+  readonly floor: (p: Vec3) => number;
+  readonly orbit: Orbit;
+  readonly into: EyeOut;
+  readonly framing: Framing;
+  readonly seat: { orbit: Orbit; focus: Focus; side: Side };
+  stepped: Eye | null;
+  floorAt: number;
+  wanted: Readonly<Framing>;
+  part: PartType | null;
+}
+
+export function lobbySeatOf(
   ground: (p: Vec3) => number,
   rise: (p: Vec3, time: number) => number
-) {
-  let stepped: Eye | null = null,
-    floorAt = 0;
-  const orbit: Orbit = { ...REST },
-    into = eyeOut(),
-    floor = (p: Vec3) => Math.max(ground(p), rise(p, floorAt));
-  let wanted: Readonly<Framing> = WHOLE,
-    part: PartType | null = null;
-  const framing: Framing = { center: [0, 0], size: 1 },
-    seat: { orbit: Orbit; focus: Focus; side: Side } = {
-      orbit,
-      focus: { ...LOOSE },
-      side: 1,
-    };
-  const reframe = () => {
-    framing.center[0] = wanted.center[0];
-    framing.center[1] = wanted.center[1];
-    framing.size = wanted.size;
+): LobbySeat {
+  const orbit: Orbit = { ...REST };
+  const ls: LobbySeat = {
+    ground,
+    floor: (p) => Math.max(ground(p), rise(p, ls.floorAt)),
+    orbit,
+    into: eyeOut(),
+    framing: { center: [0, 0], size: 1 },
+    seat: { orbit, focus: { ...LOOSE }, side: 1 },
+    stepped: null,
+    floorAt: 0,
+    wanted: WHOLE,
+    part: null,
   };
-
-  return {
-    reset() {
-      Object.assign(orbit, REST);
-      stepped = null;
-      wanted = WHOLE;
-      part = null;
-      Object.assign(seat.focus, LOOSE);
-      reframe();
-    },
-    stage(to: Staging | null, eased = false) {
-      const cut = wanted === WHOLE && !eased;
-      wanted = to?.framing ?? WHOLE;
-      part = PARTS.find((p) => p === to?.focus) ?? null;
-      if (cut) reframe();
-    },
-    side(side: Side) {
-      seat.side = side;
-    },
-    step(
-      pose: ShipPose,
-      look: { x: number; y: number; held: boolean },
-      dt: number,
-      clock: number
-    ) {
-      dragged(orbit, look, orbit);
-      if (!look.held) relaxed(orbit, dt, orbit);
-      focused(seat.focus, part ? LOBBY_FOCI[part] : LOOSE, dt);
-      floorAt = clock;
-      framed(framing, wanted, dt);
-      into.center[0] = framing.center[0];
-      into.center[1] = framing.center[1];
-      into.size = framing.size;
-      stepped = lobbyEye(pose, seat, floorAt, floor, into);
-    },
-    eye(pose: ShipPose, clock: number, shaken: (eye: Eye) => Eye): Eye {
-      return stepped ?? shaken(lobbyEye(pose, seat, clock, ground, into));
-    },
-  };
+  return ls;
 }
+
+function reframe(ls: LobbySeat) {
+  ls.framing.center[0] = ls.wanted.center[0];
+  ls.framing.center[1] = ls.wanted.center[1];
+  ls.framing.size = ls.wanted.size;
+}
+
+export function resetSeat(ls: LobbySeat) {
+  Object.assign(ls.orbit, REST);
+  ls.stepped = null;
+  ls.wanted = WHOLE;
+  ls.part = null;
+  Object.assign(ls.seat.focus, LOOSE);
+  reframe(ls);
+}
+
+export function stageSeat(ls: LobbySeat, to: Staging | null, eased = false) {
+  const cut = ls.wanted === WHOLE && !eased;
+  ls.wanted = to?.framing ?? WHOLE;
+  ls.part = PARTS.find((p) => p === to?.focus) ?? null;
+  if (cut) reframe(ls);
+}
+
+export function stepSeat(
+  ls: LobbySeat,
+  pose: ShipPose,
+  look: { x: number; y: number; held: boolean },
+  dt: number,
+  clock: number
+) {
+  const { orbit, seat, framing, into } = ls;
+  dragged(orbit, look, orbit);
+  if (!look.held) relaxed(orbit, dt, orbit);
+  focused(seat.focus, ls.part ? LOBBY_FOCI[ls.part] : LOOSE, dt);
+  ls.floorAt = clock;
+  framed(framing, ls.wanted, dt);
+  into.center[0] = framing.center[0];
+  into.center[1] = framing.center[1];
+  into.size = framing.size;
+  ls.stepped = lobbyEye(pose, seat, ls.floorAt, ls.floor, into);
+}
+
+export const seatEye = (
+  ls: LobbySeat,
+  pose: ShipPose,
+  clock: number,
+  shaken: (eye: Eye) => Eye
+): Eye =>
+  ls.stepped ?? shaken(lobbyEye(pose, ls.seat, clock, ls.ground, ls.into));

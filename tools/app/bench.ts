@@ -7,7 +7,14 @@ import type { Line } from '../../src/career/guide.ts';
 import { lineOf } from '../career/lines.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
 import { createGuide } from '../../src/ui/guide/guide.ts';
-import { createReferee } from '../../src/play/referee.ts';
+import {
+  refereeOf,
+  refereed,
+  switchShip,
+  type Referee,
+  watchShips,
+  watchedBy,
+} from '../../src/play/referee.ts';
 import { watersOf } from '../../src/play/depths-client.ts';
 import { loaded } from '../../src/render/load.ts';
 import type { Snapshot } from '../../src/render/snapshot.ts';
@@ -49,7 +56,7 @@ import {
 export interface Played {
   game: Game;
   held: Held;
-  referee: ReturnType<typeof createReferee>;
+  referee: Referee;
   go(to: 'match' | 'sunk' | 'spectate' | 'over'): void;
   map(): void;
   pause(): void;
@@ -74,7 +81,7 @@ export function bench(
   parts: HeldParts
 ): Played {
   const game = createGame(s.world, parts, s.start, IDLE_SHIP);
-  const referee = createReferee(game);
+  const referee = refereeOf(game);
   let forced: boolean | null = null,
     left: boolean | null = null,
     stats: boolean | null = null,
@@ -129,7 +136,7 @@ export function bench(
   const after = createAfter({
     watch: () => send({ type: 'Watch' }),
     switch(by) {
-      if (state.phase === 'watching') referee.switch(by);
+      if (state.phase === 'watching') switchShip(referee, by);
     },
     result: () => send({ type: 'Result' }),
   });
@@ -174,7 +181,7 @@ export function bench(
         game.forfeit();
         return;
       case 'watchLeader':
-        referee.watch();
+        watchShips(referee);
         after.show(true, true);
         return;
       case 'settle':
@@ -229,7 +236,7 @@ export function bench(
   let damage: DebugDamage | null = null;
   const settle = (real: number): Snapshot => {
     const dt = game.hasten(settleSlice());
-    const end = referee.update(dt);
+    const end = refereed(referee, dt);
     const shown = hudState();
     settling.update(shown.storm, shown.afloat);
     audio.update(hearing, 0, real);
@@ -279,7 +286,7 @@ export function bench(
         offered: true,
         phase: to === 'sunk' ? 'sunk' : 'watching',
       };
-      if (to === 'spectate') referee.watch();
+      if (to === 'spectate') watchShips(referee);
       after.show(true, to === 'spectate');
     },
     next(real: number): Snapshot {
@@ -296,12 +303,12 @@ export function bench(
       edge('sea.stick', held ? (held.center ? 'thumb' : 'keys') : 'none');
       edge('sea.paused', paused);
       edge('sea.phase', state.phase);
-      edge('sea.watched', referee.watched());
+      edge('sea.watched', watchedBy(referee));
       edge('sea.map', state.map);
       if (game.steering() && (hands.stick || hands.look.held))
         parts.steer(null);
       game.step(dt, hands);
-      const end = referee.update(dt);
+      const end = refereed(referee, dt);
       if (end) send({ type: 'Ended', end });
       const scene = worn(game.snapshot(), damage);
       if (!covered) {
