@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ASIDE, BESIDE, LIFTED, cameraFor } from '../../src/app/framings.ts';
-import type { Frame, World } from '../../src/app/lobby-nav.ts';
+import type { Frame, World } from '../../src/app/lobby-frames.ts';
 import { PARTS } from '../../src/play/lobby-camera.ts';
 
 const nav = (...stack: Frame[]): World['nav'] => ({ stack, flow: null });

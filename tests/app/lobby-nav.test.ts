@@ -7,17 +7,18 @@ import { negotiationView } from '../../src/career/views/negotiation.ts';
 import { teamSheetView } from '../../src/career/views/opponents.ts';
 import { recorded, rehearsed } from '../../src/career/staged.ts';
 import {
-  check,
-  fit,
-  framing,
   navigate,
+  type NavEvent,
+  type Outcome,
+} from '../../src/app/lobby-nav.ts';
+import { check, fit } from '../../src/app/lobby-fit.ts';
+import {
+  framing,
   startNav,
   topOf,
   type Frame,
-  type NavEvent,
-  type Outcome,
   type World,
-} from '../../src/app/lobby-nav.ts';
+} from '../../src/app/lobby-frames.ts';
 import type { ScreenName } from '../../src/ui/lobby/calls.ts';
 
 const worldOf = (career: CareerState): World => ({

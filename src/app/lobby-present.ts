@@ -7,7 +7,7 @@ import type { createGuide } from '../ui/guide/guide.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import { cameraFor, type Camera } from './framings.ts';
 import { drawLobby } from './lobby-draw.ts';
-import { startNav, type Flow, type Frame, type World } from './lobby-nav.ts';
+import { startNav, type Flow, type Frame, type World } from './lobby-frames.ts';
 import type { lobbyPresenters } from './lobby-presenters.ts';
 import type { LobbyScreens } from './lobby-screens.ts';
 

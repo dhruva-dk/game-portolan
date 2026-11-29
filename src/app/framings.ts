@@ -1,5 +1,5 @@
 import { PARTS, type Framing, type PartType } from '../play/lobby-camera.ts';
-import { framing, type World } from './lobby-nav.ts';
+import { framing, type World } from './lobby-frames.ts';
 
 export const LIFTED: Framing = { center: [0, -0.5], size: 0.86 };
 export const ASIDE: Framing = { center: [-0.3, 0.02], size: 0.82 };

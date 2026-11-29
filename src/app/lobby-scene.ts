@@ -26,15 +26,9 @@ import type { SaveQueue } from './save.ts';
 import { careerSummary, changedFields, commandOf } from './career-trace.ts';
 import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
-import {
-  check,
-  navigate,
-  startNav,
-  topOf,
-  type NavEvent,
-  type Outcome,
-  type World,
-} from './lobby-nav.ts';
+import { navigate, type NavEvent, type Outcome } from './lobby-nav.ts';
+import { check } from './lobby-fit.ts';
+import { startNav, topOf, type World } from './lobby-frames.ts';
 
 type Lobby = {
   open(screen: ScreenName, argument?: ScreenArgument): void;

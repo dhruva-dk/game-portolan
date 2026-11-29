@@ -10,7 +10,8 @@ import { MOTION } from '../ui/base/tokens.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import type { NewCareerService } from './new-career-service.ts';
 import type { Begun } from './launch.ts';
-import { signed, type Frame, type World } from './lobby-nav.ts';
+import { signed } from './lobby-fit.ts';
+import type { Frame, World } from './lobby-frames.ts';
 import type { LobbyScreens } from './lobby-screens.ts';
 
 type Change = { before: World; after: World };
