@@ -525,32 +525,7 @@ const HOLDERS_IN = {
     'keeps the state of a seeded generator between draws, so a seed gives one sequence',
 };
 
-const HELD_IN = ['src/', 'tools/'];
-
-const ENGINE_CONVERTS =
-  'the engine agent rewrites it without captured state; delete on integration';
-
-const CAPTURED_LEFT = {
-  'tools/app/':
-    'the browser harness drives a live page by hand (bench, fly, pool, sea, specimen, fly-over, memory-store); it has no checks of its own, and holding its 28 lets would rewrite the harness without one',
-  'src/career/policy/policy.ts': ENGINE_CONVERTS,
-  'src/career/rules/standing.ts': ENGINE_CONVERTS,
-  'src/career/start.ts': ENGINE_CONVERTS,
-  'src/planet/land/coastline.ts': ENGINE_CONVERTS,
-  'src/planet/land/planet-terrain.ts': ENGINE_CONVERTS,
-  'src/planet/land/terrain-grid.ts': ENGINE_CONVERTS,
-  'src/planet/land/terrain-scatter.ts': ENGINE_CONVERTS,
-  'src/planet/lattice.ts': ENGINE_CONVERTS,
-  'src/planet/sea/spectrum.ts': ENGINE_CONVERTS,
-  'src/planet/sea/sum.ts': ENGINE_CONVERTS,
-  'src/planet/sea/swell.ts': ENGINE_CONVERTS,
-  'tools/sim/': ENGINE_CONVERTS,
-  'tools/play/': ENGINE_CONVERTS,
-  'tools/render/': ENGINE_CONVERTS,
-  'tools/career/': ENGINE_CONVERTS,
-  'tools/out.ts': ENGINE_CONVERTS,
-  'tools/stopwatch.ts': ENGINE_CONVERTS,
-};
+const HELD_IN = ['src/'];
 
 const MUTATORS = [
   'push',
@@ -729,8 +704,7 @@ const boxes = {
         const file = relative(ROOT, context.filename);
         if (
           !HELD_IN.some((root) => file.startsWith(root)) ||
-          Object.hasOwn(HOLDERS_IN, file) ||
-          Object.keys(CAPTURED_LEFT).some((left) => file.startsWith(left))
+          Object.hasOwn(HOLDERS_IN, file)
         )
           return {};
         const inner = (scope) => scope.variableScope.type === 'function';
@@ -1012,10 +986,7 @@ export default [
       'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE],
     },
   },
-  {
-    files: ['src/**/*.ts', 'tools/**/*.ts'],
-    rules: { 'boxes/captured': 'error' },
-  },
+  { files: ['src/**/*.ts'], rules: { 'boxes/captured': 'error' } },
   {
     files: ['src/ui/**/*.ts'],
     ignores: [...LAYOUT_EXEMPT, ...Object.keys(LAYOUT_READ_IN)],

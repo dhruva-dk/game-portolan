@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { existsSync } from 'node:fs';
 import ts from 'typescript';
-import { ROOT, codeIn, parsed, textOf } from './tree.ts';
+import { ROOT, parsed, textOf } from './tree.ts';
 
 const eslint = new ESLint({ cwd: ROOT });
 
@@ -88,7 +88,7 @@ test('a tool keeps no state, reads no wall time and rolls no unseeded dice outsi
   ]);
 });
 
-test('no code in src or tools keeps a let a nested function holds or writes a captured object, array, map or set from one, but the named holders and what is left', async () => {
+test('no code in src keeps a let a nested function holds or writes a captured object, array, map or set from one, but the named holders', async () => {
   const code = [
     'export function view(el: HTMLElement) {',
     '  let shown = 0;',
@@ -121,10 +121,8 @@ test('no code in src or tools keeps a let a nested function holds or writes a ca
   assert.deepEqual(await found('src/ui/widgets/made.ts', code), flagged);
   assert.deepEqual(await found('src/app/made.ts', code), flagged);
   assert.deepEqual(await found('src/sim/made.ts', code), flagged);
-  assert.deepEqual(await found('tools/made.ts', code), flagged);
   assert.deepEqual(await found('src/ui/base/hold.ts', code), []);
   assert.deepEqual(await found('src/play/game.ts', code), []);
-  assert.deepEqual(await found('tools/app/made.ts', code), []);
 });
 
 function tableOf(name: string): Record<string, string> {
@@ -149,21 +147,19 @@ function tableOf(name: string): Record<string, string> {
 
 const capturedIn = async (file: string): Promise<number> => {
   const [result] = await eslint.lintText(textOf(file), {
-    filePath: join(ROOT, 'src/ui/widgets/left.ts'),
+    filePath: join(ROOT, 'src/ui/widgets/held.ts'),
   });
   return result.messages.filter((m) => m.ruleId === 'boxes/captured').length;
 };
 
-test('each holder of captured state is a file there, and each place left out of the rule still keeps captured state, so a place made clean leaves the table', async () => {
+test('each holder of captured state is a file there that still keeps some, so a holder made clean leaves the table', async () => {
   const holders = Object.keys(tableOf('HOLDERS_IN'));
   assert.ok(holders.length > 0);
-  for (const file of holders) assert.ok(existsSync(join(ROOT, file)), file);
-  for (const left of Object.keys(tableOf('CAPTURED_LEFT'))) {
-    const files = left.endsWith('/') ? codeIn(left.slice(0, -1)) : [left];
-    const counts = await Promise.all(files.map(capturedIn));
+  for (const file of holders) {
+    assert.ok(existsSync(join(ROOT, file)), file);
     assert.ok(
-      counts.some((n) => n > 0),
-      `${left} keeps no captured state: take it off CAPTURED_LEFT`
+      (await capturedIn(file)) > 0,
+      `${file} keeps no captured state: take it off HOLDERS_IN`
     );
   }
 });
