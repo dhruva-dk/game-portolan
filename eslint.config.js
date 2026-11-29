@@ -76,12 +76,7 @@ const BOXES = {
     render: ['snapshot.ts'],
   },
   'ui/base': { 'ui/draw': ['ink.ts'] },
-  'ui/widgets': {
-    livery: ['livery.ts'],
-    render: ['snapshot.ts'],
-    'ui/draw': ALL,
-    'ui/base': ALL,
-  },
+  'ui/widgets': { livery: ['livery.ts'], 'ui/draw': ALL, 'ui/base': ALL },
   'ui/guide': {
     'ui/draw': ['ink.ts'],
     'ui/base': ALL,
@@ -110,7 +105,6 @@ const BOXES = {
   'ui/lobby': {
     math: ['scalar.ts', 'sphere.ts'],
     livery: ['livery.ts'],
-    planet: ['seeds.ts'],
     play: ['chart.ts'],
     render: ['snapshot.ts'],
     career: ['commands.ts', 'views/'],
