@@ -28,6 +28,52 @@ import type { SaveQueue } from './save.ts';
 import { trace } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
 import { topOf } from './lobby-frames.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
+
+export interface Lobbying {
+  readonly gone: boolean;
+  readonly chart: Chart | null;
+  readonly marks: PlanetMarks | null;
+  readonly aloft: boolean;
+  readonly built: boolean;
+  readonly uncovered: boolean;
+}
+
+export type LobbyingEvent =
+  | { readonly type: 'Left' }
+  | { readonly type: 'Charted'; readonly chart: Chart | null }
+  | { readonly type: 'Marked'; readonly marks: PlanetMarks }
+  | { readonly type: 'Aloft'; readonly on: boolean }
+  | { readonly type: 'Built' }
+  | { readonly type: 'Uncovered' };
+
+export const unlobbied = (uncovered: boolean): Lobbying => ({
+  gone: false,
+  chart: null,
+  marks: null,
+  aloft: false,
+  built: false,
+  uncovered,
+});
+
+export function lobbied(s: Lobbying, e: LobbyingEvent | Clocked): Lobbying {
+  switch (e.type) {
+    case 'Left':
+      return s.gone ? s : { ...s, gone: true };
+    case 'Charted':
+      return { ...s, chart: e.chart };
+    case 'Marked':
+      return { ...s, marks: e.marks };
+    case 'Aloft':
+      return s.aloft === e.on ? s : { ...s, aloft: e.on };
+    case 'Built':
+      return s.built ? s : { ...s, built: true };
+    case 'Uncovered':
+      return s.uncovered ? s : { ...s, uncovered: true };
+    default:
+      return s;
+  }
+}
 
 type Lobby = {
   open(screen: ScreenName, argument?: ScreenArgument): void;
@@ -47,7 +93,6 @@ export function runLobby(
   }
 ): Lobby {
   const { stage: s, play, audio, settings } = services;
-  let gone = false;
   const { game } = play;
   const repaint = painter(
     (look) => game.paint(look),
@@ -56,11 +101,6 @@ export function runLobby(
   game.wear(teamLivery(career.teams[YOURS]));
   game.arm(career.teams[YOURS].ships[0].gun);
   uiLayer();
-
-  let chart: Chart | null = null,
-    marks: PlanetMarks | null = null,
-    aloft = false,
-    built = false;
 
   const store = createLobbyStore(
     career,
@@ -79,6 +119,15 @@ export function runLobby(
     }
   );
   const { dispatch, world: now } = store;
+  const held = hold<Lobbying, LobbyingEvent>(
+    unlobbied(now().nav.flow !== null),
+    lobbied,
+    (was, is) => {
+      if (is.chart !== was.chart) redraw();
+      if (is.built && !was.built && now().nav.flow?.screen === 'paper')
+        paper.ready();
+    }
+  );
 
   const pricing = (person: number) => (edit: Edit | null) =>
     negotiationView(now().career, person, edit);
@@ -105,17 +154,15 @@ export function runLobby(
           )
         );
       },
-      planet(on) {
-        aloft = on;
-      },
+      planet: (on) => held.send({ type: 'Aloft', on }),
       jolt(kind) {
         game.jolt(kind);
         if (kind === 'painted')
           repaint(lookOf(teamLivery(now().career.teams[YOURS])), true);
       },
     },
-    chart: () => chart,
-    marks: () => marks,
+    chart: () => held.state.chart,
+    marks: () => held.state.marks,
   };
 
   const screens = createLobbyScreens(calls, settingsCalls(settings, audio), {
@@ -143,41 +190,38 @@ export function runLobby(
     world: now,
     pricing,
     stage: (camera) => game.stage(camera, true),
-    built: () => built,
+    built: () => held.state.built,
   });
 
   present();
   if (now().nav.flow !== null) loaded('result flow', pageHost.now);
 
-  const marked = planetMarks(s, now().career, play.place).then((m) => {
-    marks = m;
-  });
+  const marked = planetMarks(s, now().career, play.place).then((marks) =>
+    held.send({ type: 'Marked', marks })
+  );
 
-  void previewChart(planetSeed(now().career)).then((c) => {
-    chart = c;
-    redraw();
-  });
+  void previewChart(planetSeed(now().career)).then((chart) =>
+    held.send({ type: 'Charted', chart })
+  );
 
-  let uncovered = now().nav.flow !== null;
   if (now().nav.flow !== null) void o.ready();
   else
     void s.ready.then(() => {
-      uncovered = true;
+      held.send({ type: 'Uncovered' });
       return o.ready().then(() => lobby.arrive());
     });
   idleLoop(services, {
     layer: uiLayer(),
     screen: () =>
       topOf(now().nav)?.screen === 'settings' ? 'settings' : 'lobby',
-    tapped: () => !gone,
-    cued: () => uncovered,
-    sky: (dt, ground) => (aloft ? planet.step(dt, ground) : null),
+    tapped: () => !held.state.gone,
+    cued: () => held.state.uncovered,
+    sky: (dt, ground) => (held.state.aloft ? planet.step(dt, ground) : null),
   });
 
-  const settled = Promise.all([marked, s.ready]).then(() => {
-    built = true;
-    if (now().nav.flow?.screen === 'paper') paper.ready();
-  });
+  const settled = Promise.all([marked, s.ready]).then(() =>
+    held.send({ type: 'Built' })
+  );
 
   return {
     open: (name, argument) => calls.open(name, argument),
@@ -185,7 +229,7 @@ export function runLobby(
     settled,
     leave() {
       trace('nav', 'leaving the lobby for the race', now().nav);
-      gone = true;
+      held.send({ type: 'Left' });
       const layer = uiLayer();
       return Promise.all(
         Array.from(layer.children).map(

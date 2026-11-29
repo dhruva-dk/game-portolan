@@ -521,8 +521,6 @@ const HOLDERS_IN = {
 
 const HELD_IN = ['src/ui/', 'src/app/'];
 
-const CAPTURED_LEFT = ['src/app/lobby-scene.ts'];
-
 const MUTATORS = [
   'push',
   'pop',
@@ -984,7 +982,6 @@ export default [
   },
   {
     files: ['src/ui/**/*.ts', 'src/app/**/*.ts'],
-    ignores: CAPTURED_LEFT,
     rules: { 'boxes/captured': 'error' },
   },
   {
