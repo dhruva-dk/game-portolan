@@ -1,4 +1,4 @@
-import { PIVOT_Z, buildShip } from './build.ts';
+import { PIVOT_Z, type ShipMesh } from './build.ts';
 import { CLOTH } from './kit.ts';
 import { SCALE } from './lines.ts';
 import type { SailGrid } from './sails.ts';
@@ -25,12 +25,8 @@ export function pinned(
   return j === 0 || (j === nv && (i === 0 || i === nu));
 }
 
-let cut: Canvas | null = null;
-
-export function cutCanvas(): Canvas {
-  if (cut) return cut;
-  const ship = buildShip(0),
-    cloth = ship.cloth,
+export function cutCanvas(ship: ShipMesh): Canvas {
+  const cloth = ship.cloth,
     n = cloth.vertices;
   const rest = new Float32Array(n * XYZW),
     grid = new Float32Array(n * XYZW),
@@ -101,6 +97,5 @@ export function cutCanvas(): Canvas {
       if (rest[(g.first + k) * 4 + 3] === 1)
         cell.set([from[k] + g.first, reach[k]], (g.first + k) * XYZW + 2);
   }
-  cut = { count: n, grids: ship.sails, rest, grid, cell, mast };
-  return cut;
+  return { count: n, grids: ship.sails, rest, grid, cell, mast };
 }

@@ -4,6 +4,7 @@ import {
   MeshBasicNodeMaterial,
   type Texture,
 } from 'three/webgpu';
+import type { ShipMesh } from '../ship/build.ts';
 import {
   Discard,
   Fn,
@@ -120,10 +121,11 @@ export function createWater(
   ground: Ground,
   wind: Wind,
   ships: number,
+  caster: ShipMesh,
   shows: SeaShows = 'water'
 ) {
   const waves = createWaves();
-  const wake = createWake(view, sky, ships);
+  const wake = createWake(view, sky, ships, caster);
   const hulls = createHulls();
   const optics = createOptics(sky, view);
   const claims = createClaims(ships);

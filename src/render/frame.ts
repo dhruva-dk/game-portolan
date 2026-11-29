@@ -42,6 +42,7 @@ import { createTerrainMesh, terrainSeen } from './land/terrain-mesh.ts';
 import { castOn, createShadow, shadowDrawn } from './land/shadow.ts';
 import { createView, viewSeen } from './view/view.ts';
 import { createWater, type SeaShows } from './water/water.ts';
+import { buildShips } from './ship/build.ts';
 import {
   createFleet,
   fleetDrawn,
@@ -163,12 +164,14 @@ export function createFrame(
   const scene = new Scene();
   scene.backgroundNode = sky.background;
   const ground = createGround(world.seed, world.land);
+  const ships = buildShips();
   const water = createWater(
     view,
     sky.light,
     ground,
     world.wind,
     options.fleet,
+    ships[2],
     options.sea
   );
   const shadow = createShadow();
@@ -178,7 +181,7 @@ export function createFrame(
   const terrain = createTerrainMesh(view, ground, sand, world.land);
   const groves = createGroves(world, view, light);
   castOn(shadow, ...groves.casters);
-  const fleet = createFleet(light, world.wind, options.fleet);
+  const fleet = createFleet(light, world.wind, options.fleet, ships);
   fleetPin(fleet, options.lod);
   fleetSimulate(fleet, options.cloth);
   const arms = createArms(light, options.fleet);

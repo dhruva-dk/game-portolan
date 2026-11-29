@@ -52,7 +52,7 @@ import {
   QUAD_CORNERS,
   QUAD_TRIANGLES,
 } from '../gpu.ts';
-import { PIVOT_Z, buildShip } from '../ship/build.ts';
+import { PIVOT_Z, type ShipMesh } from '../ship/build.ts';
 import { THROUGH } from '../ship/materials.ts';
 import { WATERLINE } from '../ship/waterline.ts';
 import { lay, type WakePoint } from './wake-points.ts';
@@ -251,7 +251,12 @@ export interface Wake {
   ) => number;
 }
 
-export function createWake(view: View, sky: Sky, capacity: number): Wake {
+export function createWake(
+  view: View,
+  sky: Sky,
+  capacity: number,
+  caster: ShipMesh
+): Wake {
   const target = new RenderTarget(SIZE, SIZE, {
     type: HalfFloatType,
     format: RGBAFormat,
@@ -453,7 +458,6 @@ export function createWake(view: View, sky: Sky, capacity: number): Wake {
     )
   );
 
-  const caster = buildShip(2);
   const shadowGeometry = new InstancedBufferGeometry();
   {
     const parts = [

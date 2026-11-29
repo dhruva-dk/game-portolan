@@ -31,7 +31,7 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 
-const canvas = cutCanvas();
+const canvas = cutCanvas(buildShip(0));
 const vec = (a: Float32Array, k: number): Vec3 => [
   a[k * 4],
   a[k * 4 + 1],

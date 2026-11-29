@@ -32,6 +32,7 @@ import type { Compute } from '../gpu.ts';
 import type { Vec3 } from '../../math/sphere.ts';
 import { PLACES } from './places.ts';
 import { cutCanvas } from './canvas.ts';
+import type { ShipMesh } from './build.ts';
 import { CLOTH } from './kit.ts';
 import {
   maxInt,
@@ -141,8 +142,8 @@ export interface Cloth {
   live: boolean;
 }
 
-export function createCloth(): Cloth {
-  const canvas = cutCanvas(),
+export function createCloth(ship: ShipMesh): Cloth {
+  const canvas = cutCanvas(ship),
     n = canvas.count,
     total = PLACES * n;
   const X = instancedArray(total, 'vec4'),

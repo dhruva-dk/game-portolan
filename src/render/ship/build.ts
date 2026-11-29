@@ -38,7 +38,7 @@ export interface Packed {
   bytesPerVertex: number;
 }
 
-interface ShipMesh {
+export interface ShipMesh {
   body: Packed;
   cloth: Packed;
   ropes: Packed;
@@ -103,11 +103,7 @@ function pack(
   };
 }
 
-const cache = new Map<number, ShipMesh>();
-
 export function buildShip(k: number): ShipMesh {
-  const hit = cache.get(k);
-  if (hit) return hit;
   const D: Detail = DETAILS[k];
   const body = new Acc(),
     cloth = new Acc(),
@@ -134,6 +130,8 @@ export function buildShip(k: number): ShipMesh {
     triangles:
       packed.body.triangles + packed.cloth.triangles + packed.ropes.triangles,
   };
-  cache.set(k, ship);
   return ship;
 }
+
+export const buildShips = (): readonly ShipMesh[] =>
+  DETAILS.map((_, k) => buildShip(k));

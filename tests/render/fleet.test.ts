@@ -31,6 +31,7 @@ Object.assign(globalThis, { OffscreenCanvas: Canvas, Path2D: class {} });
 const { createFleet, fleetDrop, fleetSet, fleetShips } = await import(
   '../../src/render/ship/fleet.ts'
 );
+const { buildShips } = await import('../../src/render/ship/build.ts');
 
 const light = new Proxy({}, { get: () => () => vec3(0, 0, 0) }) as Light;
 const still = (_p: Vec3, out: [number, number, number] = [0, 0, 0]) => out;
@@ -52,7 +53,7 @@ const poseAt = (x: number) => {
 };
 
 test('the fleet hands back each ship set that is shown and afloat, with its pose, its velocity and its look', () => {
-  const fleet = createFleet(light, still, 4);
+  const fleet = createFleet(light, still, 4, buildShips());
   fleetSet(fleet, 0, poseAt(1), lookOf(1), {
     velocity: [1, 2, 3],
     afloat: true,
@@ -76,7 +77,7 @@ test('the fleet hands back each ship set that is shown and afloat, with its pose
 });
 
 test('the fleet keeps its own copy of what it was set: a draw reused after its frame does not move the ship it holds', () => {
-  const fleet = createFleet(light, still, 2);
+  const fleet = createFleet(light, still, 2, buildShips());
   const pose = poseAt(1),
     velocity: [number, number, number] = [1, 2, 3];
   fleetSet(fleet, 0, pose, lookOf(1), { velocity });

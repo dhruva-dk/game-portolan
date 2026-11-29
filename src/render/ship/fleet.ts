@@ -32,7 +32,7 @@ import {
 } from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
 import { PLACES, assignPlaces, type Place } from './places.ts';
-import { buildShip, type Packed } from './build.ts';
+import type { Packed, ShipMesh } from './build.ts';
 import {
   clothDue,
   clothSet,
@@ -143,9 +143,14 @@ export interface Fleet {
   simulating: boolean;
 }
 
-export function createFleet(light: Light, wind: Wind, capacity: number): Fleet {
+export function createFleet(
+  light: Light,
+  wind: Wind,
+  capacity: number,
+  ships: readonly ShipMesh[]
+): Fleet {
   const pixel = uniform(PIXEL);
-  const cloth = createCloth();
+  const cloth = createCloth(ships[0]);
   const materials = createShipMaterials(light, pixel, cloth);
   const lists = Array.from(
     { length: levels },
@@ -155,7 +160,7 @@ export function createFleet(light: Light, wind: Wind, capacity: number): Fleet {
     new InstancedInterleavedBuffer(list, STRIDE).setUsage(DynamicDrawUsage)
   );
   const draws = instances.map((buffer, k) => {
-    const ship = buildShip(k),
+    const ship = ships[k],
       parts = [ship.body, ship.cloth, ship.ropes] as const;
     const made = [materials.body, materials.cloth, materials.ropes] as const;
     return PARTS.flatMap((part, j) =>
