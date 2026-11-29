@@ -35,3 +35,16 @@ export function keptSettings(store: Store | null): Kept {
 }
 export const keepSettings = (store: Store | null, s: Settings | Kept) =>
   keep(store, KEYS.settings, { ...keptSettings(store), ...s });
+
+export function createSettings(store: Store | null) {
+  let kept = keptSettings(store);
+  return {
+    get: (): Kept => kept,
+    set(next: Partial<Kept>) {
+      kept = { ...kept, ...next };
+      keepSettings(store, kept);
+    },
+  };
+}
+
+export type DeviceSettings = ReturnType<typeof createSettings>;

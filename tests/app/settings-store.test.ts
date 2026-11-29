@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  createSettings,
   keepSettings,
   keptSettings,
   type Store,
@@ -84,4 +85,23 @@ test('the settings sheet keeps its four under the same key without losing the me
     Object.keys(JSON.parse(store.items.get('portolan.settings') ?? '')).sort(),
     ['leftHanded', 'music', 'sensitivity', 'sound', 'stats']
   );
+});
+
+test('the device settings read what was kept, and a change is kept at once and merged into what is held', () => {
+  const store = memory();
+  keepSettings(store, HERS);
+  const settings = createSettings(store);
+  assert.deepEqual(settings.get(), HERS);
+  settings.set({ sound: 0.1 });
+  assert.deepEqual(settings.get(), { ...HERS, sound: 0.1 });
+  assert.deepEqual(keptSettings(store), { ...HERS, sound: 0.1 });
+  const { sound, music, leftHanded, sensitivity } = DEFAULT;
+  settings.set({ sound, music, leftHanded, sensitivity });
+  assert.deepEqual(settings.get(), { ...DEFAULT, stats: true });
+});
+
+test('device settings on a store that refuses still hold the change for this visit', () => {
+  const settings = createSettings(refusing);
+  settings.set({ leftHanded: true });
+  assert.equal(settings.get().leftHanded, true);
 });
