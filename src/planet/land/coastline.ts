@@ -5,30 +5,40 @@ const FEWEST_CORNERS = 3;
 
 export const BLOCK = 16;
 
+interface Crossings {
+  shore: ArrayLike<number>;
+  points: Map<number, Vec3>;
+  ring: number[];
+}
+
+function crossing({ shore, points }: Crossings, a: number, b: number): number {
+  const key = a < b ? a * CELLS + b : b * CELLS + a;
+  if (!points.has(key)) {
+    const t = shore[a] / (shore[a] - shore[b]),
+      p = centerOf(a),
+      q = centerOf(b);
+    points.set(
+      key,
+      normalize([
+        p[0] + (q[0] - p[0]) * t,
+        p[1] + (q[1] - p[1]) * t,
+        p[2] + (q[2] - p[2]) * t,
+      ])
+    );
+  }
+  return key;
+}
+
+const side = (cr: Crossings, k: number): number =>
+  crossing(cr, cr.ring[k], cr.ring[(k + 1) % cr.ring.length]);
+
 export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
   const land = (c: number) => shore[c] < 0;
-  const points = new Map<number, Vec3>();
-  const crossing = (a: number, b: number) => {
-    const key = a < b ? a * CELLS + b : b * CELLS + a;
-    if (!points.has(key)) {
-      const t = shore[a] / (shore[a] - shore[b]),
-        p = centerOf(a),
-        q = centerOf(b);
-      points.set(
-        key,
-        normalize([
-          p[0] + (q[0] - p[0]) * t,
-          p[1] + (q[1] - p[1]) * t,
-          p[2] + (q[2] - p[2]) * t,
-        ])
-      );
-    }
-    return key;
-  };
+  const cr: Crossings = { shore, points: new Map(), ring: [] };
+  const { points, ring } = cr;
   const per = N / block,
     blocks = new Map<number, number[]>();
   const met = new Set<string>();
-  const ring: number[] = [];
   for (let f = 0; f < CUBE_FACES; f++) {
     for (let j = -1; j < N; j++) {
       for (let i = -1; i < N; i++) {
@@ -52,21 +62,31 @@ export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
           if (met.has(key)) continue;
           met.add(key);
         }
-        const side = (k: number) =>
-          crossing(ring[k], ring[(k + 1) % ring.length]);
         const own =
           f * per * per +
           Math.floor(Math.max(0, j) / block) * per +
           Math.floor(Math.max(0, i) / block);
         let segs = blocks.get(own);
         if (!segs) blocks.set(own, (segs = []));
-        if (crossed.length === 2) segs.push(side(crossed[0]), side(crossed[1]));
+        if (crossed.length === 2)
+          segs.push(side(cr, crossed[0]), side(cr, crossed[1]));
         else {
           let middle = 0;
           for (const c of ring) middle += shore[c];
           if (land(ring[0]) === middle < 0)
-            segs.push(side(0), side(1), side(2), side(LAST_SIDE));
-          else segs.push(side(LAST_SIDE), side(0), side(1), side(2));
+            segs.push(
+              side(cr, 0),
+              side(cr, 1),
+              side(cr, 2),
+              side(cr, LAST_SIDE)
+            );
+          else
+            segs.push(
+              side(cr, LAST_SIDE),
+              side(cr, 0),
+              side(cr, 1),
+              side(cr, 2)
+            );
         }
       }
     }
