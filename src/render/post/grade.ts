@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import { DAWN_MIST, STORM_SLATE, type Rgb } from '../palette.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
-import * as scalar from '../../world/scalar.ts';
+import * as scalar from '../../math/scalar.ts';
 
 interface Look {
   exposure: number;

@@ -17,9 +17,9 @@ import {
 } from 'three/tsl';
 import { LIGHTNING, tint } from '../palette.ts';
 import type { StormDraw } from '../snapshot.ts';
-import { hash01 } from '../../world/random.ts';
-import { clamp } from '../../world/scalar.ts';
-import { R, type Vec3 } from '../../world/sphere.ts';
+import { hash01 } from '../../math/random.ts';
+import { clamp } from '../../math/scalar.ts';
+import { R, type Vec3 } from '../../math/sphere.ts';
 import { BASE } from './storm-field.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 

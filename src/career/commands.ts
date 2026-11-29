@@ -1,6 +1,6 @@
-import type { GunKind } from '../sim/kinds.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import type { MatchResult } from '../sim/result.ts';
-import type { Livery } from '../world/livery.ts';
+import type { Livery } from '../livery/livery.ts';
 import {
   PHASES,
   type Focus,

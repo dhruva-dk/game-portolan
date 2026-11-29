@@ -1,6 +1,6 @@
 import type { Thumbs } from '../../play/player.ts';
-import { clamp } from '../../world/scalar.ts';
-import { view } from '../base/ui.ts';
+import { clamp } from '../../math/scalar.ts';
+import { view } from '../base/page.ts';
 import { aimed } from './aim.ts';
 import { trace } from '../base/trace.ts';
 

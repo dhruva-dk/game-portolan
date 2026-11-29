@@ -1,4 +1,4 @@
-import { DYES, EMBLEMS, PATTERNS, type Livery } from '../../world/livery.ts';
+import { DYES, EMBLEMS, PATTERNS, type Livery } from '../../livery/livery.ts';
 import type { Reason } from '../commands.ts';
 import { repaintRefusal } from '../repaint.ts';
 import { sameLivery } from '../start.ts';

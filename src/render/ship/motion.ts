@@ -3,7 +3,7 @@ import {
   poseOut,
   type PoseOut,
   type ShipPose,
-} from '../../world/pose.ts';
+} from '../../sim/pose.ts';
 import {
   add,
   cross,
@@ -15,8 +15,8 @@ import {
   scale,
   type Out3,
   type Vec3,
-} from '../../world/sphere.ts';
-import { clamp, smoothstep } from '../../world/scalar.ts';
+} from '../../math/sphere.ts';
+import { clamp, smoothstep } from '../../math/scalar.ts';
 import { port } from './mount.ts';
 
 const G = 9.81;

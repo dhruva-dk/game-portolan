@@ -10,7 +10,7 @@ import {
   type SponsorRow,
 } from '../state.ts';
 import { LEAGUE } from '../tuning.ts';
-import type { Livery } from '../../world/livery.ts';
+import type { Livery } from '../../livery/livery.ts';
 import type { Sailor } from './ship.ts';
 
 export type TeamMark = {

@@ -1,5 +1,5 @@
 import { attribute, vec2 } from 'three/tsl';
-import type { Vec3 } from '../../world/sphere.ts';
+import type { Vec3 } from '../../math/sphere.ts';
 
 export const SLOTS = [
   'shipAt',

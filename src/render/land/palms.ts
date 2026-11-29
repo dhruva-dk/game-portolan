@@ -28,9 +28,9 @@ import {
   type Rgb,
   type Tones,
 } from '../palette.ts';
-import { random } from '../../world/random.ts';
-import type { Palm } from '../../world/terrain-scatter.ts';
-import type { Chart } from '../../world/sphere.ts';
+import { random } from '../../math/random.ts';
+import type { Palm } from '../../planet/land/terrain-scatter.ts';
+import type { Chart } from '../../math/sphere.ts';
 import type { Light } from '../sky/light.ts';
 import {
   createInstances,

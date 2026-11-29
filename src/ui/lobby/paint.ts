@@ -1,22 +1,22 @@
-import { beat } from '../base/beat.ts';
+import { beat } from '../base/beats.ts';
 import type { PaintEdit, PaintView } from '../../career/views/paint.ts';
-import { pressable, ribbon } from '../base/button.ts';
-import { grouped } from '../base/grouped.ts';
-import { MOTION, SPACE, TYPE } from '../base/house.ts';
-import { liveryColors } from '../base/emblem.ts';
-import { INK, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
+import { pressable, ribbon } from '../widgets/button.ts';
+import { grouped } from '../base/number-text.ts';
+import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { liveryColors } from '../draw/emblem.ts';
+import { INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
 import {
   LIVERY_HEIGHT,
   bindLivery,
   liveryFace,
   setLivery,
   type LiveryPick,
-} from '../base/livery.ts';
-import { dyePot } from '../base/marks.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, screen } from '../base/ui.ts';
-import { measured, word } from '../base/word.ts';
+} from '../widgets/livery.ts';
+import { dyePot } from '../draw/marks.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, screen } from '../base/page.ts';
+import { measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 
 const PAD = SPACE.pad;

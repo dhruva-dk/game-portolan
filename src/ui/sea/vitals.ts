@@ -1,6 +1,6 @@
 import type { Status } from '../../play/player.ts';
-import { clamp } from '../../world/scalar.ts';
-import { MOTION } from '../base/house.ts';
+import { clamp } from '../../math/scalar.ts';
+import { MOTION } from '../base/tokens.ts';
 import {
   INK,
   PAPER,
@@ -10,7 +10,7 @@ import {
   r2,
   slip,
   svgNode,
-} from '../base/ink.ts';
+} from '../draw/ink.ts';
 
 export const VITALS = { w: 116, h: 60 } as const;
 

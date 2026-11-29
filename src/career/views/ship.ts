@@ -1,4 +1,4 @@
-import { KINDS, type GunKind } from '../../sim/kinds.ts';
+import { KINDS, type GunKind } from '../../sim/gun-kinds.ts';
 import {
   buildPrice,
   buildRefusal,

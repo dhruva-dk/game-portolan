@@ -1,4 +1,4 @@
-import type { Rise } from '../world/planet.ts';
+import type { Rise } from '../planet/land/planet.ts';
 import {
   R,
   add,
@@ -8,10 +8,10 @@ import {
   normalize,
   scale,
   type Vec3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 import { SHIP } from './handling.ts';
 import type { ShipState } from './ship.ts';
-import type { Depth } from './shoal.ts';
+import type { Depth } from './grounding.ts';
 
 export interface Sight {
   from: Vec3;

@@ -9,29 +9,29 @@ import {
   type Rig,
   type Stepped,
 } from '../sim/engine.ts';
-import { STEP, blendPose } from '../sim/fixed.ts';
+import { STEP, blendPose } from '../sim/fixed-step.ts';
 import { pose, ride, settled, type Ride } from '../sim/ride.ts';
 import { shipAt, type ShipState } from '../sim/ship.ts';
-import type { Hands } from '../sim/hands.ts';
+import type { Hands } from '../sim/controls.ts';
 import { wearOf } from '../sim/health.ts';
 import { indexed } from '../sim/indexed.ts';
-import type { GunKind, Rarity } from '../sim/kinds.ts';
+import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
 import { PLAYER } from '../sim/match.ts';
-import type { Memory } from '../sim/bot.ts';
-import type { Sighter } from '../sim/orders.ts';
+import type { Memory } from '../sim/bot/bot.ts';
+import type { Sighter } from '../sim/crew-orders.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import type { Berthed, Waters } from '../sim/waters.ts';
+import type { Berthed, Waters } from '../sim/depths.ts';
 import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
-import type { Hull } from '../world/swell.ts';
-import type { PoseOut, ShipPose } from '../world/pose.ts';
-import { hash } from '../world/random.ts';
-import { R, add, scale, type Vec3 } from '../world/sphere.ts';
-import { EMBLEMS, LIVERY, type Livery } from '../world/livery.ts';
+import type { Hull } from '../planet/sea/swell.ts';
+import type { PoseOut, ShipPose } from '../sim/pose.ts';
+import { hash } from '../math/random.ts';
+import { R, add, scale, type Vec3 } from '../math/sphere.ts';
+import { EMBLEMS, LIVERY, type Livery } from '../livery/livery.ts';
 import type { Race } from './player.ts';
-import { lookOf, worn } from './colors.ts';
-import { createDrawing } from './drawing.ts';
-import { createHeld } from './held.ts';
-import { createLog, NOTHING_DONE } from './moments.ts';
+import { lookOf, worn } from './livery-look.ts';
+import { createDrawing } from './draw-list.ts';
+import { createHeld } from './territory-changes.ts';
+import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
 import { sinking } from './sinking.ts';
 

@@ -45,7 +45,7 @@ import {
   type Vec4Node,
 } from '../tsl.ts';
 import { RAYLEIGH, type Tables } from './tables.ts';
-import * as scalar from '../../world/scalar.ts';
+import * as scalar from '../../math/scalar.ts';
 
 const fall = (a: number, b: number, x: FloatNode): FloatNode =>
   float(1).sub(smoothstep(a, b, x));

@@ -12,7 +12,7 @@ import {
   place,
   type Chart,
   type Vec3,
-} from '../../world/sphere.ts';
+} from '../../math/sphere.ts';
 
 function onSphere(
   chart: Chart,

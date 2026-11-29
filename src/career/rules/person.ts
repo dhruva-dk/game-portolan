@@ -1,4 +1,4 @@
-import { clamp } from '../../world/scalar.ts';
+import { clamp } from '../../math/scalar.ts';
 import { pick, uniform, whole } from '../draw.ts';
 import { personName } from '../names.ts';
 import {

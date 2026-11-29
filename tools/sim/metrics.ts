@@ -1,10 +1,10 @@
-import type { GunKind, Rarity } from '../../src/sim/kinds.ts';
+import type { GunKind, Rarity } from '../../src/sim/gun-kinds.ts';
 import { debugOf, type Stepped } from '../../src/sim/engine.ts';
-import type { Memory } from '../../src/sim/bot.ts';
-import { BOT, type Mode } from '../../src/sim/captain.ts';
+import type { Memory } from '../../src/sim/bot/bot.ts';
+import { BOT, type Mode } from '../../src/sim/bot/context.ts';
 import { GUNS, SHIP } from '../../src/sim/handling.ts';
 import { PIECE } from '../../src/sim/loot.ts';
-import { distance, type Vec3 } from '../../src/world/sphere.ts';
+import { distance, type Vec3 } from '../../src/math/sphere.ts';
 import { bandOf, type Band, type Fired, type Sunk } from './figures.ts';
 import type { State } from './match.ts';
 

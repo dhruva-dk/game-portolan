@@ -1,22 +1,22 @@
-import type { World } from '../world/environment.ts';
-import { fixedClock } from '../sim/fixed.ts';
+import type { World } from '../planet/world.ts';
+import { fixedClock } from '../sim/fixed-step.ts';
 import type { Crew } from '../sim/battle.ts';
 import { laid, reloadOf, spreadOf, type Gun, type Laying } from '../sim/gun.ts';
 import { charged } from '../sim/gust.ts';
 import { GUN, GUNS } from '../sim/handling.ts';
 import { SHIELD } from '../sim/tuning.ts';
-import { progress } from '../sim/hold.ts';
+import { progress } from '../sim/heal-slots.ts';
 import { toEdge } from '../sim/storm.ts';
-import { calmShare, regainRate } from '../sim/holding.ts';
+import { calmShare, regainRate } from '../sim/territory-regain.ts';
 import { sunk } from '../sim/health.ts';
 import { RIDE } from '../sim/ride.ts';
 import { PLAYER } from '../sim/match.ts';
-import type { Vessel } from '../sim/contact.ts';
+import type { Vessel } from '../sim/collision.ts';
 import type { Helm, ShipState } from '../sim/ship.ts';
 import type { Eye, LootDraw, Snapshot, StormDraw } from '../render/snapshot.ts';
-import { createSwell } from '../world/swell.ts';
-import type { Anchor } from '../world/lattice.ts';
-import type { ShipPose } from '../world/pose.ts';
+import { createSwell } from '../planet/sea/swell.ts';
+import type { Anchor } from '../planet/lattice.ts';
+import type { ShipPose } from '../sim/pose.ts';
 import {
   R,
   add,
@@ -26,7 +26,7 @@ import {
   normalize,
   scale,
   type Vec3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 import {
   PLAYER_SHIP,
   IDLE,
@@ -55,22 +55,22 @@ import {
   type Framing,
   type Orbit,
   type PartType,
-} from './anchorage.ts';
-import { ARRIVAL, arriving } from './arrival.ts';
-import { createChase } from './chase.ts';
-import { placed, type Point, type View as Viewport } from './lens.ts';
-import { finale, type Ending } from './finale.ts';
-import { see, seenOf } from './moments.ts';
-import { CAMERA, answerTo, createShake } from './shake.ts';
+} from './lobby-camera.ts';
+import { ARRIVAL, arriving } from './arrival-camera.ts';
+import { createChase } from './chase-camera.ts';
+import { placed, type Point, type View as Viewport } from './projection.ts';
+import { finale, type Ending } from './ending-camera.ts';
+import { see, seenOf } from './deeds.ts';
+import { CAMERA, answerTo, createShake } from './camera-shake.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
-import { createStops, stopFor } from './stops.ts';
+import { createStops, stopFor } from './hit-stops.ts';
 import { createState, debugOf, type Berth } from './state.ts';
 import type { Rig } from '../sim/engine.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import { watered, type Berthed, type Soundings } from '../sim/waters.ts';
-import type { Livery } from '../world/livery.ts';
-import { STEP } from '../sim/fixed.ts';
+import { watered, type Berthed, type Soundings } from '../sim/depths.ts';
+import type { Livery } from '../livery/livery.ts';
+import { STEP } from '../sim/fixed-step.ts';
 
 export interface DebugDamage {
   wear: 0 | 1 | 2;

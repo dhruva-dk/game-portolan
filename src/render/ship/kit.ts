@@ -1,5 +1,5 @@
 import { Matrix3, Matrix4, Quaternion, Euler, Vector3 } from 'three/webgpu';
-import { lerp } from '../../world/scalar.ts';
+import { lerp } from '../../math/scalar.ts';
 
 export const V = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 export const range = (a: number, b: number, n: number): number[] =>

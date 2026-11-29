@@ -21,7 +21,7 @@ import {
 } from 'three/tsl';
 import type { StormDraw } from '../snapshot.ts';
 import type { View } from '../view/view.ts';
-import { R, type Vec3 } from '../../world/sphere.ts';
+import { R, type Vec3 } from '../../math/sphere.ts';
 import { createBolt } from './storm-bolt.ts';
 import { BASE, TOP, createStormField, type FieldLight } from './storm-field.ts';
 import type { BoolNode, FloatNode, Vec3Node } from '../tsl.ts';

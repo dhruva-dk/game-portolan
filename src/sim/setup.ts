@@ -1,4 +1,4 @@
-import type { GunKind } from './kinds.ts';
+import type { GunKind } from './gun-kinds.ts';
 
 export type DriverStats = {
   gunnery: number;

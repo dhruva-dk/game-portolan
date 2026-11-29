@@ -1,6 +1,6 @@
-import { RARITIES, type Rarity } from '../../sim/kinds.ts';
-import { clamp } from '../../world/scalar.ts';
-import { GILT, INK, WASH, alpha, glyph, paperDisc, slip } from '../base/ink.ts';
+import { RARITIES, type Rarity } from '../../sim/gun-kinds.ts';
+import { clamp } from '../../math/scalar.ts';
+import { GILT, INK, WASH, alpha, glyph, paperDisc, slip } from '../draw/ink.ts';
 
 export const SLOT = 50;
 const SLOT_GAP = 10,

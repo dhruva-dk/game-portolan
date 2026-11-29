@@ -1,11 +1,11 @@
-import { rise } from '../base/sheet.ts';
+import { rise } from '../widgets/sheet.ts';
 import {
   createSettingsSheet,
   type LobbyRows,
   type SettingsPort,
-} from '../base/settings.ts';
-import { SIZE } from '../base/house.ts';
-import { piece, screen } from '../base/ui.ts';
+} from '../widgets/settings.ts';
+import { SIZE } from '../base/tokens.ts';
+import { piece, screen } from '../base/page.ts';
 
 export function createSettingsScreen(port: SettingsPort, lobby: LobbyRows) {
   const el = screen();

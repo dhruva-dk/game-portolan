@@ -1,6 +1,6 @@
-import type { GunKind, Rarity } from '../sim/kinds.ts';
+import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
 import { GUST_METER, HEAL } from '../sim/tuning.ts';
-import type { Vec3 } from '../world/sphere.ts';
+import type { Vec3 } from '../math/sphere.ts';
 
 export interface Thumbs {
   stick: { x: number; y: number; center: [number, number] | null } | null;
@@ -75,7 +75,7 @@ export interface Mate {
 
 export const PLAYER_SHIP = 0;
 
-export type { GunKind } from '../sim/kinds.ts';
+export type { GunKind } from '../sim/gun-kinds.ts';
 export const HEAL_SLOTS = HEAL.slots;
 export const GUST_NOTCH = GUST_METER.least;
 

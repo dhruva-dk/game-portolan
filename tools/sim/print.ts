@@ -1,5 +1,5 @@
-import { EVEN } from '../../src/sim/even.ts';
-import { RARITIES } from '../../src/sim/kinds.ts';
+import { EVEN } from '../../src/sim/even-setup.ts';
+import { RARITIES } from '../../src/sim/gun-kinds.ts';
 import type { Duel, DuelScenario } from './duel.ts';
 import {
   BANDS,

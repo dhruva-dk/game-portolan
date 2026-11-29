@@ -8,9 +8,9 @@ import {
   mergeVertices,
   toCreasedNormals,
 } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createNoise3 } from '../../world/noise3.ts';
-import { random } from '../../world/random.ts';
-import { smoothstep } from '../../world/scalar.ts';
+import { createNoise3 } from '../../math/noise3.ts';
+import { random } from '../../math/random.ts';
+import { smoothstep } from '../../math/scalar.ts';
 
 const CREASE = 0.6;
 

@@ -18,7 +18,7 @@ import {
 import type { Sky } from '../sky/sky.ts';
 import type { Charts } from '../view/charts.ts';
 import type { View } from '../view/view.ts';
-import { CASCADES, LONG, SIZE } from '../../world/cascades.ts';
+import { CASCADES, LONG, SIZE } from '../../planet/sea/cascades.ts';
 import { N_WATER } from './optics.ts';
 import { CURVED, type Waves } from './waves.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';

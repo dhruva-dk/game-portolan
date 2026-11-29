@@ -1,5 +1,5 @@
-import { clamp } from '../../world/scalar.ts';
-import { INK, LIGHT } from '../base/ink.ts';
+import { clamp } from '../../math/scalar.ts';
+import { INK, LIGHT } from '../draw/ink.ts';
 
 interface Flash {
   color: string;

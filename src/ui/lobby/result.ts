@@ -5,20 +5,20 @@ import type {
   ResultView,
   TeamMark,
 } from '../../career/views/result.ts';
-import { coinTicks, createBeats, type Beat } from '../base/beat.ts';
-import { emblemAt, liveryColors } from '../base/emblem.ts';
-import { grouped } from '../base/grouped.ts';
-import { portrait, uncle } from '../base/gull.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
-import { GILT, INK, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { laurel } from '../base/marks.ts';
-import { sponsorCloth } from '../base/pennant.ts';
-import { sheet } from '../base/sheet.ts';
-import { counted, createTicker, type Count } from '../base/ticker.ts';
+import { coinTicks, createBeats, type Beat } from '../base/beats.ts';
+import { emblemAt, liveryColors } from '../draw/emblem.ts';
+import { grouped } from '../base/number-text.ts';
+import { portrait, uncle } from '../draw/gull.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { GILT, INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { laurel } from '../draw/marks.ts';
+import { sponsorCloth } from '../draw/pennant.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { counted, createTicker, type Count } from '../base/count-up.ts';
 import { onTap } from '../base/touch.ts';
-import { piece, placed, screen } from '../base/ui.ts';
-import { fitted, label, measured, word } from '../base/word.ts';
+import { piece, placed, screen } from '../base/page.ts';
+import { fitted, label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 
 const RACE = { w: 520, h: 340 } as const;

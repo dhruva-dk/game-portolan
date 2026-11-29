@@ -1,6 +1,6 @@
 import { Vector3 } from 'three/webgpu';
 import type { Detail } from './detail.ts';
-import { lerp, smoothstep } from '../../world/scalar.ts';
+import { lerp, smoothstep } from '../../math/scalar.ts';
 import {
   Acc,
   KIND,

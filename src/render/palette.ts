@@ -1,5 +1,5 @@
-import { hexToLinear as ink, luma, type Rgb } from '../world/color.ts';
-import { MARKS } from '../world/livery.ts';
+import { hexToLinear as ink, luma, type Rgb } from '../math/color.ts';
+import { MARKS } from '../livery/livery.ts';
 
 export type { Rgb };
 export interface Tones {

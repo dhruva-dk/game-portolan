@@ -17,8 +17,8 @@ import {
   vec2,
 } from 'three/tsl';
 import { WATERLINE } from '../ship/waterline.ts';
-import type { ShipPose } from '../../world/pose.ts';
-import * as sphere from '../../world/sphere.ts';
+import type { ShipPose } from '../../sim/pose.ts';
+import * as sphere from '../../math/sphere.ts';
 import {
   minInt,
   type BoolNode,

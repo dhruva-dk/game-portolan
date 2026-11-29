@@ -1,6 +1,6 @@
 import { Vector3 } from 'three/webgpu';
 import type { Detail } from './detail.ts';
-import { lerp } from '../../world/scalar.ts';
+import { lerp } from '../../math/scalar.ts';
 import { Acc, CLOTH, PIVOT, V, range, sheet } from './kit.ts';
 import {
   MASTS,

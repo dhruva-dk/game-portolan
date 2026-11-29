@@ -5,10 +5,10 @@ import type {
   ShipRowView,
   ShipView,
 } from '../../career/views/ship.ts';
-import { pressable, roundButton } from '../base/button.ts';
-import { grouped } from '../base/grouped.ts';
-import { portrait, uncle } from '../base/gull.ts';
-import { FAINT, MOTION, SIZE, SPACE, TYPE } from '../base/house.ts';
+import { pressable, roundButton } from '../widgets/button.ts';
+import { grouped } from '../base/number-text.ts';
+import { portrait, uncle } from '../draw/gull.ts';
+import { FAINT, MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import {
   GILT,
   INK,
@@ -18,12 +18,12 @@ import {
   r2,
   slip,
   svgNode,
-} from '../base/ink.ts';
-import { STAT, least } from '../base/lexicon.ts';
-import { dyePot } from '../base/marks.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, screen } from '../base/ui.ts';
-import { measured, word, type Word } from '../base/word.ts';
+} from '../draw/ink.ts';
+import { STAT, least } from '../draw/stat-names.ts';
+import { dyePot } from '../draw/marks.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, screen } from '../base/page.ts';
+import { measured, word, type Word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { nameOf, trace } from '../base/trace.ts';
 

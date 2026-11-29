@@ -1,6 +1,6 @@
 import { abs, atan, int, select, vec2 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { FACES, type Axis } from '../../world/sphere.ts';
+import { FACES, type Axis } from '../../math/sphere.ts';
 import type { FloatNode, IntNode, Vec2Node, Vec3Node } from '../tsl.ts';
 
 const faceAcross = (axis: number, sign: number) =>

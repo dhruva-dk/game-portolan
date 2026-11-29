@@ -1,5 +1,5 @@
-import { STRIDE, random } from '../world/random.ts';
-import { R, type Vec3 } from '../world/sphere.ts';
+import { STRIDE, random } from '../math/random.ts';
+import { R, type Vec3 } from '../math/sphere.ts';
 import { NAMES, SOUNDS, type SoundName } from './bank.ts';
 import type { Ask, Made } from './maker.ts';
 import { createBed, levels, levelsOf } from './bed.ts';

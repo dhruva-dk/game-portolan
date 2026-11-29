@@ -10,7 +10,7 @@ import {
   texture,
 } from 'three/tsl';
 import type { Read } from '../view/charts.ts';
-import { CASCADES } from '../../world/cascades.ts';
+import { CASCADES } from '../../planet/sea/cascades.ts';
 import { FOAMING, type Waves } from './waves.ts';
 import type { FloatNode } from '../tsl.ts';
 

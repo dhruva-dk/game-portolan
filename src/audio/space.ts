@@ -1,5 +1,5 @@
 import { bearingFrom, type Eye } from '../render/snapshot.ts';
-import type { Vec3 } from '../world/sphere.ts';
+import type { Vec3 } from '../math/sphere.ts';
 
 export { bearingFrom } from '../render/snapshot.ts';
 

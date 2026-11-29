@@ -6,10 +6,10 @@ import {
   normalize,
   scale,
   type Vec3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 import { GUST, SHIP } from './handling.ts';
 import type { ShipValues } from './setup.ts';
-import { aground, navigate, type Depth } from './shoal.ts';
+import { aground, navigate, type Depth } from './grounding.ts';
 
 export type Sailing = Pick<ShipValues, 'topSpeed' | 'gather' | 'turnRate'>;
 

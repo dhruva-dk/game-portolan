@@ -8,7 +8,7 @@ import {
   rowOf,
   wrapped,
   type ReadCells,
-} from '../../world/cells.ts';
+} from '../../planet/cells.ts';
 import { createCursor } from './cursor.ts';
 import { createShares } from './shares.ts';
 

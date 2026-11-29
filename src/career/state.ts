@@ -1,6 +1,6 @@
-import type { GunKind } from '../sim/kinds.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import type { DriverStats } from '../sim/setup.ts';
-import type { Livery } from '../world/livery.ts';
+import type { Livery } from '../livery/livery.ts';
 
 export const YOURS = 0;
 

@@ -1,4 +1,4 @@
-import type { GunKind } from '../../sim/kinds.ts';
+import type { GunKind } from '../../sim/gun-kinds.ts';
 import { Acc, V, beam, box, lathe, rod, trs } from './kit.ts';
 
 export const FOOT = 0.62;

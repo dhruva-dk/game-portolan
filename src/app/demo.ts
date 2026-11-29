@@ -1,7 +1,7 @@
 import { apply } from '../career/apply.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { MatchSetup } from '../sim/setup.ts';
-import { rehearsed } from './rehearse.ts';
+import { rehearsed } from '../career/staged.ts';
 import { BACKUP_KEY, CAREER_KEY, type Store } from './save.ts';
 
 export const DEMO = {

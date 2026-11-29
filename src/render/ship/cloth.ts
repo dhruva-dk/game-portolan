@@ -22,7 +22,7 @@ import {
   instancedArray,
 } from 'three/tsl';
 import type { Compute } from '../gpu.ts';
-import type { Vec3 } from '../../world/sphere.ts';
+import type { Vec3 } from '../../math/sphere.ts';
 import { BERTHS } from './berths.ts';
 import { cutCanvas } from './canvas.ts';
 import { CLOTH } from './kit.ts';

@@ -1,4 +1,4 @@
-import { DYES, EMBLEMS, PATTERNS, type Livery } from '../../world/livery.ts';
+import { DYES, EMBLEMS, PATTERNS, type Livery } from '../../livery/livery.ts';
 import { TEAM_NAMES } from '../names.ts';
 import { NAMES } from '../tuning.ts';
 

@@ -1,5 +1,5 @@
-import type { Rise } from '../world/planet.ts';
-import { random } from '../world/random.ts';
+import type { Rise } from '../planet/land/planet.ts';
+import { random } from '../math/random.ts';
 import {
   R,
   add,
@@ -11,11 +11,11 @@ import {
   scale,
   toward,
   type Vec3,
-} from '../world/sphere.ts';
-import type { Vessel } from './contact.ts';
-import type { GunKind } from './kinds.ts';
+} from '../math/sphere.ts';
+import type { Vessel } from './collision.ts';
+import type { GunKind } from './gun-kinds.ts';
 import { FALLOFF, GUN, GUNS } from './handling.ts';
-import { hullAt, type Depth } from './shoal.ts';
+import { hullAt, type Depth } from './grounding.ts';
 import { thrown } from './shot.ts';
 import { meets, offSight, pointOn, type Sight } from './sight.ts';
 

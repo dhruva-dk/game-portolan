@@ -1,11 +1,11 @@
-import type { PoseOut, ShipPose } from '../world/pose.ts';
+import type { PoseOut, ShipPose } from '../sim/pose.ts';
 import {
   add,
   cross,
   normalize,
   rotateAbout,
   type Out3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 
 const SINKING = { seconds: 7, depth: 34, list: 0.55, trim: 0.3 } as const;
 

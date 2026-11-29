@@ -22,7 +22,7 @@ import {
 } from 'three/tsl';
 import { FALL_MARK } from '../palette.ts';
 import type { BallDraw } from '../snapshot.ts';
-import * as sphere from '../../world/sphere.ts';
+import * as sphere from '../../math/sphere.ts';
 import { additive, quad } from '../gpu.ts';
 import { tangentFrame, type FloatNode } from '../tsl.ts';
 

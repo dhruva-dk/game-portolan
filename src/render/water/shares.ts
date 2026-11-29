@@ -1,4 +1,4 @@
-import { N, beyond, columnOf, faceOf, rowOf } from '../../world/cells.ts';
+import { N, beyond, columnOf, faceOf, rowOf } from '../../planet/cells.ts';
 
 const MIN_SHARE = 0.52;
 const SIGMA = 1.6;

@@ -21,7 +21,7 @@ import {
 } from 'three/tsl';
 import type { Storage3DTexture } from 'three/webgpu';
 import { CLOUD } from '../../sim/storm.ts';
-import { R } from '../../world/sphere.ts';
+import { R } from '../../math/sphere.ts';
 import {
   henyeyGreenstein,
   loop,

@@ -7,8 +7,8 @@ import {
   neighbor,
   trace,
   type ReadCells,
-} from '../world/cells.ts';
-import { R, add, dot, length, normalize, type Vec3 } from '../world/sphere.ts';
+} from '../planet/cells.ts';
+import { R, add, dot, length, normalize, type Vec3 } from '../math/sphere.ts';
 import { enclose } from './enclose.ts';
 import { SHIP } from './handling.ts';
 import type { Cap } from './storm.ts';

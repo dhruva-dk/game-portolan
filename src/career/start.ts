@@ -1,5 +1,5 @@
-import { KINDS, type GunKind } from '../sim/kinds.ts';
-import { DYES, EMBLEMS, PATTERNS, type Livery } from '../world/livery.ts';
+import { KINDS, type GunKind } from '../sim/gun-kinds.ts';
+import { DYES, EMBLEMS, PATTERNS, type Livery } from '../livery/livery.ts';
 import { designFrom, designOf } from './design.ts';
 import { dealAfterRace } from './hiring/deal.ts';
 import {

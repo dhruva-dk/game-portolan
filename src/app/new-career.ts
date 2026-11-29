@@ -1,20 +1,20 @@
 import type { CareerState } from '../career/state.ts';
 import { newCareerView } from '../career/views/new-career.ts';
-import type { Framing } from '../play/anchorage.ts';
-import { PLAIN, lookOf } from '../play/colors.ts';
-import { rolled } from '../world/seeds.ts';
+import type { Framing } from '../play/lobby-camera.ts';
+import { PLAIN, lookOf } from '../play/livery-look.ts';
+import { rolled } from '../planet/seeds.ts';
 import { createAudio } from '../audio/audio.ts';
 import type { Hearing } from '../audio/listen.ts';
-import { onBeats } from '../ui/base/beat.ts';
+import { onBeats } from '../ui/base/beats.ts';
 import { onPressed } from '../ui/base/touch.ts';
-import { uiLayer, view } from '../ui/base/ui.ts';
+import { uiLayer, view } from '../ui/base/page.ts';
 import { createNewCareer } from '../ui/lobby/new-career.ts';
 import type { NewCareerPort } from '../ui/lobby/port.ts';
-import { anchorage } from './ashore.ts';
-import { painter } from './painter.ts';
-import { deviceStore, keptSettings } from './kept.ts';
+import { anchorage } from './lobby.ts';
+import { painter } from './repaint.ts';
+import { deviceStore, keptSettings } from './settings-store.ts';
 import { begun, type Founded } from './launch.ts';
-import type { Stage } from './debug.ts';
+import type { Stage } from '../../tools/app/debug.ts';
 
 const BESIDE: Framing = { center: [0.34, -0.04], size: 0.66 };
 export async function founding(

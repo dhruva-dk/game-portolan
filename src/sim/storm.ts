@@ -8,9 +8,9 @@ import {
   scale,
   tangentAt,
   type Vec3,
-} from '../world/sphere.ts';
-import { random } from '../world/random.ts';
-import type { Depth } from './shoal.ts';
+} from '../math/sphere.ts';
+import { random } from '../math/random.ts';
+import type { Depth } from './grounding.ts';
 import type { Widen } from './tables.ts';
 
 interface Phase {

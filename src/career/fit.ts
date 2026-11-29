@@ -1,4 +1,4 @@
-import type { GunKind } from '../sim/kinds.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import type {
   DriverStats,
   MatchSetup,

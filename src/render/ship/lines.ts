@@ -1,5 +1,5 @@
 import { Vector3 } from 'three/webgpu';
-import { clamp, smoothstep } from '../../world/scalar.ts';
+import { clamp, smoothstep } from '../../math/scalar.ts';
 import { V } from './kit.ts';
 
 export const SCALE = 0.6;

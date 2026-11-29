@@ -29,7 +29,7 @@ import {
   environmentAt,
   type Environment,
   type World,
-} from '../world/environment.ts';
+} from '../planet/world.ts';
 import type { Compute, Draw } from './gpu.ts';
 import type { Eye, Snapshot } from './snapshot.ts';
 import { createSky, type Sky } from './sky/sky.ts';
@@ -45,15 +45,15 @@ import { createFleet } from './ship/fleet.ts';
 import { createGunfire } from './gunfire/gunfire.ts';
 import { createArms, muzzle } from './ship/arms.ts';
 import { createLoot } from './loot/loot.ts';
-import type { Out3 } from '../world/sphere.ts';
-import { sunAt, sunInSky } from '../world/sun.ts';
+import type { Out3 } from '../math/sphere.ts';
+import { sunAt, sunInSky } from '../planet/sky/sun.ts';
 import { BLOOM_LEVELS, bloom } from './post/bloom.ts';
 import { film } from './post/film.ts';
 import { createGrade, encode } from './post/grade.ts';
 import { createShafts, type Shafts } from './post/shafts.ts';
 import { SKY_METERS } from './sky/sky.ts';
 import { SPACE } from './palette.ts';
-import { clamp } from '../world/scalar.ts';
+import { clamp } from '../math/scalar.ts';
 import { loaded } from './load.ts';
 import type { Vec4Node } from './tsl.ts';
 

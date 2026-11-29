@@ -1,4 +1,4 @@
-import type { Rgb } from '../../world/color.ts';
+import type { Rgb } from '../../math/color.ts';
 
 export const BOTTOM = 6360;
 export const TOP = 6460;

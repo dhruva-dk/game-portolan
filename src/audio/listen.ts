@@ -5,8 +5,8 @@ import {
   type Status,
 } from '../play/player.ts';
 import type { ShipDraw, Snapshot } from '../render/snapshot.ts';
-import { clamp } from '../world/scalar.ts';
-import { R, distance, dot, type Vec3 } from '../world/sphere.ts';
+import { clamp } from '../math/scalar.ts';
+import { R, distance, dot, type Vec3 } from '../math/sphere.ts';
 import type { Cue } from './cues.ts';
 
 export interface Hearing {

@@ -1,6 +1,6 @@
 import type { Role } from '../../career/commands.ts';
 import type { SeatView, TeamView } from '../../career/views/team.ts';
-import { pressable, twoTap, twoTapFace } from '../base/button.ts';
+import { pressable, twoTap, twoTapFace } from '../widgets/button.ts';
 import {
   CARD,
   LARGE,
@@ -8,19 +8,19 @@ import {
   cardFront,
   cardLarge,
   type Actions,
-} from '../base/card.ts';
-import { growFrom, shrinkBack } from '../base/enlarge.ts';
-import { portrait } from '../base/gull.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
-import { figure, glyph, r2, slip, svgNode } from '../base/ink.ts';
-import { ROLE, least } from '../base/lexicon.ts';
-import { spyglass } from '../base/marks.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, placed, screen } from '../base/ui.ts';
-import { measured, word } from '../base/word.ts';
+} from '../widgets/card.ts';
+import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { portrait } from '../draw/gull.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { figure, glyph, r2, slip, svgNode } from '../draw/ink.ts';
+import { ROLE, least } from '../draw/stat-names.ts';
+import { spyglass } from '../draw/marks.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, placed, screen } from '../base/page.ts';
+import { measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
-import { grouped } from '../base/grouped.ts';
-import { region } from '../base/region.ts';
+import { grouped } from '../base/number-text.ts';
+import { region } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;

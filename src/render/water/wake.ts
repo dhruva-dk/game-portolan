@@ -42,7 +42,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Environment } from '../../world/environment.ts';
+import type { Environment } from '../../planet/world.ts';
 import { additive, type Draw } from '../gpu.ts';
 import { PIVOT_Z, buildShip } from '../ship/build.ts';
 import { THROUGH } from '../ship/materials.ts';
@@ -50,9 +50,9 @@ import { WATERLINE } from '../ship/waterline.ts';
 import { WAKE, lay, type WakePoint } from '../../sim/wake.ts';
 import type { Sky } from '../sky/sky.ts';
 import type { View } from '../view/view.ts';
-import type { ShipPose } from '../../world/pose.ts';
-import { clamp } from '../../world/scalar.ts';
-import * as sphere from '../../world/sphere.ts';
+import type { ShipPose } from '../../sim/pose.ts';
+import { clamp } from '../../math/scalar.ts';
+import * as sphere from '../../math/sphere.ts';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../tsl.ts';
 import { outside } from './hulls.ts';
 import {

@@ -1,10 +1,4 @@
-import {
-  FACES,
-  R,
-  faceDir,
-  horizonDip,
-  type Vec3,
-} from '../../world/sphere.ts';
+import { FACES, R, faceDir, horizonDip, type Vec3 } from '../../math/sphere.ts';
 
 export const LOD = { P: 16, LEAF: 6, RANGE: 10, MORPH: 0.75 } as const;
 

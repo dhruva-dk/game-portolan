@@ -18,6 +18,6 @@ PORTOLAN_TEAM=<team id> npm run ios   # install on a connected iPad (iPadOS 26);
 PORTOLAN_MODE=demo PORTOLAN_TEAM=<team id> npm run ios   # the same, with a staged career and race for showing the game
 ```
 
-`ios/` is generated, not committed: `tools/ios/cli.ts` runs `cap add ios` when
+`ios/` is generated, not committed: `tools/app/ios/cli.ts` runs `cap add ios` when
 it is missing, then applies every native change and draws the launch screen and
 icon. Make native changes there, not in Xcode.

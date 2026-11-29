@@ -1,5 +1,5 @@
 import type { Command } from './commands.ts';
-import { SAID } from './uncle.ts';
+import { SAID } from './guide.ts';
 import {
   ROLES,
   STATS,

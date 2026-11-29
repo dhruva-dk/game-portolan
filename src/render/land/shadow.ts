@@ -15,7 +15,7 @@ import {
 } from 'three/webgpu';
 import { float, select, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import type { Draw } from '../gpu.ts';
-import { place, type Chart } from '../../world/sphere.ts';
+import { place, type Chart } from '../../math/sphere.ts';
 import type { Instances } from './site.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 

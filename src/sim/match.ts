@@ -1,4 +1,4 @@
-import type { GunKind } from './kinds.ts';
+import type { GunKind } from './gun-kinds.ts';
 import { MATCH_END } from './tuning.ts';
 
 type Phase = 'fighting' | 'spectating' | 'won';

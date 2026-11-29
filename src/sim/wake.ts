@@ -1,4 +1,4 @@
-import { distance, put, type Out3, type Vec3 } from '../world/sphere.ts';
+import { distance, put, type Out3, type Vec3 } from '../math/sphere.ts';
 
 export interface WakePoint {
   at: Out3;

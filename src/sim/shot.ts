@@ -6,12 +6,12 @@ import {
   normalize,
   scale,
   type Vec3,
-} from '../world/sphere.ts';
-import { KEEL, RADIUS } from './contact.ts';
-import { perKind, type GunKind } from './kinds.ts';
+} from '../math/sphere.ts';
+import { KEEL, RADIUS } from './collision.ts';
+import { perKind, type GunKind } from './gun-kinds.ts';
 import { GUN, GUNS, SHIP } from './handling.ts';
 import type { ShipState } from './ship.ts';
-import type { Depth } from './shoal.ts';
+import type { Depth } from './grounding.ts';
 
 export interface Ball {
   shooter: number;

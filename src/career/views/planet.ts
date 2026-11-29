@@ -1,6 +1,6 @@
 import { healRating, planetName, stormRating } from '../fit.ts';
 import { YOURS, type CareerState } from '../state.ts';
-import type { Livery } from '../../world/livery.ts';
+import type { Livery } from '../../livery/livery.ts';
 import { RACE_RATINGS } from '../tuning.ts';
 
 export type PlanetView = {

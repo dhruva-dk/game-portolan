@@ -1,5 +1,5 @@
 import type { Crew, Hit, Shot } from './battle.ts';
-import type { Vessel } from './contact.ts';
+import type { Vessel } from './collision.ts';
 import { sunk } from './health.ts';
 import type { Sunk } from './match.ts';
 import { sealed, type MatchResult, type ShipResult } from './result.ts';

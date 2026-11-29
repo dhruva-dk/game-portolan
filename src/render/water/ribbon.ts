@@ -1,5 +1,5 @@
 import type { WakePoint } from '../../sim/wake.ts';
-import * as sphere from '../../world/sphere.ts';
+import * as sphere from '../../math/sphere.ts';
 
 export const KELVIN = Math.tan((19.47 * Math.PI) / 180);
 export const CHURN = 1.6,

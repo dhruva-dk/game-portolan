@@ -5,7 +5,7 @@ import {
   RedFormat,
   UnsignedByteType,
 } from 'three/webgpu';
-import { DEVICES, DEVICE_BOX } from '../../world/livery.ts';
+import { DEVICES, DEVICE_BOX } from '../../livery/livery.ts';
 import { signedField } from './field.ts';
 
 export const ATLAS = { tile: 96, columns: 4, spread: 4 } as const;

@@ -1,11 +1,11 @@
 import type { CardView } from '../../career/views/card.ts';
 import type { ActionView } from '../../career/views/deal.ts';
-import { pressable } from '../base/button.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
-import { figure, glyph, slip } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { grouped } from '../base/grouped.ts';
-import { measured, word, type Word } from '../base/word.ts';
+import { pressable } from '../widgets/button.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { figure, glyph, slip } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { grouped } from '../base/number-text.ts';
+import { measured, word, type Word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { nameOf, trace } from '../base/trace.ts';
 

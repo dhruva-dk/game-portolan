@@ -23,8 +23,8 @@ import {
 } from 'three/tsl';
 import { ROCK } from '../palette.ts';
 import type { View } from '../view/view.ts';
-import type { Rock } from '../../world/terrain-scatter.ts';
-import type { Chart } from '../../world/sphere.ts';
+import type { Rock } from '../../planet/land/terrain-scatter.ts';
+import type { Chart } from '../../math/sphere.ts';
 import type { Light } from '../sky/light.ts';
 import { rockShape } from './rock-shape.ts';
 import { createInstances, standing, type Placed } from './site.ts';

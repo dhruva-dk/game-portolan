@@ -9,8 +9,8 @@ import {
 } from 'three/webgpu';
 import { float, normalize, texture } from 'three/tsl';
 import { faceUV } from '../view/cube.ts';
-import type { Land } from '../../world/land.ts';
-import { R } from '../../world/sphere.ts';
+import type { Land } from '../../planet/land/land.ts';
+import { R } from '../../math/sphere.ts';
 import {
   tangentFrame,
   type FloatNode,

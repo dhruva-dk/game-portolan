@@ -28,9 +28,9 @@ import {
   near,
   type Anchor,
   type Likeness,
-} from '../../world/lattice.ts';
-import { R, distance, type Vec3 } from '../../world/sphere.ts';
-import type { Wind } from '../../world/wind.ts';
+} from '../../planet/lattice.ts';
+import { R, distance, type Vec3 } from '../../math/sphere.ts';
+import type { Wind } from '../../planet/sky/wind.ts';
 import { chartNodes } from './view.ts';
 import { loop, type FloatNode, type Vec2Node, type Vec3Node } from '../tsl.ts';
 

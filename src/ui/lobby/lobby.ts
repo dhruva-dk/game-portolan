@@ -3,26 +3,26 @@ import {
   type LobbyButton,
   type LobbyView,
 } from '../../career/views/lobby.ts';
-import { uncleFace } from '../base/bubble.ts';
+import { uncleFace } from '../widgets/speech-bubble.ts';
 import {
   bound,
   closeButton,
   pressable,
   ribbon,
   roundButton,
-} from '../base/button.ts';
-import { gullHead } from '../base/gull.ts';
-import { FAINT, MOTION, ONWARD, SIZE, SPACE, TYPE } from '../base/house.ts';
-import { INK, figure, galleon, glyph, r2, slip, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { laurel } from '../base/marks.ts';
-import { rise } from '../base/sheet.ts';
-import { onResize, piece, screen } from '../base/ui.ts';
-import { label, measured, word, type Word } from '../base/word.ts';
-import { createOrb } from './orb.ts';
+} from '../widgets/button.ts';
+import { gullHead } from '../draw/gull.ts';
+import { FAINT, MOTION, ONWARD, SIZE, SPACE, TYPE } from '../base/tokens.ts';
+import { INK, figure, galleon, glyph, r2, slip, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { laurel } from '../draw/marks.ts';
+import { rise } from '../widgets/sheet.ts';
+import { onResize, piece, screen } from '../base/page.ts';
+import { label, measured, word, type Word } from '../draw/word.ts';
+import { createOrb } from './planet-orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
-import { grouped } from '../base/grouped.ts';
-import { region } from '../base/region.ts';
+import { grouped } from '../base/number-text.ts';
+import { region } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;

@@ -1,4 +1,4 @@
-import type { GunKind } from '../sim/kinds.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import { updateShip, updateTeam } from './change.ts';
 import type { Reason } from './commands.ts';
 import { targetOf } from './design.ts';

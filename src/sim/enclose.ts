@@ -1,4 +1,4 @@
-import { CELLS, areaQuanta, neighbor } from '../world/cells.ts';
+import { CELLS, areaQuanta, neighbor } from '../planet/cells.ts';
 
 const LABEL = new Int32Array(CELLS);
 const MARK = new Uint8Array(CELLS);

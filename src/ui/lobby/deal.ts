@@ -1,22 +1,22 @@
 import type { CardView } from '../../career/views/card.ts';
 import type { CandidateView, DealView } from '../../career/views/deal.ts';
-import { pressable } from '../base/button.ts';
+import { pressable } from '../widgets/button.ts';
 import {
   CANDIDATE,
   LARGE,
   cardCandidate,
   cardLarge,
   type Candidacy,
-} from '../base/card.ts';
-import { growFrom, shrinkBack } from '../base/enlarge.ts';
-import { MOTION, SPACE } from '../base/house.ts';
-import { r2, svgNode } from '../base/ink.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, placed, screen } from '../base/ui.ts';
+} from '../widgets/card.ts';
+import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { MOTION, SPACE } from '../base/tokens.ts';
+import { r2, svgNode } from '../draw/ink.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, placed, screen } from '../base/page.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
-import { redrawNext, region } from '../base/region.ts';
+import { redrawNext, region } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;

@@ -1,5 +1,5 @@
-import { pressable, roundButton, twoTap } from '../base/button.ts';
-import { MOTION, TYPE } from '../base/house.ts';
+import { pressable, roundButton, twoTap } from '../widgets/button.ts';
+import { MOTION, TYPE } from '../base/tokens.ts';
 import {
   DUSK,
   GILT,
@@ -8,12 +8,12 @@ import {
   glyph,
   paperDisc,
   svgNode,
-} from '../base/ink.ts';
-import { uncleFace } from '../base/bubble.ts';
-import { createSettingsSheet, type SettingsPort } from '../base/settings.ts';
-import { rise, sheet } from '../base/sheet.ts';
-import { piece, screen } from '../base/ui.ts';
-import { word, type Word } from '../base/word.ts';
+} from '../draw/ink.ts';
+import { uncleFace } from '../widgets/speech-bubble.ts';
+import { createSettingsSheet, type SettingsPort } from '../widgets/settings.ts';
+import { rise, sheet } from '../widgets/sheet.ts';
+import { piece, screen } from '../base/page.ts';
+import { word, type Word } from '../draw/word.ts';
 
 const PAUSE = { w: 312, h: 156, r: 29, cy: 66, words: 118 } as const;
 const FACE = { x: -12, y: -12, size: 36 } as const;

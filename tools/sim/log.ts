@@ -4,7 +4,7 @@ import {
   type Part,
   type Stepped,
 } from '../../src/sim/engine.ts';
-import { STEP } from '../../src/sim/fixed.ts';
+import { STEP } from '../../src/sim/fixed-step.ts';
 import { GUNS } from '../../src/sim/handling.ts';
 import {
   cross,
@@ -14,7 +14,7 @@ import {
   R,
   toward,
   type Vec3,
-} from '../../src/world/sphere.ts';
+} from '../../src/math/sphere.ts';
 import type { Lines } from '../out.ts';
 import type { State } from './match.ts';
 

@@ -1,8 +1,8 @@
-import { random } from '../world/random.ts';
-import { R, along, bearingAt, scale, type Vec3 } from '../world/sphere.ts';
+import { random } from '../math/random.ts';
+import { R, along, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
 import { SHIP } from './handling.ts';
 import type { ShipSpec } from './setup.ts';
-import type { Depth } from './shoal.ts';
+import type { Depth } from './grounding.ts';
 
 export const SPAWN = {
   lattice: 32,

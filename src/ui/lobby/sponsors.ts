@@ -3,13 +3,13 @@ import type {
   SponsorCard,
   SponsorsView,
 } from '../../career/views/sponsors.ts';
-import { pressable } from '../base/button.ts';
-import { emblemAt, shieldOutline } from '../base/emblem.ts';
-import { grouped } from '../base/grouped.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
-import { BRASS, INK, WASH, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { laurel } from '../base/marks.ts';
+import { pressable } from '../widgets/button.ts';
+import { emblemAt, shieldOutline } from '../draw/emblem.ts';
+import { grouped } from '../base/number-text.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { BRASS, INK, WASH, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { laurel } from '../draw/marks.ts';
 import {
   PENNANT,
   RIGGED,
@@ -20,12 +20,12 @@ import {
   knots,
   rig,
   sponsorCloth,
-} from '../base/pennant.ts';
-import { seal } from '../base/seal.ts';
-import { sheet } from '../base/sheet.ts';
-import { region } from '../base/region.ts';
-import { piece, placed, screen, show as reveal } from '../base/ui.ts';
-import { measured, label } from '../base/word.ts';
+} from '../draw/pennant.ts';
+import { seal } from '../draw/seal.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { region } from '../base/redraw.ts';
+import { piece, placed, screen, show as reveal } from '../base/page.ts';
+import { measured, label } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
 

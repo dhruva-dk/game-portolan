@@ -3,17 +3,17 @@ import type {
   StandingRow,
   TeamSheetView,
 } from '../../career/views/opponents.ts';
-import { pressable } from '../base/button.ts';
-import { emblemAt, liveryColors } from '../base/emblem.ts';
-import { MOTION, SPACE, TYPE } from '../base/house.ts';
-import { GILT, INK, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { createList } from '../base/list.ts';
-import { LEVELS, rangeBar } from '../base/rangebar.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, placed, screen } from '../base/ui.ts';
-import { fitted, label } from '../base/word.ts';
-import { grouped } from '../base/grouped.ts';
+import { pressable } from '../widgets/button.ts';
+import { emblemAt, liveryColors } from '../draw/emblem.ts';
+import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { GILT, INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { createList } from '../widgets/list.ts';
+import { LEVELS, rangeBar } from '../draw/rangebar.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, placed, screen } from '../base/page.ts';
+import { fitted, label } from '../draw/word.ts';
+import { grouped } from '../base/number-text.ts';
 import type { LobbyPort } from './port.ts';
 import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
 

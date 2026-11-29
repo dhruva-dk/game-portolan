@@ -1,4 +1,4 @@
-import { clamp } from '../../world/scalar.ts';
+import { clamp } from '../../math/scalar.ts';
 import { ROLES, type Person, type Terms } from '../state.ts';
 import {
   CONTRACTS,

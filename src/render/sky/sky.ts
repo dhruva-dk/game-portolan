@@ -19,12 +19,12 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import type { Environment } from '../../world/environment.ts';
+import type { Environment } from '../../planet/world.ts';
 import type { Compute } from '../gpu.ts';
 import type { Eye, StormDraw } from '../snapshot.ts';
 import type { View } from '../view/view.ts';
-import * as sphere from '../../world/sphere.ts';
-import { sunAtOrigin, sunInSky } from '../../world/sun.ts';
+import * as sphere from '../../math/sphere.ts';
+import { sunAtOrigin, sunInSky } from '../../planet/sky/sun.ts';
 import {
   MIE_EXTINCTION,
   MIE_SCALE_HEIGHT,

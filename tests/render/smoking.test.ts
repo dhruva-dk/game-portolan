@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { SEED } from '../../src/planet/world.ts';
+import { createState } from '../../src/play/state.ts';
+import { SMOKE, wearOf } from '../../src/sim/health.ts';
+import { watersAt } from '../../src/sim/depths.ts';
+import type { ShipDraw } from '../../src/render/snapshot.ts';
+import {
+  CLOSE,
+  LIFE_SPREAD,
+  SMOKING,
+  WORN,
+  smokers,
+  type Smoker,
+} from '../../src/render/gunfire/smoking.ts';
+import { landOf, planetOf } from '../../src/planet/land/land.ts';
+import { R } from '../../src/math/sphere.ts';
+import { STILL } from '../../src/sim/controls.ts';
+import { LIVERY } from '../../src/livery/livery.ts';
+import { setupOf, EVEN_SHIP } from '../sim/setups.ts';
+
+const ship = (
+  id: number,
+  meters: number,
+  wear: ShipDraw['wear'],
+  afloat = true
+): ShipDraw => {
+  const a = meters / R;
+  return {
+    id,
+    pose: {
+      position: [R * Math.sin(a), R * Math.cos(a), 0],
+      forward: [0, 0, 1],
+      up: [Math.sin(a), Math.cos(a), 0],
+    },
+    look: {
+      paint: [0.5, 0.4, 0.3],
+      sail: [0.8, 0.1, 0.1],
+      pattern: 'plain',
+      emblem: 0,
+    },
+    velocity: [0, 0, 0],
+    afloat,
+    gun: null,
+    wear,
+  };
+};
+const eyeAt = (height: number): [number, number, number] => [0, R + height, 0];
+const plan = (ships: ShipDraw[], height = 150) => {
+  const out: Smoker[] = [];
+  const n = smokers(ships, eyeAt(height), out);
+  return out.slice(0, n);
+};
+const near = (a: number, b: number) =>
+  assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+test('the nearest SMOKING.most smoke, nearest first', () => {
+  const ships = Array.from({ length: 12 }, (_, i) => ship(i, 240 - 20 * i, 2));
+  const p = plan(ships);
+  assert.equal(p.length, SMOKING.most);
+  assert.deepEqual(
+    p.map((m) => m.ship.id),
+    [11, 10, 9, 8, 7, 6, 5, 4]
+  );
+  for (let i = 1; i < p.length; i++)
+    assert.ok((p[i]?.away ?? 0) >= (p[i - 1]?.away ?? 0));
+  const out: Smoker[] = [];
+  smokers(ships, eyeAt(150), out);
+  const kept = new Set(out);
+  smokers(ships, eyeAt(150), out);
+  assert.ok(out.every((m) => kept.has(m)) && out.length === kept.size);
+});
+
+test('none past SMOKING.far, nor over the horizon', () => {
+  const eye = eyeAt(300),
+    ships = Array.from({ length: 30 }, (_, i) => ship(i, 20 * i, 1)),
+    away = (s: ShipDraw) => {
+      const p = s.pose.position;
+      return Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+    };
+  const out: Smoker[] = [],
+    n = smokers(ships, eye, out);
+  const within = ships.filter((s) => away(s) <= SMOKING.far);
+  assert.ok(within.length > 0 && within.length < ships.length);
+  assert.equal(n, Math.min(within.length, SMOKING.most));
+  for (const m of out.slice(0, n)) assert.ok(m.away <= SMOKING.far);
+  assert.equal(plan([ship(1, 250, 2)], 8).length, 0);
+  assert.equal(plan([ship(1, 250, 2)], 150).length, 1);
+});
+
+test('only the worn smoke, and only afloat', () => {
+  const [wisps] = plan([ship(1, 50, 1)]);
+  assert.ok(wisps && wisps.wear > 0);
+  assert.equal(plan([ship(1, 50, 0)]).length, 0);
+  assert.equal(plan([ship(1, 50, 2, false)]).length, 0);
+});
+
+test('fewer puffs the farther, from SMOKING.near on; thinner close by the eye', () => {
+  const at = (meters: number) => plan([ship(1, meters, 2)], 0.5)[0];
+  const full = at(SMOKING.near - 1),
+    twice = at(2 * SMOKING.near);
+  assert.ok(full && twice);
+  near(full.wear, WORN[2].rate);
+  const by = SMOKING.near / twice.away;
+  assert.ok(by > 0.45 && by < 0.55);
+  near(twice.wear, WORN[2].rate * by);
+  const close = at(SMOKING.close[0] - 2);
+  assert.ok(close);
+  assert.equal(close.close, 0);
+  near(close.wear, WORN[2].rate * CLOSE.rate);
+  assert.equal(at(SMOKING.close[1] + 1)?.close, 1);
+  const between = at((SMOKING.close[0] + SMOKING.close[1]) / 2);
+  assert.ok(between && between.close > 0.3 && between.close < 0.7);
+});
+
+test('all of it together keeps no more than SMOKING.alive puffs alive, a quarter of the ring at most', () => {
+  const ships = Array.from({ length: 20 }, (_, i) =>
+    ship(i, SMOKING.close[1] + 1 + i * 0.1, 2)
+  );
+  const all = plan(ships, 0.5),
+    sum = all.reduce((s, m) => s + m.wear, 0);
+  assert.equal(all.length, SMOKING.most);
+  const longest = (WORN[2]?.life ?? 0) * LIFE_SPREAD;
+  assert.ok(sum * longest <= SMOKING.alive, `${sum} a second`);
+  assert.ok(SMOKING.alive <= 4096 / 4);
+  const one = plan([ship(1, SMOKING.near - 1, 2)], 0.5)[0];
+  assert.ok(one);
+  near(one.wear, 8);
+});
+
+test("in the game's own match, every ship drawn shows its wear", () => {
+  const planet = planetOf(SEED, landOf(SEED)),
+    state = createState(watersAt(planet), planet.start, EVEN_SHIP);
+  state.start(setupOf(SEED), [LIVERY]);
+  let worn = false;
+  while (state.time() < 400 && !worn) {
+    state.step(STILL);
+    for (const d of state.drawn(1)) {
+      if (!d.afloat) continue;
+      assert.equal(d.wear, wearOf(state.crew(d.id).health));
+      worn ||= d.wear > 0;
+    }
+  }
+  assert.ok(worn, 'a ship was worn');
+});
+
+test('a ship smokes lightly below SMOKE.light of its full hull, heavily below SMOKE.heavy', () => {
+  const most = EVEN_SHIP.hullPoints * 1.5,
+    by = 0.01;
+  const at = (share: number) => wearOf({ hull: most * share, shield: 0, most });
+  assert.equal(at(1), 0);
+  assert.equal(at(SMOKE.light + by), 0);
+  assert.equal(at(SMOKE.light - by), 1);
+  assert.equal(at(SMOKE.heavy + by), 1);
+  assert.equal(at(SMOKE.heavy - by), 2);
+  assert.equal(at(by), 2);
+});

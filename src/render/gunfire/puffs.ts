@@ -25,12 +25,12 @@ import {
   varying,
   vec3,
 } from 'three/tsl';
-import type { GunKind } from '../../sim/kinds.ts';
+import type { GunKind } from '../../sim/gun-kinds.ts';
 import { AZURE, DUST, FIRE, FOAM, SMOKE, SOOT, TIMBER } from '../palette.ts';
 import type { Light } from '../sky/light.ts';
 import type { BallDraw, ShipDraw } from '../snapshot.ts';
-import { random } from '../../world/random.ts';
-import * as sphere from '../../world/sphere.ts';
+import { random } from '../../math/random.ts';
+import * as sphere from '../../math/sphere.ts';
 import { premultiplied, quad } from '../gpu.ts';
 import type { FloatNode, Vec2Node } from '../tsl.ts';
 import { SHOT } from './balls.ts';

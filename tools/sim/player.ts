@@ -1,8 +1,8 @@
-import type { Sighter } from '../../src/sim/orders.ts';
-import { STEP } from '../../src/sim/fixed.ts';
+import type { Sighter } from '../../src/sim/crew-orders.ts';
+import { STEP } from '../../src/sim/fixed-step.ts';
 import { SHIP } from '../../src/sim/handling.ts';
 import type { Sight } from '../../src/sim/sight.ts';
-import { random } from '../../src/world/random.ts';
+import { random } from '../../src/math/random.ts';
 import {
   add,
   cross,
@@ -10,7 +10,7 @@ import {
   place,
   toward,
   type Vec3,
-} from '../../src/world/sphere.ts';
+} from '../../src/math/sphere.ts';
 
 const BOOM = 60,
   FOCUS = 20,

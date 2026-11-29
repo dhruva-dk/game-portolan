@@ -1,4 +1,4 @@
-import type { Livery } from '../world/livery.ts';
+import type { Livery } from '../livery/livery.ts';
 import type { Reason } from './commands.ts';
 import { sameLivery } from './start.ts';
 import type { CareerState } from './state.ts';

@@ -1,4 +1,4 @@
-import { random, hash } from '../world/random.ts';
+import { random, hash } from '../math/random.ts';
 import {
   R,
   along,
@@ -8,13 +8,13 @@ import {
   scale,
   tangentAt,
   type Vec3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 import type { Crew } from './battle.ts';
-import type { Vessel } from './contact.ts';
-import { RARITIES, type Rarity } from './kinds.ts';
+import type { Vessel } from './collision.ts';
+import { RARITIES, type Rarity } from './gun-kinds.ts';
 import { SHIP } from './handling.ts';
-import { stowed } from './hold.ts';
-import type { Depth } from './shoal.ts';
+import { stowed } from './heal-slots.ts';
+import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
 import { weighed } from './tables.ts';

@@ -7,9 +7,9 @@ import {
   debugOf,
   type MatchView,
 } from '../../src/sim/engine.ts';
-import { evenSetup } from '../../src/sim/even.ts';
-import { STEP } from '../../src/sim/fixed.ts';
-import { STILL } from '../../src/sim/hands.ts';
+import { evenSetup } from '../../src/sim/even-setup.ts';
+import { STEP } from '../../src/sim/fixed-step.ts';
+import { STILL } from '../../src/sim/controls.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type {
@@ -17,25 +17,25 @@ import type {
   MatchSetup,
   ShipValues,
 } from '../../src/sim/setup.ts';
-import type { GunKind } from '../../src/sim/kinds.ts';
+import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import { closedBy } from '../../src/sim/storm.ts';
 import { MATCH_END } from '../../src/sim/tuning.ts';
 import { berths } from '../../src/sim/spawn.ts';
-import type { Waters } from '../../src/sim/waters.ts';
-import { CASCADES } from '../../src/world/cascades.ts';
-import { FREQUENCY, anchors, icosphere } from '../../src/world/lattice.ts';
-import { STRIDE, hash } from '../../src/world/random.ts';
-import { createSwell, type Hull } from '../../src/world/swell.ts';
-import { distance, type Vec3 } from '../../src/world/sphere.ts';
-import { MEAN } from '../../src/world/weather.ts';
-import { createWind } from '../../src/world/wind.ts';
+import type { Waters } from '../../src/sim/depths.ts';
+import { CASCADES } from '../../src/planet/sea/cascades.ts';
+import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
+import { STRIDE, hash } from '../../src/math/random.ts';
+import { createSwell, type Hull } from '../../src/planet/sea/swell.ts';
+import { distance, type Vec3 } from '../../src/math/sphere.ts';
+import { MEAN } from '../../src/planet/sky/weather.ts';
+import { createWind } from '../../src/planet/sky/wind.ts';
 import { lines, writeJson } from '../out.ts';
-import { firstRace } from './career.ts';
+import { firstRace } from '../career/career.ts';
 import { record } from './log.ts';
 import { aimOf, matchFigures } from './figures.ts';
 import { watch, type MatchResult as Account } from './metrics.ts';
 import { standIn, type Thumb } from './player.ts';
-import { worldOf, type World } from './world.ts';
+import { worldOf, type World } from '../planet/world.ts';
 
 export interface MatchScenario {
   kind: 'match';

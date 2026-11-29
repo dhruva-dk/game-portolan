@@ -1,8 +1,8 @@
 import { Sphere, Vector3 } from 'three/webgpu';
 import type { Eye, View } from '../view/view.ts';
-import type { World } from '../../world/environment.ts';
-import { R, distance, horizonDistance, place } from '../../world/sphere.ts';
-import { scatterTerrain } from '../../world/terrain-scatter.ts';
+import type { World } from '../../planet/world.ts';
+import { R, distance, horizonDistance, place } from '../../math/sphere.ts';
+import { scatterTerrain } from '../../planet/land/terrain-scatter.ts';
 import type { Light } from '../sky/light.ts';
 import { createPalms } from './palms.ts';
 import { KINDS, createRocks } from './rocks.ts';

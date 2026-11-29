@@ -17,9 +17,9 @@ import {
   vec3,
 } from 'three/tsl';
 import { SHRUB } from '../palette.ts';
-import { random } from '../../world/random.ts';
-import type { Shrub } from '../../world/terrain-scatter.ts';
-import type { Chart } from '../../world/sphere.ts';
+import { random } from '../../math/random.ts';
+import type { Shrub } from '../../planet/land/terrain-scatter.ts';
+import type { Chart } from '../../math/sphere.ts';
 import type { Light } from '../sky/light.ts';
 import {
   createInstances,

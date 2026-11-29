@@ -1,4 +1,4 @@
-import { clamp } from '../world/scalar.ts';
+import { clamp } from '../math/scalar.ts';
 import type { Bed } from './listen.ts';
 
 interface Levels {

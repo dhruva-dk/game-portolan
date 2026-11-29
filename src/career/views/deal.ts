@@ -9,7 +9,7 @@ import { reportPrice, reportRefusal } from '../knowledge/report.ts';
 import { personOf, seatHolder } from '../lookup.ts';
 import { YOURS, type CareerState, type Person, type Role } from '../state.ts';
 import { SCOUTING } from '../tuning.ts';
-import type { Livery } from '../../world/livery.ts';
+import type { Livery } from '../../livery/livery.ts';
 import { STAT_IDS, exactCard, uncleCard, type CardView } from './card.ts';
 
 export type Why = 'held' | 'funds' | 'locked';

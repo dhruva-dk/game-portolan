@@ -1,10 +1,10 @@
 import type { PlanetView } from '../../career/views/planet.ts';
 import type { PlanetMarks } from '../../play/player.ts';
 import type { Eye } from '../../render/snapshot.ts';
-import { clamp, smoother } from '../../world/scalar.ts';
-import { R, dot, normalize, add, type Vec3 } from '../../world/sphere.ts';
-import { createRings } from '../base/calm.ts';
-import { liveryColors } from '../base/emblem.ts';
+import { clamp, smoother } from '../../math/scalar.ts';
+import { R, dot, normalize, add, type Vec3 } from '../../math/sphere.ts';
+import { createRings } from '../globe/storm-rings.ts';
+import { liveryColors } from '../draw/emblem.ts';
 import {
   SWIRL,
   createOrbit,
@@ -16,12 +16,12 @@ import {
   spaceEye,
   type Seen,
   type Sight,
-} from '../base/globe.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
-import { INK, WASH, alpha, glyph, slip, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { onResize, piece, screen, view as viewport } from '../base/ui.ts';
-import { label, measured, word } from '../base/word.ts';
+} from '../globe/globe.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { INK, WASH, alpha, glyph, slip, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { onResize, piece, screen, view as viewport } from '../base/page.ts';
+import { label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { trace as note } from '../base/trace.ts';
 

@@ -1,8 +1,8 @@
-import type { Rise } from '../world/planet.ts';
-import { distance, type Vec3 } from '../world/sphere.ts';
+import type { Rise } from '../planet/land/planet.ts';
+import { distance, type Vec3 } from '../math/sphere.ts';
 import { mates } from './teams.ts';
-import type { Blow, Vessel } from './contact.ts';
-import type { GunKind } from './kinds.ts';
+import type { Blow, Vessel } from './collision.ts';
+import type { GunKind } from './gun-kinds.ts';
 import { FALLOFF, GUNS, GUST } from './handling.ts';
 import { harmed, sunk, whole, type Health } from './health.ts';
 import { outside, type Storm } from './storm.ts';
@@ -16,10 +16,10 @@ import {
   type Gun,
 } from './gun.ts';
 import { fly, loosed, offHull, type Ball } from './shot.ts';
-import { emptyHold, type Hold } from './hold.ts';
+import { emptyHold, type Hold } from './heal-slots.ts';
 import { gustOf, type Gust } from './gust.ts';
 import type { Sight } from './sight.ts';
-import type { Depth } from './shoal.ts';
+import type { Depth } from './grounding.ts';
 import type { ShipValues } from './setup.ts';
 
 export interface Crew {

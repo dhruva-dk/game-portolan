@@ -1,26 +1,26 @@
 import type { Edit, NegotiationView } from '../../career/views/negotiation.ts';
-import { pressable, roundButton } from '../base/button.ts';
+import { pressable, roundButton } from '../widgets/button.ts';
 import {
   CANDIDATE,
   CARD,
   cardCandidate,
   cardFront,
   type Candidacy,
-} from '../base/card.ts';
-import { MOTION, SPACE, TYPE } from '../base/house.ts';
-import { INK, WASH, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { least } from '../base/lexicon.ts';
-import { bindPicker, pickTo, pickerFace } from '../base/picker.ts';
-import { seal } from '../base/seal.ts';
-import { sheet } from '../base/sheet.ts';
-import { holdable, stepperFace, stepperValue } from '../base/stepper.ts';
-import { piece, placed, screen } from '../base/ui.ts';
-import { measured, word, type Word } from '../base/word.ts';
+} from '../widgets/card.ts';
+import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { INK, WASH, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { least } from '../draw/stat-names.ts';
+import { bindPicker, pickTo, pickerFace } from '../widgets/picker.ts';
+import { seal } from '../draw/seal.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { holdable, stepperFace, stepperValue } from '../widgets/stepper.ts';
+import { piece, placed, screen } from '../base/page.ts';
+import { measured, word, type Word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { SHEET } from './team.ts';
-import { grouped } from '../base/grouped.ts';
-import { play } from '../base/play.ts';
-import { region } from '../base/region.ts';
+import { grouped } from '../base/number-text.ts';
+import { play } from '../base/sequence.ts';
+import { region } from '../base/redraw.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const PAD = SPACE.pad;

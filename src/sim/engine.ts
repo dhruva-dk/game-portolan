@@ -11,43 +11,43 @@ import {
   type Splash,
   type Strike,
 } from './battle.ts';
-import { bruised, mind, rammed, sank, shot, type Memory } from './bot.ts';
-import { DEFAULT_BRAIN, type Brain } from './brain.ts';
+import { bruised, mind, rammed, sank, shot, type Memory } from './bot/bot.ts';
+import { DEFAULT_BRAIN, type Brain } from './bot/brain.ts';
 import { mates, teamsOf } from './teams.ts';
-import { afloat, stepFleet, type Vessel } from './contact.ts';
-import { STEP } from './fixed.ts';
+import { afloat, stepFleet, type Vessel } from './collision.ts';
+import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
-import { regain, type Regained } from './holding.ts';
+import { regain, type Regained } from './territory-regain.ts';
 import { PLAYER, credited, type Cause, type Sunk } from './match.ts';
 import { assigned, berths, type Spawn } from './spawn.ts';
 import { hopped, knocked, pose, ride, settled, type Ride } from './ride.ts';
 import { laying, overboard, type Flotsam, type Taken } from './loot.ts';
-import { asked, crewed, spilled, stored, type Ask } from './stores.ts';
-import { KINDS, type Rarity } from './kinds.ts';
-import type { Berthed, Waters } from './waters.ts';
+import { asked, crewed, spilled, stored, type Ask } from './heal-use.ts';
+import { KINDS, type Rarity } from './gun-kinds.ts';
+import type { Berthed, Waters } from './depths.ts';
 import { shipAt, type Helm, type ShipState } from './ship.ts';
 import { calm, closings, createStorm, type Storm } from './storm.ts';
-import { heard, type Report } from './hunter.ts';
+import { heard, type Report } from './bot/hunt.ts';
 import {
   createTerritory,
   type Move,
   type Outcome,
   type Territory,
 } from './territory.ts';
-import type { Hands } from './hands.ts';
+import type { Hands } from './controls.ts';
 import type { MatchResult } from './result.ts';
 import type { DriverStats, MatchSetup, ShipSpec, ShipValues } from './setup.ts';
-import { driver } from './driver.ts';
+import { driver } from './bot/driver.ts';
 import { rulesOf } from './rules.ts';
 import type { Ball } from './shot.ts';
-import { remembered } from '../world/remembered.ts';
-import type { ShipPose } from '../world/pose.ts';
-import { hash } from '../world/random.ts';
-import { bearingAt, type Vec3 } from '../world/sphere.ts';
+import { remembered } from '../math/remembered.ts';
+import type { ShipPose } from './pose.ts';
+import { hash } from '../math/random.ts';
+import { bearingAt, type Vec3 } from '../math/sphere.ts';
 import { indexed } from './indexed.ts';
-import { createOrders, type Hand, type Sighter } from './orders.ts';
+import { createOrders, type Hand, type Sighter } from './crew-orders.ts';
 import { createTally, finishing, type Standing, type Tally } from './tally.ts';
-import { EVEN } from './even.ts';
+import { EVEN } from './even-setup.ts';
 import { HEAL_COUNT, STORM_FACTOR } from './tuning.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };

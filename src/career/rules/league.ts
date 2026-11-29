@@ -1,4 +1,4 @@
-import { clamp } from '../../world/scalar.ts';
+import { clamp } from '../../math/scalar.ts';
 import { HEADCOUNT, LEAGUE_START, LEVEL_SPAN, SHIPS } from '../tuning.ts';
 import { income, parLevel } from './money.ts';
 import type { Span } from './person.ts';

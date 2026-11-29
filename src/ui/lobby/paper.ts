@@ -5,10 +5,10 @@ import type {
   Run,
   WorkshopStrip,
 } from '../../career/views/paper.ts';
-import { pressable, ribbon } from '../base/button.ts';
-import { uncleFace } from '../base/bubble.ts';
-import { gullHead } from '../base/gull.ts';
-import { FAINT, MOTION, SPACE, TYPE } from '../base/house.ts';
+import { pressable, ribbon } from '../widgets/button.ts';
+import { uncleFace } from '../widgets/speech-bubble.ts';
+import { gullHead } from '../draw/gull.ts';
+import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import {
   FIGURES,
   INK,
@@ -17,10 +17,10 @@ import {
   glyph,
   r2,
   svgNode,
-} from '../base/ink.ts';
-import { STAT, least } from '../base/lexicon.ts';
-import { fade, piece, placed, screen } from '../base/ui.ts';
-import { label, measured, word } from '../base/word.ts';
+} from '../draw/ink.ts';
+import { STAT, least } from '../draw/stat-names.ts';
+import { fade, piece, placed, screen } from '../base/page.ts';
+import { label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
 import { nameOf, trace } from '../base/trace.ts';

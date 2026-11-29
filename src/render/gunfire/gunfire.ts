@@ -2,7 +2,7 @@ import { uniform } from 'three/tsl';
 import type { Light } from '../sky/light.ts';
 import type { BallDraw, ShipDraw } from '../snapshot.ts';
 import type { Eye } from '../view/view.ts';
-import type { Vec3 } from '../../world/sphere.ts';
+import type { Vec3 } from '../../math/sphere.ts';
 import { createBalls } from './balls.ts';
 import { createMarks } from './marks.ts';
 import { createPuffs } from './puffs.ts';

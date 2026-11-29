@@ -1,16 +1,16 @@
 import { WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
-import type { Setup, Stage } from './debug.ts';
-import { SEED, createWorld } from '../world/environment.ts';
+import type { Setup, Stage } from '../../tools/app/debug.ts';
+import { SEED, createWorld } from '../planet/world.ts';
 import { createFrame } from '../render/frame.ts';
 import { loaded } from '../render/load.ts';
-import { createMeter } from './meter.ts';
+import { createMeter } from './frame-meter.ts';
 import { SETUP } from '../sim/engine.ts';
-import { rigOf } from './race.ts';
+import { rigOf } from './race-setup.ts';
 import type { Snapshot } from '../render/snapshot.ts';
-import { createLoading } from '../ui/base/loading.ts';
-import { onResize, uiLayer, view } from '../ui/base/ui.ts';
-import { seedOf } from '../world/seeds.ts';
-import { MEAN, SWING } from '../world/weather.ts';
+import { createLoading } from '../ui/widgets/loading.ts';
+import { onResize, uiLayer, view } from '../ui/base/page.ts';
+import { seedOf } from '../planet/seeds.ts';
+import { MEAN, SWING } from '../planet/sky/weather.ts';
 import { startTrace, tick } from '../ui/base/trace.ts';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -117,18 +117,18 @@ if (DEBUG) {
     setTimeout(go, 250);
   });
   loaded('cover shown');
-  const { scenario } = await import('./debug.ts');
+  const { scenario } = await import('../../tools/app/debug.ts');
   await scenario(RELEASE, stage, cover);
 } else if (DEMO) {
   const [{ home }, { demoRace, stageDemo }, { indexedStore }] =
     await Promise.all([
-      import('./home.ts'),
+      import('./start.ts'),
       import('./demo.ts'),
       import('./save.ts'),
     ]);
   await stageDemo(indexedStore(), sessionStorage);
   await home(RELEASE, stage, demoRace);
 } else {
-  const { home } = await import('./home.ts');
+  const { home } = await import('./start.ts');
   await home(RELEASE, stage);
 }

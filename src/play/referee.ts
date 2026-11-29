@@ -8,7 +8,7 @@ import {
   type Sunk,
 } from '../sim/match.ts';
 import type { End } from './player.ts';
-import { FINALE } from './finale.ts';
+import { FINALE } from './ending-camera.ts';
 import type { Game } from './game.ts';
 
 export type Table = {

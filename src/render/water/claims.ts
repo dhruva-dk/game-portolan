@@ -32,7 +32,7 @@ import type {
   Vec4Node,
 } from '../tsl.ts';
 import { gnomonic } from '../view/cube.ts';
-import { N } from '../../world/cells.ts';
+import { N } from '../../planet/cells.ts';
 import { HOLD, SIDE, WORDS, createClaimed } from './claimed.ts';
 
 const TINT = 0.1,

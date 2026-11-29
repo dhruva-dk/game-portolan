@@ -33,8 +33,14 @@ import {
   workgroupId,
 } from 'three/tsl';
 import { storageTable, type Compute } from '../gpu.ts';
-import { BANDS, CASCADES, CHOP, PERIOD, SIZE } from '../../world/cascades.ts';
-import { clamp } from '../../world/scalar.ts';
+import {
+  BANDS,
+  CASCADES,
+  CHOP,
+  PERIOD,
+  SIZE,
+} from '../../planet/sea/cascades.ts';
+import { clamp } from '../../math/scalar.ts';
 import {
   G,
   coxMunk,
@@ -44,7 +50,7 @@ import {
   seaState,
   whitecaps,
   type Sea,
-} from '../../world/spectrum.ts';
+} from '../../planet/sea/spectrum.ts';
 import {
   workgroupArrayOf,
   type FloatNode,

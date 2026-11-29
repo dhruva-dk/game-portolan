@@ -1,7 +1,7 @@
 import { SOOT, WISP } from '../palette.ts';
 import type { ShipDraw } from '../snapshot.ts';
-import * as sphere from '../../world/sphere.ts';
-import { clamp } from '../../world/scalar.ts';
+import * as sphere from '../../math/sphere.ts';
+import { clamp } from '../../math/scalar.ts';
 
 type Vec3 = sphere.Vec3;
 

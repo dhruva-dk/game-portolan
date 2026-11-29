@@ -31,7 +31,7 @@ import {
   horizonDip,
   type Frame,
   type Vec3,
-} from '../../world/sphere.ts';
+} from '../../math/sphere.ts';
 import {
   toFloat,
   type FloatNode,

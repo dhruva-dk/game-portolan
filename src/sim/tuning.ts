@@ -1,4 +1,4 @@
-import type { Rarity } from './kinds.ts';
+import type { Rarity } from './gun-kinds.ts';
 import type { DriverStats, MatchSetup } from './setup.ts';
 
 export const HEAL = {

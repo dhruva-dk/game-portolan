@@ -4,8 +4,8 @@ import type {
   SheetSeat,
   TeamSheetView,
 } from '../../career/views/opponents.ts';
-import { region } from '../base/region.ts';
-import { pressable } from '../base/button.ts';
+import { region } from '../base/redraw.ts';
+import { pressable } from '../widgets/button.ts';
 import {
   CANDIDATE,
   CARD,
@@ -15,17 +15,17 @@ import {
   paper,
   starRow,
   type Candidacy,
-} from '../base/card.ts';
-import { emblemAt, liveryColors } from '../base/emblem.ts';
-import { growFrom, shrinkBack } from '../base/enlarge.ts';
-import { MOTION, SIZE, SPACE, TYPE } from '../base/house.ts';
-import { INK, figure, glyph, r2, svgNode } from '../base/ink.ts';
-import { ROLE, STAT, least } from '../base/lexicon.ts';
-import { laurel } from '../base/marks.ts';
-import { LEVELS, rangeBar } from '../base/rangebar.ts';
-import { sheet } from '../base/sheet.ts';
-import { placed } from '../base/ui.ts';
-import { fitted, label, word } from '../base/word.ts';
+} from '../widgets/card.ts';
+import { emblemAt, liveryColors } from '../draw/emblem.ts';
+import { growFrom, shrinkBack } from '../widgets/enlarge.ts';
+import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
+import { INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
+import { ROLE, STAT, least } from '../draw/stat-names.ts';
+import { laurel } from '../draw/marks.ts';
+import { LEVELS, rangeBar } from '../draw/rangebar.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { placed } from '../base/page.ts';
+import { fitted, label, word } from '../draw/word.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
 import type { LobbyPort } from './port.ts';
 

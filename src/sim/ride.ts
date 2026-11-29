@@ -1,15 +1,7 @@
-import type { ShipPose } from '../world/pose.ts';
-import {
-  R,
-  add,
-  along,
-  cross,
-  dot,
-  scale,
-  type Vec3,
-} from '../world/sphere.ts';
-import type { Hull } from '../world/swell.ts';
-import { STEP } from './fixed.ts';
+import type { ShipPose } from './pose.ts';
+import { R, add, along, cross, dot, scale, type Vec3 } from '../math/sphere.ts';
+import type { Hull } from '../planet/sea/swell.ts';
+import { STEP } from './fixed-step.ts';
 import { GUST, SHIP } from './handling.ts';
 import type { ShipState } from './ship.ts';
 

@@ -1,5 +1,5 @@
-import { KINDS } from '../sim/kinds.ts';
-import { DYES, EMBLEMS, PATTERNS } from '../world/livery.ts';
+import { KINDS } from '../sim/gun-kinds.ts';
+import { DYES, EMBLEMS, PATTERNS } from '../livery/livery.ts';
 import type { Command } from './commands.ts';
 import { LINES, ROLES, type CareerState } from './state.ts';
 import { LEAGUE, NEGOTIATION, RACE_MONEY, SPONSORS } from './tuning.ts';

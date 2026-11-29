@@ -1,4 +1,4 @@
-import { cubeCells } from '../world/cells.ts';
+import { cubeCells } from '../planet/cells.ts';
 import {
   add,
   distance,
@@ -8,9 +8,9 @@ import {
   R,
   type Out3,
   type Vec3,
-} from '../world/sphere.ts';
+} from '../math/sphere.ts';
 import { SHIP } from './handling.ts';
-import type { Depth } from './shoal.ts';
+import type { Depth } from './grounding.ts';
 
 export const ROUTE = {
   n: 128,

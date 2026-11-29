@@ -35,7 +35,7 @@ import {
 } from 'three/tsl';
 import { GILDING, RARITY_GLOW, TAR, TIMBER } from '../palette.ts';
 import type { Light } from '../sky/light.ts';
-import { rankOf, type Rarity } from '../../sim/kinds.ts';
+import { rankOf, type Rarity } from '../../sim/gun-kinds.ts';
 import type { LootDraw } from '../snapshot.ts';
 import type { Eye } from '../view/view.ts';
 import { additive } from '../gpu.ts';

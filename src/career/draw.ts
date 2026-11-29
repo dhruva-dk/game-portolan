@@ -1,5 +1,5 @@
-import { hash01 } from '../world/random.ts';
-import { seedOf } from '../world/seeds.ts';
+import { hash01 } from '../math/random.ts';
+import { seedOf } from '../planet/seeds.ts';
 import type { CareerState } from './state.ts';
 import { LEAGUE } from './tuning.ts';
 

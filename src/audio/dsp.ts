@@ -1,4 +1,4 @@
-import { random } from '../world/random.ts';
+import { random } from '../math/random.ts';
 
 export type Samples = Float32Array<ArrayBuffer>;
 

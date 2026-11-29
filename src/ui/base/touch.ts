@@ -1,4 +1,4 @@
-import { own, tappable } from './gate.ts';
+import { own, tappable } from './tap-gate.ts';
 import { nameOf, trace } from './trace.ts';
 
 const TAP = 8;

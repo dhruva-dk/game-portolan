@@ -43,7 +43,7 @@ import {
   viewportDepthTexture,
   viewportSharedTexture,
 } from 'three/tsl';
-import type { Environment } from '../../world/environment.ts';
+import type { Environment } from '../../planet/world.ts';
 import { LIGHTNING } from '../palette.ts';
 import type { Snapshot } from '../snapshot.ts';
 import type { Compute, Draw } from '../gpu.ts';
@@ -58,10 +58,10 @@ import {
   FETCH,
   LONG,
   SIZE,
-} from '../../world/cascades.ts';
-import { likeness } from '../../world/spectrum.ts';
-import { R } from '../../world/sphere.ts';
-import type { Wind } from '../../world/wind.ts';
+} from '../../planet/sea/cascades.ts';
+import { likeness } from '../../planet/sea/spectrum.ts';
+import { R } from '../../math/sphere.ts';
+import type { Wind } from '../../planet/sky/wind.ts';
 import type { FloatNode, Vec2Node, Vec3Node } from '../tsl.ts';
 import { createCaustics } from './caustics.ts';
 import { createClaims } from './claims.ts';

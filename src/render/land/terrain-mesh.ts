@@ -20,8 +20,8 @@ import {
 } from 'three/tsl';
 import type { Vec2Node } from '../tsl.ts';
 import type { Eye, View } from '../view/view.ts';
-import { R } from '../../world/sphere.ts';
-import { heightBounds, type Terrain } from '../../world/terrain.ts';
+import { R } from '../../math/sphere.ts';
+import { heightBounds, type Terrain } from '../../planet/land/terrain.ts';
 import type { Ground } from './ground.ts';
 import type { Sand } from './sand.ts';
 import { LOD, STRIDE, createLod } from './terrain-lod.ts';

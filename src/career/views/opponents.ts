@@ -15,8 +15,8 @@ import {
   type Role,
 } from '../state.ts';
 import { SCOUTING } from '../tuning.ts';
-import type { GunKind } from '../../sim/kinds.ts';
-import type { Livery } from '../../world/livery.ts';
+import type { GunKind } from '../../sim/gun-kinds.ts';
+import type { Livery } from '../../livery/livery.ts';
 import { exactCard, uncleCard, type CardView } from './card.ts';
 import {
   action,

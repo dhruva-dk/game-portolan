@@ -1,4 +1,4 @@
-import { clamp } from '../../world/scalar.ts';
+import { clamp } from '../../math/scalar.ts';
 import { DETAILS, type Detail } from './detail.ts';
 import { buildHull } from './hull.ts';
 import { Acc } from './kit.ts';

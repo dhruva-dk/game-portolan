@@ -1,4 +1,4 @@
-import { perKind, type GunKind } from '../sim/kinds.ts';
+import { perKind, type GunKind } from '../sim/gun-kinds.ts';
 import {
   perLine,
   type Design,

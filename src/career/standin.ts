@@ -1,6 +1,6 @@
 import type { MatchResult, ShipResult } from '../sim/result.ts';
 import type { DriverStats, MatchSetup, ShipSpec } from '../sim/setup.ts';
-import { hash } from '../world/random.ts';
+import { hash } from '../math/random.ts';
 import { draw } from './draw.ts';
 import { DRIVER_STATS } from './state.ts';
 import {

@@ -8,10 +8,10 @@ import {
   type Status,
 } from '../../play/player.ts';
 import type { Sea } from '../../render/snapshot.ts';
-import { clamp, lerp } from '../../world/scalar.ts';
-import type { Shores } from '../base/coasts.ts';
-import { createChanged } from '../base/drawn.ts';
-import type { Glyph } from '../base/glyphs.ts';
+import { clamp, lerp } from '../../math/scalar.ts';
+import type { Shores } from '../globe/coasts.ts';
+import { createChanged } from '../base/changed.ts';
+import type { Glyph } from '../draw/glyphs.ts';
 import {
   DUSK,
   INK,
@@ -23,11 +23,11 @@ import {
   paperDisc,
   ring as sweep,
   svg,
-} from '../base/ink.ts';
-import { createJuice } from './juice.ts';
+} from '../draw/ink.ts';
+import { createJuice } from './feedback.ts';
 import { createMinimap, type More } from './minimap.ts';
 import { onHold, onTap } from '../base/touch.ts';
-import { piece, show, view } from '../base/ui.ts';
+import { piece, show, view } from '../base/page.ts';
 import {
   FIRE,
   GUST,
@@ -46,10 +46,10 @@ import {
   useFill,
   type Corner,
 } from './controls.ts';
-import { createReadings } from './readings.ts';
+import { createReadings } from './status-readings.ts';
 import { VITALS, createVitals } from './vitals.ts';
 import { STICK } from './input.ts';
-import { named, type Anchor, type Beside } from '../base/said.ts';
+import { named, type Anchor, type Beside } from '../guide/bubble-host.ts';
 
 export type HudState = Status & Kit & Spoken;
 

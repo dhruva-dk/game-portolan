@@ -2,21 +2,21 @@ import type {
   NewCareerForm,
   NewCareerView,
 } from '../../career/views/new-career.ts';
-import { rolled } from '../../world/seeds.ts';
-import { pressable, ribbon, roundButton } from '../base/button.ts';
-import { field, type Field } from '../base/field.ts';
-import { MOTION, SIZE, SPACE, TYPE } from '../base/house.ts';
-import { INK, glyph, r2, svgNode } from '../base/ink.ts';
+import { rolled } from '../../planet/seeds.ts';
+import { pressable, ribbon, roundButton } from '../widgets/button.ts';
+import { field, type Field } from '../widgets/field.ts';
+import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
+import { INK, glyph, r2, svgNode } from '../draw/ink.ts';
 import {
   bindLivery,
   liveryFace,
   setLivery,
   type LiveryPick,
-} from '../base/livery.ts';
-import { die, rhumbs, rose } from '../base/marks.ts';
-import { sheet } from '../base/sheet.ts';
-import { piece, screen } from '../base/ui.ts';
-import { label, measured, word } from '../base/word.ts';
+} from '../widgets/livery.ts';
+import { die, rhumbs, rose } from '../draw/marks.ts';
+import { sheet } from '../widgets/sheet.ts';
+import { piece, screen } from '../base/page.ts';
+import { label, measured, word } from '../draw/word.ts';
 import type { NewCareerPort } from './port.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
