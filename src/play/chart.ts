@@ -9,6 +9,6 @@ export interface Chart {
 }
 
 export interface PlanetMarks {
-  berths: readonly [Vec3, Vec3];
+  places: readonly [Vec3, Vec3];
   storm: { center: Vec3; radius: number };
 }

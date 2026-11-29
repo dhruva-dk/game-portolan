@@ -1,7 +1,7 @@
 import { matchSetup } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { R } from '../math/sphere.ts';
-import type { Dealer as Berther } from '../play/depths-client.ts';
+import type { Dealer } from '../play/depths-client.ts';
 import type { PlanetMarks } from '../play/chart.ts';
 import { rulesOf } from '../sim/rules.ts';
 import { assigned } from '../sim/spawn.ts';
@@ -11,7 +11,7 @@ import type { Stage } from './stage.ts';
 export async function planetMarks(
   s: Stage,
   state: CareerState,
-  place: Berther
+  place: Dealer
 ): Promise<PlanetMarks> {
   const setup = matchSetup(state, { hands: 'player' });
   const { spawns } = await place(setup.match, setup.ships.length);
@@ -28,7 +28,7 @@ export async function planetMarks(
   )[0];
   const home = ours[0] ?? s.start.at;
   return {
-    berths: [home, ours[1] ?? home],
+    places: [home, ours[1] ?? home],
     storm: { center, radius: first.radius / R },
   };
 }

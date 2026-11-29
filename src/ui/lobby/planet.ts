@@ -151,7 +151,7 @@ export function createPlanet(calls: LobbyCalls) {
     el.append(at);
     return at;
   };
-  const pins = { ring: pin('ring'), starts: pin('berths') };
+  const pins = { ring: pin('ring'), starts: pin('places') };
   const pinAt = (at: HTMLElement, shown: boolean, x: number, y: number) => {
     at.hidden = !shown;
     if (!shown) return;
@@ -196,7 +196,7 @@ export function createPlanet(calls: LobbyCalls) {
   function aim(ground: Eye) {
     const marks = calls.marks();
     const at: Vec3 = marks
-      ? normalize(add(normalize(marks.berths[0]), normalize(marks.berths[1])))
+      ? normalize(add(normalize(marks.places[0]), normalize(marks.places[1])))
       : normalize(ground.position);
     orbit.reset(at);
     aimed = marks !== null;
@@ -268,11 +268,11 @@ export function createPlanet(calls: LobbyCalls) {
       swell = 1 + 0.12 * Math.sin(beat * Math.PI * 2);
     const mid = project(
       e,
-      normalize(add(normalize(marks.berths[0]), normalize(marks.berths[1]))),
+      normalize(add(normalize(marks.places[0]), normalize(marks.places[1]))),
       seen
     );
     pinAt(pins.starts, mid.facing > SHOWN, mid.x, mid.y);
-    marks.berths.forEach((at, i) => {
+    marks.places.forEach((at, i) => {
       const p = project(e, at, seen);
       if (p.facing <= 0) return;
       const ripple = (((clock / WEATHER.ripple + i * 0.5) % 1) + 1) % 1;

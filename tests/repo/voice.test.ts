@@ -12,6 +12,7 @@ const VOICE = [
   'astern',
   'avast',
   'becalm',
+  'berth',
   'cargo',
   'consort',
   'finale',
@@ -65,6 +66,8 @@ const FORMS = new Set(VOICE.flatMap(formsOf));
 const voiced = (name: string): string | undefined =>
   wordsOf(name).find((w) => FORMS.has(w));
 
+const CHANNELS = ['trace', 'edge', 'watch', 'later', 'wait', 'loop', 'tween'];
+
 function namesIn(file: string): string[] {
   const source = parsed(file),
     out: string[] = [];
@@ -75,19 +78,19 @@ function namesIn(file: string): string[] {
     } else if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
-      node.expression.text === 'trace' &&
+      CHANNELS.includes(node.expression.text) &&
       node.arguments[0] &&
       ts.isStringLiteral(node.arguments[0]) &&
       voiced(node.arguments[0].text)
     )
       out.push(
-        `${file}:${lineAt(source, node.getStart())} trace '${node.arguments[0].text}'`
+        `${file}:${lineAt(source, node.getStart())} ${node.expression.text} '${node.arguments[0].text}'`
       );
   }
   return out;
 }
 
-test('no identifier or trace channel in src, tests or tools speaks in the nautical voice', () => {
+test('no identifier or trace or timer channel in src, tests or tools speaks in the nautical voice', () => {
   assert.deepEqual(codeIn('src', 'tests', 'tools').flatMap(namesIn), []);
 });
 

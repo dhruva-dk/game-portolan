@@ -7,7 +7,7 @@ export const PLANET: readonly Said<PlanetView>[] = [
     at: 'ring',
     says: "That line's the first storm ring. Start inside it.",
   },
-  { id: 'berths', at: 'berths', says: "That's us. We start side by side." },
+  { id: 'berths', at: 'places', says: "That's us. We start side by side." },
   {
     id: 'stormSpeed',
     at: 'storm',
