@@ -114,7 +114,9 @@ export function createChase(
       r1 = length(to);
     const dir = arc(scale(f.from, 1 / r0), scale(to, 1 / r1), s),
       angle = distance(f.from, to) / R;
-    const lift = Math.sin(s * Math.PI) * Math.min(angle * R * 0.5, 600);
+    const lift =
+      Math.sin(s * Math.PI) *
+      Math.min(angle * R * CHASE_CAMERA.liftShare, CHASE_CAMERA.liftMost);
     position = scale(
       dir,
       Math.exp(Math.log(r0) * (1 - s) + Math.log(r1) * s) + lift
@@ -150,7 +152,7 @@ export function createChase(
       storm = null;
       put(time, 1, () => Infinity, shot);
     },
-    fly(seconds = 1.6) {
+    fly(seconds = CHASE_CAMERA.flight) {
       flight = {
         from: position,
         look: orientation,

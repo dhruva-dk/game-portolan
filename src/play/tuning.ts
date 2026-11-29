@@ -234,6 +234,10 @@ export const ENDING_CAMERA = {
 
 export const SHAKE = { gentle: 0.75, pulse: 6 } as const;
 
+export const SHAKE_SPRING = { freq: 7, damping: 0.55 } as const;
+
+export const FELT = { most: 1.3, dealt: 0.6, taken: 0.4, points: 40 } as const;
+
 export const CHASE_CAMERA = {
   boom: 60,
   focus: 20,
@@ -250,6 +254,9 @@ export const CHASE_CAMERA = {
   out: 0.8,
   clear: 1.5,
   sight: 8,
+  flight: 1.6,
+  liftShare: 0.5,
+  liftMost: 600,
 } as const;
 
 export const HIT_STOP = {

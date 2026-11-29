@@ -1,6 +1,7 @@
 import {
   SHAKE,
   SHAKE_BANDS,
+  SHAKE_SPRING,
   CAMERA,
   type Answer,
   type Band,
@@ -80,7 +81,7 @@ export function noise(x: number, seed: number): number {
   return lerp(a, b, smoother(f)) * 2;
 }
 
-function spring(freq = 7, damping = 0.55) {
+function spring(freq = SHAKE_SPRING.freq, damping = SHAKE_SPRING.damping) {
   let x = 0,
     v = 0;
   const w = 2 * Math.PI * freq,

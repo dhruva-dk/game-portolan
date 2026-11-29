@@ -1,3 +1,4 @@
+import { FELT } from './tuning.ts';
 import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
 import { GUST_METER, HEAL } from '../sim/tuning.ts';
 import type { Vec3 } from '../math/sphere.ts';
@@ -136,8 +137,10 @@ export type Blow = 'broke' | 'hull' | 'shield';
 export const blowOf = (d: { broke: boolean; hull: number }): Blow =>
   d.broke ? 'broke' : d.hull > 0 ? 'hull' : 'shield';
 export const felt = {
-  dealt: (points: number) => Math.min(1.3, 0.6 + points / 40),
-  taken: (points: number) => Math.min(1.3, 0.4 + points / 40),
+  dealt: (points: number) =>
+    Math.min(FELT.most, FELT.dealt + points / FELT.points),
+  taken: (points: number) =>
+    Math.min(FELT.most, FELT.taken + points / FELT.points),
 };
 
 export type Moment = Deed & {
