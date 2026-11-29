@@ -162,7 +162,7 @@ export function createReflection(
   skyRadiance: Tables['skyRadiance'],
   sunDirection: Vec3Node,
   cloudsAlong: (d: Vec3Node, steps: number) => Vec4Node
-) {
+): Reflection {
   const panorama = storageTable(W, H);
   const reduced = storageTable(RW, RH);
   const reflection = storageTable(W, H, {
@@ -216,8 +216,6 @@ export function createReflection(
     none: [],
   };
 
-  let frame = 0,
-    wasClear = false;
   return {
     reflect: (dir: Vec3Node, roughness: FloatNode): Vec3Node => {
       const d = view.toSky(dir);
@@ -226,10 +224,26 @@ export function createReflection(
         equirectUV(normalize(vec3(d.x, max(d.y, 0), d.z)))
       ).level(level(roughness)).rgb;
     },
-    update(clear: boolean): readonly Compute[] {
-      if (clear !== wasClear) frame = 0;
-      wasClear = clear;
-      return frame++ % EVERY === 0 ? due[clear ? 'clear' : 'cloudy'] : due.none;
-    },
+    due,
+    frame: 0,
+    wasClear: false,
   };
+}
+
+export interface Reflection {
+  readonly reflect: (dir: Vec3Node, roughness: FloatNode) => Vec3Node;
+  readonly due: Record<'cloudy' | 'clear' | 'none', readonly Compute[]>;
+  frame: number;
+  wasClear: boolean;
+}
+
+export function reflectionDue(
+  r: Reflection,
+  clear: boolean
+): readonly Compute[] {
+  if (clear !== r.wasClear) r.frame = 0;
+  r.wasClear = clear;
+  return r.frame++ % EVERY === 0
+    ? r.due[clear ? 'clear' : 'cloudy']
+    : r.due.none;
 }

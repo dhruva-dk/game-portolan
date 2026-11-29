@@ -123,7 +123,7 @@ export interface Tables {
   skyAmbientUp: Vec3Node;
   skyHorizon: Vec3Node;
   skyZenith: Vec3Node;
-  update(sunY: number, hazeAmount: number): readonly Compute[];
+  bake: Bake<Compute>;
 }
 
 export function createTables(): Tables {
@@ -385,11 +385,6 @@ export function createTables(): Tables {
       .sample(vec2((i + 0.5) / AMBIENT_BANDS, 0.5))
       .level(float(0)).rgb;
 
-  let lastCos = NaN,
-    lastHaze = NaN;
-  const air = [transmittanceKernel, multipleKernel];
-  let next = air.length;
-  const due: Compute[] = [];
   return {
     haze,
     sunTransmittance,
@@ -397,26 +392,65 @@ export function createTables(): Tables {
     skyAmbientUp: ambientAt(0),
     skyHorizon: ambientAt(1),
     skyZenith: ambientAt(2),
-    update(sunY: number, hazeAmount: number): readonly Compute[] {
-      const first = Number.isNaN(lastHaze);
-      if (
-        next === air.length &&
-        !(Math.abs(hazeAmount - lastHaze) <= HAZE_STEP * lastHaze)
-      ) {
-        lastHaze = haze.value = hazeAmount;
-        next = 0;
-      }
-      due.length = 0;
-      if (next < air.length) {
-        do due.push(air[next++]);
-        while (first && next < air.length);
-        if (next < air.length) return due;
-        lastCos = NaN;
-      }
-      if (Math.abs(sunY - lastCos) < SAME_SUN) return due;
-      lastCos = sunCosZenith.value = sunY;
-      due.push(skyViewKernel, ambientKernel);
-      return due;
-    },
+    bake: bakeOf(
+      [transmittanceKernel, multipleKernel],
+      [skyViewKernel, ambientKernel],
+      haze,
+      sunCosZenith
+    ),
   };
+}
+
+export interface Bake<K> {
+  readonly air: readonly K[];
+  readonly view: readonly K[];
+  readonly haze: { value: number };
+  readonly sun: { value: number };
+  readonly due: K[];
+  lastCos: number;
+  lastHaze: number;
+  next: number;
+}
+
+export const bakeOf = <K>(
+  air: readonly K[],
+  view: readonly K[],
+  haze: { value: number },
+  sun: { value: number }
+): Bake<K> => ({
+  air,
+  view,
+  haze,
+  sun,
+  due: [],
+  lastCos: NaN,
+  lastHaze: NaN,
+  next: air.length,
+});
+
+export function bakeDue<K>(
+  b: Bake<K>,
+  sunY: number,
+  hazeAmount: number
+): readonly K[] {
+  const { air, due } = b;
+  const first = Number.isNaN(b.lastHaze);
+  if (
+    b.next === air.length &&
+    !(Math.abs(hazeAmount - b.lastHaze) <= HAZE_STEP * b.lastHaze)
+  ) {
+    b.lastHaze = b.haze.value = hazeAmount;
+    b.next = 0;
+  }
+  due.length = 0;
+  if (b.next < air.length) {
+    do due.push(air[b.next++]);
+    while (first && b.next < air.length);
+    if (b.next < air.length) return due;
+    b.lastCos = NaN;
+  }
+  if (Math.abs(sunY - b.lastCos) < SAME_SUN) return due;
+  b.lastCos = b.sun.value = sunY;
+  due.push(...b.view);
+  return due;
 }

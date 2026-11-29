@@ -33,10 +33,16 @@ import {
   METERS_PER_KILOMETER,
 } from './atmosphere.ts';
 import { HAZE } from '../palette.ts';
-import { createClouds, type CloudInputs } from './clouds.ts';
-import { createReflection } from './reflection.ts';
+import { cloudsDue, createClouds, type CloudInputs } from './clouds.ts';
+import { createReflection, reflectionDue } from './reflection.ts';
 import { createStormLook, type StormLight } from './storm.ts';
-import { RAYLEIGH, VIEW_RADIUS, createTables, HORIZON_LIFT } from './tables.ts';
+import {
+  RAYLEIGH,
+  VIEW_RADIUS,
+  bakeDue,
+  createTables,
+  HORIZON_LIFT,
+} from './tables.ts';
 import {
   henyeyGreenstein,
   type FloatNode,
@@ -95,6 +101,24 @@ interface SkyPasses {
   reflection: readonly Compute[];
 }
 const NONE: readonly Compute[] = [];
+
+const cloudInputsOf = (sunDirection: Vector3): CloudInputs => ({
+  coverage: 0,
+  wind: { x: 0, y: 0 },
+  sunDirection,
+});
+
+function blown(
+  inputs: CloudInputs,
+  env: Environment,
+  { east, north }: { east: sphere.Vec3; north: sphere.Vec3 }
+): CloudInputs {
+  const w = env.windDirection;
+  inputs.coverage = env.cloudCoverage;
+  inputs.wind.x = env.windSpeed * sphere.dot(w, east);
+  inputs.wind.y = -env.windSpeed * sphere.dot(w, north);
+  return inputs;
+}
 
 export function createSky(view: View, bolt: boolean) {
   const tables = createTables();
@@ -243,12 +267,7 @@ export function createSky(view: View, bolt: boolean) {
     storm: storm.depth,
     stormEdge: storm.edge,
   };
-  const cloudInputs: CloudInputs = {
-    coverage: 0,
-    wind: { x: 0, y: 0 },
-    sunDirection: skySun.value,
-  };
-  const due: SkyPasses = { tables: NONE, clouds: NONE, reflection: NONE };
+  const cloudInputs = cloudInputsOf(skySun.value);
   const seen: sphere.Out3 = [0, 0, 0];
 
   return {
@@ -282,20 +301,22 @@ export function createSky(view: View, bolt: boolean) {
         seen
       );
       skySun.value.set(s[0], s[1], s[2]);
-      due.tables = tables.update(s[1], env.haze);
+      const baked = bakeDue(tables.bake, s[1], env.haze);
       under.value = kind === 'air' ? 1 : 0;
-      due.reflection = reflection.update(kind === 'space');
-      if (kind === 'space') {
-        due.clouds = NONE;
-        return due;
-      }
-      const w = env.windDirection,
-        { east, north } = view.eye.frame;
-      cloudInputs.coverage = env.cloudCoverage;
-      cloudInputs.wind.x = env.windSpeed * sphere.dot(w, east);
-      cloudInputs.wind.y = -env.windSpeed * sphere.dot(w, north);
-      due.clouds = clouds.update(cloudInputs, dt, width, height);
-      return due;
+      const reflected = reflectionDue(reflection, kind === 'space');
+      if (kind === 'space')
+        return { tables: baked, clouds: NONE, reflection: reflected };
+      return {
+        tables: baked,
+        clouds: cloudsDue(
+          clouds,
+          blown(cloudInputs, env, view.eye.frame),
+          dt,
+          width,
+          height
+        ),
+        reflection: reflected,
+      };
     },
   };
 }

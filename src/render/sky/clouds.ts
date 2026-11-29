@@ -3,6 +3,8 @@ import {
   NearestFilter,
   StorageTexture,
   Vector3,
+  type ComputeNode,
+  type TextureNode,
   type UniformNode,
 } from 'three/webgpu';
 import {
@@ -34,7 +36,7 @@ import {
 } from 'three/tsl';
 import { storageTable, type Compute, WORKGROUP } from '../gpu.ts';
 import type { View } from '../view/view.ts';
-import { createCloudNoise } from './cloud-noise.ts';
+import { createCloudNoise, type CloudNoise } from './cloud-noise.ts';
 import {
   BASE,
   DIFFUSION,
@@ -149,13 +151,22 @@ function cameraInputs(): CameraInputs {
   };
 }
 
+interface Passes {
+  readonly history: StorageTexture[];
+  readonly historyDistance: StorageTexture[];
+  readonly cell: UniformNode<'vec3', Vector3>;
+  readonly marchKernel: ComputeNode;
+  readonly resolveKernels: ComputeNode[];
+  dispose(): void;
+}
+
 function createPasses(
   width: number,
   height: number,
   view: View,
   field: CloudField,
   cam: CameraInputs
-) {
+): Passes {
   const rayAt = (uv: Vec2Node): Vec3Node => {
     const ndc = vec4(uv.x.mul(2).sub(1), float(1).sub(uv.y.mul(2)), 1, 1);
     const camera = cam.projectionInverse.mul(ndc);
@@ -283,7 +294,13 @@ function createPasses(
   };
 }
 
-function createShadow(view: View, field: CloudField) {
+interface CloudShadow {
+  readonly kernel: ComputeNode;
+  readonly center: UniformNode<'vec3', Vector3>;
+  readonly at: (p: Vec3Node) => FloatNode;
+}
+
+function createShadow(view: View, field: CloudField): CloudShadow {
   const { eye, sunDir } = field.inputs;
   const map = storageTable(SHADOW_N, SHADOW_N);
   const center = uniform(new Vector3());
@@ -348,26 +365,64 @@ export interface CloudInputs {
   sunDirection: Vector3;
 }
 
-export function createClouds(view: View, tables: Tables) {
+interface Sized {
+  readonly wide: number;
+  readonly high: number;
+  readonly passes: Passes;
+}
+
+function resized(
+  s: Sized,
+  width: number,
+  height: number,
+  make: (width: number, height: number) => Passes
+): Sized {
+  if (width === s.wide && height === s.high) return s;
+  s.passes.dispose();
+  return { wide: width, high: height, passes: make(width, height) };
+}
+
+interface Seen {
+  readonly viewProjection: Matrix4;
+  readonly east: Vector3;
+  readonly up: Vector3;
+  readonly south: Vector3;
+  dip: number;
+}
+
+export interface Clouds {
+  readonly at: (uv: Vec2Node) => { color: Vec4Node; meters: FloatNode };
+  readonly shadow: (p: Vec3Node) => FloatNode;
+  readonly along: CloudField['along'];
+  readonly bake: CloudNoise['bake'];
+  readonly shape: CloudNoise['shape'];
+  readonly view: View;
+  readonly field: CloudField;
+  readonly cam: CameraInputs;
+  readonly shadowPass: CloudShadow;
+  readonly historyTexture: TextureNode;
+  readonly historyDistanceTexture: TextureNode;
+  readonly seen: Seen;
+  readonly due: Compute[];
+  sized: Sized;
+  frame: number;
+  last: readonly number[] | null;
+}
+
+export function createClouds(view: View, tables: Tables): Clouds {
   const noise = createCloudNoise();
   const field = createCloudField(tables, noise);
-  const { coverage, drift, sunDir, eye } = field.inputs;
   const cam = cameraInputs();
   const shadow = createShadow(view, field);
 
-  let passes = createPasses(1, 1, view, field, cam);
-  let wide = 0,
-    high = 0;
-  let frame = 0;
-  let last: readonly number[] | null = null;
-  const seen = {
+  const passes = createPasses(1, 1, view, field, cam);
+  const seen: Seen = {
     viewProjection: new Matrix4(),
     east: new Vector3(1, 0, 0),
     up: new Vector3(0, 1, 0),
     south: new Vector3(0, 0, 1),
     dip: 0,
   };
-  const due: Compute[] = [];
   const historyTexture = texture(passes.history[0]);
   const historyDistanceTexture = texture(passes.historyDistance[0]);
 
@@ -382,80 +437,96 @@ export function createClouds(view: View, tables: Tables) {
     along: field.along,
     bake: noise.bake,
     shape: noise.shape,
-
-    update(
-      inputs: CloudInputs,
-      dt: number,
-      width: number,
-      height: number
-    ): readonly Compute[] {
-      if (width !== wide || height !== high) {
-        wide = width;
-        high = height;
-        passes.dispose();
-        passes = createPasses(width, height, view, field, cam);
-        frame = 0;
-      }
-      coverage.set(inputs.coverage);
-      const carryX = (inputs.wind.x * dt) / METERS_PER_KILOMETER,
-        carryZ = (inputs.wind.y * dt) / METERS_PER_KILOMETER;
-      drift.value.x += carryX;
-      drift.value.z += carryZ;
-      drift.value.y += dt * DRIFT_RISE;
-      sunDir.value.copy(inputs.sunDirection);
-      const { position, frame: f, height: h } = view.eye;
-      let stepX = 0,
-        stepZ = 0;
-      if (last) {
-        const sx = position[0] - last[0],
-          sy = position[1] - last[1],
-          sz = position[2] - last[2];
-        stepX =
-          (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) /
-          METERS_PER_KILOMETER;
-        stepZ =
-          -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) /
-          METERS_PER_KILOMETER;
-      }
-      eye.value.x += stepX;
-      eye.value.z += stepZ;
-      const climb = h / METERS_PER_KILOMETER - eye.value.y;
-      eye.value.y = h / METERS_PER_KILOMETER;
-      last = position;
-      cam.shift.value.set(stepX - carryX, climb, stepZ - carryZ);
-      cam.projectionInverse.value.copy(view.eye.projectionInverse);
-      cam.cameraWorld.value.copy(view.eye.world);
-      cam.frameIndex.value = frame;
-      const then = cam.previousFrame;
-      cam.previousViewProjection.value.copy(seen.viewProjection);
-      then.east.value.copy(seen.east);
-      then.up.value.copy(seen.up);
-      then.south.value.copy(seen.south);
-      then.dip.value = seen.dip;
-      seen.viewProjection.copy(view.eye.viewProjection);
-      seen.east.set(f.east[0], f.east[1], f.east[2]);
-      seen.up.set(f.up[0], f.up[1], f.up[2]);
-      seen.south.set(-f.north[0], -f.north[1], -f.north[2]);
-      seen.dip = view.eye.dip;
-
-      const [cx, cy] = LATTICE[frame % 4];
-      passes.cell.value.set(cx, cy, 0);
-      const write = frame % 2;
-      due.length = 0;
-      due.push(passes.marchKernel, passes.resolveKernels[write]);
-      historyTexture.value = passes.history[write];
-      historyDistanceTexture.value = passes.historyDistance[write];
-
-      if (frame % SHADOW_EVERY === 0) {
-        shadow.center.value.set(
-          Math.round(eye.value.x),
-          0,
-          Math.round(eye.value.z)
-        );
-        due.push(shadow.kernel);
-      }
-      frame++;
-      return due;
-    },
+    view,
+    field,
+    cam,
+    shadowPass: shadow,
+    historyTexture,
+    historyDistanceTexture,
+    seen,
+    due: [],
+    sized: { wide: 0, high: 0, passes },
+    frame: 0,
+    last: null,
   };
+}
+
+export function cloudsDue(
+  c: Clouds,
+  inputs: CloudInputs,
+  dt: number,
+  width: number,
+  height: number
+): readonly Compute[] {
+  const { view, field, cam, seen, due } = c;
+  const { coverage, drift, sunDir, eye } = field.inputs;
+  const sized = resized(c.sized, width, height, (w, h) =>
+    createPasses(w, h, view, field, cam)
+  );
+  if (sized !== c.sized) {
+    c.sized = sized;
+    c.frame = 0;
+  }
+  const passes = sized.passes,
+    frame = c.frame;
+  coverage.set(inputs.coverage);
+  const carryX = (inputs.wind.x * dt) / METERS_PER_KILOMETER,
+    carryZ = (inputs.wind.y * dt) / METERS_PER_KILOMETER;
+  drift.value.x += carryX;
+  drift.value.z += carryZ;
+  drift.value.y += dt * DRIFT_RISE;
+  sunDir.value.copy(inputs.sunDirection);
+  const { position, frame: f, height: h } = view.eye;
+  const last = c.last;
+  let stepX = 0,
+    stepZ = 0;
+  if (last) {
+    const sx = position[0] - last[0],
+      sy = position[1] - last[1],
+      sz = position[2] - last[2];
+    stepX =
+      (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) / METERS_PER_KILOMETER;
+    stepZ =
+      -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) /
+      METERS_PER_KILOMETER;
+  }
+  eye.value.x += stepX;
+  eye.value.z += stepZ;
+  const climb = h / METERS_PER_KILOMETER - eye.value.y;
+  eye.value.y = h / METERS_PER_KILOMETER;
+  c.last = position;
+  cam.shift.value.set(stepX - carryX, climb, stepZ - carryZ);
+  cam.projectionInverse.value.copy(view.eye.projectionInverse);
+  cam.cameraWorld.value.copy(view.eye.world);
+  cam.frameIndex.value = frame;
+  const then = cam.previousFrame;
+  cam.previousViewProjection.value.copy(seen.viewProjection);
+  then.east.value.copy(seen.east);
+  then.up.value.copy(seen.up);
+  then.south.value.copy(seen.south);
+  then.dip.value = seen.dip;
+  seen.viewProjection.copy(view.eye.viewProjection);
+  seen.east.set(f.east[0], f.east[1], f.east[2]);
+  seen.up.set(f.up[0], f.up[1], f.up[2]);
+  seen.south.set(-f.north[0], -f.north[1], -f.north[2]);
+  seen.dip = view.eye.dip;
+
+  const [cx, cy] = LATTICE[frame % 4];
+  passes.cell.value.set(cx, cy, 0);
+  const write = frame % 2;
+  due.length = 0;
+  due.push(passes.marchKernel, passes.resolveKernels[write]);
+  c.historyTexture.value = passes.history[write];
+  c.historyDistanceTexture.value = passes.historyDistance[write];
+
+  if (frame % SHADOW_EVERY === 0) {
+    c.shadowPass.center.value.set(
+      Math.round(eye.value.x),
+      0,
+      Math.round(eye.value.z)
+    );
+    due.push(c.shadowPass.kernel);
+  }
+  c.frame++;
+  return due;
 }

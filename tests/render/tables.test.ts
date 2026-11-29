@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTables } from '../../src/render/sky/tables.ts';
+import { bakeDue, createTables } from '../../src/render/sky/tables.ts';
 
 test('the sky tables, frame by frame to the bit: the air baked a pass a frame unless it is the first, the view and the ambient baked when the sun moves or the air is done, the haze kept within its step', () => {
   const tables = createTables();
@@ -14,7 +14,7 @@ test('the sky tables, frame by frame to the bit: the air baked a pass a frame un
     for (const w of u32) word(w);
   };
   const frame = (sunY: number, haze: number) => {
-    const due = tables.update(sunY, haze);
+    const due = bakeDue(tables.bake, sunY, haze);
     word(due.length);
     for (const k of due) {
       if (!seen.includes(k)) seen.push(k);
