@@ -1858,6 +1858,7 @@ export function installDom(
       return asked;
     },
     cancelAnimationFrame: (id: number) => frames.delete(id),
+    scrollTo: () => undefined,
     localStorage: {
       getItem: (k: string) => storage.get(k) ?? null,
       setItem: (k: string, v: string) => storage.set(k, String(v)),
