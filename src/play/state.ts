@@ -23,7 +23,7 @@ import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
 import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
-import { createWrecks } from './wrecks.ts';
+import { NO_WRECKS, drawWrecks, sank, settled, wreckPose } from './wrecks.ts';
 import { createTeammate } from './teammate.ts';
 import {
   UNDRESSED,
@@ -52,7 +52,7 @@ export function createState(
   const view = () => match.view;
   const byId = indexed<Crew>().of;
   let dressing = UNDRESSED;
-  const wrecks = createWrecks();
+  let wrecks = NO_WRECKS;
   const log = createLog(PLAYER);
   const held = createHeld();
   let anchored = true,
@@ -70,7 +70,7 @@ export function createState(
 
   const cleared = (lobby: boolean) => {
     dressing = undressed(dressing);
-    wrecks.clear();
+    wrecks = NO_WRECKS;
     log.clear();
     generation++;
     anchored = lobby;
@@ -84,7 +84,7 @@ export function createState(
       log.sank(id, by, at);
       const look = dressing.looks.get(id);
       if (look)
-        wrecks.sank({
+        wrecks = sank(wrecks, {
           id,
           look,
           pose,
@@ -105,7 +105,7 @@ export function createState(
       teammate.step(clock(1));
       const v = view();
       markSunk();
-      wrecks.settle(clock(0));
+      wrecks = settled(wrecks, clock(0));
       const last = v.happened();
       if (last)
         log.keep(
@@ -145,7 +145,7 @@ export function createState(
           );
         if (c) d.wear = wearOf(c.health);
       }
-      n = wrecks.draw(now, n, (k, id, look) =>
+      n = drawWrecks(wrecks, now, n, (k, id, look) =>
         drawing.slot(k, id, look, false)
       );
       n = teammate.draw(n, between, (k, id, look) =>
@@ -156,7 +156,7 @@ export function createState(
     poseOf(id: number, between: number): ShipPose | null {
       const a = view().poses(id);
       if (a) return blendPose(a.before, a.after, between);
-      return wrecks.poseOf(id, () => clock(between));
+      return wreckPose(wrecks, id, clock(between));
     },
     after: (id: number) => view().after(id),
     balls: (between: number): readonly BallDraw[] =>
