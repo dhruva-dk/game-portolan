@@ -103,3 +103,20 @@ test('the subtree is waited for only when asked', async () => {
   await settle();
   assert.equal(all, true);
 });
+
+test('a wait replaced by a later one is told it was dropped, at once, and a wait that acted is not told later', async () => {
+  const a = moving(),
+    el = element([a]),
+    told: string[] = [];
+  whenStill(el, () => told.push('first acted'), {
+    dropped: () => told.push('first dropped'),
+  });
+  whenStill(el, () => told.push('second acted'), {
+    dropped: () => told.push('second dropped'),
+  });
+  assert.deepEqual(told, ['first dropped']);
+  a.end();
+  await settle();
+  interrupt(el);
+  assert.deepEqual(told, ['first dropped', 'second acted']);
+});

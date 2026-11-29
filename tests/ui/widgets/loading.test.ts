@@ -3,7 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fingerprint, tree } from '../base/dom.ts';
 import { quiet, run } from '../base/drive.ts';
-import { createLoading } from '../../../src/ui/widgets/loading.ts';
+import {
+  covered,
+  covering,
+  createLoading,
+} from '../../../src/ui/widgets/loading.ts';
 import { INK } from '../../../src/ui/draw/ink.ts';
 
 const loading = createLoading();
@@ -61,4 +65,22 @@ test('a refused save inks the marks red, and recovery inks them back', () => {
   assert.ok(!inked().includes(INK.iron));
   loading.refused(false);
   assert.deepEqual(inked(), before);
+});
+
+test('the cover is hidden only once a hide has gone still, a show unhides it at once, and a repeated show or refusal changes nothing', () => {
+  const hiding = covered(covering, { type: 'Show', on: false, instant: false });
+  assert.deepEqual(hiding, { ...covering, shown: false });
+  const hidden = covered(hiding, { type: 'Still' });
+  assert.equal(hidden.hidden, true);
+  assert.equal(covered(hidden, { type: 'Still' }), hidden);
+  const shown = covered(hidden, { type: 'Show', on: true, instant: false });
+  assert.deepEqual([shown.shown, shown.hidden], [true, false]);
+  assert.equal(covered(shown, { type: 'Still' }), shown);
+  assert.equal(
+    covered(shown, { type: 'Show', on: true, instant: false }),
+    shown
+  );
+  const refused = covered(shown, { type: 'Refused', on: true });
+  assert.equal(refused.refused, true);
+  assert.equal(covered(refused, { type: 'Refused', on: true }), refused);
 });

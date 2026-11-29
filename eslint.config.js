@@ -582,7 +582,6 @@ const CAPTURED_LEFT = [
   'src/ui/sea/sunk-menu.ts',
   'src/ui/sea/territory-map.ts',
   'src/ui/sea/vitals.ts',
-  'src/ui/widgets/loading.ts',
   'src/ui/widgets/veil.ts',
 ];
 
