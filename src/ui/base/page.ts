@@ -120,10 +120,10 @@ const STYLE = `
   animation: guide-blink ${MOTION.guide.blink}ms linear ${MOTION.guide.ms}ms infinite; }
 .ui .said .tilt { transform-box: fill-box; transform-origin: 50% 90%;
   animation: guide-tilt ${MOTION.guide.tilt}ms ease-in-out ${MOTION.guide.ms * 3}ms infinite; }
+.ui .said.settled .sitter, .ui .said.settled .scroll, .ui .said.settled .words { animation: none; }
 .ui .folding .said .scroll { animation: guide-furl ${MOTION.guide.fold}ms ${MOTION.sheet.leaveEase} both; }
 .ui .folding .said .sitter { animation: guide-out ${MOTION.guide.away}ms ${MOTION.sheet.leaveEase} ${MOTION.guide.fold * 0.6}ms both; }
 .ui .folding { pointer-events: none !important; }
-.ui .said.settled .sitter, .ui .said.settled .scroll, .ui .said.settled .words { animation: none; }
 .ui .two .sure, .ui .two .unsure { transform-box: fill-box; transform-origin: center;
   transition: opacity ${MOTION.fade.ms}ms ${MOTION.fade.ease}, transform ${MOTION.arm.ms}ms ${MOTION.arm.ease}; }
 .ui .two .sure { opacity: 0; transform: scale(${MOTION.arm.from}); }

@@ -3,6 +3,9 @@ import { MOTION } from '../base/tokens.ts';
 import { INK, svg } from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
 import { view } from '../base/page.ts';
+import { now } from '../base/clock.ts';
+import { whenStill } from '../base/still.ts';
+import { loop } from '../base/timers.ts';
 import { trace } from '../base/trace.ts';
 
 export type Beside = { el: Element; side: Side; aim?: number };
@@ -43,18 +46,7 @@ export const named =
     return null;
   };
 
-const ending = (a: Animation) => {
-  const end = a.effect?.getComputedTiming().endTime;
-  return typeof end === 'number' && Number.isFinite(end);
-};
-
-export const still = (el: Element) =>
-  !el.ownerDocument.getAnimations().some((a) => {
-    const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
-    return a.playState === 'running' && ending(a) && !!target?.contains(el);
-  });
-
-const SPOKEN = { gap: 4, edge: 10, clear: 70, tries: 4, late: 8 } as const;
+const SPOKEN = { gap: 4, edge: 10, clear: 70, tries: 4 } as const;
 
 type Placed = { left: number; top: number; html: string };
 
@@ -164,13 +156,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     where = '';
     if (!going) return;
     going.classList.add('folding');
-    going.addEventListener('animationend', (e) => {
-      if (e.animationName === 'guide-out') going.remove();
-    });
-    window.setTimeout(
-      () => going.remove(),
-      SPOKEN.late * (MOTION.guide.fold + MOTION.guide.away)
-    );
+    whenStill(going, () => going.remove(), { subtree: true });
   };
 
   const open = (next: Saying, by: Beside) => {
@@ -189,14 +175,13 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     said = el;
     place();
     by.el.classList.add('beckon');
-    const lit = performance.now();
-    const follow = (t: number) => {
-      if (said !== el) return;
+    const lit = now();
+    loop((t) => {
+      if (said !== el) return false;
       place();
       glow(by.el, t - lit);
-      requestAnimationFrame(follow);
-    };
-    requestAnimationFrame(follow);
+      return true;
+    });
   };
 
   return {

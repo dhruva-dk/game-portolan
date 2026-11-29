@@ -1,100 +1,66 @@
+import { now } from '../base/clock.ts';
+import { still } from '../base/still.ts';
 import { onFired } from '../base/tap-gate.ts';
-import { MOTION } from '../base/tokens.ts';
-import { createSaid, still, type Anchor, type Beside } from './bubble-host.ts';
+import { loop } from '../base/timers.ts';
 import { trace } from '../base/trace.ts';
-
-export type Line = {
-  key: string;
-  at: string;
-  says: string;
-  closes: string | null;
-};
+import { createSaid, nowhere, type Anchor } from './bubble-host.ts';
+import {
+  guided,
+  showing,
+  startGuide,
+  type GuideEvent,
+  type GuideState,
+  type Line,
+  type Look,
+} from './guide-state.ts';
 
 export function createGuide(o: {
   host: HTMLElement;
   mark(key: string): void;
   linger?: boolean;
 }) {
-  let known = new Set<string>();
-  let screen: string | null = null,
-    lines: readonly Line[] = [],
-    anchor: Anchor = () => null,
-    up: Line | null = null,
-    since = 0,
-    rest = 0,
-    replayed = 0,
-    timer = 0;
-  const said = createSaid(o.host, () => close(true));
-  const now = () => performance.now();
+  let state = startGuide({ linger: o.linger }),
+    anchor: Anchor = nowhere,
+    looking = false;
+  const said = createSaid(o.host, () => send({ type: 'Tapped', at: now() }));
 
-  const soon = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(tick, MOTION.guide.chain);
+  const look: Look = (at) => {
+    const by = anchor(at);
+    return by === null ? null : still(by.el) ? 'still' : 'moving';
   };
 
-  const after = () => {
-    rest = now() + MOTION.guide.chain;
-    soon();
-  };
-
-  const due = () => lines.some((line) => !known.has(line.key));
-
-  function tick() {
-    timer = 0;
-    show();
-    if (up || due()) soon();
-  }
-
-  function hush() {
-    if (!up) return;
-    up = null;
-    said.say(null, null);
-    after();
-  }
-
-  function close(marked: boolean) {
-    if (!up) return;
-    const was = up;
-    if (marked && !known.has(was.key)) {
-      known.add(was.key);
-      o.mark(was.key);
+  function draw(was: GuideState['up'], looked: boolean) {
+    const up = state.up;
+    if (up === null) {
+      if (was !== null) said.say(null, null);
+      return;
     }
-    hush();
+    if (up !== was || looked) said.say(up.line, anchor(up.line.at));
   }
 
-  function open(line: Line, by: Beside) {
-    up = line;
-    since = now();
-    said.say(line, by);
+  function watch() {
+    if (looking || state.next === null) return;
+    looking = true;
+    loop((at) => {
+      if (state.next !== null && at >= state.next)
+        send({ type: 'Ticked', at, look });
+      looking = state.next !== null;
+      return looking;
+    });
   }
 
-  function hold() {
-    if (!up) return;
-    const by = anchor(up.at),
-      key = up.key;
-    if (by === null || !lines.some((line) => line.key === key)) hush();
-    else if (o.linger && now() - since >= MOTION.guide.linger) close(true);
-    else said.say(up, by);
+  function send(e: GuideEvent) {
+    if (e.type === 'Heard' && e.screen !== state.screen)
+      trace('guide', `hears ${e.screen}`);
+    const was = state.up,
+      next = guided(state, e);
+    state = next.state;
+    if (next.marked !== null) o.mark(next.marked);
+    draw(was, e.type === 'Ticked');
+    watch();
   }
 
-  function show() {
-    if (up) return hold();
-    if (now() < rest) return;
-    for (const line of lines) {
-      if (known.has(line.key)) continue;
-      const by = anchor(line.at);
-      if (by && still(by.el)) return open(line, by);
-    }
-  }
-
-  const closing = (name: string) =>
-    up !== null &&
-    up.closes !== null &&
-    (name === up.closes || name.startsWith(`${up.closes}-`));
-
-  onFired((name) => {
-    if (name !== null && closing(name)) close(true);
-  });
+  onFired((name) => send({ type: 'Acted', name, at: now() }));
 
   return {
     hear(
@@ -103,33 +69,17 @@ export function createGuide(o: {
       seen: readonly string[],
       at: Anchor
     ) {
-      if (on !== screen) {
-        trace('guide', `hears ${on}`);
-        screen = on;
-        replayed = 0;
-        if (up) {
-          up = null;
-          said.say(null, null);
-        }
-      }
-      known = new Set(seen);
-      lines = heard;
       anchor = at;
-      if (timer === 0 && (up || due())) soon();
+      send({ type: 'Heard', screen: on, lines: heard, seen, at: now() });
     },
     acted(name: string) {
-      if (closing(name)) close(true);
+      send({ type: 'Acted', name, at: now() });
     },
     replay() {
-      if (up) return close(true);
-      const shown = lines.filter((line) => anchor(line.at) !== null);
-      if (shown.length === 0) return;
-      const line = shown[replayed++ % shown.length],
-        by = anchor(line.at);
-      if (by) open(line, by);
+      send({ type: 'Replay', at: now(), look });
     },
     get showing() {
-      return up?.key ?? null;
+      return showing(state);
     },
   };
 }

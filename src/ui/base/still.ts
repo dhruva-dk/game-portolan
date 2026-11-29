@@ -1,4 +1,8 @@
-type Moving = Pick<Animation, 'playState' | 'effect' | 'finished'>;
+type Moving = {
+  playState: AnimationPlayState;
+  effect: { getComputedTiming(): ComputedEffectTiming } | null;
+  finished: Promise<unknown>;
+};
 
 type Moves = { getAnimations(o?: { subtree?: boolean }): readonly Moving[] };
 
