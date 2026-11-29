@@ -24,7 +24,7 @@ import { onResize, piece, screen, viewport } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { trace as note } from '../base/trace.ts';
-import { later } from '../base/timers.ts';
+import { cancel, later } from '../base/timers.ts';
 
 const GLOBE = { r: 0.38, x: 34, y: 16 } as const;
 const SKY = { stars: 1600, swirls: 200, glow: 0.09 } as const;
@@ -190,7 +190,8 @@ export function createPlanet(calls: LobbyCalls) {
     clock = 0,
     view: PlanetView | null = null,
     aimed = false,
-    landed: (() => void) | null = null;
+    landed: (() => void) | null = null,
+    slipping: number | undefined;
 
   function aim(ground: Eye) {
     const marks = calls.marks();
@@ -397,7 +398,9 @@ export function createPlanet(calls: LobbyCalls) {
       canvas.style.opacity = '0';
       card.hidden = true;
       card.classList.remove('arrive');
-      later('planet card', MOTION.planet.slip, () => {
+      cancel(slipping, 'reopened');
+      slipping = later('planet card', MOTION.planet.slip, () => {
+        slipping = undefined;
         if (phase !== 'rising' && phase !== 'open') return;
         card.hidden = false;
         drawSlip(true);
@@ -409,6 +412,8 @@ export function createPlanet(calls: LobbyCalls) {
     },
     close(done: () => void) {
       note('screen', `planet close from ${phase}`);
+      cancel(slipping, 'closed');
+      slipping = undefined;
       if (phase === 'shut') return done();
       phase = 'falling';
       landed = done;
