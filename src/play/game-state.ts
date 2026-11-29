@@ -131,7 +131,7 @@ export const viewed = (g: GameState, next: View): GameState => ({
   view: next,
 });
 
-export const lashed = (
+export const withHeldHelm = (
   g: GameState,
   helm: (s: ShipState) => Helm
 ): GameState => ({ ...g, held: helm });

@@ -32,7 +32,7 @@ export function launch(
   s: SimState,
   id: number,
   ship: ShipState,
-  lashed: Helm | null,
+  fixedHelm: Helm | null,
   stats: DriverStats | null
 ): void {
   s.fleet.push(afloat(id, ship));
@@ -42,13 +42,13 @@ export function launch(
     p = pose(ship, r);
   s.aboard.set(id, {
     top,
-    mind: stats && !lashed ? freshMemory(seedOf(s, id), ship.at) : null,
+    mind: stats && !fixedHelm ? freshMemory(seedOf(s, id), ship.at) : null,
     bot: stats && {
       seed: seedOf(s, id),
       brain: s.brain,
       temper: driver(stats),
     },
-    steady: lashed ?? AMIDSHIPS,
+    steady: fixedHelm ?? AMIDSHIPS,
     ride: r,
     before: p,
     after: p,

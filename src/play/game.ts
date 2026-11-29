@@ -31,7 +31,7 @@ import {
   gameStateAt,
   handed,
   handsIn,
-  lashed,
+  withHeldHelm,
   launched,
   lookFrom,
   restarted,
@@ -286,7 +286,7 @@ export function createGame(
         g = launched(g);
       },
       lash(helm: (s: ShipState) => Helm) {
-        g = lashed(g, helm);
+        g = withHeldHelm(g, helm);
       },
       sink: debugOf(state).sink,
       shoot: debugOf(state).shoot,

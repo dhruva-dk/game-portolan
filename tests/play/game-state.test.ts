@@ -8,7 +8,7 @@ import {
   gameStateAt,
   handed,
   handsIn,
-  lashed,
+  withHeldHelm,
   launched,
   lookFrom,
   restarted,
@@ -53,7 +53,7 @@ test('a new game stands at the start at the helm, nothing pressed, not yet ancho
 });
 
 test('restarting puts the player back at the helm on the new pose, answered up to the last deed, and anchored only if asked', () => {
-  const g = lashed(
+  const g = withHeldHelm(
     viewed(endedBy(gameStateAt(start), 3), {
       watch: 2,
       hands: false,
@@ -89,8 +89,8 @@ test('at the start of a race the player arrives: no steering, no answers, until 
   assert.equal(lookFrom(g, pushing, IDLE), pushing.look);
 });
 
-test('touching the stick lets go of a lashed helm and holds the presses until they are handed to steps', () => {
-  let g = lashed(gameStateAt(start), stopped);
+test('touching the stick lets go of a held helm and holds the presses until they are handed to steps', () => {
+  let g = withHeldHelm(gameStateAt(start), stopped);
   g = touched(g, { ...IDLE, fire: true });
   assert.equal(g.held, stopped);
   g = touched(g, pushing);
