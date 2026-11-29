@@ -88,7 +88,7 @@ function drive(game: Game, legs: string) {
   const began = game.status().at;
   for (const leg of legs.split(';').filter(Boolean)) {
     const [b, throttle, seconds] = leg.split(',').map(Number);
-    game.debug.lash((s) => ({
+    game.debug.holdHelm((s) => ({
       course: bearingAt(s.at, b * degrees),
       throttle,
     }));
@@ -97,18 +97,18 @@ function drive(game: Game, legs: string) {
   if (params.has('inward')) {
     const { next, eye } = game.status(),
       goal = (next ?? eye).center;
-    game.debug.lash((s) => ({
+    game.debug.holdHelm((s) => ({
       course: add(goal, s.at, -dot(goal, s.at)),
       throttle: 1,
     }));
     for (let i = 0; i < Math.round(number('inward', 0) / STEP); i++)
       game.step(STEP, IDLE);
-    game.debug.lash((s) => ({ course: s.heading, throttle: 0 }));
+    game.debug.holdHelm((s) => ({ course: s.heading, throttle: 0 }));
   }
   if (params.has('homeward'))
-    game.debug.lash((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
+    game.debug.holdHelm((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
   if (!params.has('flood')) return;
-  game.debug.lash((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
+  game.debug.holdHelm((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
   const closed = () =>
     game
       .snapshot()

@@ -285,7 +285,7 @@ export function createGame(
         restart(debugOf(state).rig(rig, setup, liveries));
         g = launched(g);
       },
-      lash(helm: (s: ShipState) => Helm) {
+      holdHelm(helm: (s: ShipState) => Helm) {
         g = withHeldHelm(g, helm);
       },
       sink: debugOf(state).sink,
