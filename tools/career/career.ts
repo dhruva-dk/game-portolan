@@ -17,7 +17,7 @@ import {
 import { LEAGUE } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
-import { STILL } from '../../src/sim/controls.ts';
+import { STILL } from '../sim/still.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type { DriverStats, MatchSetup } from '../../src/sim/setup.ts';
 import type { Waters } from '../../src/sim/depths.ts';

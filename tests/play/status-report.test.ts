@@ -4,7 +4,7 @@ import { createStatusReport } from '../../src/play/status-report.ts';
 import { createState } from '../../src/play/matches.ts';
 import { ARRIVAL_CAMERA } from '../../src/play/tuning.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
-import { watersAt } from '../../src/sim/depths.ts';
+import { watersAt } from '../../tools/sim/waters.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';
 import { R, bearingAt, scale, type Vec3 } from '../../src/math/sphere.ts';

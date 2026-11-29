@@ -23,12 +23,8 @@ import { driver } from '../../../src/sim/bot/driver.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt, type Helm } from '../../../src/sim/ship.ts';
-import {
-  along,
-  bearingAt,
-  distance,
-  fromLatLon,
-} from '../../../src/math/sphere.ts';
+import { along, bearingAt, distance } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { sunk } from '../../../src/sim/health.ts';
 import type { Storm } from '../../../src/sim/storm.ts';
 import { WORST, botOf, statsWith } from '../setups.ts';

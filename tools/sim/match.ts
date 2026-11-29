@@ -6,7 +6,7 @@ import { heldMatch } from './held.ts';
 import type { MatchView } from '../../src/sim/match-view.ts';
 import { evenSetup } from './even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { STILL } from '../../src/sim/controls.ts';
+import { STILL } from './still.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type {
@@ -15,7 +15,7 @@ import type {
   ShipValues,
 } from '../../src/sim/setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
-import { closedBy } from '../../src/sim/storm.ts';
+import { closedBy } from './storm-end.ts';
 import { spawnsFor } from '../../src/sim/spawn.ts';
 import type { Waters } from '../../src/sim/depths.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';

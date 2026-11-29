@@ -7,7 +7,6 @@ import {
   type Livery,
 } from '../livery/livery.ts';
 import { hexToLinear } from '../math/color.ts';
-import { hash } from '../math/random.ts';
 
 export const PLAIN: Look = {
   paint: [...hexToLinear('#8C8E91')],
@@ -35,18 +34,6 @@ export const lookOf = (l: Livery, otherwise = -1): Look => {
     emblem: emblem ?? otherwise,
   };
 };
-
-export function rivalLivery(seed: number, id: number, player: Livery): Livery {
-  const h = hash(seed, id),
-    others = COLORS.length - 1,
-    k = h % others,
-    mine = checkedLivery(player).dye;
-  return {
-    dye: k >= mine ? k + 1 : k,
-    pattern: Math.floor(h / others) % PATTERNS.length,
-    emblem: Math.floor(h / others / PATTERNS.length) % EMBLEMS,
-  };
-}
 
 export const teamLivery = (team: {
   livery: Livery;

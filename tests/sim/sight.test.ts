@@ -14,12 +14,12 @@ import {
   distance,
   dot,
   frameAt,
-  fromLatLon,
   length,
   normalize,
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 
 const at = fromLatLon(0.4, -0.7),
   f = frameAt(at),

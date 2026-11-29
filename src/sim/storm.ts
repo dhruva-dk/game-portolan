@@ -180,9 +180,6 @@ export const closings = (table: StormTable): number[] => {
   return table.phases.map((p) => (t += p.wait + p.close));
 };
 
-export const closedBy = (table: StormTable): number =>
-  closings(table).at(-1) ?? 0;
-
 export const toEdge = (p: Vec3, cap: Cap) =>
   (cap.radius - between(normalize(p), cap.center)) * R;
 

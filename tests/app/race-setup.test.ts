@@ -4,9 +4,9 @@ import {
   COLORS,
   LIVERY,
   PATTERNS,
-  liveryAt,
   type Livery,
 } from '../../src/livery/livery.ts';
+import { liveryAt } from '../../tools/livery/livery-at.ts';
 import { teamLiveries } from '../../tools/app/race-setup.ts';
 import { setupOf } from '../sim/setups.ts';
 

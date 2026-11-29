@@ -14,7 +14,6 @@ import {
   faceUV,
   frameAt,
   fromChart,
-  fromLatLon,
   horizonDip,
   length,
   normalize,
@@ -27,6 +26,7 @@ import {
   type Chart,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 
 const near = (a: number, b: number, eps: number, what = '') =>
   assert.ok(Math.abs(a - b) <= eps, `${what} ${a} vs ${b}`);

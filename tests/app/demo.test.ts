@@ -10,7 +10,7 @@ import { YOURS } from '../../src/career/state.ts';
 import { STAND_IN } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
 import { stormFor } from '../../src/sim/rules.ts';
-import { closedBy } from '../../src/sim/storm.ts';
+import { closedBy } from '../../tools/sim/storm-end.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 import { waters } from '../sim/small.ts';
 

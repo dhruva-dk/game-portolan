@@ -1,4 +1,4 @@
-import { navGridFrom, measureDepths, type NavGrid } from './route.ts';
+import { measureDepths, type NavGrid } from './route.ts';
 import { spawnPoints, type SpawnPoints, type Spawn } from './spawn.ts';
 import type { Depth } from './grounding.ts';
 export { navGridFrom } from './route.ts';
@@ -41,8 +41,3 @@ export const watersFrom = (
   rises: ground.rises,
   sea,
 });
-
-export function watersAt(ground: Ground, sea: Hull = flat): Waters {
-  const s = measureWaters((p: Vec3) => -ground.height(p));
-  return watersFrom(ground, { chart: navGridFrom(s), water: s.water }, sea);
-}

@@ -1,18 +1,15 @@
 import { placeAtSea, rigged } from '../../tools/sim/debug.ts';
 import { heldMatch, type HeldMatch } from '../../tools/sim/held.ts';
 import type { Match } from '../../src/sim/engine.ts';
-import { STILL, type Hands } from '../../src/sim/controls.ts';
+import { type Hands } from '../../src/sim/controls.ts';
+import { STILL } from '../../tools/sim/still.ts';
 import type { DriverStats } from '../../src/sim/setup.ts';
 import { calm, type Storm } from '../../src/sim/storm.ts';
-import { watersAt } from '../../src/sim/depths.ts';
+import { watersAt } from '../../tools/sim/waters.ts';
 import { SEED } from '../../src/planet/world.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
-import {
-  along,
-  bearingAt,
-  fromLatLon,
-  type Vec3,
-} from '../../src/math/sphere.ts';
+import { along, bearingAt, type Vec3 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { setupOf } from './setups.ts';
 
 export const planet = planetOf(SEED, landOf(SEED)),

@@ -6,14 +6,8 @@ import { building, navGridOf, fieldAt } from '../../../src/sim/route.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import type { Cap, Storm } from '../../../src/sim/storm.ts';
-import {
-  R,
-  along,
-  distance,
-  dot,
-  frameAt,
-  fromLatLon,
-} from '../../../src/math/sphere.ts';
+import { R, along, distance, dot, frameAt } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { ownOf, botOf } from '../setups.ts';
 
 const center = fromLatLon(0.2, 0.3),

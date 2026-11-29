@@ -10,7 +10,8 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import { lookOf, rivalLivery } from '../../src/play/livery-look.ts';
+import { lookOf } from '../../src/play/livery-look.ts';
+import { rivalLivery } from '../play/rival-livery.ts';
 import type { DressedShip } from '../play/debug.ts';
 import { degrees, number, params } from './params.ts';
 

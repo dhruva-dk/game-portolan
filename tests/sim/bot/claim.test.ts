@@ -12,12 +12,8 @@ import {
   type Outcome,
   type Territory,
 } from '../../../src/sim/territory.ts';
-import {
-  along,
-  bearingAt,
-  distance,
-  fromLatLon,
-} from '../../../src/math/sphere.ts';
+import { along, bearingAt, distance } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { EVEN_SHIP, ownOf, botOf, statsWith } from '../setups.ts';
 
 const start = fromLatLon(0.2, 0.3);

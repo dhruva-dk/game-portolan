@@ -23,10 +23,10 @@ import {
   distance,
   dot,
   frameAt,
-  fromLatLon,
   normalize,
   type Vec3,
 } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { EVEN_SHIP, WORST, ownOf, botOf, statsWith } from '../setups.ts';
 import type { DriverStats, ShipValues } from '../../../src/sim/setup.ts';
 

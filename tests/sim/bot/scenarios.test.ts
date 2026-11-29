@@ -24,10 +24,10 @@ import {
   along,
   distance,
   frameAt,
-  fromLatLon,
   toward,
   type Vec3,
 } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { TENS, WORST, botOf } from '../setups.ts';
 
 const c0 = fromLatLon(0.3, 0.1);

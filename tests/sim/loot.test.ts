@@ -42,11 +42,11 @@ import {
   along,
   distance,
   frameAt,
-  fromLatLon,
   normalize,
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { EVEN_SHIP, TENDED, UNTENDED } from './setups.ts';
 
 const deep: Depth = () => 30;

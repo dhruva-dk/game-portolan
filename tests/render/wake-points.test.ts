@@ -2,13 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lay, type WakePoint } from '../../src/render/water/wake-points.ts';
 import { WAKE } from '../../src/render/water/tuning.ts';
-import {
-  along,
-  distance,
-  frameAt,
-  fromLatLon,
-  type Vec3,
-} from '../../src/math/sphere.ts';
+import { along, distance, frameAt, type Vec3 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 
 const start = fromLatLon(0.2, 0.3);
 const spare: WakePoint[] = [];

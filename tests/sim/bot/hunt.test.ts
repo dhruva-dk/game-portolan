@@ -17,10 +17,10 @@ import {
   along,
   distance,
   frameAt,
-  fromLatLon,
   scale,
   type Vec3,
 } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { EVEN_SHIP, ownOf, botOf } from '../setups.ts';
 
 const DEEP: Depth = () => 30;

@@ -1,5 +1,6 @@
 import { SEED } from '../../src/planet/world.ts';
-import { watersAt, type Waters } from '../../src/sim/depths.ts';
+import { type Waters } from '../../src/sim/depths.ts';
+import { watersAt } from '../sim/waters.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import type { Planet } from '../../src/planet/land/planet.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';

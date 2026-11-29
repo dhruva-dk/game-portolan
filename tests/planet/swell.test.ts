@@ -14,7 +14,8 @@ import {
   type Surface,
 } from '../../src/planet/sea/swell.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
-import { along, frameAt, fromLatLon } from '../../src/math/sphere.ts';
+import { along, frameAt } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { createWind } from '../../src/planet/sky/wind.ts';
 
 const all = anchors(icosphere(FREQUENCY), createWind(3), CASCADES[0]);

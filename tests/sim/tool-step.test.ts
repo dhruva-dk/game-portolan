@@ -8,7 +8,7 @@ import {
 } from '../../tools/sim/step.ts';
 import { placed } from '../../src/sim/launch.ts';
 import { shipAt } from '../../src/sim/ship.ts';
-import { STILL } from '../../src/sim/controls.ts';
+import { STILL } from '../../tools/sim/still.ts';
 import { along, bearingAt, normalize } from '../../src/math/sphere.ts';
 import { OPEN, SECOND, sail, smallSea } from './small.ts';
 import { TENS } from './setups.ts';

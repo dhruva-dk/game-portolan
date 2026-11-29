@@ -43,14 +43,6 @@ export const length = (a: Vec3) =>
 export const normalize = (a: Vec3, out?: Out3): Vec3 =>
   scale(a, 1 / length(a), out);
 
-export function fromLatLon(lat: number, lon: number): Vec3 {
-  return [
-    Math.cos(lat) * Math.cos(lon),
-    Math.sin(lat),
-    -Math.cos(lat) * Math.sin(lon),
-  ];
-}
-
 export const place = (up: Vec3, altitude: number, out?: Out3): Vec3 =>
   scale(normalize(up, out), R + altitude, out);
 

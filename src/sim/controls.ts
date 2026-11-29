@@ -9,12 +9,3 @@ export type Hands = {
   readonly gust: boolean;
   readonly heal: number | null;
 };
-
-export const STILL: Hands = {
-  course: null,
-  throttle: 0,
-  aim: null,
-  fire: false,
-  gust: false,
-  heal: null,
-};

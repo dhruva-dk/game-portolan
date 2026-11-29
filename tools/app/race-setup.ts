@@ -6,7 +6,8 @@ import type { MatchSetup } from '../../src/sim/setup.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import { createStorm } from '../../src/sim/storm.ts';
 import type { World } from '../../src/planet/world.ts';
-import { liveryAt, type Livery } from '../../src/livery/livery.ts';
+import type { Livery } from '../../src/livery/livery.ts';
+import { liveryAt } from '../livery/livery-at.ts';
 
 const STAT = 10,
   RATING = 3;

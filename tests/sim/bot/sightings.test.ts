@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
-import { along, frameAt, fromLatLon } from '../../../src/math/sphere.ts';
+import { along, frameAt } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { ownOf, botOf } from '../setups.ts';
 
 const here = fromLatLon(0.2, 0.3),

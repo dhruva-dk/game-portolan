@@ -5,7 +5,7 @@ import { DEFAULT_BRAIN, FIGHTING } from '../../../src/sim/bot/tuning.ts';
 import { aggroOf, type Ctx } from '../../../src/sim/bot/context.ts';
 import { mood } from '../../../src/sim/bot/fight.ts';
 import { driver } from '../../../src/sim/bot/driver.ts';
-import { fromLatLon } from '../../../src/math/sphere.ts';
+import { fromLatLon } from '../../../tools/math/lat-lon.ts';
 import { TENS } from '../setups.ts';
 
 const ctx = (m = freshMemory(7, fromLatLon(0.1, 0.2))): Ctx => ({

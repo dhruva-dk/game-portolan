@@ -1,11 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hexToLinear } from '../../src/math/color.ts';
-import {
-  rivalLivery,
-  lookOf,
-  checkedLivery,
-} from '../../src/play/livery-look.ts';
+import { lookOf, checkedLivery } from '../../src/play/livery-look.ts';
+import { rivalLivery } from '../../tools/play/rival-livery.ts';
 import {
   COLORS,
   EMBLEMS,

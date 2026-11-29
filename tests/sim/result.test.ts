@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createMatch } from '../../src/sim/engine.ts';
 import { heldMatch } from '../../tools/sim/held.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { STILL } from '../../src/sim/controls.ts';
+import { STILL } from '../../tools/sim/still.ts';
 import { sealed, type MatchResult } from '../../src/sim/result.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import type { MatchSetup } from '../../src/sim/setup.ts';

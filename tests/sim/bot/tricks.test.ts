@@ -7,7 +7,8 @@ import {
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type HeldMatch, heldMatch } from '../../../tools/sim/held.ts';
-import { STILL, type Hands } from '../../../src/sim/controls.ts';
+import { type Hands } from '../../../src/sim/controls.ts';
+import { STILL } from '../../../tools/sim/still.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import { calm, type Storm } from '../../../src/sim/storm.ts';

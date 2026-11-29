@@ -8,12 +8,12 @@ import {
   distance,
   dot,
   frameAt,
-  fromLatLon,
   length,
   normalize,
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { CELLS, centerOf } from '../../src/planet/cells.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';

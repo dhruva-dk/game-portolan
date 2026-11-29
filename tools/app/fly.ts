@@ -6,13 +6,13 @@ import {
   along,
   bearingAt,
   cross,
-  fromLatLon,
   length,
   normalize,
   place,
   scale,
   transport,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../math/lat-lon.ts';
 
 const SPEED = 15;
 const FAST = 6;

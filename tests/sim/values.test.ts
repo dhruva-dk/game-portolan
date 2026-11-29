@@ -22,10 +22,10 @@ import {
   cross,
   dot,
   frameAt,
-  fromLatLon,
   normalize,
   scale,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { BEST, EVEN_SHIP, WORST } from './setups.ts';
 
 const here = fromLatLon(0.2, 0.3),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { apply } from '../../src/career/apply.ts';
 import { fieldsValid } from '../../src/career/fields.ts';
 import { createMatch } from '../../src/sim/engine.ts';
-import { STILL } from '../../src/sim/controls.ts';
+import { STILL } from '../../tools/sim/still.ts';
 import { startCareer } from '../../tools/career/career.ts';
 import { setupOf } from '../sim/setups.ts';
 import { waters } from '../sim/small.ts';

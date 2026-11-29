@@ -2,12 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  closedBy,
-  closings,
-  createStorm,
-  type StormTable,
-} from '../../src/sim/storm.ts';
+import { closings, createStorm, type StormTable } from '../../src/sim/storm.ts';
+import { closedBy } from '../../tools/sim/storm-end.ts';
 import { STORM, STORM_FACTOR, STORM_SCHEDULE } from '../../src/sim/tuning.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { stormFor } from '../../src/sim/rules.ts';

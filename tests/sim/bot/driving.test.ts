@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Match } from '../../../src/sim/engine.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
-import { STILL } from '../../../src/sim/controls.ts';
+import { STILL } from '../../../tools/sim/still.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import { calm, toEdge, type Storm } from '../../../src/sim/storm.ts';

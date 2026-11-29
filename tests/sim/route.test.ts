@@ -23,11 +23,11 @@ import {
   bearingAt,
   distance,
   frameAt,
-  fromLatLon,
   normalize,
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { random } from '../../src/math/random.ts';
 import { EVEN_SHIP, ownOf, botOf } from './setups.ts';
 

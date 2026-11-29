@@ -11,7 +11,7 @@ import {
   type Spawn,
 } from '../../src/sim/spawn.ts';
 import { shipAt } from '../../src/sim/ship.ts';
-import { watersAt } from '../../src/sim/depths.ts';
+import { watersAt } from '../../tools/sim/waters.ts';
 import { setupOf } from './setups.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';

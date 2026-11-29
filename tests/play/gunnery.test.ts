@@ -17,10 +17,10 @@ import {
   cross,
   dot,
   frameAt,
-  fromLatLon,
   normalize,
   scale,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import type { ShipValues } from '../../src/sim/setup.ts';
 import { EVEN_SHIP, WORST } from '../sim/setups.ts';
 

@@ -19,10 +19,10 @@ import {
   cross,
   dot,
   frameAt,
-  fromLatLon,
   length,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { createWind } from '../../src/planet/sky/wind.ts';
 import { EVEN_SHIP } from './setups.ts';
 

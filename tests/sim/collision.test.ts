@@ -24,11 +24,11 @@ import {
   distance,
   dot,
   frameAt,
-  fromLatLon,
   length,
   normalize,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { flat } from '../../src/planet/sea/swell.ts';
 import type { ShipValues } from '../../src/sim/setup.ts';
 import { WORST } from './setups.ts';

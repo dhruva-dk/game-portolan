@@ -25,10 +25,10 @@ import {
   along,
   dot,
   frameAt,
-  fromLatLon,
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
+import { fromLatLon } from '../../tools/math/lat-lon.ts';
 import { BEST, EVEN_SHIP, WORST } from './setups.ts';
 
 const deep: Depth = () => 30;
