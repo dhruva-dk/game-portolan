@@ -13,6 +13,18 @@ import {
 } from 'three/tsl';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import type { Sky } from './sky.ts';
+import {
+  TURN,
+  LIGHT_EDGE,
+  THROUGH,
+  CAST,
+  CAST_EDGE,
+  CLOUDED,
+  CLOUD_EDGE,
+  TINTED,
+  SHINE,
+  SHINE_EDGE,
+} from './tuning.ts';
 
 interface Below {
   sun(p: Vec3Node): Vec3Node;
@@ -45,17 +57,6 @@ export interface Light {
   level(p: Vec3Node): Vec3Node;
 }
 
-const TURN = 0.1,
-  EDGE = 0.04;
-const THROUGH = 0.35;
-const CAST = 0.5,
-  CAST_EDGE = 0.12,
-  CLOUDED = 0.55,
-  CLOUD_EDGE = 0.06;
-const TINTED = 0.4;
-const SHINE = 0.94,
-  SHINE_EDGE = 0.012;
-
 export function createLighting(
   sky: Sky,
   below: Below,
@@ -69,7 +70,7 @@ export function createLighting(
     );
   };
   const turned = (nl: FloatNode, at: number): FloatNode => {
-    const w = max(fwidth(nl), EDGE);
+    const w = max(fwidth(nl), LIGHT_EDGE);
     return smoothstep(w.negate(), w, nl.sub(at));
   };
   const band = (p: Vec3Node, n: Vec3Node): FloatNode =>

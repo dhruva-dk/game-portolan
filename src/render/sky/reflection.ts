@@ -40,15 +40,7 @@ import {
   type Vec4Node,
 } from '../tsl.ts';
 import type { Tables } from './tables.ts';
-
-const W = 256,
-  H = 128;
-const EVERY = 30;
-const LEVELS = 5;
-const ROUGH = 3;
-const RW = W / 4,
-  RH = H / 4;
-const SAMPLES = 64;
+import { W, H, EVERY, LEVELS, ROUGH, RW, RH, SAMPLES } from './tuning.ts';
 
 const roughnessAt = (k: number) => 1 - Math.sqrt(1 - k / LEVELS);
 const level = (roughness: FloatNode): FloatNode => {

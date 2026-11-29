@@ -46,32 +46,34 @@ import {
 } from '../tsl.ts';
 import { RAYLEIGH, type Tables } from './tables.ts';
 import * as scalar from '../../math/scalar.ts';
+import {
+  SHAPE_SCALE,
+  DETAIL_SCALE,
+  FULL,
+  MASS,
+  FIELD_SHIFT,
+  LAYER,
+  DOME,
+  LIFT,
+  MARGIN,
+  BASE_FADE,
+  BILLOW,
+  EROSION,
+  MAX_DISTANCE,
+  DETAIL_DISTANCE,
+  CLOUD_FIELD_STEP,
+  TAPS,
+  WARMED,
+  UNDERLIT,
+} from './tuning.ts';
 
 const fall = (a: number, b: number, x: FloatNode): FloatNode =>
   float(1).sub(smoothstep(a, b, x));
 
 export const BASE = 1.2,
   TOP = 2.0;
-const SHAPE_SCALE = 1.0,
-  DETAIL_SCALE = 0.4;
 export const SIGMA = 60;
-const FULL = 0.35;
-const MASS = 3;
-const FIELD_SHIFT = 0.3;
-const LAYER = 0.3;
-const DOME = 0.6;
-const LIFT = 0.15,
-  MARGIN = 0.3;
-const BASE_FADE = 0.1;
-const BILLOW = 0.25;
-const EROSION = 0.55;
-const MAX_DISTANCE = 120;
-const DETAIL_DISTANCE = 25;
-const STEP = 0.06;
 export const DIFFUSION = 0.75 * (1 - 0.85);
-const TAPS = [0.05, 0.15, 0.35, 0.8];
-const WARMED = 0.5,
-  UNDERLIT = 0.7;
 
 const phase = (c: FloatNode, k: number): FloatNode =>
   mix(henyeyGreenstein(c, -0.3 * k), henyeyGreenstein(c, 0.8 * k), 0.7);
@@ -199,7 +201,9 @@ export function createCloudField(tables: Tables, noise: CloudNoise) {
     const near = toAltitude(d, BASE).toVar(),
       far = min(toAltitude(d, TOP), MAX_DISTANCE).toVar();
     const span = max(far.sub(near), 0);
-    const steps = int(clamp(ceil(span.div(STEP)), 8, maxSteps)).toVar();
+    const steps = int(
+      clamp(ceil(span.div(CLOUD_FIELD_STEP)), 8, maxSteps)
+    ).toVar();
     const dt = span.div(float(steps)).toVar();
     const cosSun = dot(d, sunDir);
     const single = phase(cosSun, 1).toVar();

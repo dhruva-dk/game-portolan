@@ -46,9 +46,14 @@ import {
   type Vec3Node,
   type Vec4Node,
 } from '../tsl.ts';
+import {
+  MAX_STEPS,
+  BLEND,
+  SHADOW_EXTENT,
+  SHADOW_N,
+  SHADOW_STEPS,
+} from './tuning.ts';
 
-const MAX_STEPS = 64;
-const BLEND = 0.25;
 const LATTICE = [
   [0, 0],
   [1, 1],
@@ -238,10 +243,6 @@ function createPasses(
     },
   };
 }
-
-const SHADOW_EXTENT = 8;
-const SHADOW_N = 256;
-const SHADOW_STEPS = 12;
 
 function createShadow(view: View, field: CloudField) {
   const { eye, sunDir } = field.inputs;

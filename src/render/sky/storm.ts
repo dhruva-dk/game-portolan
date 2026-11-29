@@ -25,17 +25,18 @@ import { R, type Vec3 } from '../../math/sphere.ts';
 import { createBolt } from './storm-bolt.ts';
 import { BASE, TOP, createStormField, type FieldLight } from './storm-field.ts';
 import type { BoolNode, FloatNode, Vec3Node } from '../tsl.ts';
-
-const SOFT = 25;
-const SIGMA = 1 / 60,
-  FAR_LIGHT = 0.7;
-const MIRROR_SIGMA = 1 / 30,
-  MIRROR_LIGHT = 0.8;
-const STREAK = 220,
-  STREAK_LONG = 3.5,
-  STREAK_FALL = 1.6,
-  STREAK_LEAN = 0.3,
-  STREAK_LIGHT = 0.4;
+import {
+  STORM_SOFT,
+  SIGMA,
+  FAR_LIGHT,
+  MIRROR_SIGMA,
+  MIRROR_LIGHT,
+  STREAK,
+  STREAK_LONG,
+  STREAK_FALL,
+  STREAK_LEAN,
+  STREAK_LIGHT,
+} from './tuning.ts';
 
 export interface StormLight {
   air: Vec3Node;
@@ -65,7 +66,7 @@ export function createStormLook(
   const bolt = createBolt(held);
 
   const edge = (p: Vec3Node): FloatNode => field.edge(normalize(p));
-  const depth = (p: Vec3Node): FloatNode => smoothstep(0, SOFT, edge(p));
+  const depth = (p: Vec3Node): FloatNode => smoothstep(0, STORM_SOFT, edge(p));
 
   const span = (
     dir: Vec3Node,

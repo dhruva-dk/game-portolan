@@ -15,39 +15,30 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import { LIGHTNING, tint } from '../palette.ts';
 import type { StormDraw } from '../snapshot.ts';
 import { hash01 } from '../../math/random.ts';
 import { clamp } from '../../math/scalar.ts';
 import { R, type Vec3 } from '../../math/sphere.ts';
 import { BASE } from './storm-field.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
-
-const BOLT = 4.5,
-  FLICKER = [
-    [0, 0.07, 1],
-    [0.1, 0.15, 0.4],
-    [0.21, 0.34, 0.85],
-  ] as const;
-const STRIKE = [
-    [0, 0.09, 1],
-    [0.13, 0.22, 0.55],
-    [0.28, 0.42, 1],
-    [0.55, 0.64, 0.6],
-  ] as const,
-  EDGE = 8;
-const IN = 30,
-  ALONG = 0.7,
-  NEAR = 50,
-  DISTANCE = [70, 200] as const;
-const REACH = 50,
-  FLASH = 9,
-  CHANNEL = 260,
-  WIDTH = 0.35,
-  PIXEL = 0.0016;
-const ZIG = [6, 3, 1.1] as const,
-  ZIG_LONG = [21, 8.3, 2.9] as const;
-const TINT = tint(LIGHTNING, 0.88);
+import {
+  BOLT,
+  FLICKER,
+  STRIKE,
+  STORM_BOLT_EDGE,
+  IN,
+  ALONG,
+  NEAR,
+  DISTANCE,
+  REACH,
+  FLASH,
+  CHANNEL,
+  STORM_BOLT_WIDTH,
+  PIXEL,
+  ZIG,
+  ZIG_LONG,
+  TINT,
+} from './tuning.ts';
 
 const zig = (x: FloatNode): FloatNode => abs(fract(x).sub(0.5)).mul(2).sub(0.5);
 
@@ -104,7 +95,7 @@ export function createBolt(held: boolean) {
         (a, k): FloatNode =>
           zig(s.div(ZIG_LONG[k]).add(seed.mul(1 + k * 2.7))).mul(a)
       ).reduce((x, y) => x.add(y));
-      const width = max(float(WIDTH), t.mul(PIXEL));
+      const width = max(float(STORM_BOLT_WIDTH), t.mul(PIXEL));
       const miss = abs(off.sub(jag)).div(width);
       const core = exp(miss.mul(miss).negate()).add(
         exp(miss.negate().mul(0.25)).mul(0.08)
@@ -118,7 +109,7 @@ export function createBolt(held: boolean) {
           .mul(through)
           .mul(flash)
           .mul(CHANNEL)
-          .mul(min(float(WIDTH).div(width), 1))
+          .mul(min(float(STORM_BOLT_WIDTH).div(width), 1))
       );
     },
     update(cap: StormDraw, seconds: number, eye: Vec3, whole: boolean) {
@@ -153,7 +144,7 @@ export function createBolt(held: boolean) {
           .addScaledVector(way, far / R)
           .normalize();
       } else {
-        const a = cap.radius + (striking ? EDGE : IN) / R,
+        const a = cap.radius + (striking ? STORM_BOLT_EDGE : IN) / R,
           round =
             (turn * Math.max(NEAR, -off * ALONG)) /
             (R * Math.max(Math.sin(a), 0.05));

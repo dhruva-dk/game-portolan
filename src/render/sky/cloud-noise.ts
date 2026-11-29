@@ -35,10 +35,16 @@ import {
   type Vec2Node,
   type Vec3Node,
 } from '../tsl.ts';
-
-const SHAPE_N = 64,
-  DETAIL_N = 64,
-  WEATHER_N = 1024;
+import {
+  SHAPE_N,
+  DETAIL_N,
+  WEATHER_N,
+  CELL_SIZES,
+  WARP,
+  WARP_PERIODS,
+  RAGGED,
+  RAGGED_PERIODS,
+} from './tuning.ts';
 
 function volume(n: number): Storage3DTexture {
   const t = new Storage3DTexture(n, n, n);
@@ -171,15 +177,9 @@ const detailKernel = (detailVolume: Storage3DTexture) =>
   })().compute(DETAIL_N ** 3, [64]);
 
 export const WEATHER_TILE = 40;
-const CELL_SIZES = [1, 0.5, 0.25] as const;
 export const POTENTIAL_DECILES = [
   0, 0, 0.0187, 0.0773, 0.1297, 0.1812, 0.2356, 0.2972, 0.3745, 0.495, 0.8682,
 ] as const;
-
-const WARP = 0.8,
-  WARP_PERIODS = 16,
-  RAGGED = 1.2,
-  RAGGED_PERIODS = 32;
 
 const weatherKernel = (weatherMap: StorageTexture) =>
   Fn(() => {

@@ -34,17 +34,11 @@ import {
   type Vec3Node,
 } from '../tsl.ts';
 import * as A from './atmosphere.ts';
+import { T_W, T_H, M_N, V_W, V_H, HAZE_STEP } from './tuning.ts';
 
 const H = Math.sqrt(A.TOP * A.TOP - A.BOTTOM * A.BOTTOM);
 export const RAYLEIGH = vec3(...A.RAYLEIGH_SCATTERING);
 const OZONE = vec3(...A.OZONE_ABSORPTION);
-
-const T_W = 256,
-  T_H = 64,
-  M_N = 32,
-  V_W = 200,
-  V_H = 100;
-const HAZE_STEP = 0.01;
 
 const raySphere = Fn(([o, d, r]: [Vec3Node, Vec3Node, FloatNode]) => {
   const b = dot(o, d),

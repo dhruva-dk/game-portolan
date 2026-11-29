@@ -28,46 +28,48 @@ import {
   type FloatNode,
   type Vec3Node,
 } from '../tsl.ts';
+import {
+  ROLL,
+  ROLL_WIDTH,
+  BASE_BILLOW,
+  SHELF,
+  LEAN,
+  FACE,
+  BAY,
+  WAVES,
+  CROWN,
+  CROWN_BILLOW,
+  CLOUD_TILE,
+  CHURN,
+  FINE,
+  SLOPE,
+  RAIN_TILE,
+  RAIN_LONG,
+  RAIN_LEAN,
+  FALL,
+  RAIN_RAMP,
+  RAIN_THIN,
+  RAIN_HEAVY,
+  STORM_FIELD_STEP,
+  GROW,
+  STEPS,
+  STORM_FIELD_SOFT,
+  SOFT_FAR,
+  DARK,
+  BRIGHT,
+  RAIN_LIGHT,
+  CALM,
+  SKY,
+  SKY_UP,
+  SKY_LEAST,
+  HOLLOWS,
+  SUNLIT,
+  LINING,
+  LINING_G,
+} from './tuning.ts';
 
 export const BASE = STORM_CLOUD.base;
-const ROLL = 9,
-  ROLL_WIDTH = 26,
-  BASE_BILLOW = 5;
-const SHELF = -12,
-  LEAN = 0.8,
-  FACE = 34;
-const BAY = 40,
-  WAVES = [140, 61] as const;
-const CROWN = 260,
-  CROWN_BILLOW = 60;
 export const TOP = CROWN + CROWN_BILLOW + 10;
-const CLOUD_TILE = 210,
-  CHURN = [0.6, 0.35, 0.2] as const;
-const FINE = 0.29,
-  SLOPE = 5;
-const RAIN_TILE = 90,
-  RAIN_LONG = 520,
-  RAIN_LEAN = 0.25,
-  FALL = 11,
-  RAIN_RAMP = 10;
-const RAIN_THIN = 1 / 300,
-  RAIN_HEAVY = 1 / 45;
-const STEP = 5,
-  GROW = 0.035,
-  STEPS = 28;
-const SOFT = 1,
-  SOFT_FAR = 0.004;
-const DARK = 0.45,
-  BRIGHT = 2.6,
-  RAIN_LIGHT = 0.95;
-const CALM = 0.3;
-const SKY = 0.6,
-  SKY_UP = 0.45,
-  SKY_LEAST = 0.3;
-const HOLLOWS = { per: 0.3, mean: 0.9, least: 0.7, most: 1.2 } as const;
-const SUNLIT = 0.55,
-  LINING = 0.15,
-  LINING_G = 0.6;
 
 interface CapNodes {
   center: Vec3Node;
@@ -207,7 +209,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     const L = vec3(0).toVar(),
       T = float(1).toVar(),
       atMark = float(1).toVar();
-    const t = from.add(jitter.mul(STEP)).toVar();
+    const t = from.add(jitter.mul(STORM_FIELD_STEP)).toVar();
     const hit = float(0).toVar(),
       where = o.toVar(),
       miss = float(1e4).toVar();
@@ -225,7 +227,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
         up = q.div(r).toVar(),
         h = r.sub(R).toVar();
       const e = edge(up).toVar();
-      const inStep = float(STEP).add(t.mul(GROW));
+      const inStep = float(STORM_FIELD_STEP).add(t.mul(GROW));
       const least = max(t.mul(SOFT_FAR), 0.6);
       const frontOut = float(OUTERMOST).add(
         max(h.sub(BASE + ROLL), 0).mul(LEAN)
@@ -252,7 +254,9 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
             where.assign(q.sub(d.mul(back)));
             hit.assign(1);
           }).Else(() => {
-            const near = inside.negate().div(max(t.mul(SOFT_FAR), SOFT));
+            const near = inside
+              .negate()
+              .div(max(t.mul(SOFT_FAR), STORM_FIELD_SOFT));
             If(near.lessThan(miss), () => {
               miss.assign(near);
               where.assign(q);

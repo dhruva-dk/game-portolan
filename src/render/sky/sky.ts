@@ -31,36 +31,38 @@ import {
   MIE_SCATTERING,
   SEA_ALBEDO,
 } from './atmosphere.ts';
-import { HAZE, STORM, tint } from '../palette.ts';
+import { HAZE } from '../palette.ts';
 import { createClouds, type CloudInputs } from './clouds.ts';
 import { createReflection } from './reflection.ts';
 import { createStormLook, type StormLight } from './storm.ts';
 import { RAYLEIGH, VIEW_RADIUS, createTables } from './tables.ts';
 import { henyeyGreenstein, type FloatNode, type Vec3Node } from '../tsl.ts';
+import {
+  SUN_DISC,
+  SUN_RADIANCE,
+  SKY_EDGE,
+  HALO,
+  SKY_WIDTH,
+  PEAK_SHARE,
+  PEAK_G,
+  STORM_SUN,
+  STORM_SKY,
+  SUN_IN,
+  AIR_IN,
+  STORM_TINT,
+  STORM_SUNLIT,
+  HAZE_DEPTH,
+  HAZE_DISTANCE,
+  HAZE_SHAPE,
+  HAZE_HEIGHT,
+  HAZE_BAND,
+  REFERENCE_EYE,
+  HAZE_SPECTRUM,
+  HAZE_SUN,
+  HAZE_G,
+  HAZE_ABOVE,
+} from './tuning.ts';
 
-const SUN_DISC = (1.5 * Math.PI) / 180;
-const SUN_RADIANCE = 8,
-  EDGE = 0.3,
-  HALO = 0.04,
-  WIDTH = 0.6;
-const PEAK_SHARE = 0.05,
-  PEAK_G = 0.95;
-const STORM_SUN = 0.08,
-  STORM_SKY = 0.35,
-  SUN_IN = 0.6,
-  AIR_IN = 0.3,
-  STORM_TINT = tint(STORM.shadow, 0.45);
-const STORM_SUNLIT = tint(STORM.lit, 0.85);
-const HAZE_DEPTH = 0.6,
-  HAZE_DISTANCE = 150,
-  HAZE_SHAPE = 3.2,
-  HAZE_HEIGHT = 8,
-  HAZE_BAND = 0.06,
-  REFERENCE_EYE = 20;
-const HAZE_SPECTRUM = [0.85, 1, 1.12] as const,
-  HAZE_SUN = 0.22,
-  HAZE_G = 0.72;
-const HAZE_ABOVE = [40, 200] as const;
 export const SKY_METERS = 1e4;
 
 export interface Sky {
@@ -192,9 +194,9 @@ export function createSky(view: View, bolt: boolean) {
     const c = dot(dir, sun);
     const T = sunTransmittance(VIEW_RADIUS, d.y);
     const r = sqrt(max(float(1).sub(c).mul(2), 0)).div(SUN_DISC);
-    const halo = exp(max(r.sub(1), 0).div(-WIDTH)).mul(HALO);
+    const halo = exp(max(r.sub(1), 0).div(-SKY_WIDTH)).mul(HALO);
     const disc = float(1)
-      .sub(smoothstep(1 - EDGE, 1, r))
+      .sub(smoothstep(1 - SKY_EDGE, 1, r))
       .add(halo)
       .mul(SUN_RADIANCE);
     const peak = henyeyGreenstein(c, PEAK_G);
