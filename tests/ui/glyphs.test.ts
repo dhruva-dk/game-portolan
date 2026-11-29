@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  GLYPHS,
-  SMALLEST,
-  type Glyph,
-  type Prim,
-} from '../../src/ui/draw/glyphs.ts';
+import { GLYPHS, SMALLEST, type Glyph } from '../../src/ui/draw/glyphs.ts';
+import type { Prim } from '../../src/ui/draw/prim.ts';
 import { CUT, INK, glyph } from '../../src/ui/draw/ink.ts';
 
 type Tint = NonNullable<Prim['ink']> | 'iron' | 'caller';

@@ -1,7 +1,8 @@
 import { linearToHex } from '../../math/color.ts';
 import type { Sea } from '../../render/snapshot.ts';
 import { hash01 } from '../../math/random.ts';
-import { GLYPHS, type Glyph, type Prim } from './glyphs.ts';
+import { GLYPHS, type Glyph } from './glyphs.ts';
+import type { Prim } from './prim.ts';
 
 export const INK = {
   iron: '#261910',
