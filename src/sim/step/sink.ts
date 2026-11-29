@@ -3,7 +3,7 @@ import { STEP } from '../fixed-step.ts';
 import { credited, type Cause, type Sunk } from '../match.ts';
 import { timeOf, vesselOf, type Fought, type SimState } from '../sim-state.ts';
 
-export function founder(s: SimState, { id, by, cause, gun }: Sunk): void {
+export function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.alive = null;
   const a = s.aboard.get(id),
     v = vesselOf(s, id);
@@ -17,7 +17,7 @@ export function founder(s: SimState, { id, by, cause, gun }: Sunk): void {
     at: v.ship.at,
     heading: v.ship.heading,
   });
-  s.founded.push({ id, by, at: v.ship.at, pose: a.after });
+  s.sunkNow.push({ id, by, at: v.ship.at, pose: a.after });
   const victor = by === null ? undefined : s.aboard.get(by);
   if (victor?.mind) victor.mind = sank(victor.mind);
   s.territory?.sink(id, s.tick * STEP);
@@ -26,14 +26,14 @@ export function founder(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.vessels.stale();
 }
 
-export function founderPhase(s: SimState, fought: Fought): void {
+export function sinkPhase(s: SimState, fought: Fought): void {
   for (const id of s.lost) {
     const blow = fought.sunk.includes(id)
       ? fought.hits.findLast((h) => h.struck === id)
       : undefined;
     const cause: Cause = blow ? (blow.gun ? 'shot' : 'ram') : 'storm',
       last = s.struck.get(id);
-    founder(s, {
+    sinkShip(s, {
       id,
       by: credited(
         cause,

@@ -10,14 +10,14 @@ import { sailPhase } from './sail.ts';
 import { fightPhase } from './fight.ts';
 import { holdPhase } from './hold.ts';
 import { ridePhase } from './ride.ts';
-import { founderPhase } from './founder.ts';
+import { sinkPhase } from './sink.ts';
 
 const helmOf = (h: Hands): Helm => ({ course: h.course, throttle: h.throttle });
 const orderOf = (h: Hands): Order => ({ aim: h.aim, fire: h.fire });
 const askOf = (h: Hands): Ask => ({ heal: h.heal, gust: h.gust });
 
 function advance(s: SimState, helm: Helm, gun: Order, ask: Ask): Stepped {
-  s.founded.length = 0;
+  s.sunkNow.length = 0;
   const storm = stormAt(s, timeOf(s));
   dropLoot(s, storm);
   const told = commandPhase(s, helm, gun, ask, storm);
@@ -33,14 +33,14 @@ function advance(s: SimState, helm: Helm, gun: Order, ask: Ask): Stepped {
   s.lap?.('hold');
   ridePhase(s, met, wants.blew);
   s.lap?.('ride');
-  founderPhase(s, fought);
+  sinkPhase(s, fought);
   s.tally?.settle(
     fought.shots,
     fought.hits,
     () => standingOf(s),
     !s.loose || s.sinkings.length > 0
   );
-  s.lap?.('founder');
+  s.lap?.('sink');
   s.happened = { fought, wants, kept };
   return {
     ...did,

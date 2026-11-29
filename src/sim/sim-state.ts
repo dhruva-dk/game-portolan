@@ -40,7 +40,7 @@ export const PARTS = [
   'fight',
   'hold',
   'ride',
-  'founder',
+  'sink',
 ] as const;
 export type Part = (typeof PARTS)[number];
 
@@ -75,7 +75,7 @@ export interface Happened {
   kept: Kept;
 }
 
-export interface Founded {
+export interface SunkNow {
   id: number;
   by: number | null;
   at: Vec3;
@@ -130,7 +130,7 @@ export interface SimState {
   begun: number;
   quiet: boolean;
   territory: Territory | null;
-  readonly founded: Founded[];
+  readonly sunkNow: SunkNow[];
   happened: Happened | null;
   last: Stepped;
   lap: ((part: Part) => void) | undefined;
@@ -180,7 +180,7 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     begun: 0,
     quiet: false,
     territory: null,
-    founded: [],
+    sunkNow: [],
     happened: null,
     last: BECALMED,
     lap: undefined,

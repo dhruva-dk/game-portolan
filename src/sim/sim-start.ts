@@ -78,7 +78,7 @@ export function cleared(
   s.fleet = [];
   s.aboard.clear();
   s.aims.clear();
-  s.founded.length = 0;
+  s.sunkNow.length = 0;
   s.happened = null;
   s.last = BECALMED;
   s.born.clear();

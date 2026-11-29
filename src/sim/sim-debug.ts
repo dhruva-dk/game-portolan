@@ -14,7 +14,7 @@ import type { Storm } from './storm.ts';
 import { teamsOf } from './teams.ts';
 import { valuesOf, type Part, type SimState } from './sim-state.ts';
 import { MATCH_RULES, cleared, launch, started, statsOf } from './sim-start.ts';
-import { founder } from './step/founder.ts';
+import { sinkShip } from './step/sink.ts';
 import { bearingAt, type Vec3 } from '../math/sphere.ts';
 
 export interface Mooring {
@@ -94,7 +94,7 @@ function strewn(s: SimState, at: Vec3, heals: readonly Rarity[]): void {
 
 function sunkBy(s: SimState, id: number, by: number | null): void {
   if (!s.aboard.has(id)) return;
-  s.founded.length = 0;
+  s.sunkNow.length = 0;
   const before = s.lootField.next,
     k = spilled(s.battle.crews, s.lootField, s.fleet, [id], s.course.seed);
   for (let n = before; n < k.lootField.next; n++) s.born.set(n, s.tick * STEP);
@@ -103,7 +103,7 @@ function sunkBy(s: SimState, id: number, by: number | null): void {
     c.id === id ? { ...c, health: { ...c.health, hull: 0, shield: 0 } } : c;
   s.battle = { ...s.battle, crews: k.crews.map(gone) };
   const held = s.battle.crews.find((c) => c.id === by);
-  founder(s, {
+  sinkShip(s, {
     id,
     by,
     cause: by === null ? 'storm' : 'shot',

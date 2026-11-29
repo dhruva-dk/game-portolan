@@ -81,8 +81,8 @@ export function createState(
     standings = teams ? createStandings(teams) : null;
   };
 
-  const foundered = () => {
-    for (const { id, by, at, pose } of view().founded()) {
+  const markSunk = () => {
+    for (const { id, by, at, pose } of view().sunkNow()) {
       log.sank(id, by, at);
       const look = dressing.lookOf(id);
       if (look)
@@ -106,7 +106,7 @@ export function createState(
       match.step(hands);
       teammate.step(clock(1));
       const v = view();
-      foundered();
+      markSunk();
       wrecks.settle(clock(0));
       const last = v.happened();
       if (last)
@@ -258,7 +258,7 @@ export function createState(
     sink(id: number, by: number | null) {
       if (!view().poses(id)) return;
       debugOfMatch(match).sink(id, by);
-      foundered();
+      markSunk();
       log.keep(NOTHING_DONE, NOTHING_DONE, NOTHING_DONE, null, clock(1));
     },
     hurt: (id: number, points: number) => debugOfMatch(match).hurt(id, points),
