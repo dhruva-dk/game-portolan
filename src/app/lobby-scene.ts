@@ -2,14 +2,9 @@ import { planetSeed } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { Edit } from '../career/views/negotiation.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
-import { paperView } from '../career/views/paper.ts';
-import { offseasonPages } from '../career/views/offseason.ts';
-import { moneyView, resultView } from '../career/views/result.ts';
 import { lookOf, teamLivery } from '../play/livery-look.ts';
-import { cameraFor } from './framings.ts';
 import type { Chart, PlanetMarks } from '../play/player.ts';
 import { createChartPreview } from '../play/chart-preview.ts';
-import { rise } from '../ui/widgets/sheet.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { fade, uiLayer } from '../ui/base/page.ts';
 import type {
@@ -19,7 +14,7 @@ import type {
 } from '../ui/lobby/port.ts';
 import { loaded } from '../render/load.ts';
 import type { Founded } from './launch.ts';
-import { drawLobby } from './lobby-draw.ts';
+import { lobbyPresent } from './lobby-present.ts';
 import { lobbyPresenters } from './lobby-presenters.ts';
 import { createLobbyScreens } from './lobby-screens.ts';
 import { mooredLoop } from './moored-loop.ts';
@@ -36,8 +31,6 @@ import {
   navigate,
   startNav,
   topOf,
-  type Flow,
-  type Frame,
   type NavEvent,
   type Outcome,
   type World,
@@ -154,7 +147,7 @@ export function runLobby(
     newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
     forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
   });
-  const { lobby, planet, result, offseason, paper } = screens;
+  const { lobby, planet, paper } = screens;
   const guide = createGuide({
     host: screens.said,
     mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
@@ -166,103 +159,15 @@ export function runLobby(
     close: () => port.close(),
     ...(o.founded && { founded: o.founded }),
   });
-
-  let shown: World = {
-      career: world.career,
-      nav: startNav({ ...world.career, unread: false }),
-    },
-    leaving = false;
-
-  const find = (stack: readonly Frame[], screen: Frame['screen']) =>
-    stack.find((f) => f.screen === screen) ?? null;
-
-  function present() {
-    if (leaving || shown === world) return;
-    const before = shown,
-      after = world;
-    shown = after;
-    const was = before.nav.stack,
-      wasTop = was.at(-1) ?? null;
-    const slow: Promise<void>[] = [];
-    for (const f of [...was].reverse())
-      if (!find(after.nav.stack, f.screen)) {
-        const going = stages[f.screen].leave?.(f, f === wasTop, {
-          before,
-          after,
-        });
-        if (going) slow.push(going);
-      }
-    if (slow.length === 0) {
-      arrive(before, after);
-      return;
-    }
-    leaving = true;
-    trace('show', 'present waits for screens leaving', {
-      leaving: slow.length,
-    });
-    void Promise.all(slow).then(() => {
-      leaving = false;
-      arrive(before, after);
-      present();
-    });
-  }
-
-  function arrive(before: World, after: World) {
-    const was = before.nav.stack,
-      now = after.nav.stack;
-    const wasTop = was.at(-1) ?? null,
-      nowTop = now.at(-1) ?? null;
-    const entered = now.filter((f) => !find(was, f.screen));
-    for (const f of entered) stages[f.screen].enter?.(f);
-    presentFlow(before.nav.flow, after.nav.flow);
-    redraw();
-    for (const f of entered) {
-      const el = stages[f.screen].el();
-      if (el) rise(el, true);
-    }
-    for (const f of now) {
-      const old = find(was, f.screen);
-      if (!old) continue;
-      const covered = f !== nowTop,
-        wasCovered = old !== wasTop;
-      if (covered !== wasCovered) stages[f.screen].cover?.(covered);
-    }
-    const lobbyHidden = (w: World) => find(w.nav.stack, 'newCareer') !== null;
-    if (lobbyHidden(before) !== lobbyHidden(after))
-      fade(lobby.el, !lobbyHidden(after));
-    lobby.cover(now.length > 0);
-    const camera = cameraFor(before.nav, after.nav);
-    if (camera !== undefined) game.stage(camera, true);
-  }
-
-  function presentFlow(was: Flow | null, now: Flow | null) {
-    if (was === now) return;
-    const career = world.career;
-    if (was?.screen === 'result' && now?.screen !== 'result') result.hide();
-    if (was?.screen === 'offseason' && now?.screen !== 'offseason')
-      offseason.hide();
-    if (was?.screen === 'paper' && now?.screen !== 'paper') paper.hide();
-    if (now?.screen === 'result') {
-      const race = resultView(career),
-        money = moneyView(career);
-      if (race && money) result.show(race, money, now.step);
-    }
-    if (now?.screen === 'offseason') {
-      const pages = offseasonPages(career);
-      if (pages) offseason.show(pages, now.page);
-    }
-    if (now?.screen === 'paper' && was?.screen !== 'paper') {
-      paper.show(paperView(career));
-      if (built) paper.ready();
-    }
-    if (was !== null && now === null) rise(lobby.el, true);
-  }
-
-  function redraw() {
-    if (leaving) return;
-    const drawn = drawLobby(screens, shown, pricing);
-    guide.hear(drawn.screen, drawn.heard, shown.career.seen, drawn.within);
-  }
+  const { present, redraw } = lobbyPresent({
+    screens,
+    stages,
+    guide,
+    world: () => world,
+    pricing,
+    stage: (camera) => game.stage(camera, true),
+    built: () => built,
+  });
 
   expose('redraw', () => redraw());
   expose('career', () => JSON.stringify(world.career));
