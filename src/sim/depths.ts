@@ -5,42 +5,42 @@ import type { Planet, Rise } from '../planet/land/planet.ts';
 import type { Vec3 } from '../math/sphere.ts';
 import { flat, type Hull } from '../planet/sea/swell.ts';
 
-export interface Soundings {
+export interface WaterCharts {
   chart: NavGrid;
   water: SpawnPoints;
 }
 
-export interface Berthed {
+export interface MatchBerths {
   match: number;
   spawns: readonly Spawn[];
 }
 
-export interface Waters extends Soundings {
+export interface Waters extends WaterCharts {
   depth: Depth;
   rises: readonly Rise[];
   sea: Hull;
-  berthed?: Berthed;
+  berthed?: MatchBerths;
 }
 
 export type Ground = Pick<Planet, 'height' | 'rises'>;
 
-export function sounded(depth: Depth) {
+export function measureWaters(depth: Depth) {
   const { open, clear } = measureDepths(depth);
   return { open, clear, water: spawnPoints(depth) };
 }
 
-export const watered = (
+export const watersFrom = (
   ground: Ground,
-  soundings: Soundings,
+  charts: WaterCharts,
   sea: Hull = flat
 ): Waters => ({
-  ...soundings,
+  ...charts,
   depth: (p: Vec3) => -ground.height(p),
   rises: ground.rises,
   sea,
 });
 
 export function watersAt(ground: Ground, sea: Hull = flat): Waters {
-  const s = sounded((p: Vec3) => -ground.height(p));
-  return watered(ground, { chart: navGridFrom(s), water: s.water }, sea);
+  const s = measureWaters((p: Vec3) => -ground.height(p));
+  return watersFrom(ground, { chart: navGridFrom(s), water: s.water }, sea);
 }

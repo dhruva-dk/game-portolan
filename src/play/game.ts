@@ -48,7 +48,11 @@ import {
 import { createStatusReport } from './status-report.ts';
 import type { Rig } from '../sim/engine.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import { watered, type Berthed, type Soundings } from '../sim/depths.ts';
+import {
+  watersFrom,
+  type MatchBerths,
+  type WaterCharts,
+} from '../sim/depths.ts';
 import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
@@ -58,7 +62,7 @@ export type { DebugDamage };
 export function createGame(
   world: World,
   anchors: readonly Anchor[],
-  soundings: Soundings,
+  charts: WaterCharts,
   start: { at: Vec3; bearing: number },
   moored: ShipValues
 ) {
@@ -69,7 +73,7 @@ export function createGame(
     shortest: RIDE.shortest,
   });
   const state = createState(
-    watered(world.planet, soundings, sea.hull),
+    watersFrom(world.planet, charts, sea.hull),
     start,
     moored
   );
@@ -250,7 +254,11 @@ export function createGame(
     race: () => raceOf(PLAYER, state.teams(), state.done(), state.order),
     done: state.done,
     result: state.result,
-    start(setup: MatchSetup, liveries: readonly Livery[], berthed?: Berthed) {
+    start(
+      setup: MatchSetup,
+      liveries: readonly Livery[],
+      berthed?: MatchBerths
+    ) {
       restart(state.start(setup, liveries, berthed));
       g = launched(g);
     },

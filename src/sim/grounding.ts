@@ -44,7 +44,7 @@ export function hullAt(
   return put(out, p[0], p[1], p[2]);
 }
 
-const sounded: Out3 = [0, 0, 0];
+const hullPoint: Out3 = [0, 0, 0];
 let shoalest = -1;
 
 export function under(at: Vec3, heading: Vec3, depth: Depth): number {
@@ -52,7 +52,7 @@ export function under(at: Vec3, heading: Vec3, depth: Depth): number {
   shoalest = -1;
   for (let i = 0; i < GROUNDING.hull.length; i++) {
     const c =
-      depth(hullAt(at, heading, GROUNDING.hull[i], sounded)) - SHIP.draft;
+      depth(hullAt(at, heading, GROUNDING.hull[i], hullPoint)) - SHIP.draft;
     if (c < least) {
       least = c;
       shoalest = i;
@@ -74,7 +74,7 @@ export function clearance(
 }
 
 export const aground = (s: ShipState, depth: Depth): boolean =>
-  depth(hullAt(s.at, s.heading, GROUNDING.stem, sounded)) - SHIP.draft <
+  depth(hullAt(s.at, s.heading, GROUNDING.stem, hullPoint)) - SHIP.draft <
   GROUNDING.near;
 
 function deeper(p: Vec3, depth: Depth): Vec3 | null {

@@ -53,12 +53,12 @@ const SOUNDINGS = [
 export const navGridOf = (depth: Depth): NavGrid =>
   navGridFrom(measureDepths(depth));
 
-interface Soundings {
+interface MeasuredDepths {
   readonly open: Uint8Array;
   readonly clear: Uint8Array;
 }
 
-export function measureDepths(depth: Depth): Soundings {
+export function measureDepths(depth: Depth): MeasuredDepths {
   const open = new Uint8Array(CELLS),
     clear = new Uint8Array(CELLS),
     deep = SHIP.draft + ROUTE.open,
@@ -91,7 +91,7 @@ export function measureDepths(depth: Depth): Soundings {
   return { open, clear };
 }
 
-export const navGridFrom = (s: Soundings): NavGrid => ({
+export const navGridFrom = (s: MeasuredDepths): NavGrid => ({
   open: s.open,
   clear: s.clear,
   space: space(),

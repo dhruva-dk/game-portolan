@@ -7,17 +7,17 @@ import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
 import { MEAN, SWING } from '../../src/planet/sky/weather.ts';
 import { SEED, createWorld } from '../../src/planet/world.ts';
 import { navGridFrom } from '../../src/sim/route.ts';
-import { sounded } from '../../src/sim/depths.ts';
+import { measureWaters } from '../../src/sim/depths.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 
 const world = createWorld(SEED, MEAN, SWING, 16.3);
 const sea = anchors(icosphere(FREQUENCY), world.wind, CASCADES[0]);
-const depths = sounded((p: Vec3) => -world.planet.height(p));
-const soundings = { chart: navGridFrom(depths), water: depths.water };
+const depths = measureWaters((p: Vec3) => -world.planet.height(p));
+const charts = { chart: navGridFrom(depths), water: depths.water };
 const made = () =>
-  createGame(world, sea, soundings, world.planet.start, EVEN_SHIP);
+  createGame(world, sea, charts, world.planet.start, EVEN_SHIP);
 
 function canonical(value: unknown): string {
   if (value === null || value === undefined) return 'n';

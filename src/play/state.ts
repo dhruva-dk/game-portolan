@@ -18,7 +18,7 @@ import { PLAYER } from '../sim/match.ts';
 import type { Memory } from '../sim/bot/bot.ts';
 import type { Sighter } from '../sim/crew-orders.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import type { Berthed, Waters } from '../sim/depths.ts';
+import type { MatchBerths, Waters } from '../sim/depths.ts';
 import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import type { ShipPose } from '../sim/pose.ts';
@@ -198,7 +198,7 @@ export function createState(
     start(
       setup: MatchSetup,
       liveries: readonly Livery[],
-      berthed?: Berthed
+      berthed?: MatchBerths
     ): ShipPose {
       next((w) => createMatch(setup, { ...w, berthed }));
       dressed(setup, liveries);

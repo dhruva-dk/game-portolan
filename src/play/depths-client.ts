@@ -1,6 +1,6 @@
 import { navGridFrom } from '../sim/route.ts';
 import type { Spawn } from '../sim/spawn.ts';
-import type { Berthed, Soundings } from '../sim/depths.ts';
+import type { MatchBerths, WaterCharts } from '../sim/depths.ts';
 import type { Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
@@ -8,22 +8,22 @@ type Sounded =
   | { open: Uint8Array; clear: Uint8Array; berths: Float64Array }
   | { match: number; spawns: Float64Array };
 
-export type Berther = (match: number, count: number) => Promise<Berthed>;
+export type Berther = (match: number, count: number) => Promise<MatchBerths>;
 
 export function watersOf(
   seed: number,
   land: Land
-): Promise<{ waters: Soundings; berth: Berther }> {
+): Promise<{ waters: WaterCharts; berth: Berther }> {
   const worker = new Worker(new URL('./depths-worker.ts', import.meta.url), {
     type: 'module',
   });
   const asked = new Map<number, (spawns: Spawn[]) => void>(),
-    berths = new Map<string, Promise<Berthed>>();
+    berths = new Map<string, Promise<MatchBerths>>();
   const berth: Berther = (match, count) => {
     const key = `${match}/${count}`,
       known = berths.get(key);
     if (known) return known;
-    const berthed = new Promise<Berthed>((resolve) => {
+    const berthed = new Promise<MatchBerths>((resolve) => {
       asked.set(match, (spawns) => resolve({ match, spawns }));
       worker.postMessage({ match, count });
     });

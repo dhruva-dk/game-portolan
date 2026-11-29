@@ -2,7 +2,7 @@ import { battleOf, crewOf } from './battle.ts';
 import { freshMemory } from './bot/bot.ts';
 import { driver } from './bot/driver.ts';
 import { afloat } from './collision.ts';
-import type { Berthed } from './depths.ts';
+import type { MatchBerths } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { lootLayout } from './loot.ts';
 import { PLAYER } from './match.ts';
@@ -100,7 +100,7 @@ export function cleared(
 export function started(
   s: SimState,
   ships: readonly ShipSpec[],
-  berthed?: Berthed
+  berthed?: MatchBerths
 ): void {
   s.specs = ships;
   s.berthed = berthed;

@@ -1,5 +1,5 @@
 import { berths, type SpawnPoints } from '../sim/spawn.ts';
-import { sounded } from '../sim/depths.ts';
+import { measureWaters } from '../sim/depths.ts';
 import { planetOf, type Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
@@ -21,7 +21,7 @@ self.onmessage = (
   }
   const planet = planetOf(e.data.seed, e.data.land);
   const depth = (p: Vec3) => -planet.height(p);
-  const { open, clear, water } = sounded(depth);
+  const { open, clear, water } = measureWaters(depth);
   kept = { water, depth };
   const points = Float64Array.from(water.points.flat());
   self.postMessage(

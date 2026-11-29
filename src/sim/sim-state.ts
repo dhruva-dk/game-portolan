@@ -10,7 +10,7 @@ import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import type { Report } from './bot/hunt.ts';
 import type { Vessel } from './collision.ts';
 import { createOrders, type Hand } from './crew-orders.ts';
-import type { Berthed, Waters } from './depths.ts';
+import type { MatchBerths, Waters } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
 import { indexed } from './indexed.ts';
@@ -112,7 +112,7 @@ export interface SimState {
   lay: ReturnType<typeof lootLayout> | null;
   specs: readonly ShipSpec[] | null;
   teams: readonly number[] | undefined;
-  berthed: Berthed | undefined;
+  berthed: MatchBerths | undefined;
   tally: Tally | null;
   loose: boolean;
   fleet: Vessel[];
