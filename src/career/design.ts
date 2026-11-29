@@ -29,9 +29,6 @@ export const designLevels = (team: Designing): Levels =>
 export const targetOf = (design: Design, ship: Ship, line: Line): number =>
   line === 'gun' ? design.guns[ship.gun] : design[line];
 
-export const targetLevels = (design: Design, ship: Ship): Levels =>
-  perLine((line) => targetOf(design, ship, line));
-
 export const designFrom = (
   part: (line: Part) => number,
   gun: (kind: GunKind) => number

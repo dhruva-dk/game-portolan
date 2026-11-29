@@ -27,9 +27,6 @@ export function standings(table: Table): number[] {
   return result;
 }
 
-export const standingOf = (table: Table, team: number): number =>
-  standings(table)[team];
-
 export const reputation = (
   previous: number,
   standing: number,

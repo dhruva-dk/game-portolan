@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edition, headlineText } from '../../src/career/paper.ts';
+import { edition, headlineRuns } from '../../src/career/paper.ts';
 import { apply } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import { matchSetup } from '../../src/career/fit.ts';
@@ -18,6 +18,11 @@ import {
 } from '../../src/career/views/result.ts';
 import { standInResult } from '../../src/career/standin.ts';
 import { owing, recorded, rehearsed } from '../../tools/career/staging.ts';
+
+const headlineText = (...a: Parameters<typeof headlineRuns>): string =>
+  headlineRuns(...a)
+    .map((run) => run.text)
+    .join('');
 
 const YOURS = 0;
 const FRESH = rehearsed('test', 0);

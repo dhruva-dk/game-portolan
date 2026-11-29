@@ -17,7 +17,6 @@ import {
   parLevel,
   parSea,
   parSinkings,
-  parStars,
   placeMerit,
   placePrize,
   seaMoney,
@@ -41,6 +40,8 @@ import {
   STAT_SPAN,
   WANTS,
 } from '../../src/career/tuning.ts';
+
+const parStars = (merit: number): number => STARS.most * merit;
 
 const SHIP_COUNT = LEAGUE.teams * LEAGUE.shipsPerTeam;
 const PLACES = Array.from({ length: SHIP_COUNT }, (_, index) => index + 1);

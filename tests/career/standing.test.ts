@@ -8,7 +8,6 @@ import {
   reputationOf,
   reputations,
   shipPoints,
-  standingOf,
   standingOrder,
   standings,
   teamPoints,
@@ -63,8 +62,8 @@ const table = (
 
 test('a new career stands in the generated order, yours 40th', () => {
   assert.deepEqual(standings(STATE), STATE.previousStanding);
-  assert.equal(standingOf(STATE, 0), LEAGUE.teams);
-  assert.equal(standingOf(STATE, 1), 1);
+  assert.equal(standings(STATE)[0], LEAGUE.teams);
+  assert.equal(standings(STATE)[1], 1);
   assert.deepEqual(standingOrder(STATE), [
     ...STATE.teams.map((_, t) => t).slice(1),
     0,
@@ -119,7 +118,7 @@ test('every team in a new career has its generated standing as reputation', () =
   assert.equal(reputationOf(STATE, 0), LEAGUE.teams);
   const points = STATE.points.map((_, t) => (t === 0 ? 100 : 0));
   const climbed = { ...STATE, points, race: 6 };
-  assert.equal(standingOf(climbed, 0), 1);
+  assert.equal(standings(climbed)[0], 1);
   assert.equal(reputationOf(climbed, 0), reputation(LEAGUE.teams, 1, 5));
   const finished: CareerState = { ...climbed, phase: 'offseason' };
   assert.equal(reputationOf(finished, 0), 1);

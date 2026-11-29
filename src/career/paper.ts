@@ -206,11 +206,6 @@ const templateOf = (kind: EditionKind, headline: Headline): string =>
     ? SPECIAL_WORDING
     : WORDINGS[headline.kind][headline.variant];
 
-export const headlineText = (kind: EditionKind, headline: Headline): string =>
-  templateOf(kind, headline).replace(PLACEHOLDER, (whole, name: string) =>
-    isSlot(name) ? (headline.values[name]?.text ?? whole) : whole
-  );
-
 export type Run = PaperValue;
 
 const joined = (runs: readonly Run[], run: Run): Run[] => {

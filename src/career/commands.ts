@@ -34,22 +34,9 @@ export type Command =
 
 export type CommandType = Command['type'];
 
-export type Reason =
-  | 'team'
-  | 'phase'
-  | 'invalid'
-  | 'unknown'
-  | 'fixed'
-  | 'seat'
-  | 'locked'
-  | 'attempts'
-  | 'taken'
-  | 'same'
-  | 'funds';
-
 export type Refusal = { command: Command; reason: Reason };
 
-export const REASONS: readonly Reason[] = [
+export const REASONS = [
   'team',
   'phase',
   'invalid',
@@ -61,7 +48,9 @@ export const REASONS: readonly Reason[] = [
   'taken',
   'same',
   'funds',
-];
+] as const;
+
+export type Reason = (typeof REASONS)[number];
 
 const BETWEEN_RACES: readonly Phase[] = ['lobby', 'offseason'];
 

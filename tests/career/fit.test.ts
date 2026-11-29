@@ -12,7 +12,6 @@ import {
   planetSeed,
   shipValues,
   stormRating,
-  teamSpecs,
 } from '../../src/career/fit.ts';
 import { PLANET_NAMES } from '../../src/career/names.ts';
 import { standings } from '../../src/career/rules/standing.ts';
@@ -32,6 +31,15 @@ import {
 import type { DriverStats, ShipSpec } from '../../src/sim/setup.ts';
 
 const SEEDS = ['test', 'alpha', 'brackwater'];
+
+const teamSpecs = (
+  state: CareerState,
+  team: number,
+  options: Parameters<typeof matchSetup>[1]
+): [ShipSpec, ShipSpec] => {
+  const { ships } = matchSetup(state, options);
+  return [ships[team * 2], ships[team * 2 + 1]];
+};
 const SHIPS = LEAGUE.teams * LEAGUE.shipsPerTeam;
 const BOT: DriverStats = {
   gunnery: 10,

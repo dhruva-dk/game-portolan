@@ -25,8 +25,6 @@ const LEVEL_SPREAD = ECONOMY.parTop - SHIPS.leastLevel;
 export const levelMerit = (level: number): number =>
   (level - SHIPS.leastLevel) / LEVEL_SPREAD;
 
-export const parStars = (merit: number): number => STARS.most * merit;
-
 export const parLevel = (merit: number): number =>
   SHIPS.leastLevel + LEVEL_SPREAD * merit;
 

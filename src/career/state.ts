@@ -171,19 +171,7 @@ export type OffseasonReport = {
   fitted: [Change<Levels>, Change<Levels>];
 };
 
-export type NewsKind =
-  | 'yourFinish'
-  | 'yourSeason'
-  | 'raceWon'
-  | 'hired'
-  | 'poached'
-  | 'retired'
-  | 'rookie'
-  | 'repossessed'
-  | 'streak'
-  | 'title'
-  | 'sponsorSigned'
-  | 'lineLead';
+export type NewsKind = (typeof NEWS_KINDS)[number];
 
 export type NewsEvent = {
   kind: NewsKind;
@@ -284,7 +272,7 @@ export const OBJECTIVES: readonly Objective[] = [
   'bothAfloat',
 ];
 
-export const NEWS_KINDS: readonly NewsKind[] = [
+export const NEWS_KINDS = [
   'yourFinish',
   'yourSeason',
   'raceWon',
@@ -297,4 +285,4 @@ export const NEWS_KINDS: readonly NewsKind[] = [
   'title',
   'sponsorSigned',
   'lineLead',
-];
+] as const;

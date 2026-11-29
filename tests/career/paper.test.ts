@@ -15,7 +15,7 @@ import {
   edition,
   editionKind,
   editionRace,
-  headlineText,
+  headlineRuns,
   importance,
   inImportance,
   ordinal,
@@ -36,6 +36,11 @@ import {
 } from '../../src/career/state.ts';
 import { LEAGUE, PAPER } from '../../src/career/tuning.ts';
 import { SPECIAL_WORDING, WORDINGS } from '../../src/career/wordings.ts';
+
+const headlineText = (...a: Parameters<typeof headlineRuns>): string =>
+  headlineRuns(...a)
+    .map((run) => run.text)
+    .join('');
 
 const YOURS = 0;
 const SEASON = LEAGUE.racesPerSeason;

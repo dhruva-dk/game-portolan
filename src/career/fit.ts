@@ -161,13 +161,6 @@ function specsAt(
   ];
 }
 
-export const teamSpecs = (
-  state: CareerState,
-  team: number,
-  options: FitOptions
-): [ShipSpec, ShipSpec] =>
-  specsAt(state, team, standings(state)[team], options);
-
 export const nextRace = ({ season, race, phase }: RaceOf): Race =>
   phase === 'offseason'
     ? { season: season + 1, race: FIRST_RACE }

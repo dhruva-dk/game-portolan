@@ -8,12 +8,7 @@ import {
   type Applied,
 } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
-import {
-  designFrom,
-  designLevels,
-  targetLevels,
-  targetOf,
-} from '../../src/career/design.ts';
+import { designFrom, designLevels, targetOf } from '../../src/career/design.ts';
 import { buildPrice, fitPrice } from '../../src/career/development.ts';
 import { draw } from '../../src/career/draw.ts';
 import { matchSetup } from '../../src/career/fit.ts';
@@ -48,6 +43,7 @@ import {
   DRIVER_STATS,
   LINES,
   ROLES,
+  perLine,
   type CareerState,
   type Line,
   type Person,
@@ -603,6 +599,9 @@ test('step 6, fit: each ship gets the favourite gun when affordable', () => {
   const poor = funded(state, QUIET, Math.floor(price / meansOf(TEN).share) - 1);
   assert.equal(policy(poor, QUIET, TEN), null);
 });
+
+const targetLevels = (design: Team['design'], ship: Team['ships'][number]) =>
+  perLine((line) => targetOf(design, ship, line));
 
 function gapped(
   state: CareerState,

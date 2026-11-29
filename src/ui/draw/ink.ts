@@ -221,9 +221,6 @@ export function figure(
   );
 }
 
-export const percent = (share: number) =>
-  `${(Math.max(0, share) * 100).toFixed(1)}%`;
-
 export function dyeOn(
   sea: Pick<Sea, 'colors'> | undefined,
   own: number | null | undefined

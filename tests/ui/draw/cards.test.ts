@@ -2,16 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linearToHex } from '../../../src/math/color.ts';
 import type { Sea } from '../../../src/render/snapshot.ts';
-import { INK, dyeOn, percent } from '../../../src/ui/draw/ink.ts';
-
-test('the sea held, as a per cent: always to a tenth, never below none', () => {
-  assert.equal(percent(0), '0.0%');
-  assert.equal(percent(0.0004), '0.0%');
-  assert.equal(percent(0.0006), '0.1%');
-  assert.equal(percent(0.123), '12.3%');
-  assert.equal(percent(1), '100.0%');
-  assert.equal(percent(-0.2), '0.0%');
-});
+import { INK, dyeOn } from '../../../src/ui/draw/ink.ts';
 
 test("its dye, from the sea's colors: its own by its id, white while it is not known", () => {
   const colors: Sea['colors'] = [

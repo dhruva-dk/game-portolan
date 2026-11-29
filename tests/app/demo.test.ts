@@ -5,7 +5,7 @@ import { haggled } from '../../tools/career/staging.ts';
 import { BACKUP_KEY, CAREER_KEY } from '../../src/app/save.ts';
 import { memoryStore } from '../../tools/career/saves.ts';
 import { matchSetup } from '../../src/career/fit.ts';
-import { standingOf } from '../../src/career/rules/standing.ts';
+import { standings } from '../../src/career/rules/standing.ts';
 import { YOURS } from '../../src/career/state.ts';
 import { STAND_IN } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
@@ -23,7 +23,7 @@ test('the demo opens in the lobby before race 6 of season 1, the team 21st of 40
   assert.equal(career.season, 1);
   assert.equal(career.race, 6);
   assert.equal(career.teams.length, 40);
-  assert.equal(standingOf(career, YOURS), 21);
+  assert.equal(standings(career)[YOURS], 21);
 });
 
 test('the demo has no driver signed, so the uncle sails the second ship', () => {
