@@ -15,6 +15,8 @@ import type {
 import type { CardView } from '../../../src/career/views/card.ts';
 import { opposed, unopposed } from '../../../src/ui/lobby/opponents.ts';
 import type { OpponentsView } from '../../../src/career/views/opponents.ts';
+import { painted, unpainted } from '../../../src/ui/lobby/paint.ts';
+import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
   money = {} as MoneyView;
@@ -147,4 +149,36 @@ test('the standings redraw only on new rows, ink only when freshly opened, choos
     sheet: null,
   });
   assert.deepEqual([reopened.draws, reopened.inking], [2, true]);
+});
+
+test('paint builds once, prices each pick, refuses a faint swatch and a faint repaint, and asks once to repaint until refused', () => {
+  const swatches = [{ faint: false }, { faint: true }];
+  const price = (edit: PaintEdit | null) =>
+    ({
+      livery: edit?.livery ?? { dye: 0, pattern: 0 },
+      emblem: edit?.emblem ?? 0,
+      dyes: swatches,
+      patterns: swatches,
+      emblems: swatches,
+      faint: (edit?.emblem ?? 0) === 0,
+    }) as unknown as PaintView;
+  const built = painted(unpainted, { type: 'Show', price });
+  assert.equal(built.builds, 1);
+  const again = painted(built, { type: 'Show', price });
+  assert.deepEqual([again.builds, again.view?.emblem], [1, 0]);
+  assert.equal(painted(again, { type: 'Pick', kind: 'dye', i: 1 }), again);
+  assert.equal(painted(again, { type: 'Repaint' }).refusals, 1);
+  const picked = painted(again, { type: 'Pick', kind: 'emblem', i: 0 });
+  assert.notEqual(picked, again);
+  const bold = { ...picked, view: price({ ...picked.view!, emblem: 2 }) };
+  const asked = painted(bold, { type: 'Repaint' });
+  assert.deepEqual([asked.done, asked.asked?.emblem], [true, 2]);
+  assert.equal(painted(asked, { type: 'Repaint' }), asked);
+  assert.equal(painted(asked, { type: 'Pick', kind: 'emblem', i: 0 }), asked);
+  const priced = painted(asked, { type: 'Show', price });
+  assert.deepEqual([priced.view, priced.price], [asked.view, price]);
+  const refused = painted(asked, { type: 'Refused' });
+  assert.deepEqual([refused.done, refused.refusals], [false, 1]);
+  const opened = painted(asked, { type: 'Open' });
+  assert.equal(painted(opened, { type: 'Show', price }).builds, 2);
 });

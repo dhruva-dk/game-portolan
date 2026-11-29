@@ -15,6 +15,7 @@ import {
 } from './livery.ts';
 import { dyePot } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { piece, screen, reflow } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
@@ -81,20 +82,91 @@ function repaintFace(v: PaintView) {
   );
 }
 
-export function createPaint(calls: LobbyCalls) {
+export interface Painting {
+  readonly price: PaintPricing | null;
+  readonly view: PaintView | null;
+  readonly builds: number;
+  readonly done: boolean;
+  readonly asked: PaintEdit | null;
+  readonly refusals: number;
+}
+
+export type PaintEvent =
+  | { readonly type: 'Open' }
+  | { readonly type: 'Show'; readonly price: PaintPricing }
+  | { readonly type: 'Pick'; readonly kind: LiveryPick; readonly i: number }
+  | { readonly type: 'Repaint' }
+  | { readonly type: 'Refused' };
+
+export const unpainted: Painting = {
+  price: null,
+  view: null,
+  builds: 0,
+  done: false,
+  asked: null,
+  refusals: 0,
+};
+
+const editOf = (v: PaintView | null): PaintEdit | null =>
+  v && { livery: v.livery, emblem: v.emblem };
+
+function picking(v: PaintView, kind: LiveryPick, i: number): PaintEdit | null {
+  const swatch =
+    kind === 'dye'
+      ? v.dyes[i]
+      : kind === 'pattern'
+        ? v.patterns[i]
+        : v.emblems[i];
+  if (!swatch || swatch.faint) return null;
+  const now = { livery: v.livery, emblem: v.emblem };
+  if (kind === 'dye') return { ...now, livery: { ...v.livery, dye: i } };
+  if (kind === 'pattern')
+    return { ...now, livery: { ...v.livery, pattern: i } };
+  return { ...now, emblem: i };
+}
+
+export function painted(s: Painting, e: PaintEvent | Clocked): Painting {
+  switch (e.type) {
+    case 'Open':
+      return { ...s, view: null, done: false };
+    case 'Show': {
+      if (s.done) return { ...s, price: e.price };
+      const v = e.price(editOf(s.view));
+      if (s.view === null)
+        return { ...s, price: e.price, view: v, builds: s.builds + 1 };
+      return { ...s, price: e.price, view: e.price(editOf(v)) };
+    }
+    case 'Pick': {
+      if (!s.view || s.done || !s.price) return s;
+      const next = picking(s.view, e.kind, e.i);
+      return next ? { ...s, view: s.price(next) } : s;
+    }
+    case 'Repaint':
+      if (!s.view || s.done) return s;
+      if (s.view.faint) return { ...s, refusals: s.refusals + 1 };
+      return { ...s, done: true, asked: editOf(s.view) };
+    case 'Refused':
+      return { ...s, done: false, refusals: s.refusals + 1 };
+    default:
+      return s;
+  }
+}
+
+export interface Paint {
+  readonly el: HTMLElement;
+  open(): void;
+  show(pricing: PaintPricing): void;
+  edit(): PaintEdit | null;
+}
+
+export function createPaint(calls: LobbyCalls): Paint {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'top left', false, true);
   body.style.width = `${W}px`;
   body.style.height = `${H}px`;
 
-  let price: PaintPricing | null = null,
-    view: PaintView | null = null,
-    edit: PaintEdit | null = null,
-    svg: SVGSVGElement | null = null,
-    done = false;
-
-  const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
+  const part = (id: string) => body.querySelector<SVGElement>(`#${id}`);
 
   function replay(target: Element | null | undefined, name: string) {
     if (!target) return;
@@ -103,76 +175,32 @@ export function createPaint(calls: LobbyCalls) {
     target.classList.add(name);
   }
 
-  function setRepaint(v: PaintView, before: PaintView | null) {
+  function setRepaint(v: PaintView, before: PaintView) {
     const face = part('repaint')?.querySelector<SVGElement>('.lively');
     if (!face) return;
-    if (before?.faint !== v.faint || before.why !== v.why) {
+    if (before.faint !== v.faint || before.why !== v.why) {
       face.innerHTML = repaintFace(v);
       face.style.opacity = v.faint ? '0.42' : '1';
-      if (before?.faint && !v.faint) replay(face, 'waking');
+      if (before.faint && !v.faint) replay(face, 'waking');
     }
   }
 
-  function update(next: PaintEdit) {
-    if (!price || !svg) return;
-    const before = view,
-      v = price(next);
-    view = v;
-    edit = { livery: v.livery, emblem: v.emblem };
+  function update(v: PaintView, before: PaintView) {
+    const svg = body.firstElementChild;
+    if (!(svg instanceof SVGSVGElement)) return;
     setLivery(svg, 'livery', INNER, v);
     setRepaint(v, before);
     const potEl = part('pot');
-    if (potEl && before?.livery.dye !== v.livery.dye) {
+    if (potEl && before.livery.dye !== v.livery.dye) {
       potEl.innerHTML = pot(liveryColors(v.livery)[0]);
       replay(potEl, 'answer');
     }
     if (
-      before?.emblem !== v.emblem ||
+      before.emblem !== v.emblem ||
       before.livery.dye !== v.livery.dye ||
       before.livery.pattern !== v.livery.pattern
     )
       calls.scene.wear(v.livery, v.emblem);
-  }
-
-  function picked(kind: LiveryPick, i: number): boolean {
-    const v = view;
-    if (!v || done) return false;
-    const swatch =
-      kind === 'dye'
-        ? v.dyes[i]
-        : kind === 'pattern'
-          ? v.patterns[i]
-          : v.emblems[i];
-    if (!swatch || swatch.faint) return false;
-    const now = { livery: v.livery, emblem: v.emblem };
-    if (kind === 'dye') update({ ...now, livery: { ...v.livery, dye: i } });
-    else if (kind === 'pattern')
-      update({ ...now, livery: { ...v.livery, pattern: i } });
-    else update({ ...now, emblem: i });
-    return true;
-  }
-
-  function repaint() {
-    const v = view,
-      target = part('repaint');
-    if (!v || done) return;
-    done = !v.faint;
-    if (
-      !done ||
-      calls.send({
-        type: 'Repaint',
-        team: 0,
-        livery: v.livery,
-        emblem: v.emblem,
-      })
-    ) {
-      done = false;
-      replay(target?.querySelector('.lively'), 'refuse');
-      return;
-    }
-    replay(target?.querySelector('.lively'), 'answer');
-    calls.scene.jolt('painted');
-    beat('painted');
   }
 
   function build(v: PaintView) {
@@ -180,33 +208,39 @@ export function createPaint(calls: LobbyCalls) {
     s += title(liveryColors(v.livery)[0]);
     s += `<g class="arrive" style="animation-delay:${MOTION.deal.after}ms"><g transform="translate(${PAD} ${CHOOSER.y})">${liveryFace('livery', INNER, v)}</g></g>`;
     s += `<g class="arrive" style="animation-delay:${MOTION.deal.after + MOTION.deal.stagger}ms"><g id="repaint"><g class="lively" style="opacity:${v.faint ? 0.42 : 1}">${repaintFace(v)}</g></g></g>`;
-    svg = svgNode(W, H, s);
+    const svg = svgNode(W, H, s);
     body.replaceChildren(svg);
-    bindLivery(svg, 'livery', picked);
-    pressable(part('repaint'), repaint, 'repaint');
+    bindLivery(svg, 'livery', (kind, i) => {
+      const before = held.state;
+      held.send({ type: 'Pick', kind, i });
+      return held.state !== before;
+    });
+    pressable(part('repaint'), () => held.send({ type: 'Repaint' }), 'repaint');
   }
+
+  const draw = (was: Painting, s: Painting) => {
+    const v = s.view;
+    if (s.builds !== was.builds && v) build(v);
+    else if (v && was.view && v !== was.view) update(v, was.view);
+    const lively = () => part('repaint')?.querySelector('.lively');
+    if (s.refusals !== was.refusals) replay(lively(), 'refuse');
+    const asked = s.asked;
+    if (asked === was.asked || !asked) return;
+    if (calls.send({ type: 'Repaint', team: 0, ...asked })) {
+      held.send({ type: 'Refused' });
+      return;
+    }
+    replay(lively(), 'answer');
+    calls.scene.jolt('painted');
+    beat('painted');
+  };
+
+  const held = hold<Painting, PaintEvent>(unpainted, painted, draw);
 
   return {
     el,
-    open() {
-      edit = null;
-      view = null;
-      svg = null;
-      done = false;
-    },
-    show(pricing: PaintPricing) {
-      price = pricing;
-      if (done) return;
-      const v = price(edit),
-        first = svg === null;
-      if (first) {
-        view = v;
-        edit = { livery: v.livery, emblem: v.emblem };
-        build(v);
-        return;
-      }
-      update({ livery: v.livery, emblem: v.emblem });
-    },
-    edit: () => edit,
+    open: () => held.send({ type: 'Open' }),
+    show: (price) => held.send({ type: 'Show', price }),
+    edit: () => editOf(held.state.view),
   };
 }
