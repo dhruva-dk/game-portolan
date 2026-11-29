@@ -16,7 +16,7 @@ class Worker {
   terminate() {}
 }
 Object.assign(globalThis, { Worker });
-const { createChartPreview } = await import('../../src/play/chart-preview.ts');
+const { previewChart } = await import('../../src/play/chart-preview.ts');
 
 const chart = (name: string): Chart => ({
   name,
@@ -28,7 +28,7 @@ const chart = (name: string): Chart => ({
 
 test('a preview asks a worker for the chart by name and hands back its answer', async () => {
   Worker.made.length = 0;
-  const asked = createChartPreview()('Gulls');
+  const asked = previewChart('Gulls');
   const [w] = Worker.made;
   assert.deepEqual(w.posted, [{ name: 'Gulls' }]);
   const c = chart('Gulls');
@@ -38,7 +38,7 @@ test('a preview asks a worker for the chart by name and hands back its answer', 
 
 test('a worker that fails hands back no chart', async () => {
   Worker.made.length = 0;
-  const asked = createChartPreview()('Tin');
+  const asked = previewChart('Tin');
   Worker.made[0].onerror?.();
   assert.equal(await asked, null);
 });

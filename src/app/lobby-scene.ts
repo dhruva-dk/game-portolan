@@ -4,7 +4,7 @@ import type { Edit } from '../career/views/negotiation.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
 import { lookOf, teamLivery } from '../play/livery-look.ts';
 import type { Chart, PlanetMarks } from '../play/chart.ts';
-import { createChartPreview } from '../play/chart-preview.ts';
+import { previewChart } from '../play/chart-preview.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { fade, uiLayer } from '../ui/base/page.ts';
 import type {
@@ -152,7 +152,7 @@ export function runLobby(
     marks = m;
   });
 
-  void createChartPreview()(planetSeed(now().career)).then((c) => {
+  void previewChart(planetSeed(now().career)).then((c) => {
     chart = c;
     redraw();
   });
