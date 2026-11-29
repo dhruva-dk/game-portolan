@@ -29,6 +29,25 @@ test('a type the engine hands on is named, never derived from the maker that mak
   ]);
 });
 
+test('a tuned number in the engine is named at the top of its module, and only the structural numbers and indexes are written bare', async () => {
+  const code = [
+    'const RATE = 0.3;',
+    'export const TUNE = { reach: 40, sides: [3, 4] };',
+    'export const eased = (x: number) => x * RATE * 0.7;',
+    'export const half = (x: number) => x * 0.5 - 1 + 2 * x;',
+    'export const third = (xs: number[], i: number) => xs[i * 3 + 2];',
+    'export const away = (x: number) => -40 + x;',
+    'export const kind: 3 | 4 = 3 as const;',
+    'export const keyed = { 7: 1 };',
+    '',
+  ].join('\n');
+  assert.deepEqual(await found('src/math/made.ts', code), [
+    '3 boxes/tuning',
+    '6 boxes/tuning',
+  ]);
+  assert.deepEqual(await found('src/ui/made.ts', code), []);
+});
+
 test('a tool reaches its own box and the boxes beneath it, never a box above or a test', async () => {
   const code = [
     "import { SEED } from '../../src/planet/world.ts';",

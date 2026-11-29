@@ -1,24 +1,31 @@
 import type { Vec3 } from './sphere.ts';
 
+const TABLE_BITS = 12;
+const KEY_WORDS = 6;
+const XYZ = 3;
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HALF_WORD = 16;
+
 export function remembered(
   read: (p: Vec3) => number,
-  bits = 12
+  bits = TABLE_BITS
 ): (p: Vec3) => number {
   const size = 1 << bits,
     mask = size - 1;
-  const keys = new Uint32Array(size * 6),
+  const keys = new Uint32Array(size * KEY_WORDS),
     held = new Uint8Array(size),
     values = new Float64Array(size);
-  const word = new Float64Array(3),
+  const word = new Float64Array(XYZ),
     half = new Uint32Array(word.buffer);
   return (p) => {
     word[0] = p[0];
     word[1] = p[1];
     word[2] = p[2];
-    let h = 0x811c9dc5;
-    for (let i = 0; i < 6; i++) h = Math.imul(h ^ half[i], 0x01000193);
-    const at = (h ^ (h >>> 16)) & mask,
-      k = at * 6;
+    let h = FNV_OFFSET;
+    for (let i = 0; i < KEY_WORDS; i++) h = Math.imul(h ^ half[i], FNV_PRIME);
+    const at = (h ^ (h >>> HALF_WORD)) & mask,
+      k = at * KEY_WORDS;
     if (
       held[at] &&
       keys[k] === half[0] &&
@@ -30,7 +37,7 @@ export function remembered(
     )
       return values[at];
     const v = read(p);
-    for (let i = 0; i < 6; i++) keys[k + i] = half[i];
+    for (let i = 0; i < KEY_WORDS; i++) keys[k + i] = half[i];
     held[at] = 1;
     values[at] = v;
     return v;

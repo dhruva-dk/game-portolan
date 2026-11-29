@@ -11,6 +11,10 @@ import {
 import { PAPER } from './tuning.ts';
 import { SPECIAL_WORDING, WORDINGS } from './wordings.ts';
 
+const HUNDRED = 100;
+const TEENS_FROM = 11;
+const TEENS_TO = 13;
+
 export const SLOTS = [
   'team',
   'team2',
@@ -39,9 +43,9 @@ export const slotsIn = (template: string): Slot[] =>
   [...template.matchAll(PLACEHOLDER)].map((match) => match[1]).filter(isSlot);
 
 export function ordinal(n: number): string {
-  const tens = n % 100;
+  const tens = n % HUNDRED;
   const suffix =
-    tens >= 11 && tens <= 13
+    tens >= TEENS_FROM && tens <= TEENS_TO
       ? 'th'
       : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
   return `${n}${suffix}`;

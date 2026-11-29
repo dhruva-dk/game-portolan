@@ -456,6 +456,37 @@ const ENGINE = [
 
 const NAMED_TYPES_IN = ENGINE;
 
+const TUNING_IN = ['src/math/', 'src/livery/', 'src/career/', 'src/play/'];
+
+const STRUCTURAL = [0, 1, 2, 0.5];
+
+const RECIPES_IN = {};
+
+const INDEX_MATH = ['BinaryExpression', 'UnaryExpression'];
+
+const indexes = (node) => {
+  for (let at = node; at.parent; at = at.parent) {
+    const { parent } = at;
+    if (parent.type === 'MemberExpression' && parent.computed)
+      return parent.property === at;
+    if (!INDEX_MATH.includes(parent.type)) return false;
+  }
+  return false;
+};
+
+const namedAtTop = (node) => {
+  for (let at = node.parent; at; at = at.parent) {
+    if (FUNCTIONS.includes(at.type)) return false;
+    if (at.type === 'VariableDeclaration')
+      return (
+        at.kind === 'const' &&
+        (at.parent.type === 'Program' ||
+          at.parent.type === 'ExportNamedDeclaration')
+      );
+  }
+  return false;
+};
+
 const DERIVED = [
   'ReturnType',
   'Parameters',
@@ -482,6 +513,35 @@ const boxes = {
                 node,
                 message: `Name the type: write its interface where it is made, not ${nameOf(node.typeName)}<typeof …>`,
               });
+          },
+        };
+      },
+    },
+    tuning: {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const file = relative(ROOT, context.filename);
+        if (
+          !TUNING_IN.some((kept) => file.startsWith(kept)) ||
+          file.endsWith('/tuning.ts') ||
+          Object.hasOwn(RECIPES_IN, file)
+        )
+          return {};
+        return {
+          Literal(node) {
+            if (
+              typeof node.value !== 'number' ||
+              STRUCTURAL.includes(node.value) ||
+              node.parent.type === 'TSLiteralType' ||
+              (node.parent.type === 'Property' && node.parent.key === node) ||
+              indexes(node) ||
+              namedAtTop(node)
+            )
+              return;
+            context.report({
+              node,
+              message: `Name ${node.raw}: a tuned value sits in a module-level const or a tuning.ts (recipes are in RECIPES_IN)`,
+            });
           },
         };
       },
@@ -783,6 +843,7 @@ export default [
     rules: {
       'boxes/imports': 'error',
       'boxes/named': 'error',
+      'boxes/tuning': 'error',
       'boxes/state': 'error',
       'boxes/sources': 'error',
       '@typescript-eslint/consistent-type-assertions': [

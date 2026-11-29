@@ -8,6 +8,9 @@ import type { Land } from '../planet/land/land.ts';
 import type { DepthAnswer, DepthAsk } from './depths-answer.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
+const SPAWN_WORDS = 6;
+const XYZ = 3;
+
 export type Dealer = (match: number, count: number) => Promise<MatchSpawns>;
 
 export function watersOf(
@@ -37,15 +40,19 @@ export function watersOf(
       if ('match' in e.data) {
         const { match, spawns: b } = e.data;
         const spawn = (_: unknown, i: number): Spawn => ({
-          at: vec(b, 6 * i),
-          heading: vec(b, 6 * i + 3),
+          at: vec(b, SPAWN_WORDS * i),
+          heading: vec(b, SPAWN_WORDS * i + XYZ),
         });
-        asked.get(match)?.(Array.from({ length: b.length / 6 }, spawn));
+        asked.get(match)?.(
+          Array.from({ length: b.length / SPAWN_WORDS }, spawn)
+        );
         asked.delete(match);
         return;
       }
       const b = e.data.points,
-        points = Array.from({ length: b.length / 3 }, (_, i) => vec(b, 3 * i));
+        points = Array.from({ length: b.length / XYZ }, (_, i) =>
+          vec(b, XYZ * i)
+        );
       resolve({
         waters: { chart: navGridFrom(e.data), water: { points } },
         deal,

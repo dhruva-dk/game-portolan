@@ -4,6 +4,8 @@ import type { Command } from './commands.ts';
 import { LINES, ROLES, type CareerState } from './state.ts';
 import { LEAGUE, NEGOTIATION, RACE_MONEY, SPONSORS } from './tuning.ts';
 
+const TERMS_KEYS = 4;
+
 type Stepped = { least: number; most: number; step: number };
 
 const isNumber = (n: unknown): n is number =>
@@ -49,7 +51,7 @@ const livery = (value: unknown): boolean =>
   isIndex(field(value, 'pattern'), PATTERNS.length);
 
 const terms = (value: unknown): boolean =>
-  keyCount(value) === 4 &&
+  keyCount(value) === TERMS_KEYS &&
   stepped(field(value, 'wage'), NEGOTIATION.wage) &&
   stepped(field(value, 'seasons'), { ...NEGOTIATION.seasons, step: 1 }) &&
   stepped(field(value, 'fee'), NEGOTIATION.fee) &&

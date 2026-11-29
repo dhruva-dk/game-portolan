@@ -1,5 +1,17 @@
 import { random } from './random.ts';
 
+const KNUTH = 2654435761;
+const NOISE_SALT = 11;
+const TABLE = 256;
+const TABLE_MASK = 255;
+const TWICE_TABLE = 512;
+const GRADIENTS = 12;
+const XYZ = 3;
+const FADE_QUINTIC = 6;
+const FADE_QUARTIC = 15;
+const FADE_CUBIC = 10;
+const FADE_SLOPE = 30;
+
 const G = new Float64Array([
   1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0,
   -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1,
@@ -11,14 +23,16 @@ interface Noise3 {
 }
 
 export function createNoise3(seed: number): Noise3 {
-  const rand = random(seed * 2654435761 + 11);
-  const p = new Uint8Array(256).map((_, i) => i);
-  for (let i = 255; i > 0; i--) {
+  const rand = random(seed * KNUTH + NOISE_SALT);
+  const p = new Uint8Array(TABLE).map((_, i) => i);
+  for (let i = TABLE_MASK; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [p[i], p[j]] = [p[j], p[i]];
   }
-  const perm = new Uint8Array(512).map((_, i) => p[i & 255]);
-  const gi = new Uint8Array(512).map((_, i) => (perm[i] % 12) * 3);
+  const perm = new Uint8Array(TWICE_TABLE).map((_, i) => p[i & 255]);
+  const gi = new Uint8Array(TWICE_TABLE).map(
+    (_, i) => (perm[i] % GRADIENTS) * XYZ
+  );
 
   function noise(
     x: number,
@@ -29,9 +43,9 @@ export function createNoise3(seed: number): Noise3 {
     const xf = Math.floor(x),
       yf = Math.floor(y),
       zf = Math.floor(z);
-    const X = xf & 255,
-      Y = yf & 255,
-      Z = zf & 255;
+    const X = xf & TABLE_MASK,
+      Y = yf & TABLE_MASK,
+      Z = zf & TABLE_MASK;
     const fx = x - xf,
       fy = y - yf,
       fz = z - zf;
@@ -60,9 +74,11 @@ export function createNoise3(seed: number): Noise3 {
     const vf = G[f] * gx + G[f + 1] * fy + G[f + 2] * gz;
     const vg = G[g] * fx + G[g + 1] * gy + G[g + 2] * gz;
     const vh = G[h] * gx + G[h + 1] * gy + G[h + 2] * gz;
-    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10),
-      v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-    const w = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+    const u =
+        fx * fx * fx * (fx * (fx * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC),
+      v = fy * fy * fy * (fy * (fy * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC);
+    const w =
+      fz * fz * fz * (fz * (fz * FADE_QUINTIC - FADE_QUARTIC) + FADE_CUBIC);
     const k1 = vb - va,
       k2 = vc - va,
       k3 = ve - va;
@@ -80,10 +96,10 @@ export function createNoise3(seed: number): Noise3 {
       w * u * k6 +
       u * v * w * k7;
     if (grad) {
-      const du = 30 * fx * fx * (fx - 1) * (fx - 1),
-        dv = 30 * fy * fy * (fy - 1) * (fy - 1),
-        dw = 30 * fz * fz * (fz - 1) * (fz - 1);
-      for (let i = 0; i < 3; i++) {
+      const du = FADE_SLOPE * fx * fx * (fx - 1) * (fx - 1),
+        dv = FADE_SLOPE * fy * fy * (fy - 1) * (fy - 1),
+        dw = FADE_SLOPE * fz * fz * (fz - 1) * (fz - 1);
+      for (let i = 0; i < XYZ; i++) {
         const ga = G[a + i],
           g1 = G[b + i] - ga,
           g2 = G[c + i] - ga,

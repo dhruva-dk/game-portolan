@@ -1,3 +1,13 @@
+const DEGENERATE = 1e-9;
+const VANISHING = 1e-12;
+const CHART_WORDS = 8;
+const NEAR_POLE = 0.9;
+const NEAR_STRAIGHT = 1e-6;
+const FACE_DOWN = 3;
+const FACE_NEAR = 4;
+const FACE_FAR = 5;
+const FACE_QUARTERS = 4;
+
 export const R = 554;
 
 export type Vec3 = readonly [number, number, number];
@@ -58,7 +68,7 @@ export function frameAt(p: Vec3, out?: FrameOut): Frame {
   const up = normalize(p, out?.up);
   const e = cross(POLE, up, out?.east);
   const east =
-    length(e) > 1e-9 ? normalize(e, out?.east) : put(out?.east, 0, 0, -1);
+    length(e) > DEGENERATE ? normalize(e, out?.east) : put(out?.east, 0, 0, -1);
   const north = cross(up, east, out?.north);
   return out ?? { up, east, north };
 }
@@ -84,7 +94,7 @@ export function chartAt(
     dy = uy + ay * -cosT,
     dz = uz + az * -cosT;
   const s = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (s > 1e-12) {
+  if (s > VANISHING) {
     const i = 1 / s;
     dx *= i;
     dy *= i;
@@ -123,14 +133,14 @@ export function toChart(c: Chart, p: Vec3): [x: number, z: number] {
 
 export function fromChart(c: Chart, x: number, z: number): Vec3 {
   const r = Math.hypot(x, z);
-  if (r < 1e-12) return c.at;
+  if (r < VANISHING) return c.at;
   const theta = r / R;
   const dir = add(scale(c.axis, x / r), zAxis(c), z / r);
   return normalize(add(scale(c.at, Math.cos(theta)), dir, Math.sin(theta)));
 }
 
 export function chartBasis(c: Chart, p: Vec3): [e1: Vec3, e2: Vec3] {
-  const at = new Float64Array(8);
+  const at = new Float64Array(CHART_WORDS);
   chartAt(c, p[0], p[1], p[2], at, true);
   return [
     [at[2], at[3], at[4]],
@@ -201,7 +211,7 @@ export function transport(t: Vec3, from: Vec3, to: Vec3, out?: Out3): Vec3 {
   let vx = tx,
     vy = ty,
     vz = tz;
-  if (c > -1 + 1e-9) {
+  if (c > -1 + DEGENERATE) {
     const k = (wx * tx + wy * ty + wz * tz) / (1 + c);
     vx = tx * c + (wy * tz - wz * ty) + wx * k;
     vy = ty * c + (wz * tx - wx * tz) + wy * k;
@@ -212,7 +222,7 @@ export function transport(t: Vec3, from: Vec3, to: Vec3, out?: Out3): Vec3 {
   vy = vy + by * d;
   vz = vz + bz * d;
   const l = Math.sqrt(vx * vx + vy * vy + vz * vz);
-  if (!(l > 1e-12)) return put(out, vx, vy, vz);
+  if (!(l > VANISHING)) return put(out, vx, vy, vz);
   const k = size / l;
   return put(out, vx * k, vy * k, vz * k);
 }
@@ -223,7 +233,7 @@ export const tangent = (v: Vec3, up: Vec3, out?: Out3): Vec3 =>
 export function toward(p: Vec3, q: Vec3, out?: Out3): Vec3 | null {
   const t = tangent(q, p, out),
     l = length(t);
-  return l > 1e-12 ? scale(t, 1 / l, out) : null;
+  return l > VANISHING ? scale(t, 1 / l, out) : null;
 }
 
 export function bearingAt(at: Vec3, bearing: number, out?: Out3): Vec3 {
@@ -237,7 +247,7 @@ export function bearingAt(at: Vec3, bearing: number, out?: Out3): Vec3 {
 }
 
 export function tangentAt(u: Vec3, angle: number): Vec3 {
-  const ref: Vec3 = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const ref: Vec3 = Math.abs(u[1]) < NEAR_POLE ? [0, 1, 0] : [1, 0, 0];
   const e1 = normalize(cross(ref, u)),
     e2 = cross(u, e1);
   return add(scale(e1, Math.cos(angle)), e2, Math.sin(angle));
@@ -268,7 +278,7 @@ export function rotateAbout(
 
 export function arc(a: Vec3, b: Vec3, f: number): Vec3 {
   const angle = Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
-  if (angle < 1e-6 || Math.PI - angle < 1e-6) return b;
+  if (angle < NEAR_STRAIGHT || Math.PI - angle < NEAR_STRAIGHT) return b;
   return normalize(
     add(scale(a, Math.sin((1 - f) * angle)), b, Math.sin(f * angle))
   );
@@ -324,7 +334,7 @@ export function toSky(f: Frame, dip: number, dir: Vec3, out?: Out3): Vec3 {
   const z = -(dx * f.north[0] + dy * f.north[1] + dz * f.north[2]);
   const e = skyElevation(Math.asin(Math.max(-1, Math.min(1, y))), dip);
   const h = Math.hypot(x, z),
-    level = h > 1e-12;
+    level = h > VANISHING;
   return put(
     out,
     (level ? x / h : 1) * Math.cos(e),
@@ -363,16 +373,16 @@ export function faceUV(p: Vec3, out?: FaceUV): FaceUV {
     gu = (x >= 0 ? -z : z) / ax;
     gv = y / ax;
   } else if (ay >= az) {
-    face = y >= 0 ? 2 : 3;
+    face = y >= 0 ? 2 : FACE_DOWN;
     gu = x / ay;
     gv = (y >= 0 ? -z : z) / ay;
   } else {
-    face = z >= 0 ? 4 : 5;
+    face = z >= 0 ? FACE_NEAR : FACE_FAR;
     gu = (z >= 0 ? x : -x) / az;
     gv = y / az;
   }
-  const u = Math.atan(gu) * (4 / Math.PI),
-    v = Math.atan(gv) * (4 / Math.PI);
+  const u = Math.atan(gu) * (FACE_QUARTERS / Math.PI),
+    v = Math.atan(gv) * (FACE_QUARTERS / Math.PI);
   if (!out) return { face, u, v };
   out.face = face;
   out.u = u;
@@ -381,16 +391,16 @@ export function faceUV(p: Vec3, out?: FaceUV): FaceUV {
 }
 
 export function faceDir(face: number, u: number, v: number, out?: Out3): Vec3 {
-  const gu = Math.tan(u * (Math.PI / 4)),
-    gv = Math.tan(v * (Math.PI / 4));
+  const gu = Math.tan(u * (Math.PI / FACE_QUARTERS)),
+    gv = Math.tan(v * (Math.PI / FACE_QUARTERS));
   let x = -gu,
     y = gv,
     z = -1;
   if (face === 0) ((x = 1), (z = -gu));
   else if (face === 1) ((x = -1), (z = gu));
   else if (face === 2) ((x = gu), (y = 1), (z = -gv));
-  else if (face === 3) ((x = gu), (y = -1), (z = gv));
-  else if (face === 4) ((x = gu), (z = 1));
+  else if (face === FACE_DOWN) ((x = gu), (y = -1), (z = gv));
+  else if (face === FACE_NEAR) ((x = gu), (z = 1));
   const l = 1 / Math.sqrt(x * x + y * y + z * z);
   return put(out, x * l, y * l, z * l);
 }

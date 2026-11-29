@@ -10,6 +10,9 @@ import {
   STAT_SPAN,
 } from './tuning.ts';
 
+const HEX = 16;
+const HASH_DIGITS = 8;
+
 type Field = 'place' | 'sunkBy';
 
 const LEVELED = [
@@ -101,7 +104,7 @@ const sampleTime = (k: number): number =>
 export function resultHash(rest: Omit<MatchResult, 'hash'>): string {
   let h = 0;
   for (const ch of JSON.stringify(rest)) h = hash(h, ch.codePointAt(0) ?? 0);
-  return h.toString(16).padStart(8, '0');
+  return h.toString(HEX).padStart(HASH_DIGITS, '0');
 }
 
 function seaSamples(

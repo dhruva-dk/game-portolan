@@ -1,6 +1,9 @@
 import { HIT_STOP, HIT_STOP_PRIORITY, HIT_STOPS, type Stop } from './tuning.ts';
 import { type Blow, blowOf, type Deed, felt } from './deed.ts';
 import { easeInOut } from '../math/scalar.ts';
+
+const SHORTEST_RELEASE = 1e-6;
+const EASED_THIRDS = 3;
 const DEALT: Record<Blow, Stop> = {
   broke: HIT_STOPS.shieldBreak,
   hull: HIT_STOPS.hit,
@@ -36,13 +39,15 @@ const valueOf = (s: Live) =>
     ? s.scale
     : s.scale +
       (1 - s.scale) *
-        easeInOut(Math.min(1, (s.age - s.hold) / Math.max(1e-6, s.release)));
+        easeInOut(
+          Math.min(1, (s.age - s.hold) / Math.max(SHORTEST_RELEASE, s.release))
+        );
 const budgeted = (s: Stop) =>
   HIT_STOP_PRIORITY[s.priority] < HIT_STOP_PRIORITY.kill;
 const toCome = (s: Live) =>
   (1 - s.scale) *
   (Math.max(0, s.hold - s.age) +
-    (Math.min(s.release, s.hold + s.release - s.age) * 2) / 3);
+    (Math.min(s.release, s.hold + s.release - s.age) * 2) / EASED_THIRDS);
 
 export function createStops() {
   const live: Live[] = [],
@@ -78,9 +83,9 @@ export function createStops() {
       );
       if (budgeted(spec) && depth > 0) {
         const left = HIT_STOP.budget - used(),
-          cost = depth * (hold + (spec.release * 2) / 3);
+          cost = depth * (hold + (spec.release * 2) / EASED_THIRDS);
         if (cost > left)
-          hold = Math.max(0, left / depth - (spec.release * 2) / 3);
+          hold = Math.max(0, left / depth - (spec.release * 2) / EASED_THIRDS);
         if (hold < HIT_STOP.frame && cost > left) return;
       }
       live.push({ ...spec, scale: 1 - depth, hold, age: 0 });

@@ -1,5 +1,10 @@
 import type { Said } from './said.ts';
 
+const GOAL_AFTER = 10;
+const WINGMAN_AFTER = 15;
+const PAINT_AFTER = 20;
+const GUST_AFTER = 25;
+
 export type SeaFacts = {
   live: boolean;
   sunk: boolean;
@@ -59,19 +64,19 @@ export const SEA: readonly Said<SeaFacts>[] = [
     id: 'goal',
     at: 'afloat',
     says: 'Eighty ships. Outlast them. Sink some on the way.',
-    if: when((f) => f.time >= 10),
+    if: when((f) => f.time >= GOAL_AFTER),
   },
   {
     id: 'wingman',
     at: 'wingman',
     says: "That's me. Same sails. Your shots can't hurt me.",
-    if: when((f) => f.time >= 15),
+    if: when((f) => f.time >= WINGMAN_AFTER),
   },
   {
     id: 'paint',
     at: 'sea',
     says: "Sail out, loop back. Inside the loop's ours.",
-    if: when((f) => f.time >= 20 && !f.looped),
+    if: when((f) => f.time >= PAINT_AFTER && !f.looped),
   },
   {
     id: 'home',
@@ -96,7 +101,7 @@ export const SEA: readonly Said<SeaFacts>[] = [
     id: 'gust',
     at: 'gust',
     says: 'Tap for a sprint. Spoils your aim, mind.',
-    if: when((f) => f.time >= 25 && f.sprint),
+    if: when((f) => f.time >= GUST_AFTER && f.sprint),
     closes: 'gust',
   },
   {

@@ -1,5 +1,9 @@
 import { put, type Out3, type Vec3 } from './sphere.ts';
 
+const UNSTICK = 0.0001;
+const QUARTER = 0.25;
+const NEAR_PARALLEL = 0.9995;
+
 export type Turn = readonly [number, number, number, number];
 export type Out4 = [number, number, number, number];
 
@@ -34,8 +38,8 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
     xy = uz * zx - ux * zz,
     xz = ux * zy - uy * zx;
   if (xx * xx + xy * xy + xz * xz === 0) {
-    if (Math.abs(uz) === 1) zx += 0.0001;
-    else zz += 0.0001;
+    if (Math.abs(uz) === 1) zx += UNSTICK;
+    else zz += UNSTICK;
     k = 1 / (Math.sqrt(zx * zx + zy * zy + zz * zz) || 1);
     zx *= k;
     zy *= k;
@@ -68,14 +72,14 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
       (m32 - m23) * s,
       (m13 - m31) * s,
       (m21 - m12) * s,
-      0.25 / s
+      QUARTER / s
     );
   }
   if (m11 > m22 && m11 > m33) {
     const s = 2.0 * Math.sqrt(1.0 + m11 - m22 - m33);
     return put4(
       out,
-      0.25 * s,
+      QUARTER * s,
       (m12 + m21) / s,
       (m13 + m31) / s,
       (m32 - m23) / s
@@ -86,13 +90,19 @@ export function lookAt(eye: Vec3, at: Vec3, up: Vec3, out?: Out4): Turn {
     return put4(
       out,
       (m12 + m21) / s,
-      0.25 * s,
+      QUARTER * s,
       (m23 + m32) / s,
       (m13 - m31) / s
     );
   }
   const s = 2.0 * Math.sqrt(1.0 + m33 - m11 - m22);
-  return put4(out, (m13 + m31) / s, (m23 + m32) / s, 0.25 * s, (m21 - m12) / s);
+  return put4(
+    out,
+    (m13 + m31) / s,
+    (m23 + m32) / s,
+    QUARTER * s,
+    (m21 - m12) / s
+  );
 }
 
 export function slerp(a: Turn, b: Turn, t: number, out?: Out4): Turn {
@@ -109,7 +119,7 @@ export function slerp(a: Turn, b: Turn, t: number, out?: Out4): Turn {
     d = -d;
   }
   let s = 1 - t;
-  if (d < 0.9995) {
+  if (d < NEAR_PARALLEL) {
     const theta = Math.acos(d),
       sin = Math.sin(theta);
     s = Math.sin(s * theta) / sin;

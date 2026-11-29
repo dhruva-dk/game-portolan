@@ -10,6 +10,8 @@ import {
   STARS,
 } from '../tuning.ts';
 
+const PERCENT = 100;
+
 const SHIP_COUNT = LEAGUE.teams * LEAGUE.shipsPerTeam;
 
 export const standingMerit = (standing: number): number =>
@@ -105,7 +107,7 @@ const parPlace = (reputation: number): number =>
 export const parSinkings = (merit: number): number =>
   ((SHIP_COUNT - 1) * merit) / meritSum();
 
-export const parSea = (merit: number): number => (100 * merit) / meritSum();
+export const parSea = (merit: number): number => (PERCENT * merit) / meritSum();
 
 export function objectiveTarget(
   objective: Objective,
@@ -139,7 +141,7 @@ export function objectiveMet(
         ships.reduce((sum, ship) => sum + ship.sinkings, 0) >= target
       );
     case 'sea':
-      return target !== null && meanShare(samples) >= target / 100;
+      return target !== null && meanShare(samples) >= target / PERCENT;
     case 'bothAfloat':
       return ships.every((ship) => ship.afloatAtPhaseFour);
   }

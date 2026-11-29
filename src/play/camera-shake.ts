@@ -21,6 +21,20 @@ import {
   type Turn,
 } from '../math/turn.ts';
 
+const LONGEST_STEP = 0.25;
+const EPSILON = 1e-9;
+const SPRING_RATE = 480;
+const PEAK_STEPS = 2000;
+const PEAK_RATE = 1000;
+const ATTACK_CURVE = 10;
+const SHORTEST_RELEASE = 1e-6;
+const AXIS_SPREAD = 17.3;
+const AXIS_SALT = 101;
+const RUMBLE_SALT = 7;
+const PITCH_AXIS = 3;
+const YAW_AXIS = 4;
+const ROLL_AXIS = 5;
+
 const BAND_NAMES: readonly Band[] = ['hit', 'rumble'];
 
 const DEALT: Record<Blow, Answer> = {
@@ -88,8 +102,12 @@ function spring(freq = SHAKE_SPRING.freq, damping = SHAKE_SPRING.damping) {
     k = w * w,
     c = 2 * damping * w;
   const step = (dt: number) => {
-    for (let left = Math.min(dt, 0.25); left > 1e-9; left -= 1 / 480) {
-      const h = Math.min(1 / 480, left);
+    for (
+      let left = Math.min(dt, LONGEST_STEP);
+      left > EPSILON;
+      left -= 1 / SPRING_RATE
+    ) {
+      const h = Math.min(1 / SPRING_RATE, left);
       v += (-k * x - c * v) * h;
       x += v * h;
     }
@@ -98,7 +116,8 @@ function spring(freq = SHAKE_SPRING.freq, damping = SHAKE_SPRING.damping) {
   const peak = (() => {
     let p = 0;
     v = 1;
-    for (let i = 0; i < 2000 && v > 0; i++) p = Math.max(p, step(1 / 1000));
+    for (let i = 0; i < PEAK_STEPS && v > 0; i++)
+      p = Math.max(p, step(1 / PEAK_RATE));
     x = v = 0;
     return p;
   })();
@@ -110,9 +129,12 @@ function spring(freq = SHAKE_SPRING.freq, damping = SHAKE_SPRING.damping) {
 }
 
 export function envelope(p: Pulse, age: number): number {
-  if (age < p.attack) return 1 - Math.pow(2, (-10 * age) / p.attack);
+  if (age < p.attack) return 1 - Math.pow(2, (-ATTACK_CURVE * age) / p.attack);
   if (age < p.attack + p.hold) return 1;
-  const t = Math.min(1, (age - p.attack - p.hold) / Math.max(1e-6, p.release));
+  const t = Math.min(
+    1,
+    (age - p.attack - p.hold) / Math.max(SHORTEST_RELEASE, p.release)
+  );
   return 1 - easeInOut(t);
 }
 
@@ -129,7 +151,10 @@ const shook = (
   band: Band,
   amount: number
 ) =>
-  noise(f + axis * 17.3, seed + axis * 101 + (band === 'hit' ? 0 : 7)) * amount;
+  noise(
+    f + axis * AXIS_SPREAD,
+    seed + axis * AXIS_SALT + (band === 'hit' ? 0 : RUMBLE_SALT)
+  ) * amount;
 
 export function createShake(seed = 1) {
   const trauma: Record<Band, number> = { hit: 0, rumble: 0 };
@@ -195,9 +220,9 @@ export function createShake(seed = 1) {
         o.x += shook(f, 0, seed, band, amount) * b.pos[0];
         o.y += shook(f, 1, seed, band, amount) * b.pos[1];
         o.z += shook(f, 2, seed, band, amount) * b.pos[2];
-        o.pitch += shook(f, 3, seed, band, amount) * b.rot[0];
-        o.yaw += shook(f, 4, seed, band, amount) * b.rot[1];
-        o.roll += shook(f, 5, seed, band, amount) * b.rot[2];
+        o.pitch += shook(f, PITCH_AXIS, seed, band, amount) * b.rot[0];
+        o.yaw += shook(f, YAW_AXIS, seed, band, amount) * b.rot[1];
+        o.roll += shook(f, ROLL_AXIS, seed, band, amount) * b.rot[2];
         trauma[band] = Math.max(0, tr - b.decay * dt);
       }
       o.x += springs.x.step(dt);

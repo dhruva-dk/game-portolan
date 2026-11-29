@@ -5,6 +5,10 @@ import { coastLines } from '../planet/land/coastline.ts';
 import { landOf, planetOf } from '../planet/land/land.ts';
 import { seedOf } from '../planet/seeds.ts';
 
+const XYZ = 3;
+const GOLDEN_THREE = 3;
+const GOLDEN_FIVE = 5;
+
 export function charted(name: string): {
   reply: Chart;
   transfer: Transferable[];
@@ -19,13 +23,13 @@ export function charted(name: string): {
       if (i % CHART_PREVIEW.every === 0 || i === line.length - 1)
         kept.push(p[0], p[1], p[2]);
     });
-    runs.push(kept.length / 3);
+    runs.push(kept.length / XYZ);
   }
   const dots: number[] = [];
   for (let i = 0; i < CHART_PREVIEW.dots; i++) {
     const y = 1 - (2 * (i + 0.5)) / CHART_PREVIEW.dots,
       r = Math.sqrt(1 - y * y),
-      a = i * Math.PI * (3 - Math.sqrt(5));
+      a = i * Math.PI * (GOLDEN_THREE - Math.sqrt(GOLDEN_FIVE));
     const x = r * Math.cos(a),
       z = r * Math.sin(a);
     if ((land.shore[cellOf([x, y, z])] ?? 0) < 0) dots.push(x, y, z);
