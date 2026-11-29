@@ -15,6 +15,7 @@ import type {
 import { loaded } from '../render/load.ts';
 import type { Begun } from './launch.ts';
 import { lobbyPresent } from './lobby-present.ts';
+import { createLobbyStore } from './lobby-store.ts';
 import { lobbyPresenters } from './lobby-presenters.ts';
 import { createLobbyScreens } from './lobby-screens.ts';
 import { idleLoop } from './idle-loop.ts';
@@ -23,12 +24,9 @@ import { settingsCalls } from './settings-calls.ts';
 import type { Services } from './services.ts';
 import { painter } from './repaint.ts';
 import type { SaveQueue } from './save.ts';
-import { careerSummary, changedFields, commandOf } from './career-trace.ts';
-import { compact, expose, trace, watch } from '../ui/base/trace.ts';
+import { expose, trace } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
-import { navigate, type NavEvent, type Outcome } from './lobby-nav.ts';
-import { check } from './lobby-fit.ts';
-import { startNav, topOf, type World } from './lobby-frames.ts';
+import { topOf } from './lobby-frames.ts';
 
 type Lobby = {
   open(screen: ScreenName, argument?: ScreenArgument): void;
@@ -58,48 +56,31 @@ export function runLobby(
   game.arm(career.teams[YOURS].ships[0].gun);
   uiLayer();
 
-  const { queue } = o;
-  let world: World = { career, nav: startNav(career) },
-    chart: Chart | null = null,
+  let chart: Chart | null = null,
     marks: PlanetMarks | null = null,
     aloft = false,
-    built = false,
-    version = 0;
+    built = false;
 
-  watch('nav', () => world.nav, true);
-  watch('career', () => ({ version, ...careerSummary(world.career) }));
+  const store = createLobbyStore(
+    career,
+    o.queue,
+    ({ before, outcome, saved }) => {
+      const world = store.world();
+      if (saved) {
+        if (outcome.applied.some((c) => c.type === 'FitGun'))
+          game.arm(world.career.teams[YOURS].ships[0].gun);
+        if (world.career.phase === 'racing') {
+          const racing = world.career;
+          void saved.then(() => o.racing(racing));
+        }
+      }
+      if (world !== before) present();
+    }
+  );
+  const { dispatch, world: now } = store;
 
   const pricing = (person: number) => (edit: Edit | null) =>
-    negotiationView(world.career, person, edit);
-
-  function dispatch(event: NavEvent): Outcome {
-    const before = world;
-    const outcome = navigate(world, event);
-    world = outcome.world;
-    trace('nav', `${eventName(event)} → ${outcome.said}`, {
-      ...(event.type === 'Send' && { command: commandOf(event.command) }),
-      ...(world.nav !== before.nav && { nav: world.nav }),
-    });
-    const broken = check(world);
-    if (broken.length > 0) trace('nav', 'BROKEN', broken);
-    if (world.career !== before.career) {
-      version++;
-      trace('career', `v${version}`, {
-        applied: outcome.applied.map((c) => c.type),
-        changed: changedFields(before.career, world.career),
-      });
-      trace('career', 'yours', careerSummary(world.career));
-      const saved = queue.save(before.career, world.career);
-      if (outcome.applied.some((c) => c.type === 'FitGun'))
-        game.arm(world.career.teams[YOURS].ships[0].gun);
-      if (world.career.phase === 'racing') {
-        const racing = world.career;
-        void saved.then(() => o.racing(racing));
-      }
-    }
-    if (world !== before) present();
-    return outcome;
-  }
+    negotiationView(now().career, person, edit);
 
   const calls: LobbyCalls = {
     send: (command) => dispatch({ type: 'Send', command }).refused,
@@ -115,10 +96,10 @@ export function runLobby(
         repaint(
           lookOf(
             livery === null
-              ? teamLivery(world.career.teams[YOURS])
+              ? teamLivery(now().career.teams[YOURS])
               : {
                   ...livery,
-                  emblem: emblem ?? world.career.teams[YOURS].emblem,
+                  emblem: emblem ?? now().career.teams[YOURS].emblem,
                 }
           )
         );
@@ -129,7 +110,7 @@ export function runLobby(
       jolt(kind) {
         game.jolt(kind);
         if (kind === 'painted')
-          repaint(lookOf(teamLivery(world.career.teams[YOURS])), true);
+          repaint(lookOf(teamLivery(now().career.teams[YOURS])), true);
       },
     },
     chart: () => chart,
@@ -137,7 +118,7 @@ export function runLobby(
   };
 
   const screens = createLobbyScreens(calls, settingsCalls(settings, audio), {
-    seed: world.career.seed,
+    seed: now().career.seed,
     newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
     forget: () => calls.send({ type: 'ForgetSeen', team: YOURS }),
   });
@@ -147,7 +128,7 @@ export function runLobby(
     mark: (key) => calls.send({ type: 'MarkSeen', team: YOURS, id: key }),
   });
   const stages = lobbyPresenters(screens, {
-    world: () => world,
+    world: now,
     pricing,
     repaint,
     close: () => calls.close(),
@@ -158,28 +139,28 @@ export function runLobby(
     screens,
     stages,
     guide,
-    world: () => world,
+    world: now,
     pricing,
     stage: (camera) => game.stage(camera, true),
     built: () => built,
   });
 
   expose('redraw', () => redraw());
-  expose('career', () => JSON.stringify(world.career));
+  expose('career', () => JSON.stringify(now().career));
   present();
-  if (world.nav.flow !== null) loaded('result flow');
+  if (now().nav.flow !== null) loaded('result flow');
 
-  const marked = planetMarks(s, world.career, play.place).then((m) => {
+  const marked = planetMarks(s, now().career, play.place).then((m) => {
     marks = m;
   });
 
-  void createChartPreview()(planetSeed(world.career)).then((c) => {
+  void createChartPreview()(planetSeed(now().career)).then((c) => {
     chart = c;
     redraw();
   });
 
-  let uncovered = world.nav.flow !== null;
-  if (world.nav.flow !== null) void o.ready();
+  let uncovered = now().nav.flow !== null;
+  if (now().nav.flow !== null) void o.ready();
   else
     void s.ready.then(() => {
       uncovered = true;
@@ -188,7 +169,7 @@ export function runLobby(
   idleLoop(services, {
     layer: uiLayer(),
     screen: () =>
-      topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby',
+      topOf(now().nav)?.screen === 'settings' ? 'settings' : 'lobby',
     tapped: () => !gone,
     cued: () => uncovered,
     sky: (dt, ground) => (aloft ? planet.step(dt, ground) : null),
@@ -196,15 +177,15 @@ export function runLobby(
 
   const settled = Promise.all([marked, s.ready]).then(() => {
     built = true;
-    if (world.nav.flow?.screen === 'paper') paper.ready();
+    if (now().nav.flow?.screen === 'paper') paper.ready();
   });
 
   return {
     open: (name, argument) => calls.open(name, argument),
-    state: () => world.career,
+    state: () => now().career,
     settled,
     leave() {
-      trace('nav', 'leaving the lobby for the race', world.nav);
+      trace('nav', 'leaving the lobby for the race', now().nav);
       gone = true;
       const layer = uiLayer();
       return Promise.all(
@@ -222,12 +203,3 @@ export function runLobby(
     },
   };
 }
-
-const eventName = (event: NavEvent) =>
-  event.type === 'Open'
-    ? `Open ${event.screen}${event.argument ? ` ${compact(event.argument)}` : ''}`
-    : event.type === 'Send'
-      ? `Send ${event.command.type}`
-      : event.type === 'Enlarge'
-        ? `Enlarge ${event.card}`
-        : event.type;
