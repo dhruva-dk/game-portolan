@@ -35,11 +35,11 @@ import type { Compute, Draw } from './gpu.ts';
 import type { Eye, Snapshot } from './snapshot.ts';
 import { createSky, type Sky } from './sky/sky.ts';
 import { createGround } from './land/ground.ts';
-import { createGroves } from './land/groves.ts';
+import { createGroves, grovesSeen } from './land/groves.ts';
 import { createLighting } from './sky/light.ts';
 import { createSand } from './land/sand.ts';
 import { createTerrainMesh } from './land/terrain-mesh.ts';
-import { createShadow } from './land/shadow.ts';
+import { castOn, createShadow, shadowDrawn } from './land/shadow.ts';
 import { createView } from './view/view.ts';
 import { createWater, type SeaShows } from './water/water.ts';
 import { createFleet } from './ship/fleet.ts';
@@ -115,7 +115,7 @@ export function createFrame(
   const sand = createSand(view, ground, floorLight, world.dunes);
   const terrain = createTerrainMesh(view, ground, sand, world.land);
   const groves = createGroves(world, view, light);
-  shadow.cast(...groves.casters);
+  castOn(shadow, ...groves.casters);
   const fleet = createFleet(light, world.wind, options.fleet);
   fleet.pin(options.lod);
   fleet.simulate(options.cloth);
@@ -358,12 +358,12 @@ export function createFrame(
     loot.update(eye);
     const sea = water.update(env, dt, fleet.ships, s);
     terrain.update(eye);
-    const shade = groves.update(eye);
+    const shade = grovesSeen(groves, eye);
     if (shade)
       shadeSun.fromArray(
         sunAt(env.sunPlaces, env.timeOfDay, shade.chart.at, shadeAt)
       );
-    const landShadow = shadow.update(shadeSun, shade);
+    const landShadow = shadowDrawn(shadow, shadeSun, shade);
 
     compute(air.tables);
     compute(air.clouds);

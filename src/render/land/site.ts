@@ -47,11 +47,17 @@ export interface Placed {
   tint?: number;
 }
 
+interface Casting {
+  readonly matrices: InstancedBufferAttribute;
+  count: number;
+}
+
 export interface Instances {
-  mesh: InstancedMesh;
-  show(tiles: ArrayLike<number>, from: number, to: number): void;
-  casting(): { matrices: InstancedBufferAttribute; count: number };
-  cast(tiles: ArrayLike<number>, from: number, to: number): void;
+  readonly mesh: InstancedMesh;
+  readonly placed: Placed[][];
+  readonly tint: InstancedBufferAttribute;
+  readonly total: number;
+  shadow: Casting | null;
 }
 
 function send(
@@ -81,40 +87,49 @@ export function createInstances(
   if (tinted) geometry.setAttribute('tint', tint);
   mesh.count = 0;
   mesh.frustumCulled = false;
-  let shadow: { matrices: InstancedBufferAttribute; count: number } | null =
-    null;
-  const casting = () =>
-    (shadow ??= {
-      matrices: new InstancedBufferAttribute(
-        new Float32Array(total * MATRIX_WORDS),
-        MATRIX_WORDS
-      ),
-      count: 0,
-    });
-  return {
-    mesh,
-    show(tiles, from, to) {
-      let k = 0;
-      for (let n = from; n < to; n++) {
-        const on = placed[tiles[n]];
-        for (let j = 0; j < on.length; j++) {
-          mesh.setMatrixAt(k, on[j].matrix);
-          tint.setX(k++, on[j].tint ?? 0);
-        }
-      }
-      mesh.count = k;
-      send(mesh.instanceMatrix, k, MATRIX_WORDS);
-      send(tint, k, 1);
-    },
-    casting,
-    cast(tiles, from, to) {
-      const c = casting();
-      let k = 0;
-      for (let n = from; n < to; n++)
-        for (const p of placed[tiles[n]])
-          p.matrix.toArray(c.matrices.array, MATRIX_WORDS * k++);
-      c.count = k;
-      send(c.matrices, k, MATRIX_WORDS);
-    },
-  };
+  return { mesh, placed, tint, total, shadow: null };
+}
+
+export function showTiles(
+  inst: Instances,
+  tiles: ArrayLike<number>,
+  from: number,
+  to: number
+): void {
+  const { mesh, placed, tint } = inst;
+  let k = 0;
+  for (let n = from; n < to; n++) {
+    const on = placed[tiles[n]];
+    for (let j = 0; j < on.length; j++) {
+      mesh.setMatrixAt(k, on[j].matrix);
+      tint.setX(k++, on[j].tint ?? 0);
+    }
+  }
+  mesh.count = k;
+  send(mesh.instanceMatrix, k, MATRIX_WORDS);
+  send(tint, k, 1);
+}
+
+export const casting = (inst: Instances): Casting =>
+  (inst.shadow ??= {
+    matrices: new InstancedBufferAttribute(
+      new Float32Array(inst.total * MATRIX_WORDS),
+      MATRIX_WORDS
+    ),
+    count: 0,
+  });
+
+export function castBy(
+  inst: Instances,
+  tiles: ArrayLike<number>,
+  from: number,
+  to: number
+): void {
+  const c = casting(inst);
+  let k = 0;
+  for (let n = from; n < to; n++)
+    for (const p of inst.placed[tiles[n]])
+      p.matrix.toArray(c.matrices.array, MATRIX_WORDS * k++);
+  c.count = k;
+  send(c.matrices, k, MATRIX_WORDS);
 }

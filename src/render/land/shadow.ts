@@ -12,11 +12,12 @@ import {
   Scene,
   Vector3,
   WebGPUCoordinateSystem,
+  type UniformNode,
 } from 'three/webgpu';
 import { float, select, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import type { Draw } from '../gpu.ts';
 import { place, type Chart } from '../../math/sphere.ts';
-import type { Instances } from './site.ts';
+import { casting, type Instances } from './site.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import { SIZE, SPAN, OFFSET, BIAS, MOVED } from './tuning.ts';
 
@@ -34,10 +35,25 @@ export interface Shade {
   reach: number;
 }
 
-interface Shadow {
-  visible(p: Vec3Node, n: Vec3Node): FloatNode;
-  cast(...casters: Instances[]): void;
-  update(sun: Vector3, place: Shade | null): Draw | null;
+interface Stand {
+  readonly stand: InstancedMesh;
+  readonly caster: Instances;
+}
+
+export interface Shadow {
+  readonly visible: (p: Vec3Node, n: Vec3Node) => FloatNode;
+  readonly camera: OrthographicCamera;
+  readonly scene: Scene;
+  readonly draw: Draw;
+  readonly black: MeshBasicNodeMaterial;
+  readonly matrix: UniformNode<'mat4', Matrix4>;
+  readonly stands: Stand[];
+  readonly center: Vector3;
+  readonly up: Vector3;
+  readonly north: Vector3;
+  readonly axis: Vector3;
+  readonly last: Vector3;
+  covered: Shade | null;
 }
 
 export function createShadow(): Shadow {
@@ -53,13 +69,6 @@ export function createShadow(): Shadow {
 
   const matrix = uniform(new Matrix4());
   const map = texture<'float'>(target.depthTexture);
-  const stands: { stand: InstancedMesh; caster: Instances }[] = [];
-  const center = new Vector3(),
-    up = new Vector3(),
-    north = new Vector3(),
-    axis = new Vector3(),
-    last = new Vector3();
-  let covered: Shade | null = null;
 
   return {
     visible(p, n) {
@@ -86,40 +95,58 @@ export function createShadow(): Shadow {
         .and(clip.z.lessThan(1));
       return select(inside, lit, float(1));
     },
-    cast(...casters) {
-      for (const caster of casters) {
-        const m = caster.mesh,
-          stand = new InstancedMesh(m.geometry, black, m.instanceMatrix.count);
-        stand.instanceMatrix = caster.casting().matrices;
-        stand.frustumCulled = false;
-        stands.push({ stand, caster });
-        scene.add(stand);
-      }
-    },
-    update(sun, shade) {
-      if (!shade || (shade === covered && sun.angleTo(last) < MOVED))
-        return null;
-      if (shade !== covered) {
-        covered = shade;
-        camera.left = camera.bottom = -shade.reach;
-        camera.right = camera.top = shade.reach;
-        center.set(...place(shade.chart.at, 0));
-        up.set(...shade.chart.at);
-        north.copy(up).cross(axis.set(...shade.chart.axis));
-      }
-      for (const { stand, caster } of stands)
-        stand.count = caster.casting().count;
-      last.copy(sun);
-      camera.position.copy(center).addScaledVector(sun, SPAN);
-      camera.up.copy(Math.abs(sun.dot(up)) > NEAR_POLE ? north : up);
-      camera.lookAt(center);
-      camera.updateMatrixWorld();
-      camera.updateProjectionMatrix();
-      matrix.value.multiplyMatrices(
-        camera.projectionMatrix,
-        camera.matrixWorldInverse
-      );
-      return draw;
-    },
+    camera,
+    scene,
+    draw,
+    black,
+    matrix,
+    stands: [],
+    center: new Vector3(),
+    up: new Vector3(),
+    north: new Vector3(),
+    axis: new Vector3(),
+    last: new Vector3(),
+    covered: null,
   };
+}
+
+export function castOn(s: Shadow, ...casters: Instances[]): void {
+  for (const caster of casters) {
+    const m = caster.mesh,
+      stand = new InstancedMesh(m.geometry, s.black, m.instanceMatrix.count);
+    stand.instanceMatrix = casting(caster).matrices;
+    stand.frustumCulled = false;
+    s.stands.push({ stand, caster });
+    s.scene.add(stand);
+  }
+}
+
+export function shadowDrawn(
+  s: Shadow,
+  sun: Vector3,
+  shade: Shade | null
+): Draw | null {
+  const { camera, center, up, north } = s;
+  if (!shade || (shade === s.covered && sun.angleTo(s.last) < MOVED))
+    return null;
+  if (shade !== s.covered) {
+    s.covered = shade;
+    camera.left = camera.bottom = -shade.reach;
+    camera.right = camera.top = shade.reach;
+    center.set(...place(shade.chart.at, 0));
+    up.set(...shade.chart.at);
+    north.copy(up).cross(s.axis.set(...shade.chart.axis));
+  }
+  for (const { stand, caster } of s.stands) stand.count = casting(caster).count;
+  s.last.copy(sun);
+  camera.position.copy(center).addScaledVector(sun, SPAN);
+  camera.up.copy(Math.abs(sun.dot(up)) > NEAR_POLE ? north : up);
+  camera.lookAt(center);
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  s.matrix.value.multiplyMatrices(
+    camera.projectionMatrix,
+    camera.matrixWorldInverse
+  );
+  return s.draw;
 }
