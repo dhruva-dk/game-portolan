@@ -523,8 +523,6 @@ const HELD_IN = ['src/ui/', 'src/app/'];
 
 const CAPTURED_LEFT = [
   'src/app/frame-meter.ts',
-  'src/app/lobby-draw.ts',
-  'src/app/lobby-present.ts',
   'src/app/lobby-scene.ts',
   'src/app/main.ts',
   'src/app/race-guide-facts.ts',

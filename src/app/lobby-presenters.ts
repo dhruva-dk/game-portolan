@@ -23,6 +23,8 @@ type Presenter = {
   cover?(on: boolean): void;
 };
 
+export type Presenters = Record<Frame['screen'], Presenter>;
+
 const dress = (w: World) => JSON.stringify(teamLivery(w.career.teams[YOURS]));
 
 const sheetStage = (el: HTMLElement, reset?: () => void): Presenter => ({
@@ -44,7 +46,7 @@ export function lobbyPresenters(
     newCareer: NewCareerService;
     started?(begun: Begun): void;
   }
-): Record<Frame['screen'], Presenter> {
+): Presenters {
   const { team, deal, negotiation, ship, paint, sponsors, opponents, planet } =
     screens;
   const worn = () => lookOf(teamLivery(o.world().career.teams[YOURS]));

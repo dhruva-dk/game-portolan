@@ -1,6 +1,7 @@
 import { offseasonPages } from '../career/views/offseason.ts';
 import { paperView } from '../career/views/paper.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
 import { fade } from '../ui/base/page.ts';
 import { trace } from '../ui/base/trace.ts';
 import type { Guide } from '../ui/guide/guide.ts';
@@ -8,60 +9,112 @@ import { rise } from '../ui/widgets/sheet.ts';
 import { cameraFor, type Camera } from './framings.ts';
 import { drawLobby } from './lobby-draw.ts';
 import { startNav, type Flow, type Frame, type World } from './lobby-frames.ts';
-import type { lobbyPresenters } from './lobby-presenters.ts';
+import type { Presenters } from './lobby-presenters.ts';
 import type { LobbyScreens } from '../ui/lobby/screens.ts';
+
+export interface Move {
+  readonly before: World;
+  readonly after: World;
+}
+
+export interface Presenting {
+  readonly shown: World;
+  readonly leaving: boolean;
+  readonly moved: Move | null;
+  readonly arrived: Move | null;
+}
+
+export type PresentEvent =
+  | { readonly type: 'Present'; readonly world: World }
+  | { readonly type: 'Leaving' }
+  | { readonly type: 'Left' };
+
+export const unpresented = (world: World): Presenting => ({
+  shown: {
+    career: world.career,
+    nav: startNav({ ...world.career, unread: false }),
+  },
+  leaving: false,
+  moved: null,
+  arrived: null,
+});
+
+export function presented(
+  s: Presenting,
+  e: PresentEvent | Clocked
+): Presenting {
+  switch (e.type) {
+    case 'Present':
+      return s.leaving || s.shown === e.world
+        ? s
+        : { ...s, shown: e.world, moved: { before: s.shown, after: e.world } };
+    case 'Leaving':
+      return { ...s, leaving: true };
+    case 'Left':
+      return { ...s, leaving: false, arrived: s.moved };
+    default:
+      return s;
+  }
+}
+
+const find = (stack: readonly Frame[], screen: Frame['screen']) =>
+  stack.find((f) => f.screen === screen) ?? null;
+
+export interface LobbyPresent {
+  present(): void;
+  redraw(): void;
+}
 
 export function lobbyPresent(o: {
   screens: LobbyScreens;
-  stages: ReturnType<typeof lobbyPresenters>;
+  stages: Presenters;
   guide: Guide;
   world(): World;
   pricing: Parameters<typeof drawLobby>[2];
   stage(camera: Camera): void;
   built(): boolean;
-}) {
+}): LobbyPresent {
   const { lobby, result, offseason, paper } = o.screens;
-  let shown: World = {
-      career: o.world().career,
-      nav: startNav({ ...o.world().career, unread: false }),
-    },
-    leaving = false;
 
-  const find = (stack: readonly Frame[], screen: Frame['screen']) =>
-    stack.find((f) => f.screen === screen) ?? null;
+  const held = hold<Presenting, PresentEvent>(
+    unpresented(o.world()),
+    presented,
+    (was, s) => {
+      if (s.moved !== was.moved && s.moved) leave(s.moved);
+      if (s.arrived !== was.arrived && s.arrived) {
+        arrive(s.arrived);
+        present();
+      }
+    }
+  );
 
   function present() {
-    if (leaving || shown === o.world()) return;
-    const before = shown,
-      after = o.world();
-    shown = after;
-    const was = before.nav.stack,
+    held.send({ type: 'Present', world: o.world() });
+  }
+
+  function leave(move: Move) {
+    const { before, after } = move,
+      was = before.nav.stack,
       wasTop = was.at(-1) ?? null;
-    const slow: Promise<void>[] = [];
-    for (const f of [...was].reverse())
-      if (!find(after.nav.stack, f.screen)) {
-        const going = o.stages[f.screen].leave?.(f, f === wasTop, {
-          before,
-          after,
-        });
-        if (going) slow.push(going);
-      }
+    const slow = [...was]
+      .reverse()
+      .filter((f) => !find(after.nav.stack, f.screen))
+      .map((f) =>
+        o.stages[f.screen].leave?.(f, f === wasTop, { before, after })
+      )
+      .filter((going): going is Promise<void> => going !== undefined);
     if (slow.length === 0) {
-      arrive(before, after);
+      arrive(move);
       return;
     }
-    leaving = true;
+    held.send({ type: 'Leaving' });
     trace('show', 'present waits for screens leaving', {
       leaving: slow.length,
     });
-    void Promise.all(slow).then(() => {
-      leaving = false;
-      arrive(before, after);
-      present();
-    });
+    void Promise.all(slow).then(() => held.send({ type: 'Left' }));
   }
 
-  function arrive(before: World, after: World) {
+  function arrive({ before, after }: Move) {
     const was = before.nav.stack,
       now = after.nav.stack;
     const wasTop = was.at(-1) ?? null,
@@ -113,6 +166,7 @@ export function lobbyPresent(o: {
   }
 
   function redraw() {
+    const { leaving, shown } = held.state;
     if (leaving) return;
     const drawn = drawLobby(o.screens, shown, o.pricing);
     o.guide.hear(drawn.screen, drawn.heard, shown.career.seen, drawn.within);
