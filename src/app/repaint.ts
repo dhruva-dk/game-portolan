@@ -1,5 +1,6 @@
 import type { Look } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
+import { tween } from '../ui/base/timers.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 
 const PAPER_LIFT: Vec3 = [0.86, 0.8, 0.68];
@@ -23,32 +24,25 @@ const same = (a: Look, b: Look) =>
 
 export function painter(paint: (look: Look) => void, first: Look) {
   let shown: Look = first,
-    from: Look = first,
     to: Look = first,
-    began = 0,
-    sails = 0.5,
-    frame = 0;
-  const step = (now: number) => {
-    const t = Math.min(1, (now - began) / MOTION.repaint.ms),
-      e = eased(t),
-      lift = Math.sin(Math.PI * t) * MOTION.repaint.lift;
-    shown = {
-      paint: mix(mix(from.paint, to.paint, e), PAPER_LIFT, lift),
-      sail: mix(mix(from.sail, to.sail, e), PAPER_LIFT, lift * sails),
-      pattern: t < 0.5 ? from.pattern : to.pattern,
-      emblem: t < 0.5 ? from.emblem : to.emblem,
-      ink: from.emblem === to.emblem ? 1 : inked(t),
-    };
-    paint(shown);
-    if (t < 1) frame = requestAnimationFrame(step);
-  };
+    stop: () => void = () => undefined;
   return (look: Look, again = false) => {
     if (!again && same(look, to)) return;
-    cancelAnimationFrame(frame);
-    from = shown;
+    stop();
+    const from = shown,
+      sails = again ? 0 : 0.5;
     to = look;
-    sails = again ? 0 : 0.5;
-    began = performance.now();
-    frame = requestAnimationFrame(step);
+    stop = tween(MOTION.repaint.ms, (t) => {
+      const e = eased(t),
+        lift = Math.sin(Math.PI * t) * MOTION.repaint.lift;
+      shown = {
+        paint: mix(mix(from.paint, look.paint, e), PAPER_LIFT, lift),
+        sail: mix(mix(from.sail, look.sail, e), PAPER_LIFT, lift * sails),
+        pattern: t < 0.5 ? from.pattern : look.pattern,
+        emblem: t < 0.5 ? from.emblem : look.emblem,
+        ink: from.emblem === look.emblem ? 1 : inked(t),
+      };
+      paint(shown);
+    });
   };
 }

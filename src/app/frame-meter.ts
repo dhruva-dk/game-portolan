@@ -11,6 +11,7 @@ import {
   type RenderTarget,
   type WebGPURenderer,
 } from 'three/webgpu';
+import { now } from '../ui/base/clock.ts';
 
 interface Tally {
   draws: number;
@@ -168,7 +169,7 @@ export function createMeter(
     draws = 0,
     tris = 0,
     renders = 0;
-  let last = performance.now();
+  let last = now();
   let reading = false;
   let read = 0,
     render = 0;
@@ -202,10 +203,10 @@ export function createMeter(
       tris += info.render.triangles;
       renders += info.render.frameCalls;
       if (gpu && !reading) readGPU(info.compute.frameCalls > 0);
-      const now = performance.now();
-      if (now - last < 1000) return;
+      const at = now();
+      if (at - last < 1000) return;
       const f = (n: number, of: number) => (of > 0 ? (n / of).toFixed(1) : '–');
-      const fps = Math.round((frames * 1000) / (now - last)),
+      const fps = Math.round((frames * 1000) / (at - last)),
         d = Math.round(draws / frames);
       const k = Math.round(tris / frames / 1000),
         p = Math.round(renders / frames);
@@ -244,7 +245,7 @@ export function createMeter(
         computed =
         compute =
           0;
-      last = now;
+      last = at;
     },
     show(on: boolean) {
       if (on === shown) return;
