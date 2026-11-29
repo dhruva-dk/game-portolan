@@ -13,7 +13,7 @@ async function found(file: string, code: string): Promise<string[]> {
   return result.messages.map((m) => `${m.line} ${m.ruleId}`);
 }
 
-test('a type the engine hands on is named, never derived from the maker that makes it', async () => {
+test('a type any box hands on is named, never derived from the maker that makes it', async () => {
   const code = [
     'const make = () => ({ n: 1 });',
     'export type Made = ReturnType<typeof make>;',
@@ -24,11 +24,10 @@ test('a type the engine hands on is named, never derived from the maker that mak
     "const KEYS = ['a'] as const;",
     '',
   ].join('\n');
-  assert.deepEqual(await found('src/sim/made.ts', code), [
-    '2 boxes/named',
-    '3 boxes/named',
-    '4 boxes/named',
-  ]);
+  const flagged = ['2 boxes/named', '3 boxes/named', '4 boxes/named'];
+  assert.deepEqual(await found('src/sim/made.ts', code), flagged);
+  assert.deepEqual(await found('src/ui/widgets/made.ts', code), flagged);
+  assert.deepEqual(await found('src/app/made.ts', code), flagged);
 });
 
 test('a tuned number in the engine is named at the top of its module or sits in a tuning.ts, only the structural numbers and indexes are written bare, and a recipe on RECIPES_IN keeps its numbers in place', async () => {

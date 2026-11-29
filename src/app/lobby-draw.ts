@@ -26,7 +26,7 @@ type Said = { heard: Line[]; within: Anchor };
 
 type Drawn = Said & { screen: string };
 
-type Pricing = (
+export type Pricing = (
   person: number
 ) => (edit: Edit | null) => NegotiationView | null;
 

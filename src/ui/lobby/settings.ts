@@ -7,7 +7,16 @@ import {
 import { SIZE } from '../base/tokens.ts';
 import { piece, screen } from '../base/page.ts';
 
-export function createSettingsScreen(calls: SettingsCalls, lobby: LobbyRows) {
+export interface SettingsScreen {
+  readonly el: HTMLDivElement;
+  open(): void;
+  close(): void;
+}
+
+export function createSettingsScreen(
+  calls: SettingsCalls,
+  lobby: LobbyRows
+): SettingsScreen {
   const el = screen();
   const body = piece(el, 'center', false, true);
   body.style.top = `calc(50% + ${SIZE.disc}px * var(--k))`;

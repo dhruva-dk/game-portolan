@@ -7,7 +7,7 @@ import { trace } from '../ui/base/trace.ts';
 import type { Guide } from '../ui/guide/guide.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import { cameraFor, type Camera } from './framings.ts';
-import { drawLobby } from './lobby-draw.ts';
+import { drawLobby, type Pricing } from './lobby-draw.ts';
 import { startNav, type Flow, type Frame, type World } from './lobby-frames.ts';
 import type { Presenters } from './lobby-presenters.ts';
 import type { LobbyScreens } from '../ui/lobby/screens.ts';
@@ -70,7 +70,7 @@ export function lobbyPresent(o: {
   stages: Presenters;
   guide: Guide;
   world(): World;
-  pricing: Parameters<typeof drawLobby>[2];
+  pricing: Pricing;
   stage(camera: Camera): void;
   built(): boolean;
 }): LobbyPresent {

@@ -19,10 +19,12 @@ export function guarded(
   return !same(last, down);
 }
 
+type Landing = 'down' | 'redrawn' | 'dragged' | 'moved off';
+
 export function landed(
   down: Spot & { el: unknown; live: boolean },
   up: Spot & { el: unknown | null }
-): 'down' | 'redrawn' | 'dragged' | 'moved off' {
+): Landing {
   if (Math.hypot(up.x - down.x, up.y - down.y) > GATE.slop) return 'dragged';
   if (down.live) return 'down';
   return up.el !== null && same(down, up) ? 'redrawn' : 'moved off';
@@ -62,7 +64,7 @@ type GateEvent<E> =
 type Outcome<E> =
   | { kind: 'none' | 'swallowed' | 'skipped' | 'ignored' }
   | { kind: 'guarded' | 'down' | 'cancelled'; press: Down<E> }
-  | { kind: 'refused'; verdict: ReturnType<typeof landed>; press: Down<E> }
+  | { kind: 'refused'; verdict: Landing; press: Down<E> }
   | { kind: 'fired'; el: E; press: Down<E> };
 
 const without = <K, V>(m: ReadonlyMap<K, V>, k: K) => {

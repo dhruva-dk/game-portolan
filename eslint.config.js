@@ -454,7 +454,7 @@ const ENGINE = [
   'audio',
 ].map((box) => `src/${box}/`);
 
-const NAMED_TYPES_IN = ENGINE;
+const NAMED_TYPES_IN = ['src/'];
 
 const TUNING_IN = ENGINE;
 

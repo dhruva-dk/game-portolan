@@ -116,7 +116,18 @@ type Timed = {
   beats: readonly { beat: Beat; at: number }[];
 };
 
-function raceTimes(v: ResultView) {
+interface RaceTimes {
+  readonly dealtAt: readonly number[];
+  readonly placeAt: readonly number[];
+  readonly punches: readonly number[];
+  readonly strikeAt: readonly number[];
+  readonly shareAt: number;
+  readonly podiumAt: readonly number[];
+  readonly burstAt: number;
+  readonly ends: number;
+}
+
+function raceTimes(v: ResultView): RaceTimes {
   const { dealt, place, punch, strike, share, podium, burst } = MOTION.ranked;
   const dealtAt = v.ships.map((_, i) => dealt.after + i * dealt.stagger);
   const placeAt = v.ships.map(
@@ -156,12 +167,7 @@ function raceTimes(v: ResultView) {
   };
 }
 
-function shipRow(
-  ship: ResultShip,
-  i: number,
-  of: number,
-  t: ReturnType<typeof raceTimes>
-) {
+function shipRow(ship: ResultShip, i: number, of: number, t: RaceTimes) {
   const cy = ROWS.top + ROWS.h * (i + 0.5),
     { place } = MOTION.ranked;
   let s = `<g class="dealt-row" style="${delay(t.dealtAt[i])}">`;
@@ -212,7 +218,7 @@ function fate(ship: ResultShip, cy: number, at: number) {
   );
 }
 
-function lower(t: ReturnType<typeof raceTimes>) {
+function lower(t: RaceTimes) {
   let s = `<g class="ruled" style="${delay(t.dealtAt[1] ?? 0)}"><path d="M${PAD + 4} ${LOWER.rule}H${RACE.w - PAD - 4}" stroke="${INK.iron}" stroke-width=".7" opacity=".45"/></g>`;
   const shareRow = (name: 'target' | 'territory', y: number, id: string) =>
     `<g class="appear" style="${delay(t.shareAt)}">` +
@@ -227,7 +233,7 @@ function lower(t: ReturnType<typeof raceTimes>) {
   return s;
 }
 
-function podium(v: ResultView, t: ReturnType<typeof raceTimes>) {
+function podium(v: ResultView, t: RaceTimes) {
   const slots = [1, 0, 2];
   let blocks = '',
     names = '';
@@ -268,7 +274,7 @@ function podium(v: ResultView, t: ReturnType<typeof raceTimes>) {
   );
 }
 
-function points(v: ResultView, t: ReturnType<typeof raceTimes>) {
+function points(v: ResultView, t: RaceTimes) {
   const at = t.burstAt;
   return (
     `<g class="ring-out" style="${delay(at)}"><circle cx="${POINTS.cx}" cy="${POINTS.burst}" r="${POINTS.size * 0.55}" fill="none" stroke="${INK.gold}" stroke-width="2.4"/></g>` +

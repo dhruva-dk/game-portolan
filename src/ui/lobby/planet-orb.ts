@@ -214,19 +214,25 @@ export function orbed(s: Orbing, e: OrbEvent | Clocked): Orbing {
   }
 }
 
-export function axesOf(spin: Spin) {
+type Axis = readonly [number, number, number];
+
+interface Axes {
+  readonly c: Axis;
+  readonly right: Axis;
+  readonly up: Axis;
+}
+
+export function axesOf(spin: Spin): Axes {
   const cl = Math.cos(spin.lat),
     sl = Math.sin(spin.lat),
     co = Math.cos(spin.lon),
     so = Math.sin(spin.lon);
   return {
-    c: [cl * co, sl, -cl * so] as const,
-    right: [-so, 0, -co] as const,
-    up: [-sl * co, cl, sl * so] as const,
+    c: [cl * co, sl, -cl * so],
+    right: [-so, 0, -co],
+    up: [-sl * co, cl, sl * so],
   };
 }
-
-type Axes = ReturnType<typeof axesOf>;
 
 export interface Orb {
   readonly el: HTMLCanvasElement;

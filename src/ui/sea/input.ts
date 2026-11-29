@@ -204,11 +204,20 @@ export function thumbsOf(f: Fingers, reach: number): Thumbs {
   };
 }
 
+export interface Input {
+  read(): Thumbs;
+  fire(down: boolean): void;
+  aim(dx: number, dy: number, aiming: boolean): void;
+  heal(slot: number): void;
+  gust(): void;
+  dispose(): void;
+}
+
 export function createInput(
   element: HTMLElement,
   steers: () => boolean,
   hands: () => Hands = () => RIGHT_HANDED
-) {
+): Input {
   const held = hold<Fingers, FingersEvent>(
     unfingered(),
     fingered,

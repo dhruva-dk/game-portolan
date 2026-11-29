@@ -10,6 +10,7 @@ import {
   vignetteOf,
   PICKUP,
   SCREEN,
+  type Flash,
   type Flashing,
   type Lit,
 } from './flash.ts';
@@ -97,11 +98,7 @@ function answered(j: Juice, m: Moment, view: View, slots: number): Juice {
     above = 18 * k,
     at = j.then;
   const cue = (c: Cue): Juice => ({ ...j, cues: [...j.cues, c] });
-  const flash = (
-    into: Juice,
-    f: Parameters<typeof flashOf>[1],
-    strength = 1
-  ) => {
+  const flash = (into: Juice, f: Flash, strength = 1) => {
     const { flashing, lit } = flashOf(into.flashing, f, strength, at);
     return {
       ...into,

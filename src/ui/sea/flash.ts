@@ -1,7 +1,7 @@
 import { clamp } from '../../math/scalar.ts';
 import { INK, LIGHT } from '../draw/ink.ts';
 
-interface Flash {
+export interface Flash {
   color: string;
   alpha: number;
   hold?: number;

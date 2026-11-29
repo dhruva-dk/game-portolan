@@ -1,25 +1,42 @@
 import { uiLayer } from '../base/page.ts';
-import { createDeal } from './deal.ts';
-import { createLobby } from './lobby.ts';
-import { createNegotiation } from './negotiation.ts';
-import { createOffseason } from './offseason.ts';
-import { createOpponents } from './opponents.ts';
-import { createPaint } from './paint.ts';
-import { createPaper } from './paper.ts';
-import { createPlanet } from './planet.ts';
+import { createDeal, type Deal } from './deal.ts';
+import { createLobby, type Lobby } from './lobby.ts';
+import { createNegotiation, type Negotiation } from './negotiation.ts';
+import { createOffseason, type Offseason } from './offseason.ts';
+import { createOpponents, type Opponents } from './opponents.ts';
+import { createPaint, type Paint } from './paint.ts';
+import { createPaper, type Paper } from './paper.ts';
+import { createPlanet, type Planet } from './planet.ts';
 import type { LobbyCalls } from './calls.ts';
-import { createResult } from './result.ts';
-import { createSettingsScreen } from './settings.ts';
-import { createShip } from './ship.ts';
-import { createSponsors } from './sponsors.ts';
-import { createTeam } from './team.ts';
+import { createResult, type Result } from './result.ts';
+import { createSettingsScreen, type SettingsScreen } from './settings.ts';
+import { createShip, type Ship } from './ship.ts';
+import { createSponsors, type Sponsors } from './sponsors.ts';
+import { createTeam, type Team } from './team.ts';
 import type { LobbyRows, SettingsCalls } from '../widgets/settings.ts';
+
+export interface LobbyScreens {
+  readonly lobby: Lobby;
+  readonly team: Team;
+  readonly deal: Deal;
+  readonly negotiation: Negotiation;
+  readonly ship: Ship;
+  readonly paint: Paint;
+  readonly sponsors: Sponsors;
+  readonly planet: Planet;
+  readonly opponents: Opponents;
+  readonly settings: SettingsScreen;
+  readonly result: Result;
+  readonly offseason: Offseason;
+  readonly paper: Paper;
+  readonly said: HTMLDivElement;
+}
 
 export function createLobbyScreens(
   calls: LobbyCalls,
   settings: SettingsCalls,
   rows: LobbyRows
-) {
+): LobbyScreens {
   const lobby = createLobby(calls);
   const team = createTeam(calls);
   const deal = createDeal(calls);
@@ -56,5 +73,3 @@ export function createLobbyScreens(
   for (const [name, { el }] of Object.entries(screens)) el.dataset.ui = name;
   return { ...screens, said };
 }
-
-export type LobbyScreens = ReturnType<typeof createLobbyScreens>;
