@@ -271,7 +271,6 @@ const NO_WALL_TIME = {
 };
 
 const MODULE_STATE_IN = [
-  'src/planet/cells.ts',
   'src/planet/land/terrain-grid.ts',
   'src/planet/sky/sun.ts',
   'src/planet/world.ts',

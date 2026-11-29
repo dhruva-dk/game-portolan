@@ -97,13 +97,24 @@ export const cellOf = CUBE.cellOf;
 
 export const centerOf = CUBE.center;
 
-const toward: Out3 = [0, 0, 0];
-
 export function cosTo(c: number, u: Vec3): number {
-  const q = onFace(faceOf(c), TAN[columnOf(c)], TAN[rowOf(c)], toward),
-    x = q[0],
-    y = q[1],
-    z = q[2];
+  const f = faceOf(c),
+    gu = TAN[columnOf(c)],
+    gv = TAN[rowOf(c)];
+  const x = f === 0 ? 1 : f === 1 ? -1 : f === 5 ? -gu : gu,
+    y = f === 2 ? 1 : f === 3 ? -1 : gv,
+    z =
+      f === 0
+        ? -gu
+        : f === 1
+          ? gu
+          : f === 2
+            ? -gv
+            : f === 3
+              ? gv
+              : f === 4
+                ? 1
+                : -1;
   return (x * u[0] + y * u[1] + z * u[2]) / Math.sqrt(x * x + y * y + z * z);
 }
 
@@ -136,13 +147,9 @@ export function wrapped(f: number, i: number, j: number): number {
   return Math.min(own, across(own, di, 0), across(own, 0, dj));
 }
 
-const past: Out3 = [0, 0, 0];
-
 export function beyond(f: number, i: number, j: number): number {
   if (i >= 0 && i < N && j >= 0 && j < N) return f * NN + j * N + i;
-  return cellOf(
-    atUV(f, ((i + 0.5) / N) * 2 - 1, ((j + 0.5) / N) * 2 - 1, past)
-  );
+  return cellOf(atUV(f, ((i + 0.5) / N) * 2 - 1, ((j + 0.5) / N) * 2 - 1));
 }
 
 const AREA_Q = 1 << 20;
