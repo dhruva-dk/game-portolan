@@ -152,9 +152,7 @@ const BOXES = {
       'world.ts',
     ],
     sim: [
-      'engine.ts',
       'gun-kinds.ts',
-      'health.ts',
       'match.ts',
       'result.ts',
       'rules.ts',
