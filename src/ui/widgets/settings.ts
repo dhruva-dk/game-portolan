@@ -247,13 +247,13 @@ export function createSettingsSheet(
   function draw() {
     const v = settingsView(calls.get(), lobby ? { seed: lobby.seed } : null),
       clip = copier();
-    let art = sheet(0, 0, S.w, h, {
-      seed: 29,
-      close: back ? 'back' : undefined,
-    });
-    v.rows.forEach((row, i) => {
-      art += rowFace(row, row.kind === 'newCareer' ? h : S.top + i * S.row);
-    });
+    const art =
+      sheet(0, 0, S.w, h, { seed: 29, close: back ? 'back' : undefined }) +
+      v.rows
+        .map((row, i) =>
+          rowFace(row, row.kind === 'newCareer' ? h : S.top + i * S.row)
+        )
+        .join('');
     const svg = svgNode(S.w, tall, art);
     el.replaceChildren(svg);
     for (const row of v.rows) {

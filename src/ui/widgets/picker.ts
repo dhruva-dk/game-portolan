@@ -19,13 +19,15 @@ export function pickerFace(
   const h = SIZE.slip,
     each = width(w, choices.length),
     top = cy - h / 2;
-  let under = '',
-    over = '';
-  choices.forEach((text, i) => {
-    const left = x + i * (each + SPACE.hair);
-    under += `<g id="${id}-${i}">${slip(left, top, each, h)}</g>`;
-    over += figure(left + each / 2, cy, text, TYPE.figure - 2, { weight: 600 });
-  });
+  const left = (i: number) => x + i * (each + SPACE.hair),
+    under = choices
+      .map((_, i) => `<g id="${id}-${i}">${slip(left(i), top, each, h)}</g>`)
+      .join(''),
+    over = choices
+      .map((text, i) =>
+        figure(left(i) + each / 2, cy, text, TYPE.figure - 2, { weight: 600 })
+      )
+      .join('');
   return (
     under +
     `<g id="${id}-mark" class="picked" style="transform:${shift(w, choices.length, chosen)}">${slip(x, top, each, h, { fill: GILT, bold: true })}</g>` +
@@ -50,10 +52,11 @@ export function bindPicker(
   count: number,
   pick: (index: number) => void
 ) {
-  for (let i = 0; i < count; i++)
+  Array.from({ length: count }, (_, i) =>
     pressable(
       svg.querySelector<SVGElement>(`#${id}-${i}`),
       () => pick(i),
       `${id}-${i}`
-    );
+    )
+  );
 }

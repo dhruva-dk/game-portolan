@@ -15,7 +15,7 @@ import {
 import { portrait, standInPortrait } from '../draw/gull.ts';
 import { ROLE, STAT, least, type StatName } from '../draw/stat-names.ts';
 import { STATS, rangeBar } from '../draw/rangebar.ts';
-import { roseReach, roseShape, statRose } from '../draw/rose.ts';
+import { roseReach, roseShape, statRose, type Reach } from '../draw/rose.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
 import { grouped } from '../base/number-text.ts';
 
@@ -205,12 +205,11 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 
 function roseFit(n: number, box: Box, numerals: boolean, widest: string) {
   const g = least('stat.helm');
+  const fits = (r: Reach) =>
+    r.left + r.right <= box.x1 - box.x0 && r.up + r.down <= box.y1 - box.y0;
   let R = Math.min(box.x1 - box.x0, box.y1 - box.y0) / 2;
   let reach = roseReach(n, R, g, numerals, widest);
-  const fits = () =>
-    reach.left + reach.right <= box.x1 - box.x0 &&
-    reach.up + reach.down <= box.y1 - box.y0;
-  while (R > 12 && !fits()) reach = roseReach(n, --R, g, numerals, widest);
+  while (R > 12 && !fits(reach)) reach = roseReach(n, --R, g, numerals, widest);
   return {
     cx: (box.x0 + box.x1) / 2 + (reach.left - reach.right) / 2,
     cy: (box.y0 + box.y1) / 2 + (reach.up - reach.down) / 2,
@@ -425,34 +424,37 @@ export function cardLarge(
     rowH = Math.min(acting ? 34 : 38, (h - 2 * pad - reserve) / n),
     first = acting ? pad + 4 : (h - rowH * n) / 2,
     numerals = face.stats.some((st) => st.value.lo !== st.value.hi) ? 54 : 40;
-  face.stats.forEach((st, i) => {
-    const cy = first + rowH * (i + 0.5),
-      lo = Math.round(st.value.lo),
-      hi = Math.round(st.value.hi);
-    s +=
-      glyph(STAT[st.stat].glyph, rowsX + g / 2, cy, g) +
-      word(rowsX + g + 6, cy - 6, STAT[st.stat].word, TYPE.word, {
-        anchor: 'start',
-      }) +
-      rangeBar(rowsX + g + 6, cy + 7, rowsW - g - numerals, 6, {
-        scale: STATS,
-        lo: st.value.lo,
-        hi: st.value.hi,
-        tick: holder?.[i] ?? null,
-        notches: 4,
-      }) +
-      figure(
-        rowsX + rowsW,
-        cy,
-        lo === hi ? `${lo}` : `${lo}–${hi}`,
-        TYPE.name + 3,
-        {
-          anchor: 'end',
-          weight: 600,
-          fill: versus(st.value.lo, st.value.hi, holder?.[i]),
-        }
+  s += face.stats
+    .map((st, i) => {
+      const cy = first + rowH * (i + 0.5),
+        lo = Math.round(st.value.lo),
+        hi = Math.round(st.value.hi);
+      return (
+        glyph(STAT[st.stat].glyph, rowsX + g / 2, cy, g) +
+        word(rowsX + g + 6, cy - 6, STAT[st.stat].word, TYPE.word, {
+          anchor: 'start',
+        }) +
+        rangeBar(rowsX + g + 6, cy + 7, rowsW - g - numerals, 6, {
+          scale: STATS,
+          lo: st.value.lo,
+          hi: st.value.hi,
+          tick: holder?.[i] ?? null,
+          notches: 4,
+        }) +
+        figure(
+          rowsX + rowsW,
+          cy,
+          lo === hi ? `${lo}` : `${lo}–${hi}`,
+          TYPE.name + 3,
+          {
+            anchor: 'end',
+            weight: 600,
+            fill: versus(st.value.lo, st.value.hi, holder?.[i]),
+          }
+        )
       );
-  });
+    })
+    .join('');
   if (c?.pinned) s += pinAt(w - PIN.inset - 2, 6);
   const actions = strip
     ? {
@@ -577,19 +579,21 @@ export function cardSeason(
   );
   const rows = Math.ceil(face.stats.length / 2),
     colW = (w - 2 * pad - CELL.gap) / 2;
-  face.stats.forEach((st, i) => {
-    const col = Math.floor(i / rows),
-      row = i % rows;
-    s += seasonCell(
-      st,
-      i,
-      pad + col * (colW + CELL.gap),
-      CELL.top + row * CELL.h,
-      colW,
-      id,
-      cue
-    );
-  });
+  s += face.stats
+    .map((st, i) => {
+      const col = Math.floor(i / rows),
+        row = i % rows;
+      return seasonCell(
+        st,
+        i,
+        pad + col * (colW + CELL.gap),
+        CELL.top + row * CELL.h,
+        colW,
+        id,
+        cue
+      );
+    })
+    .join('');
   const flag = least('flag'),
     y = CELL.flag;
   s += `<path d="M${pad} ${y - 16}H${w - pad}" stroke="${INK.iron}" stroke-width=".6" opacity=".3"/>`;
