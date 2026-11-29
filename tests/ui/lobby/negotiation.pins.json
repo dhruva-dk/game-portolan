@@ -1,0 +1,24 @@
+{
+  "negotiation": [
+    "made | f3ba70a90eb9b9b1 | moving 0 | ",
+    "built | 519f1f4a0cd9a423 | moving 3 | ",
+    "settled | 519f1f4a0cd9a423 | moving 0 | ",
+    "wage up | 8d7e6bb4cee03bcc | moving 4 | ",
+    "fee at least | f88865c5a287bdb5 | moving 7 | ",
+    "three seasons | fac3f84d8a1bf553 | moving 8 | ",
+    "offered | fac3f84d8a1bf553 | moving 0 | {\"type\":\"Offer\",\"team\":0,\"person\":160,\"terms\":{\"wage\":210,\"seasons\":3,\"fee\":0,\"clause\":2500}}",
+    "suspense | c8c4b469cadcbc24 | moving 0 | ",
+    "suspense on | c8c4b469cadcbc24 | moving 0 | ",
+    "countered | a939fb2c68f98ad3 | moving 0 | ",
+    "same again | a939fb2c68f98ad3 | moving 0 | ",
+    "accept refused | 9efa888c26dbe829 | moving 1 | {\"type\":\"AcceptCounter\",\"team\":0,\"person\":160}",
+    "accepted | 9efa888c26dbe829 | moving 1 | {\"type\":\"AcceptCounter\",\"team\":0,\"person\":160}",
+    "offer refused | cba4c3ad5dac0727 | moving 2 | {\"type\":\"Offer\",\"team\":0,\"person\":160,\"terms\":{\"wage\":210,\"seasons\":3,\"fee\":0,\"clause\":2500}}",
+    "sealing | ae31accad98c8933 | moving 0 | ",
+    "offer while done | 0a2a9b65cb1dc0fe | moving 6 | ",
+    "sealing on | 0a2a9b65cb1dc0fe | moving 4 | ",
+    "sealed | 0a2a9b65cb1dc0fe | moving 0 | ",
+    "reset | 3b78559bee018c5e | moving 0 | ",
+    "rebuilt | 5cb28838a248a454 | moving 0 | "
+  ]
+}
