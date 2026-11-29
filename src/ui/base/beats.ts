@@ -1,3 +1,5 @@
+import { now } from './clock.ts';
+import { cancel, later } from './timers.ts';
 import { BEAT } from './tokens.ts';
 
 export const BEATS = [
@@ -80,9 +82,9 @@ const last = new Map<Beat, number>();
 const hooked = new WeakSet<HTMLElement>();
 
 export function beat(b: Beat) {
-  const now = performance.now();
-  if (now - (last.get(b) ?? -Infinity) < BEAT.apart) return;
-  last.set(b, now);
+  const at = now();
+  if (at - (last.get(b) ?? -Infinity) < BEAT.apart) return;
+  last.set(b, at);
   heard(b);
 }
 
@@ -110,7 +112,7 @@ export function onBeats(layer: HTMLElement, to: (b: Beat) => void) {
     if (!found) return;
     const wait = found.at * lasting(el, e.animationName);
     if (wait <= 0) beat(found.beat);
-    else window.setTimeout(() => beat(found.beat), wait);
+    else later(`beat ${found.beat}`, wait, () => beat(found.beat));
   });
 }
 
@@ -119,10 +121,10 @@ export function createBeats() {
   return {
     play(list: readonly { beat: Beat; at: number }[]) {
       for (const { beat: b, at } of list)
-        timers.push(window.setTimeout(() => beat(b), at));
+        timers.push(later(`beat ${b}`, at, () => beat(b)));
     },
     stop() {
-      timers.forEach((t) => window.clearTimeout(t));
+      timers.forEach((t) => cancel(t));
       timers = [];
     },
   };

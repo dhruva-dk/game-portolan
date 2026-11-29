@@ -146,7 +146,7 @@ export function createDeal(port: LobbyPort) {
     if (showing === null) return;
     trace('screen', `deal shrink ${showing}${instant ? ' instant' : ''}`);
     showing = null;
-    shrinkBack(enlarging, CANDIDATE.w, instant, () => showing !== null);
+    shrinkBack(enlarging, CANDIDATE.w, instant);
   }
 
   function resolve(i: number, c: CandidateView, from: CardView) {

@@ -17,7 +17,6 @@ export const TRACE = {
 
 const lines: string[] = [];
 const watchers = new Map<string, { read: () => unknown; often: boolean }>();
-const pending = new Map<number, string>();
 const edges = new Map<string, string>();
 const t0 = performance.now();
 let mirror = false,
@@ -84,26 +83,6 @@ function snapshot(often: boolean): Record<string, unknown> {
         out[name] = `threw ${String(e)}`;
       }
   return out;
-}
-
-export function later(name: string, ms: number, act: () => void): number {
-  const id = after(ms, () => {
-    pending.delete(id);
-    trace('timer', `fire ${name}`);
-    act();
-  });
-  pending.set(id, name);
-  trace('timer', `set ${name}`, { ms: Math.round(ms) });
-  return id;
-}
-
-export function cancel(id: number | undefined, by?: string): void {
-  if (id === undefined) return;
-  drop(id);
-  const name = pending.get(id);
-  if (name === undefined) return;
-  pending.delete(id);
-  trace('timer', `clear ${name}`, by === undefined ? undefined : { by });
 }
 
 const isElement = (target: unknown): target is Element =>
@@ -226,7 +205,6 @@ function audit(reason: string): void {
     catchers,
     off,
     covered,
-    timers: [...pending.values()],
     state: snapshot(false),
   });
 }

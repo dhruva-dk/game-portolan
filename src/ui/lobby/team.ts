@@ -311,7 +311,7 @@ export function createTeam(port: LobbyPort) {
     if (enlarged === null) return;
     trace('screen', `team shrink ${enlarged}${instant ? ' instant' : ''}`);
     enlarged = null;
-    shrinkBack(enlarging, CARD.w, instant, () => enlarged !== null);
+    shrinkBack(enlarging, CARD.w, instant);
   }
 
   return {

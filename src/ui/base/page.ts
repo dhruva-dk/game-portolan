@@ -1,6 +1,7 @@
 import { DEFS, INK, WASH, cssInks, svgNode } from '../draw/ink.ts';
 import { FADE, MOTION } from './tokens.ts';
-import { cancel, later, nameOf, trace } from './trace.ts';
+import { whenStill } from './still.ts';
+import { nameOf, trace } from './trace.ts';
 
 const DRAWN = {
   w: 956,
@@ -363,9 +364,12 @@ export function show(el: HTMLElement, on: boolean) {
   if (el.hidden === on) el.hidden = !on;
 }
 
-const fading = new WeakMap<HTMLElement, number>();
-
-export function fade(el: HTMLElement, on: boolean, ms = FADE) {
+export function fade(
+  el: HTMLElement,
+  on: boolean,
+  ms = FADE,
+  settled?: () => void
+) {
   const name = nameOf(el, true);
   el.inert = !on;
   if (on === (!el.hidden && !el.classList.contains('gone'))) {
@@ -373,10 +377,10 @@ export function fade(el: HTMLElement, on: boolean, ms = FADE) {
       'show',
       `fade ${on ? 'on' : 'off'} ${name} skipped: already ${on ? 'shown' : 'gone'}`
     );
+    settled?.();
     return;
   }
   trace('show', `fade ${on ? 'on' : 'off'} ${name}`, { hidden: el.hidden, ms });
-  cancel(fading.get(el), `fade ${on ? 'on' : 'off'}`);
   el.style.transition = `opacity ${ms}ms ease`;
   if (on) {
     el.classList.remove('gone');
@@ -389,13 +393,14 @@ export function fade(el: HTMLElement, on: boolean, ms = FADE) {
   } else {
     el.classList.add('gone');
     el.style.opacity = '0';
-    fading.set(
-      el,
-      later(`fade-hide ${name}`, ms, () => {
-        el.hidden = true;
-      })
-    );
   }
+  whenStill(el, () => {
+    if (!on) {
+      el.hidden = true;
+      trace('show', `faded off ${name}`);
+    }
+    settled?.();
+  });
 }
 
 export function reflow(el: HTMLElement) {

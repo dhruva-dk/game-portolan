@@ -1,3 +1,6 @@
+import { now } from './clock.ts';
+import { loop } from './timers.ts';
+
 export type Count = {
   id: string;
   at: number;
@@ -41,8 +44,7 @@ export const morphed = (
 
 export function createTicker(host: () => Element | null) {
   let counts: Count[] = [],
-    start = 0,
-    frame = 0;
+    stop: () => void = () => undefined;
   const set = (c: Count, text: string) => {
     const node = host()?.querySelector(`#${c.id}`);
     if (!node) return;
@@ -52,31 +54,31 @@ export function createTicker(host: () => Element | null) {
     }
     if (node.getAttribute(c.attr) !== text) node.setAttribute(c.attr, text);
   };
-  const step = (now: number) => {
-    const t = now - start;
-    let live = false;
-    for (const c of counts) {
-      if (t < c.at) {
-        live = true;
-        set(c, c.before);
-        continue;
-      }
-      const k = Math.min(1, (t - c.at) / c.ms);
-      if (k < 1) live = true;
-      set(c, c.value(k));
-    }
-    if (live) frame = requestAnimationFrame(step);
-  };
   return {
-    run(next: Count[]) {
-      cancelAnimationFrame(frame);
+    run(next: Count[], settled: () => void = () => undefined) {
+      stop();
       counts = next;
-      start = performance.now();
+      const start = now();
       counts.forEach((c) => set(c, c.before));
-      frame = requestAnimationFrame(step);
+      stop = loop((at) => {
+        const t = at - start;
+        let live = false;
+        for (const c of counts) {
+          if (t < c.at) {
+            live = true;
+            set(c, c.before);
+            continue;
+          }
+          const k = Math.min(1, (t - c.at) / c.ms);
+          if (k < 1) live = true;
+          set(c, c.value(k));
+        }
+        if (!live) settled();
+        return live;
+      });
     },
     finish() {
-      cancelAnimationFrame(frame);
+      stop();
       counts.forEach((c) => set(c, c.value(1)));
     },
   };

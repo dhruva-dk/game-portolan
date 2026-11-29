@@ -1,5 +1,7 @@
 import { MOTION, SIZE, TYPE } from '../base/tokens.ts';
 import { FIGURES, GILT, INK, slip, svgNode } from '../draw/ink.ts';
+import { now } from '../base/clock.ts';
+import { loop } from '../base/timers.ts';
 import { keep } from '../base/touch.ts';
 import { placed } from '../base/page.ts';
 
@@ -52,11 +54,7 @@ export function field(
   keep(input);
   el.append(input);
 
-  let typing = 0;
-  const stop = () => {
-    window.clearInterval(typing);
-    typing = 0;
-  };
+  let stop: () => void = () => undefined;
   input.addEventListener('focus', () => el.classList.add('typing'));
   input.addEventListener('blur', () => {
     el.classList.remove('typing');
@@ -80,13 +78,18 @@ export function field(
         input.value = value;
         return;
       }
-      let shown = 0;
+      let shown = 0,
+        due = now() + MOTION.roll.letter;
       input.value = '';
-      typing = window.setInterval(() => {
-        shown++;
-        input.value = value.slice(0, shown);
-        if (shown >= value.length) stop();
-      }, MOTION.roll.letter);
+      stop = loop((at) => {
+        const was = shown;
+        while (at >= due && shown < value.length) {
+          shown++;
+          due += MOTION.roll.letter;
+        }
+        if (shown !== was) input.value = value.slice(0, shown);
+        return shown < value.length;
+      });
     },
   };
 }

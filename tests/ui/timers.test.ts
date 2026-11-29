@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resetClock, tick, waiting } from '../../src/ui/base/clock.ts';
+import { cancel, later, loop, tween } from '../../src/ui/base/timers.ts';
+import { traced } from '../../src/ui/base/trace.ts';
+
+test('a named timer fires on the tick that reaches it and says so in the trace', () => {
+  resetClock();
+  const fired: string[] = [];
+  later('test hide', 50, () => fired.push('hid'));
+  tick(49);
+  assert.deepEqual(fired, []);
+  tick(50);
+  assert.deepEqual(fired, ['hid']);
+  const lines = traced().slice(-2);
+  assert.match(lines[0], /\[timer\] set test hide \{"ms":50\}$/);
+  assert.match(lines[1], /\[timer\] fire test hide$/);
+});
+
+test('a cancelled timer never fires and the trace names who cancelled it', () => {
+  resetClock();
+  let fired = false;
+  const id = later('test fold', 10, () => (fired = true));
+  cancel(id, 'a tap');
+  tick(100);
+  assert.equal(fired, false);
+  assert.match(
+    traced().at(-1) ?? '',
+    /\[timer\] clear test fold \{"by":"a tap"\}$/
+  );
+  cancel(undefined);
+  assert.equal(waiting(), 0);
+});
+
+test('a loop runs once a frame until its step says it is done', () => {
+  resetClock();
+  const at: number[] = [];
+  loop((now) => {
+    at.push(now);
+    return at.length < 3;
+  });
+  for (const t of [16, 32, 48, 64]) tick(t);
+  assert.deepEqual(at, [16, 32, 48]);
+  assert.equal(waiting(), 0);
+});
+
+test('a stopped loop takes no more frames', () => {
+  resetClock();
+  let steps = 0;
+  const stop = loop(() => {
+    steps++;
+    return true;
+  });
+  tick(16);
+  stop();
+  tick(32);
+  assert.equal(steps, 1);
+  assert.equal(waiting(), 0);
+});
+
+test('a tween steps from the clock time it began to one, and stops there', () => {
+  resetClock();
+  tick(1000);
+  const t: number[] = [];
+  tween(100, (k) => t.push(k));
+  for (const at of [1025, 1050, 1100, 1150]) tick(at);
+  assert.deepEqual(t, [0.25, 0.5, 1]);
+});
+
+test('a tween of no length lands on the next frame', () => {
+  resetClock();
+  const t: number[] = [];
+  tween(0, (k) => t.push(k));
+  tick(0);
+  assert.deepEqual(t, [1]);
+});

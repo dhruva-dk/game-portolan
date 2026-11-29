@@ -2,6 +2,8 @@ import { MOTION, SPACE } from '../base/tokens.ts';
 import { INK, r2 } from '../draw/ink.ts';
 import { dragged } from '../base/touch.ts';
 import { view } from '../base/page.ts';
+import { now } from '../base/clock.ts';
+import { cancel, later, loop } from '../base/timers.ts';
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -57,10 +59,10 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
     from = { x: 0, y: 0 },
     last = 0,
     samples: Sample[] = [],
-    frame = 0,
+    stopLoop: (() => void) | null = null,
     then = 0,
     tween: { from: number; to: number; at: number } | null = null,
-    hide = 0;
+    hide: number | undefined;
 
   const most = () => Math.max(0, rows.length * row + 2 * EDGE - box.h);
 
@@ -88,23 +90,23 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
   }
 
   function wake() {
-    clearTimeout(hide);
+    cancel(hide);
     if (rows.length * row + 2 * EDGE > box.h)
       thumb.style.opacity = `${THUMB.opacity}`;
   }
 
   function sleep() {
-    clearTimeout(hide);
-    hide = window.setTimeout(() => {
+    cancel(hide);
+    hide = later('list thumb', shown.linger, () => {
       thumb.style.opacity = '0';
-    }, shown.linger);
+    });
   }
 
-  function step(now: number) {
-    const dt = Math.min(48, now - then);
-    then = now;
+  function step(at: number): boolean {
+    const dt = Math.min(48, at - then);
+    then = at;
     if (tween) {
-      const t = Math.min(1, (now - tween.at) / going.ms);
+      const t = Math.min(1, (at - tween.at) / going.ms);
       y = tween.from + (tween.to - tween.from) * easeOut(t);
       if (t >= 1) tween = null;
     } else {
@@ -127,22 +129,22 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
     const top = most();
     const still = !tween && v === 0 && y >= 0 && y <= top;
     if (still) {
-      frame = 0;
+      stopLoop = null;
       sleep();
-      return;
+      return false;
     }
-    frame = requestAnimationFrame(step);
+    return true;
   }
 
   function run() {
-    if (frame) return;
-    then = performance.now();
-    frame = requestAnimationFrame(step);
+    if (stopLoop) return;
+    then = now();
+    stopLoop = loop(step);
   }
 
   function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
+    stopLoop?.();
+    stopLoop = null;
     tween = null;
     v = 0;
   }
@@ -238,7 +240,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
       });
       strip.replaceChildren(...next);
       strip.style.height = `${next.length * row + 2 * EDGE}px`;
-      if (!moving && !frame) y = bounded(y);
+      if (!moving && !stopLoop) y = bounded(y);
       place();
     },
     to(index, instant = false) {
@@ -249,7 +251,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
         place();
         return;
       }
-      tween = { from: y, to: target, at: performance.now() };
+      tween = { from: y, to: target, at: now() };
       wake();
       run();
     },

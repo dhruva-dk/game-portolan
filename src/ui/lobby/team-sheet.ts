@@ -271,7 +271,7 @@ export function createTeamSheet(
     if (!s || s.enlarged === null) return;
     s.enlarged = null;
     s.tween?.();
-    shrinkBack(enlarging(s), SMALL.w, instant, () => s.enlarged !== null);
+    shrinkBack(enlarging(s), SMALL.w, instant);
   }
 
   function drawSmalls(s: Shown, dealing: boolean) {

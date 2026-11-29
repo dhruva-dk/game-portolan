@@ -1,8 +1,9 @@
 import { guideFace } from './speech-bubble.ts';
 import { pressable, ribbon, twoTap, twoTapFace } from './button.ts';
-import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
+import { SPACE, TYPE } from '../base/tokens.ts';
 import { WASH, glyph, slip, svgNode } from '../draw/ink.ts';
 import { sheet } from './sheet.ts';
+import { whenStill } from '../base/still.ts';
 import { bindSlider, sliderFace, type Track } from './slider.ts';
 import { bindSwitch, switchFace, SWITCH } from './switch.ts';
 import { fitted, label, measured, word, type Word } from '../draw/word.ts';
@@ -241,7 +242,6 @@ export function createSettingsSheet(
     tall = lobby ? h + S.ribbon : h,
     el = document.createElement('div');
   el.style.cssText = `position:relative;width:${S.w}px;height:${tall}px`;
-  let timer = 0;
 
   function draw() {
     const v = settingsView(port.get(), lobby ? { seed: lobby.seed } : null),
@@ -304,11 +304,7 @@ export function createSettingsSheet(
               answer.classList.remove('copied');
               void answer.getBoundingClientRect();
               answer.classList.add('copied');
-              window.clearTimeout(timer);
-              timer = window.setTimeout(
-                () => answer.classList.remove('copied'),
-                MOTION.copied.hold
-              );
+              whenStill(answer, () => answer.classList.remove('copied'));
             }, refused);
           },
           'seed'

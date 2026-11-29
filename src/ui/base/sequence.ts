@@ -1,5 +1,6 @@
 import { block } from './tap-gate.ts';
-import { cancel, later, trace } from './trace.ts';
+import { cancel, later } from './timers.ts';
+import { trace } from './trace.ts';
 
 export type Beat = { ms: number; show?: () => void };
 

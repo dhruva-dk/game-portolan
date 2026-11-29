@@ -1,7 +1,8 @@
 import { LARGE } from './card.ts';
 import { MOTION } from '../base/tokens.ts';
 import { r2 } from '../draw/ink.ts';
-import { later, nameOf, trace } from '../base/trace.ts';
+import { interrupt, whenStill } from '../base/still.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 type Enlarging = { large: HTMLElement; under: () => readonly HTMLElement[] };
 
@@ -17,6 +18,7 @@ export function growFrom(
   trace('show', `grow ${nameOf(large, true)}`, {
     under: on.under().map((el) => nameOf(el, true)),
   });
+  interrupt(large);
   large.style.transformOrigin = `${r2(origin.x)}px ${r2(origin.y)}px`;
   large.style.transition = 'none';
   large.style.transform = squeezed(cardW);
@@ -33,12 +35,7 @@ export function growFrom(
   }
 }
 
-export function shrinkBack(
-  on: Enlarging,
-  cardW: number,
-  instant: boolean,
-  still: () => boolean
-) {
+export function shrinkBack(on: Enlarging, cardW: number, instant: boolean) {
   const { large } = on,
     { ms, ease } = MOTION.card;
   trace('show', `shrink ${nameOf(large, true)}${instant ? ' instant' : ''}`);
@@ -48,13 +45,15 @@ export function shrinkBack(
     c.style.pointerEvents = '';
   }
   if (instant) {
+    interrupt(large);
     large.hidden = true;
     return;
   }
   large.style.transition = `transform ${ms * 0.8}ms ${ease}, opacity ${ms * 0.6}ms ease`;
   large.style.transform = squeezed(cardW);
   large.style.opacity = '0';
-  later(`shrink-hide ${nameOf(large, true)}`, ms, () => {
-    if (!still()) large.hidden = true;
+  whenStill(large, () => {
+    large.hidden = true;
+    trace('show', `shrunk ${nameOf(large, true)}`);
   });
 }

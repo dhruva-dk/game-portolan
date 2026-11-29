@@ -1,6 +1,8 @@
 import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import { figure, paperDisc, r2, slip } from '../draw/ink.ts';
+import { now } from '../base/clock.ts';
 import { own, told } from '../base/tap-gate.ts';
+import { loop } from '../base/timers.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const STEPPER = { r: SIZE.slip / 2, sign: TYPE.figure } as const;
@@ -36,30 +38,30 @@ export function holdable(
   own(el);
   el.classList.add('press', 'tap');
   el.setAttribute('data-tap', name);
-  let timer = 0,
-    count = 0,
-    gap: number = MOTION.hold.first;
-  const stop = () => {
-    window.clearTimeout(timer);
+  let stop: () => void = () => undefined;
+  const halt = () => {
+    stop();
     el.classList.remove('down');
-  };
-  const again = () => {
-    count++;
-    act(MOTION.hold.burst.find((b) => count >= b.after)?.times ?? 1);
-    gap = Math.max(MOTION.hold.least, gap * MOTION.hold.quicken);
-    timer = window.setTimeout(again, gap);
   };
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    stop();
+    halt();
     el.classList.add('down');
     trace('tap', `fired step ${nameOf(el)}`);
     told(name);
     act(1);
-    count = 0;
-    gap = MOTION.hold.first;
-    timer = window.setTimeout(again, MOTION.hold.delay);
+    let count = 0,
+      gap: number = MOTION.hold.first,
+      due = now() + MOTION.hold.delay;
+    stop = loop((at) => {
+      if (at < due) return true;
+      count++;
+      act(MOTION.hold.burst.find((b) => count >= b.after)?.times ?? 1);
+      gap = Math.max(MOTION.hold.least, gap * MOTION.hold.quicken);
+      due = at + gap;
+      return true;
+    });
   });
   for (const end of ['pointerup', 'pointercancel', 'pointerleave'] as const)
-    el.addEventListener(end, stop);
+    el.addEventListener(end, halt);
 }

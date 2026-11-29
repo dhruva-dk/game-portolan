@@ -1,3 +1,4 @@
+import { whenStill } from '../base/still.ts';
 import { MOTION } from '../base/tokens.ts';
 import { INK, PAPER, WASH, galleon } from '../draw/ink.ts';
 import { rhumbs, rose } from '../draw/marks.ts';
@@ -59,11 +60,11 @@ export function createLoading() {
   };
   swung(true, true);
   document.body.append(el);
-  let timer = 0,
-    shown = true;
+  let shown = true,
+    changing: (() => void) | null = null;
   return {
-    show(on: boolean, instant = false) {
-      window.clearTimeout(timer);
+    show(on: boolean, instant = false): Promise<void> {
+      changing?.();
       if (on) el.hidden = false;
       if (on !== shown || instant) swung(on, instant);
       shown = on;
@@ -72,11 +73,14 @@ export function createLoading() {
         : `opacity ${MOTION.loading.fade}ms ${on ? 'ease' : 'ease-in'}`;
       void el.offsetWidth;
       el.style.opacity = on ? '1' : '0';
-      if (!on)
-        timer = window.setTimeout(
-          () => (el.hidden = true),
-          instant ? 0 : MOTION.loading.fade
-        );
+      return new Promise((done) => {
+        changing = done;
+        whenStill(el, () => {
+          if (!on) el.hidden = true;
+          changing = null;
+          done();
+        });
+      });
     },
     refused(on: boolean) {
       for (const p of inked)

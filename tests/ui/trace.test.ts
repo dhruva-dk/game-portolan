@@ -4,7 +4,6 @@ import {
   TRACE,
   compact,
   edge,
-  later,
   nameOf,
   trace,
   traced,
@@ -41,5 +40,4 @@ test('an edge is logged when its value changes, not every time it is read', () =
 
 test('without a DOM a target is named plainly', () => {
   assert.equal(nameOf(null), 'none');
-  assert.equal(typeof later, 'function');
 });

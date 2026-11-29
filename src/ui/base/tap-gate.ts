@@ -1,3 +1,4 @@
+import { now } from './clock.ts';
 import { nameOf, trace } from './trace.ts';
 
 export const GATE = { slop: 8, spot: 28, guard: 450 } as const;
@@ -93,7 +94,7 @@ function pressed(e: PointerEvent) {
   const el = tappableFrom(e.target);
   if (!el) return;
   const press: Down = { name: nameIn(el), x: e.clientX, y: e.clientY, el };
-  if (guarded(last, press, performance.now())) {
+  if (guarded(last, press, now())) {
     trace(
       'tap',
       `guarded ${nameOf(el)}: a tap meant for ${last?.name ?? 'what was there'}`
@@ -124,7 +125,7 @@ function lifted(e: PointerEvent) {
     });
     return;
   }
-  last = { ...press, at: performance.now() };
+  last = { ...press, at: now() };
   told(nameIn(el));
   trace(
     'tap',

@@ -1,7 +1,8 @@
 import { closeButton } from './button.ts';
 import { MOTION, SIZE } from '../base/tokens.ts';
 import { INK, r2, roughRect } from '../draw/ink.ts';
-import { cancel, later, nameOf, trace } from '../base/trace.ts';
+import { interrupt, whenStill } from '../base/still.ts';
+import { nameOf, trace } from '../base/trace.ts';
 
 export const RISE = 28;
 
@@ -20,16 +21,19 @@ export function sheet(
   );
 }
 
-const leaving = new WeakMap<HTMLElement, number>();
-
-export function rise(el: HTMLElement, on: boolean, instant = false) {
+export function rise(
+  el: HTMLElement,
+  on: boolean,
+  instant = false,
+  settled?: () => void
+) {
   const name = nameOf(el, true);
   trace(
     'show',
     `rise ${on ? 'on' : 'off'} ${name}${instant ? ' instant' : ''}`,
     { hidden: el.hidden, gone: el.classList.contains('gone') }
   );
-  cancel(leaving.get(el), `rise ${on ? 'on' : 'off'}`);
+  interrupt(el);
   el.inert = !on;
   const { ms, ease, leave, leaveEase } = MOTION.sheet;
   const lift = `translateY(calc(${RISE}px * var(--k)))`;
@@ -38,6 +42,7 @@ export function rise(el: HTMLElement, on: boolean, instant = false) {
     el.style.transform = '';
     el.style.opacity = on ? '1' : '0';
     el.hidden = !on;
+    settled?.();
     return;
   }
   if (on) {
@@ -52,17 +57,17 @@ export function rise(el: HTMLElement, on: boolean, instant = false) {
     el.style.transform = '';
     el.style.opacity = '1';
     el.classList.remove('gone');
+    whenStill(el, () => settled?.());
   } else if (!el.hidden) {
     el.classList.add('gone');
     el.style.transition = `transform ${leave}ms ${leaveEase}, opacity ${leave}ms ease`;
     el.style.transform = lift;
     el.style.opacity = '0';
-    leaving.set(
-      el,
-      later(`rise-hide ${name}`, leave, () => {
-        el.hidden = true;
-        el.classList.remove('gone');
-      })
-    );
-  }
+    whenStill(el, () => {
+      el.hidden = true;
+      el.classList.remove('gone');
+      trace('show', `risen off ${name}`);
+      settled?.();
+    });
+  } else settled?.();
 }
