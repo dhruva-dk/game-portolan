@@ -36,6 +36,7 @@ import {
   type RaceEffect,
   type RaceEvent,
 } from './race-screen.ts';
+import { settingsPort } from './settings-port.ts';
 import type { Services } from './services.ts';
 import { edge, watch } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
@@ -124,20 +125,11 @@ export async function runRace(
     result: () => send({ type: 'Result' }),
   });
   const settling = createSettling();
-  const pause = createPause(
-    {
-      get: settings.get,
-      set: settings.set,
-      heard(id) {
-        if (id === 'sound') audio.sample();
-      },
-    },
-    {
-      resume: () => send({ type: 'Resume', at: now() }),
-      replay: () => send({ type: 'Replay', at: now() }),
-      forfeit: () => send({ type: 'Forfeit' }),
-    }
-  );
+  const pause = createPause(settingsPort(settings, audio), {
+    resume: () => send({ type: 'Resume', at: now() }),
+    replay: () => send({ type: 'Replay', at: now() }),
+    forfeit: () => send({ type: 'Forfeit' }),
+  });
   const veil = createVeil();
 
   function act(f: RaceEffect) {

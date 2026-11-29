@@ -35,6 +35,7 @@ import {
 } from '../../src/app/race-screen.ts';
 import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
 import { SETTLE } from '../../src/app/race-scene.ts';
+import { settingsPort } from '../../src/app/settings-port.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 import type { Sea } from './plan.ts';
 import { raceSetup } from './race-setup.ts';
@@ -127,20 +128,11 @@ export async function bench({
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) send({ type: 'Pause', tapped: false });
   });
-  const pause = createPause(
-    {
-      get: settings.get,
-      set: settings.set,
-      heard(id) {
-        if (id === 'sound') audio.sample();
-      },
-    },
-    {
-      resume: () => send({ type: 'Resume', at: now() }),
-      replay: () => send({ type: 'Replay', at: now() }),
-      forfeit: () => send({ type: 'Forfeit' }),
-    }
-  );
+  const pause = createPause(settingsPort(settings, audio), {
+    resume: () => send({ type: 'Resume', at: now() }),
+    replay: () => send({ type: 'Replay', at: now() }),
+    forfeit: () => send({ type: 'Forfeit' }),
+  });
 
   function act(f: RaceEffect) {
     switch (f.type) {

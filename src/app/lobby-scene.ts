@@ -52,6 +52,7 @@ import { rolled } from '../planet/seeds.ts';
 import { loaded } from '../render/load.ts';
 import { begun, type Founded } from './launch.ts';
 import { mooredLoop } from './moored-loop.ts';
+import { settingsPort } from './settings-port.ts';
 import type { Services } from './services.ts';
 import type { Stage } from './stage.ts';
 import { painter } from './repaint.ts';
@@ -264,20 +265,11 @@ export function runLobby(
   const sponsors = createSponsors(port);
   const planet = createPlanet(port);
   const opponents = createOpponents(port);
-  const settingsScreen = createSettingsScreen(
-    {
-      get: settings.get,
-      set: settings.set,
-      heard(id) {
-        if (id === 'sound') audio.sample();
-      },
-    },
-    {
-      seed: world.career.seed,
-      newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
-      forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
-    }
-  );
+  const settingsScreen = createSettingsScreen(settingsPort(settings, audio), {
+    seed: world.career.seed,
+    newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
+    forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
+  });
   const said = document.createElement('div');
   said.className = 'said-host';
   said.style.cssText =
