@@ -271,9 +271,20 @@ const NO_WALL_TIME = {
 };
 
 const MODULE_STATE_IN = [
+  'src/planet/cells.ts',
   'src/planet/land/terrain-grid.ts',
+  'src/planet/sky/sun.ts',
+  'src/planet/world.ts',
+  'src/play/camera-shake.ts',
+  'src/play/lobby-camera.ts',
+  'src/play/sinking.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',
+  'src/render/ship/motion.ts',
+  'src/render/ship/mount.ts',
+  'src/sim/fixed-step.ts',
+  'src/sim/grounding.ts',
+  'src/sim/pose.ts',
   'src/ui/base/beats.ts',
   'src/ui/base/clock.ts',
   'src/ui/base/page.ts',
@@ -282,6 +293,8 @@ const MODULE_STATE_IN = [
   'src/ui/base/timers.ts',
   'src/ui/base/trace.ts',
   'src/ui/draw/ink.ts',
+  'src/ui/globe/globe.ts',
+  'src/ui/sea/disc.ts',
 ];
 
 const OTHER_SOURCES = {
