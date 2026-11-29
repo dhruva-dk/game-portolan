@@ -5,7 +5,6 @@ import {
   begin,
   clear,
   edge,
-  hooked,
   mirrorTo,
   save,
   snapshot,
@@ -54,7 +53,7 @@ export function startTrace(): void {
   );
   touches();
   Object.assign(window, {
-    portolan: Object.assign(hooked(), {
+    portolan: {
       log: (n = 200) => traced().slice(-n).join('\n'),
       audit: () => audit('console'),
       state: () => snapshot(false),
@@ -66,6 +65,6 @@ export function startTrace(): void {
           localStorage.setItem(TRACE.mirror, on ? '1' : '0');
         } catch {}
       },
-    }),
+    },
   });
 }

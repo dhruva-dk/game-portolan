@@ -24,7 +24,7 @@ import { settingsCalls } from './settings-calls.ts';
 import type { Services } from './services.ts';
 import { painter } from './repaint.ts';
 import type { SaveQueue } from './save.ts';
-import { expose, trace } from '../ui/base/trace.ts';
+import { trace } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
 import { topOf } from './lobby-frames.ts';
 
@@ -145,8 +145,6 @@ export function runLobby(
     built: () => built,
   });
 
-  expose('redraw', () => redraw());
-  expose('career', () => JSON.stringify(now().career));
   present();
   if (now().nav.flow !== null) loaded('result flow');
 

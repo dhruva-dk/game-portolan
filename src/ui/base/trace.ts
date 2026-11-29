@@ -57,12 +57,6 @@ export function edge(key: string, value: unknown, data?: unknown): void {
   trace('edge', `${key} ${was ?? '-'} → ${now}`, data);
 }
 
-const hooks: Record<string, unknown> = {};
-
-export function expose(name: string, hook: (...args: never[]) => unknown) {
-  hooks[name] = hook;
-}
-
 export function watch(name: string, read: () => unknown, often = false) {
   watchers.set(name, { read, often });
 }
@@ -146,5 +140,3 @@ export function begin(mirrored: boolean): boolean {
   });
   return true;
 }
-
-export const hooked = () => hooks;
