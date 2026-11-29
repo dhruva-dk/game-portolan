@@ -89,6 +89,25 @@ test('the same setup on the same planet gives the same result, hash and all; ano
   assert.notEqual(other.hash, FIRST.hash);
 });
 
+test('four teams of two here, and five lone ships on another planet, sail to the hashes they always have', () => {
+  const four = short(11, { teams: 4 }),
+    lone = setupOf(23, { teams: 5, perTeam: 1 }),
+    there = watersAt(planetOf(8, landOf(8)));
+  const sail = (setup: MatchSetup, on: typeof waters) => {
+    const m = createMatch(setup, on);
+    while (!m.done) m.step(STILL);
+    return m.result();
+  };
+  const a = sail(four, waters),
+    b = sail(lone, there);
+  sound(four, a);
+  sound(lone, b);
+  assert.deepEqual(
+    [a.hash, b.hash, a.ships.length, b.ships.length],
+    ['0eb248d0', 'd503a4ce', 8, 5]
+  );
+});
+
 test("a ship's gun is its spec's from the first step to the last, and no gun is ever laid as loot", () => {
   const setup = short(SEED, {
       values: (ship) => valuesAt(50, KINDS[ship % KINDS.length]),
