@@ -186,3 +186,5 @@ export function createAudio(ground: (p: Vec3) => number) {
     },
   };
 }
+
+export type Audio = ReturnType<typeof createAudio>;
