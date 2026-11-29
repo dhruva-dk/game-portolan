@@ -1,7 +1,6 @@
 import { apply, newCareer, runPolicy } from './apply.ts';
 import type { Command, Livery, Role } from './commands.ts';
 import { matchSetup } from './fit.ts';
-import { perKind, type GunKind } from '../sim/gun-kinds.ts';
 import { TEAM_NAMES } from './names.ts';
 import { standInResult } from './standin.ts';
 import { YOURS, type CareerState, type Talk, type Terms } from './state.ts';
@@ -45,7 +44,7 @@ function approached(state: CareerState, roles: readonly Role[]) {
   return now;
 }
 
-export type Founding = { name?: string; livery?: Livery; emblem?: number };
+type Founding = { name?: string; livery?: Livery; emblem?: number };
 
 export function rehearsed(
   seed: string = REHEARSAL.seed,
@@ -95,25 +94,7 @@ export function owing(state: CareerState, balance: number): CareerState {
   };
 }
 
-export const gunned = (
-  state: CareerState,
-  levels: Partial<Record<GunKind, number>>
-): CareerState => ({
-  ...state,
-  teams: state.teams.map((t, i) =>
-    i === YOURS
-      ? {
-          ...t,
-          design: {
-            ...t.design,
-            guns: perKind((k) => levels[k] ?? t.design.guns[k]),
-          },
-        }
-      : t
-  ),
-});
-
-export type Haggle = 'refuse' | 'counter' | 'sign';
+type Haggle = 'refuse' | 'counter' | 'sign';
 
 const HEARD: Record<Haggle, Answer> = {
   refuse: 'refuses',
@@ -164,19 +145,3 @@ export const haggled = (
   id: number,
   plan: readonly Haggle[]
 ): CareerState => plan.reduce((now, want) => haggle(now, id, want), state);
-
-export function reported(state: CareerState, id: number): CareerState {
-  const applied = apply(state, { type: 'BuyReport', team: YOURS, person: id });
-  return applied.ok ? applied.state : state;
-}
-
-export function sponsored(state: CareerState, count: number): CareerState {
-  let now = state;
-  for (let n = 0; n < count; n++) {
-    const team = now.teams[YOURS],
-      slot = team.sponsors.findIndex((held) => held === null);
-    if (slot < 0 || team.offers.length === 0) break;
-    now = sent(now, { type: 'SignSponsor', team: YOURS, offer: 0, slot });
-  }
-  return now;
-}
