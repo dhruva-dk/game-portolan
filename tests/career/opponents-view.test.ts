@@ -16,7 +16,7 @@ import {
   opponentsView,
   teamSheetView,
 } from '../../src/career/views/opponents.ts';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('test', 0);

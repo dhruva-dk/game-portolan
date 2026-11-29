@@ -55,7 +55,7 @@ export const renewedRacesLeft = (racesLeft: number, seasons: number): number =>
 export const releaseCost = (wage: number, racesLeft: number): number =>
   Math.ceil(CONTRACTS.releaseShare * wage * racesLeft);
 
-export type Answer = 'signs' | 'counters' | 'refuses';
+type Answer = 'signs' | 'counters' | 'refuses';
 
 export function answerTo(score: number): Answer {
   if (score >= NEGOTIATION.signs) return 'signs';

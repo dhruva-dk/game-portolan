@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { YOURS, type CareerState } from '../../src/career/state.ts';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
 import { createLobbyStore } from '../../src/app/lobby-store.ts';
 import type { SaveQueue } from '../../src/app/save.ts';
 

@@ -29,7 +29,7 @@ import { NEGOTIATION } from '../../src/career/tuning.ts';
 import { reportCost } from '../../src/career/rules/knowledge.ts';
 import { stars } from '../../src/career/rules/person.ts';
 import { SCOUTING } from '../../src/career/tuning.ts';
-import { haggled, owing, rehearsed } from '../../src/career/staged.ts';
+import { haggled, owing, rehearsed } from '../../tools/career/staging.ts';
 import { talkWith } from '../../src/career/hiring/sign.ts';
 import { dealAfterRace } from '../../src/career/hiring/deal.ts';
 

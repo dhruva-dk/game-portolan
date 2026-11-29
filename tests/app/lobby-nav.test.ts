@@ -5,7 +5,7 @@ import type { Command } from '../../src/career/commands.ts';
 import { ROLES, type CareerState, type Role } from '../../src/career/state.ts';
 import { negotiationView } from '../../src/career/views/negotiation.ts';
 import { teamSheetView } from '../../src/career/views/opponents.ts';
-import { recorded, rehearsed } from '../../src/career/staged.ts';
+import { recorded, rehearsed } from '../../tools/career/staging.ts';
 import {
   navigate,
   type NavEvent,

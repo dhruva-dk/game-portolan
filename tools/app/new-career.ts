@@ -1,6 +1,6 @@
 import { runNewCareer } from '../../src/app/new-career-scene.ts';
 import { planetSeed } from '../../src/career/fit.ts';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../career/staging.ts';
 import { seedOf } from '../../src/planet/seeds.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
 import { FIXED_PLANET, lobbyAt } from './career-screens.ts';

@@ -12,7 +12,7 @@ import {
 } from '../../src/app/launch.ts';
 import { sailOrders } from '../../src/career/views/lobby.ts';
 import { resultView } from '../../src/career/views/result.ts';
-import { recorded, rehearsed } from '../../src/career/staged.ts';
+import { recorded, rehearsed } from '../../tools/career/staging.ts';
 
 const options = {
   seed: 'harbor',

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEMO, demoCareer, demoRace, stageDemo } from '../../src/app/demo.ts';
-import { haggled } from '../../src/career/staged.ts';
+import { haggled } from '../../tools/career/staging.ts';
 import { BACKUP_KEY, CAREER_KEY, memoryStore } from '../../src/app/save.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { standingOf } from '../../src/career/rules/standing.ts';
@@ -13,7 +13,9 @@ import { closedBy } from '../../src/sim/storm.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 import { waters } from '../sim/small.ts';
 
-const career = demoCareer();
+const staged = demoCareer();
+if (staged === null) throw new Error('the demo career was refused');
+const career = staged;
 
 test('the demo opens in the lobby before race 6 of season 1, the team 21st of 40', () => {
   assert.equal(career.phase, 'lobby');

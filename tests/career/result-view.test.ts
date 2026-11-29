@@ -17,7 +17,7 @@ import {
   type ResultView,
 } from '../../src/career/views/result.ts';
 import { standInResult } from '../../src/career/standin.ts';
-import { owing, recorded, rehearsed } from '../../src/career/staged.ts';
+import { owing, recorded, rehearsed } from '../../tools/career/staging.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('test', 0);

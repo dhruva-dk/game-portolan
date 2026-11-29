@@ -6,7 +6,7 @@ import type { CareerState, Sponsor, Team } from '../../src/career/state.ts';
 import { updateTeam } from '../../src/career/change.ts';
 import { SPONSORS } from '../../src/career/tuning.ts';
 import { sponsorsView } from '../../src/career/views/sponsors.ts';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('sponsors', 0);

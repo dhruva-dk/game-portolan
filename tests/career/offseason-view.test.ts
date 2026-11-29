@@ -25,7 +25,7 @@ import {
   type WinterView,
 } from '../../src/career/views/offseason.ts';
 import { paperView } from '../../src/career/views/paper.ts';
-import { recorded, rehearsed } from '../../src/career/staged.ts';
+import { recorded, rehearsed } from '../../tools/career/staging.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('test', 0);

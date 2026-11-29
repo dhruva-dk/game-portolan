@@ -20,7 +20,7 @@ import { BUILD, REPAINT } from '../../src/career/tuning.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
 import { paintView } from '../../src/career/views/paint.ts';
 import { shipView } from '../../src/career/views/ship.ts';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
 
 const YOURS = 0;
 const FRESH = rehearsed('ship', 0);

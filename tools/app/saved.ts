@@ -1,6 +1,6 @@
 import { BACKUP_KEY, CAREER_KEY, indexedStore } from '../../src/app/save.ts';
 import { apply } from '../../src/career/apply.ts';
-import { owing, recorded, rehearsed } from '../../src/career/staged.ts';
+import { owing, recorded, rehearsed } from '../career/staging.ts';
 import type { CareerState } from '../../src/career/state.ts';
 import { sailOrders } from '../../src/career/views/lobby.ts';
 import { number, params } from './params.ts';

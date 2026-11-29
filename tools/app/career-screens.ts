@@ -2,13 +2,15 @@ import { runLobby } from '../../src/app/lobby-scene.ts';
 import { memoryStore, saveQueue } from '../../src/app/save.ts';
 import { planetSeed } from '../../src/career/fit.ts';
 import {
+  gunned,
   haggled,
   owing,
   recorded,
   rehearsed,
+  reported,
+  sponsored,
   wintered,
-} from '../../src/career/staged.ts';
-import { gunned, reported, sponsored } from '../career/staging.ts';
+} from '../career/staging.ts';
 import {
   ROLES,
   YOURS,

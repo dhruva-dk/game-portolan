@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rehearsed } from '../../src/career/staged.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
 import {
   SAID,
   GUIDE_LINES,

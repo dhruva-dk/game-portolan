@@ -4,7 +4,7 @@ import { healRating, planetName, stormRating } from '../../src/career/fit.ts';
 import { RACE_RATINGS } from '../../src/career/tuning.ts';
 import { lobbyView } from '../../src/career/views/lobby.ts';
 import { planetView } from '../../src/career/views/planet.ts';
-import { rehearsed, wintered } from '../../src/career/staged.ts';
+import { rehearsed, wintered } from '../../tools/career/staging.ts';
 
 test('the planet of the next race with its ratings out of five stars', () => {
   for (const races of [0, 1, 6]) {
