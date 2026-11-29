@@ -102,5 +102,3 @@ export function createReferee(game: Table) {
     },
   };
 }
-
-export type Referee = ReturnType<typeof createReferee>;
