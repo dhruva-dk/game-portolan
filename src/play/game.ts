@@ -5,19 +5,12 @@ import {
   type WaterCharts,
   watersFrom,
 } from '../sim/depths.ts';
-import {
-  createMatch,
-  fixedClock,
-  type Helm,
-  type Match,
-  type ShipState,
-  STEP,
-} from '../sim/engine.ts';
+import { createMatch, fixedClock, STEP } from '../sim/engine.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import { RIDE } from '../sim/tuning.ts';
-import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
+import type { Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
@@ -44,7 +37,6 @@ import {
   gameStateAt,
   handed,
   handsIn,
-  withHeldHelm,
   launched,
   lookFrom,
   restarted,
@@ -61,7 +53,7 @@ import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
 
-export interface Afloat {
+interface GameParts {
   readonly sea: ReturnType<typeof createSwell>;
   readonly state: PlayState;
 }
@@ -72,7 +64,7 @@ export function mooredAt(
   charts: WaterCharts,
   start: { at: Vec3; bearing: number },
   moored: ShipValues
-): Afloat {
+): GameParts {
   const sea = createSwell(anchors, world.planet.height, world.climate.seaWind, {
     shortest: RIDE.shortest,
   });
@@ -88,7 +80,7 @@ export function mooredAt(
 
 export function createGame(
   world: World,
-  { sea, state }: Afloat,
+  { sea, state }: GameParts,
   start: { at: Vec3; bearing: number },
   moored: ShipValues
 ) {
@@ -181,11 +173,7 @@ export function createGame(
       const time = clock(stops.update(dt));
       for (let i = 0; i < time.steps; i++) {
         const v = state.mine();
-        const helm = !v
-          ? stopped()
-          : g.held
-            ? g.held(v.ship)
-            : helmOf(hands.stick, chase.axes);
+        const helm = v ? helmOf(hands.stick, chase.axes) : stopped();
         state.step(handsOf(helm, chase.sight(), g.down, !!v));
         g = handed(g);
       }
@@ -252,8 +240,6 @@ export function createGame(
       ),
     sinkings: state.sinkings,
     forfeit: () => state.sink(PLAYER, null),
-    sink: state.sink,
-    match: state.match,
     share: () => state.share(PLAYER),
     ships: state.ships,
     alive: state.alive,
@@ -275,21 +261,10 @@ export function createGame(
     start(
       setup: MatchSetup,
       liveries: readonly Livery[],
-      berthed?: MatchBerths,
-      place?: (m: Match) => void
+      berthed?: MatchBerths
     ) {
-      restart(state.start(setup, teamLook(setup, liveries), berthed, place));
+      restart(state.start(setup, teamLook(setup, liveries), berthed));
       g = launched(g);
-    },
-    startPlaced(
-      setup: MatchSetup,
-      place: (m: Match, from: { at: Vec3; bearing: number }) => void,
-      looks: readonly Look[]
-    ) {
-      restart(state.startPlaced(setup, place, looks));
-    },
-    holdHelm(helm: (s: ShipState) => Helm) {
-      g = withHeldHelm(g, helm);
     },
     anchor() {
       restart(state.anchor(start), true);

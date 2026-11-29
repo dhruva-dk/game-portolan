@@ -1,5 +1,4 @@
 import { R, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
-import type { Helm, ShipState } from '../sim/engine.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { Ending } from './ending-camera.ts';
@@ -20,7 +19,6 @@ export interface GameState {
   readonly ended: number;
   readonly last: ShipPose;
   readonly arrival: number | null;
-  readonly held: ((s: ShipState) => Helm) | null;
   readonly anchored: boolean;
   readonly answered: number;
 }
@@ -46,7 +44,6 @@ export const gameStateAt = (start: {
     up: start.at,
   },
   arrival: null,
-  held: null,
   anchored: false,
   answered: 0,
 });
@@ -62,7 +59,6 @@ export const restarted = (
   ended: 0,
   anchored,
   answered: lastDeed ?? g.answered,
-  held: null,
   arrival: null,
   last: pose,
 });
@@ -77,7 +73,6 @@ export const handsIn = (g: GameState, read: Thumbs): Thumbs =>
 
 export const touched = (g: GameState, hands: Thumbs): GameState => ({
   ...g,
-  held: hands.stick || hands.look.held ? null : g.held,
   down: pressed(g.down, hands),
 });
 
@@ -124,8 +119,3 @@ export const viewed = (g: GameState, next: View): GameState => ({
   ended: next.end !== g.view.end ? 0 : g.ended,
   view: next,
 });
-
-export const withHeldHelm = (
-  g: GameState,
-  helm: (s: ShipState) => Helm
-): GameState => ({ ...g, held: helm });

@@ -194,34 +194,13 @@ export function createState(
     sinkings: () => view().sinkings(),
     sinking: (id: number) => view().sinking(id),
     ships: () => view().ships(),
-    match: () => match,
     start(
       setup: MatchSetup,
       look: (id: number) => Look,
-      berthed?: MatchBerths,
-      place?: (m: Match) => void
+      berthed?: MatchBerths
     ): ShipPose {
       next((w) => race(setup, { ...w, berthed }));
-      place?.(match);
       outfitted(look);
-      return view().after(PLAYER)!;
-    },
-    startPlaced(
-      setup: MatchSetup,
-      place: (m: Match, from: { at: Vec3; bearing: number }) => void,
-      looks: readonly Look[]
-    ): ShipPose {
-      next((w) => race(setup, w));
-      place(match, start);
-      clearedFor(false);
-      parts = {
-        ...parts,
-        dressing: dressed(parts.dressing, PLAYER, ownLook(parts.dressing)),
-      };
-      looks.forEach(
-        (look, i) =>
-          (parts = { ...parts, dressing: dressed(parts.dressing, i + 1, look) })
-      );
       return view().after(PLAYER)!;
     },
     sink(id: number, by: number | null) {

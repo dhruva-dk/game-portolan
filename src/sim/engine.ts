@@ -26,7 +26,6 @@ export type Match = {
   readonly done: boolean;
   result(): MatchResult;
   readonly view: MatchView;
-  readonly state: SimState;
 };
 
 function courseOf(setup: MatchSetup, depth: (p: Vec3) => number): Course {
@@ -61,7 +60,6 @@ function played(
       return (s.tally ?? createTally(by, [])).result(standingOf(s));
     },
     view,
-    state: s,
   };
   begin(s);
   return match;

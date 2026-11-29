@@ -8,7 +8,6 @@ import {
   gameStateAt,
   handed,
   handsIn,
-  withHeldHelm,
   launched,
   lookFrom,
   restarted,
@@ -19,7 +18,7 @@ import {
   viewed,
 } from '../../src/play/game-state.ts';
 import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
-import { UNPRESSED, stopped } from '../../src/play/orders.ts';
+import { UNPRESSED } from '../../src/play/orders.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { R, type Vec3 } from '../../src/math/sphere.ts';
 
@@ -52,20 +51,16 @@ test('a new game stands at the start at the helm, nothing pressed, not yet ancho
 });
 
 test('restarting puts the player back at the helm on the new pose, answered up to the last deed, and anchored only if asked', () => {
-  const g = withHeldHelm(
-    viewed(endedBy(gameStateAt(start), 3), {
-      watch: 2,
-      hands: false,
-      look: false,
-      end: 'sunk',
-    }),
-    stopped
-  );
+  const g = viewed(endedBy(gameStateAt(start), 3), {
+    watch: 2,
+    hands: false,
+    look: false,
+    end: 'sunk',
+  });
   const at = restarted(g, pose, true, 9);
   assert.equal(at.last, pose);
   assert.equal(at.view.watch, PLAYER);
   assert.equal(at.ended, 0);
-  assert.equal(at.held, null);
   assert.equal(at.answered, 9);
   assert.equal(at.anchored, true);
   assert.equal(steering(at), false);
@@ -88,12 +83,9 @@ test('at the start of a race the player arrives: no steering, no answers, until 
   assert.equal(lookFrom(g, pushing, IDLE), pushing.look);
 });
 
-test('touching the stick lets go of a held helm and holds the presses until they are handed to steps', () => {
-  let g = withHeldHelm(gameStateAt(start), stopped);
-  g = touched(g, { ...IDLE, fire: true });
-  assert.equal(g.held, stopped);
+test('touching holds the presses until they are handed to steps', () => {
+  let g = touched(gameStateAt(start), { ...IDLE, fire: true });
   g = touched(g, pushing);
-  assert.equal(g.held, null);
   assert.deepEqual(g.down, { fire: true, heal: 1, gust: false });
   g = handed(g);
   assert.deepEqual(g.down, { fire: true, heal: null, gust: false });
