@@ -10,13 +10,11 @@ import {
   createOrbit,
   flight,
   focal,
-  project,
   seenRadius,
   sightOf,
   spaceEye,
-  type Seen,
-  type Sight,
 } from '../globe/globe.ts';
+import { project, type Seen, type Sight } from '../globe/sight.ts';
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, WASH, alpha, glyph, slip, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';

@@ -121,7 +121,7 @@ const BOXES = {
       'speech-bubble.ts',
       'stepper.ts',
     ],
-    'ui/globe': ['globe.ts', 'storm-rings.ts'],
+    'ui/globe': ['globe.ts', 'sight.ts', 'storm-rings.ts'],
   },
   app: {
     math: ['scalar.ts', 'sphere.ts'],
@@ -282,7 +282,7 @@ const MODULE_STATE_IN = [
   'src/ui/base/timers.ts',
   'src/ui/base/trace.ts',
   'src/ui/draw/ink.ts',
-  'src/ui/globe/globe.ts',
+  'src/ui/globe/sight.ts',
   'src/ui/sea/disc.ts',
 ];
 

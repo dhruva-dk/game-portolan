@@ -24,6 +24,7 @@ import {
   wayIn,
 } from './storm-rings.ts';
 import type { Coast } from './coasts.ts';
+import { project, type Seen, type Sight } from './sight.ts';
 import { GLYPHS, stormMark } from '../draw/glyphs.ts';
 import { clock } from '../base/time-text.ts';
 import {
@@ -119,17 +120,6 @@ const under = (t: Spin): Vec3 => [
   -Math.cos(t.lat) * Math.sin(t.lon),
 ];
 
-export interface Sight {
-  at: Vec3;
-  c: Vec3;
-  right: Vec3;
-  up: Vec3;
-  f: number;
-  cx: number;
-  cy: number;
-  d: number;
-}
-
 interface Layout {
   w: number;
   h: number;
@@ -176,26 +166,6 @@ function eyeFor(t: Spin, d: number, l: Layout): Sight {
     cy: l.y,
     d,
   };
-}
-
-export interface Seen {
-  x: number;
-  y: number;
-  facing: number;
-}
-const toward: [number, number, number] = [0, 0, 0];
-
-export function project(e: Sight, q: Vec3, out: Seen): Seen {
-  const n = length(q),
-    s = R / n;
-  toward[0] = q[0] * s - e.at[0];
-  toward[1] = q[1] * s - e.at[1];
-  toward[2] = q[2] * s - e.at[2];
-  const z = -dot(toward, e.c);
-  out.x = e.cx + (e.f * dot(toward, e.right)) / z;
-  out.y = e.cy - (e.f * dot(toward, e.up)) / z;
-  out.facing = (dot(q, e.c) / n) * e.d - 1;
-  return out;
 }
 
 export const focal = (radius: number) =>
