@@ -141,15 +141,14 @@ export function likeness(
   const S = banded(spectrum(sea), band),
     dk = (2 * Math.PI) / L;
   const all: [number, number, number][] = [];
-  let total = 0;
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const kx = (x - N / 2) * dk,
         kz = (y - N / 2) * dk;
       const s = (S(kx, kz) + S(-kx, -kz)) / 2;
       if (s > 0) all.push([kx, kz, s]);
-      total += s;
     }
+  const total = all.reduce((sum, [, , s]) => sum + s, 0);
   const top = all.sort((a, b) => b[2] - a[2]).slice(0, modes);
   return (x, z) => {
     let sum = 0;
@@ -206,15 +205,17 @@ export function normalQuantile(p: number): number {
   );
 }
 
-function normals(seed: number) {
-  let s = seed >>> 0;
-  const uniform = () => {
-    s = (s + MULBERRY_STEP) >>> 0;
-    return (mulberry(s) + 0.5) / WORD_RANGE;
-  };
-  return () =>
-    Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+interface Draw {
+  s: number;
 }
+
+function uniform(d: Draw): number {
+  d.s = (d.s + MULBERRY_STEP) >>> 0;
+  return (mulberry(d.s) + 0.5) / WORD_RANGE;
+}
+
+const gauss = (d: Draw): number =>
+  Math.sqrt(-2 * Math.log(uniform(d))) * Math.cos(2 * Math.PI * uniform(d));
 
 export function initialSpectrum(
   N: number,
@@ -225,13 +226,13 @@ export function initialSpectrum(
 ): Float32Array {
   const S = banded(spectrum(sea), band),
     dk = (2 * Math.PI) / L,
-    gauss = normals(seed);
+    draw: Draw = { s: seed >>> 0 };
   const h0 = new Float64Array(N * N * 2);
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const a = (dk * Math.sqrt(S((x - N / 2) * dk, (y - N / 2) * dk))) / 2;
-      h0[(y * N + x) * 2] = gauss() * a;
-      h0[(y * N + x) * 2 + 1] = gauss() * a;
+      h0[(y * N + x) * 2] = gauss(draw) * a;
+      h0[(y * N + x) * 2 + 1] = gauss(draw) * a;
     }
   const out = new Float32Array(N * N * RGBA);
   for (let y = 0; y < N; y++)
