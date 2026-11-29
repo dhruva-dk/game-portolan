@@ -4,7 +4,8 @@ import { STEP } from '../../src/sim/fixed-step.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
 import { hurtShip, shoot } from '../play/debug.ts';
-import { bench, seaParts } from './bench.ts';
+import { bench, seaParts, type Played } from './bench.ts';
+import type { Snapshot } from '../../src/render/snapshot.ts';
 import { demoShips } from './demo-ships.ts';
 import { room } from './fly-over.ts';
 import { asked, damage, number, params, safeArea } from './params.ts';
@@ -18,6 +19,33 @@ import {
   stageSea,
   winPlayerShip,
 } from './sea-staging.ts';
+
+interface Scripted {
+  readonly p: Played;
+  readonly timed: readonly { at: number; hands: Partial<Thumbs> }[];
+  readonly ends: readonly { at: number; act: () => void }[];
+  readonly paused: boolean;
+  readonly slow: number;
+  readonly fireAt: number;
+  readonly held: number;
+  drawn: number;
+}
+
+function scripted(sc: Scripted, real: number): Snapshot {
+  const { p, drawn } = sc,
+    dt = sc.paused ? 0 : real * sc.slow,
+    frame = p.next(dt);
+  for (const t of sc.timed)
+    if (drawn <= t.at && drawn + dt > t.at)
+      p.game.step(STEP, { ...IDLE, ...t.hands });
+  if (sc.held > 0 && drawn > sc.fireAt && drawn <= sc.fireAt + sc.held)
+    p.game.step(0, { ...IDLE, fire: true });
+  for (const e of sc.ends) if (drawn <= e.at && drawn + dt > e.at) e.act();
+  if (params().has('race') && Math.floor(drawn + dt) > Math.floor(drawn))
+    document.body.dataset.race = JSON.stringify(p.game.status().race);
+  sc.drawn += dt;
+  return frame;
+}
 
 export function sea(setup: Plan['setup']): Plan {
   return {
@@ -118,21 +146,17 @@ export function sea(setup: Plan['setup']): Plan {
           : []),
       ];
       if (damage && !(number('worn', 0) > 0)) p.wear(damage);
-      let drawn = 0;
-      s.draw((real) => {
-        const dt = paused ? 0 : real * slow,
-          frame = p.next(dt);
-        for (const t of timed)
-          if (drawn <= t.at && drawn + dt > t.at)
-            p.game.step(STEP, { ...IDLE, ...t.hands });
-        if (held > 0 && drawn > fireAt && drawn <= fireAt + held)
-          p.game.step(0, { ...IDLE, fire: true });
-        for (const e of ends) if (drawn <= e.at && drawn + dt > e.at) e.act();
-        if (params().has('race') && Math.floor(drawn + dt) > Math.floor(drawn))
-          document.body.dataset.race = JSON.stringify(p.game.status().race);
-        drawn += dt;
-        return frame;
-      }, p.drawn);
+      const sc: Scripted = {
+        p,
+        timed,
+        ends,
+        paused,
+        slow,
+        fireAt,
+        held,
+        drawn: 0,
+      };
+      s.draw((real) => scripted(sc, real), p.drawn);
     },
   };
 }

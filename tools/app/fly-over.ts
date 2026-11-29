@@ -10,6 +10,7 @@ import {
 } from '../../src/math/sphere.ts';
 import type { DressedShip } from '../play/debug.ts';
 import type {
+  Eye,
   ShipDraw,
   Snapshot,
   StormDraw,
@@ -22,6 +23,28 @@ import { demoShips } from './demo-ships.ts';
 import type { Plan, Stage } from './plan.ts';
 import { RACE_STORM } from './race-setup.ts';
 import { FLEET_SIZE } from '../../src/sim/tuning.ts';
+
+interface Flown {
+  readonly fly: (dt: number) => Eye;
+  readonly storm: (seconds: number) => StormDraw;
+  readonly ships: ShipDraw[];
+  clock: number;
+}
+
+function flown(f: Flown, dt: number): Snapshot {
+  const eye = f.fly(dt);
+  f.clock += dt;
+  return {
+    eye,
+    clock: f.clock,
+    storm: f.storm(f.clock),
+    ships: f.ships,
+    own: null,
+    balls: [],
+    loot: [],
+    blasts: [],
+  };
+}
 
 function flyer(
   element: HTMLElement,
@@ -68,21 +91,8 @@ function flyer(
     gun: armed(i, o),
     wear: damage?.wear ?? 0,
   }));
-  let clock = 0;
-  return (dt: number): Snapshot => {
-    const eye = fly(dt);
-    clock += dt;
-    return {
-      eye,
-      clock,
-      storm: storm(clock),
-      ships,
-      own: null,
-      balls: [],
-      loot: [],
-      blasts: [],
-    };
-  };
+  const f: Flown = { fly, storm, ships, clock: 0 };
+  return (dt: number): Snapshot => flown(f, dt);
 }
 
 export const room = () => Math.max(FLEET_SIZE.most, number('ships', 0) + 1);

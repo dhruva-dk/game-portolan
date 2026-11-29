@@ -123,37 +123,36 @@ const seedFor = (jacket: number, shades: number) => {
 const placed = (markup: string, x: number, y: number) =>
   `<g transform="translate(${x} ${y})">${markup}</g>`;
 
-function portraits() {
+export function portraits(): string {
   let s = figure(14, 12, `small, ${SMALL} units`, 9, { anchor: 'start' });
-  SHADES.forEach((shades, row) => {
+  s += SHADES.map((shades, row) => {
     const y = 20 + row * (SMALL + 4);
-    s += figure(14, y + SMALL / 2, shades, 8, { anchor: 'start' });
-    JACKETS.forEach((_, col) => {
-      s += placed(
-        portrait(seedFor(col, row), SMALL),
-        56 + col * (SMALL + 4),
-        y
-      );
-    });
-  });
-  s += figure(14, 222, `card, ${CARD} units`, 9, { anchor: 'start' });
-  SHADES.forEach((shades, i) => {
-    for (const [row, jacket] of [0, 7].entries()) {
-      const x = 14 + i * (CARD + 6),
-        y = 230 + row * (CARD + 4);
-      s += placed(
-        portrait(seedFor((jacket + i) % JACKETS.length, i), CARD),
-        x,
-        y
-      );
-    }
-    s += figure(
-      14 + i * (CARD + 6) + CARD / 2,
-      230 + 2 * (CARD + 4) + 4,
-      shades,
-      8
+    return (
+      figure(14, y + SMALL / 2, shades, 8, { anchor: 'start' }) +
+      JACKETS.map((_, col) =>
+        placed(portrait(seedFor(col, row), SMALL), 56 + col * (SMALL + 4), y)
+      ).join('')
     );
-  });
+  }).join('');
+  s += figure(14, 222, `card, ${CARD} units`, 9, { anchor: 'start' });
+  s += SHADES.map(
+    (shades, i) =>
+      [0, 7]
+        .map((jacket, row) =>
+          placed(
+            portrait(seedFor((jacket + i) % JACKETS.length, i), CARD),
+            14 + i * (CARD + 6),
+            230 + row * (CARD + 4)
+          )
+        )
+        .join('') +
+      figure(
+        14 + i * (CARD + 6) + CARD / 2,
+        230 + 2 * (CARD + 4) + 4,
+        shades,
+        8
+      )
+  ).join('');
   s += figure(540, 222, 'Uncle', 9, { anchor: 'start' });
   s += placed(standInPortrait(CARD), 540, 230);
   s += slip(540, 316, 34, 34) + placed(standInPortrait(SMALL), 543, 319);
