@@ -42,7 +42,7 @@ import {
   uid,
 } from '../draw/ink.ts';
 import { rhumbs } from '../draw/marks.ts';
-import { dragged, onTap } from '../base/touch.ts';
+import { dragged, onTap, eventTime } from '../base/touch.ts';
 import {
   insets,
   onResize,
@@ -294,7 +294,7 @@ export function createOrbit(
 
   root.addEventListener('pointerdown', (e) => {
     root.setPointerCapture(e.pointerId);
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: eventTime(e) });
     tap =
       fingers.size === 1
         ? { id: e.pointerId, x: e.clientX, y: e.clientY }
@@ -307,7 +307,7 @@ export function createOrbit(
     if (tap && dragged(tap.x, tap.y, e.clientX, e.clientY)) tap = null;
     if (fingers.size === 1 && !tap) {
       const moved = carry(e.clientX - f.x, e.clientY - f.y),
-        s = Math.max(0.004, (e.timeStamp - f.t) / 1000);
+        s = Math.max(0.004, (eventTime(e) - f.t) / 1000);
       spin.vLon = spin.vLon * 0.5 + (moved.lon / s) * 0.5;
       spin.vLat = spin.vLat * 0.5 + (moved.lat / s) * 0.5;
     } else if (fingers.size === 2) {
@@ -320,13 +320,13 @@ export function createOrbit(
     }
     f.x = e.clientX;
     f.y = e.clientY;
-    f.t = e.timeStamp;
+    f.t = eventTime(e);
   });
   const lift = (e: PointerEvent) => {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     fingers.delete(e.pointerId);
-    if (e.timeStamp - f.t > 80 || fingers.size) spin.vLat = spin.vLon = 0;
+    if (eventTime(e) - f.t > 80 || fingers.size) spin.vLat = spin.vLon = 0;
     if (tap && tap.id === e.pointerId && e.type === 'pointerup')
       o.tap?.(tap.x, tap.y);
     tap = null;

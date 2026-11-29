@@ -282,11 +282,7 @@ const MODULE_STATE_IN = [
 const OTHER_SOURCES = {
   timeStamp: {
     why: 'Pointer events carry their own time',
-    in: [
-      'src/ui/base/touch.ts',
-      'src/ui/globe/globe.ts',
-      'src/ui/widgets/list.ts',
-    ],
+    in: ['src/ui/base/touch.ts'],
   },
   currentTime: {
     why: 'The audio context keeps the sample clock',

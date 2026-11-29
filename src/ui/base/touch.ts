@@ -3,6 +3,8 @@ import { nameOf, trace } from './trace.ts';
 
 const TAP = 8;
 
+export const eventTime = (e: Event) => e.timeStamp;
+
 export const dragged = (x0: number, y0: number, x1: number, y1: number) =>
   Math.hypot(x1 - x0, y1 - y0) > TAP;
 
@@ -48,21 +50,21 @@ export function onDrag(
     e.stopPropagation();
     if (id !== -1) return;
     el.setPointerCapture(e.pointerId);
-    [id, x, y, t] = [e.pointerId, e.clientX, e.clientY, e.timeStamp];
+    [id, x, y, t] = [e.pointerId, e.clientX, e.clientY, eventTime(e)];
     trace('tap', `fired drag ${nameOf(el)}`);
     drag.move(0, 0, 0);
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
-    drag.move(e.clientX - x, e.clientY - y, e.timeStamp - t);
-    [x, y, t] = [e.clientX, e.clientY, e.timeStamp];
+    drag.move(e.clientX - x, e.clientY - y, eventTime(e) - t);
+    [x, y, t] = [e.clientX, e.clientY, eventTime(e)];
   });
   for (const end of ['pointerup', 'pointercancel'] as const)
     el.addEventListener(end, (e) => {
       if (e.pointerId !== id) return;
       e.stopPropagation();
       id = -1;
-      drag.lift(e.timeStamp - t);
+      drag.lift(eventTime(e) - t);
     });
 }
 

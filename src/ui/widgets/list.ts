@@ -1,6 +1,6 @@
 import { MOTION, SPACE } from '../base/tokens.ts';
 import { INK, r2 } from '../draw/ink.ts';
-import { dragged } from '../base/touch.ts';
+import { dragged, eventTime } from '../base/touch.ts';
 import { viewport } from '../base/page.ts';
 import { now } from '../base/clock.ts';
 import { cancel, later, loop } from '../base/timers.ts';
@@ -122,7 +122,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
       held = e.pointerId;
       moving = false;
       from = { x: e.clientX, y: e.clientY };
-      last = e.timeStamp;
+      last = eventTime(e);
       raw = y;
       samples = [];
     },
@@ -141,13 +141,13 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
           down.classList.remove('down')
         );
         from = { x: e.clientX, y: e.clientY };
-        last = e.timeStamp;
+        last = eventTime(e);
         return;
       }
       const dy = (e.clientY - from.y) / viewport().k,
-        ms = Math.max(1, e.timeStamp - last);
+        ms = Math.max(1, eventTime(e) - last);
       from = { x: e.clientX, y: e.clientY };
-      last = e.timeStamp;
+      last = eventTime(e);
       raw -= dy;
       y = pulled(raw, most(), box.h);
       samples.push({ dy: -dy, ms });
@@ -166,7 +166,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
       return;
     }
     moving = false;
-    v = flung(samples, e.timeStamp - last);
+    v = flung(samples, eventTime(e) - last);
     run();
   };
   el.addEventListener('pointerup', lift, true);
