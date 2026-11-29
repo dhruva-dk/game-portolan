@@ -55,6 +55,9 @@ const due = (s: GuideState) =>
 
 export const waiting = (s: GuideState) => s.up !== null || due(s);
 
+const beat = (due: number, at: number) =>
+  due + chain * (Math.floor(Math.max(0, at - due) / chain) + 1);
+
 const hushed = (s: GuideState, at: number): GuideState =>
   s.up === null ? s : { ...s, up: null, rest: at + chain, next: at + chain };
 
@@ -111,7 +114,9 @@ export function guided(s: GuideState, e: GuideEvent): Guided {
       return closed(s, e.at);
     case 'Ticked': {
       const seen = looked({ ...s, next: null }, e.at, e.look);
-      const next = waiting(seen.state) ? e.at + chain : seen.state.next;
+      const next =
+        seen.state.next ??
+        (waiting(seen.state) ? beat(s.next ?? e.at, e.at) : null);
       return { state: { ...seen.state, next }, marked: seen.marked };
     }
     case 'Replay': {

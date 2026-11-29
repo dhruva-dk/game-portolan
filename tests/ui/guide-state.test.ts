@@ -75,6 +75,40 @@ test('on the look the first unseen line whose anchor stands still is said', () =
   assert.equal(state.next, 2 * chain);
 });
 
+test('looks keep their beat: a look seen a frame late does not put the next one later', () => {
+  const moving: Look = () => 'moving';
+  const { state } = run(
+    startGuide(),
+    heard([welcome], 0),
+    ticked(chain + 15, moving),
+    ticked(2 * chain + 30, moving)
+  );
+  assert.equal(showing(state), null);
+  assert.equal(state.next, 3 * chain);
+});
+
+test('looks missed while no frames came are skipped, not caught up', () => {
+  const moving: Look = () => 'moving';
+  const { state } = run(
+    startGuide(),
+    heard([welcome], 0),
+    ticked(5 * chain + 30, moving)
+  );
+  assert.equal(state.next, 6 * chain);
+});
+
+test('a line hushed on a late look rests a whole chain from that look', () => {
+  const { state } = run(
+    startGuide(),
+    heard([welcome], 0),
+    ticked(chain),
+    ticked(2 * chain + 15, nowhere)
+  );
+  assert.equal(showing(state), null);
+  assert.equal(state.next, 3 * chain + 15);
+  assert.equal(state.rest, 3 * chain + 15);
+});
+
 test('a seen line, or one with no anchor, is passed over', () => {
   const { state } = run(
     startGuide(),
