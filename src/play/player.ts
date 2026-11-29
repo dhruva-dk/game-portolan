@@ -1,173 +1,23 @@
-import { FELT } from './tuning.ts';
-import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
-import { GUST_METER, HEAL } from '../sim/tuning.ts';
-import type { Vec3 } from '../math/sphere.ts';
-
-export interface Thumbs {
-  stick: { x: number; y: number; center: [number, number] | null } | null;
-  look: { x: number; y: number; held: boolean };
-  fire: boolean;
-  heal: number | null;
-  gust: boolean;
-}
-
-export const IDLE: Thumbs = {
-  stick: null,
-  look: { x: 0, y: 0, held: false },
-  fire: false,
-  heal: null,
-  gust: false,
-};
-
-export interface Status {
-  at: Vec3;
-  heading: Vec3;
-  facing: Vec3;
-  arriving: number;
-  top: number;
-  hull: number;
-  hullMax: number;
-  shield: number;
-  shieldMax: number;
-  refilling: boolean;
-  gun: {
-    kind: GunKind;
-    rounds: number;
-    ready: number;
-    charge: number | null;
-    locked: boolean;
-  } | null;
-  afloat: number;
-  sea: number;
-  sunk: boolean;
-  storm: number;
-  closing: boolean;
-  final: boolean;
-  eye: { center: Vec3; radius: number };
-  next: { center: Vec3; radius: number } | null;
-  outside: number;
-  cut: boolean;
-  crate: { x: number; y: number } | null;
-  reticle: {
-    fall: { x: number; y: number } | null;
-    reach: boolean;
-    spread: number;
-    lob: boolean;
-  } | null;
-  moments: readonly Moment[];
-  race: Race | null;
-}
-
-export interface Race {
-  team: number;
-  place: number;
-  of: number;
-  mates: readonly Mate[];
-}
-
-export interface Mate {
-  id: number;
-  hull: number;
-  hullMax: number;
-  shield: number;
-  shieldMax: number;
-  place: number;
-}
-
-export const PLAYER_SHIP = 0;
-
-export type { GunKind } from '../sim/gun-kinds.ts';
-export const HEAL_SLOTS = HEAL.slots;
-export const GUST_NOTCH = GUST_METER.least;
-
-export type Deed = { seq: number; time: number; at: Vec3; ship: number } & (
-  | { kind: 'fired' | 'winding' | 'reloading' | 'reloaded'; gun: GunKind }
-  | { kind: 'fell'; land: boolean }
-  | {
-      kind: 'struck';
-      by: number;
-      shield: number;
-      hull: number;
-      broke: boolean;
-      ram: boolean;
-    }
-  | { kind: 'sank'; by: number | null }
-  | { kind: 'took'; heal: Rarity; slot: number }
-  | { kind: 'mended'; heal: Rarity }
-  | { kind: 'gust' }
-);
-
-export const LIFT: Record<Deed['kind'], number> = {
-  fired: 3,
-  winding: 3,
-  reloading: 3,
-  reloaded: 3,
-  fell: 0,
-  struck: 2,
-  sank: 2,
-  took: 0.5,
-  mended: 2,
-  gust: 2,
-};
-
-const SCREENS = [
-  'lobby',
-  'settings',
-  'match',
-  'sinking',
-  'sunk',
-  'spectate',
-] as const;
-export type Screen = (typeof SCREENS)[number];
-
-export interface Chart {
-  name: string;
-  points: Float32Array;
-  runs: Uint32Array;
-  land: Float32Array;
-  start: Vec3;
-}
-
-export interface PlanetMarks {
-  berths: readonly [Vec3, Vec3];
-  storm: { center: Vec3; radius: number };
-}
-
-export type Blow = 'broke' | 'hull' | 'shield';
-export const blowOf = (d: { broke: boolean; hull: number }): Blow =>
-  d.broke ? 'broke' : d.hull > 0 ? 'hull' : 'shield';
-export const felt = {
-  dealt: (points: number) =>
-    Math.min(FELT.most, FELT.dealt + points / FELT.points),
-  taken: (points: number) =>
-    Math.min(FELT.most, FELT.taken + points / FELT.points),
-};
-
-export type Moment = Deed & {
-  seen: { x: number; y: number } | null;
-  bearing: number;
-  meters: number;
-  whence: number | null;
-};
-
-export interface Kit {
-  heals: readonly (Rarity | null)[];
-  using: { slot: number; done: number } | null;
-  gust: number;
-  blowing: boolean;
-}
-
-export interface Spoken {
-  bubble: string | null;
-}
-
-export interface End {
-  how: 'won' | 'shot' | 'ram' | 'storm';
-  gun: GunKind | null;
-  place: number;
-  of: number;
-  share: number;
-  afloat: number;
-  settled: boolean;
-  over: boolean;
-}
+export { IDLE, type Thumbs } from './thumbs.ts';
+export {
+  GUST_NOTCH,
+  HEAL_SLOTS,
+  PLAYER_SHIP,
+  type End,
+  type GunKind,
+  type Kit,
+  type Mate,
+  type Race,
+  type Screen,
+  type Spoken,
+  type Status,
+} from './status.ts';
+export {
+  LIFT,
+  blowOf,
+  felt,
+  type Blow,
+  type Deed,
+  type Moment,
+} from './deed.ts';
+export type { Chart, PlanetMarks } from './chart.ts';

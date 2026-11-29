@@ -7,7 +7,7 @@ import {
   type Band,
   type Pulse,
 } from './tuning.ts';
-import { blowOf, felt, type Blow, type Deed } from './player.ts';
+import { type Blow, blowOf, type Deed, felt } from './deed.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { rankOf } from '../sim/gun-kinds.ts';
 import { hash01 } from '../math/random.ts';

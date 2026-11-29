@@ -18,7 +18,7 @@ import {
   unanswering,
   viewed,
 } from '../../src/play/game-state.ts';
-import { IDLE, type Thumbs } from '../../src/play/player.ts';
+import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { UNPRESSED, stopped } from '../../src/play/orders.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { R, type Vec3 } from '../../src/math/sphere.ts';

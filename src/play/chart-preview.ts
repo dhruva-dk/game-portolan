@@ -1,4 +1,4 @@
-import type { Chart } from './player.ts';
+import type { Chart } from './chart.ts';
 
 export function createChartPreview(): (name: string) => Promise<Chart | null> {
   let worker: Worker | null = null,

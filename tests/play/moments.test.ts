@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMoments } from '../../src/play/moments.ts';
-import { LIFT, type Deed } from '../../src/play/player.ts';
+import { type Deed, LIFT } from '../../src/play/deed.ts';
 import type { Eye } from '../../src/render/snapshot.ts';
 import { R, type Vec3 } from '../../src/math/sphere.ts';
 

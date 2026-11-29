@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
 import { createState } from '../../src/play/state.ts';
-import type { Race } from '../../src/play/player.ts';
+import type { Race } from '../../src/play/status.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
 import { calmShare } from '../../src/sim/territory-regain.ts';

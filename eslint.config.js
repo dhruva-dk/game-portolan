@@ -71,7 +71,7 @@ const BOXES = {
   },
   audio: {
     math: ['random.ts', 'scalar.ts', 'sphere.ts'],
-    play: ['player.ts'],
+    play: ['deed.ts', 'status.ts'],
     render: ['snapshot.ts'],
   },
   'ui/draw': {

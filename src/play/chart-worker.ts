@@ -1,5 +1,5 @@
 import { CHART_PREVIEW } from './tuning.ts';
-import type { Chart } from './player.ts';
+import type { Chart } from './chart.ts';
 import { cellOf } from '../planet/cells.ts';
 import { coastLines } from '../planet/land/coastline.ts';
 import { landOf, planetOf } from '../planet/land/land.ts';

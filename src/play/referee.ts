@@ -7,7 +7,7 @@ import {
   type Sunk,
   switched,
 } from '../sim/match.ts';
-import type { End } from './player.ts';
+import type { End } from './status.ts';
 import { ENDING_CAMERA } from './tuning.ts';
 import type { Game } from './game.ts';
 

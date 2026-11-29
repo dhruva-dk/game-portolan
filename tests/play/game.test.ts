@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../src/play/game.ts';
-import { IDLE, type Thumbs } from '../../src/play/player.ts';
+import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
 import { MEAN, SWING } from '../../src/planet/sky/weather.ts';

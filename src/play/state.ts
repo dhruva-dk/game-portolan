@@ -18,7 +18,7 @@ import type { Hull } from '../planet/sea/swell.ts';
 import { hash } from '../math/random.ts';
 import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
-import type { Race } from './player.ts';
+import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
 import { createLog, NOTHING_DONE } from './deeds.ts';

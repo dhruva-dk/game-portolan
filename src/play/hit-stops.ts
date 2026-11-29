@@ -1,5 +1,5 @@
 import { HIT_STOP, HIT_STOP_PRIORITY, HIT_STOPS, type Stop } from './tuning.ts';
-import { blowOf, felt, type Blow, type Deed } from './player.ts';
+import { type Blow, blowOf, type Deed, felt } from './deed.ts';
 import { easeInOut } from '../math/scalar.ts';
 const DEALT: Record<Blow, Stop> = {
   broke: HIT_STOPS.shieldBreak,

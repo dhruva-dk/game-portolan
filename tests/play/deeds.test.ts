@@ -1,7 +1,8 @@
 import { KEPT_FOR, CAMERA, HIT_STOPS } from '../../src/play/tuning.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAYER_SHIP, LIFT, type Deed } from '../../src/play/player.ts';
+import { type Deed, LIFT } from '../../src/play/deed.ts';
+import { PLAYER_SHIP } from '../../src/play/status.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import { bearingFrom } from '../../src/render/snapshot.ts';
 import { deedsOf, kept, seenOf, type Done } from '../../src/play/deeds.ts';

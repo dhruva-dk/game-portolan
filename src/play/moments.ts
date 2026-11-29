@@ -1,7 +1,7 @@
 import type { Vec3 } from '../math/sphere.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { see, seenOf } from './deeds.ts';
-import type { Deed, Moment } from './player.ts';
+import type { Deed, Moment } from './deed.ts';
 import type { View } from './projection.ts';
 
 export function createMoments(dealer: (d: Deed) => Readonly<Vec3> | null) {

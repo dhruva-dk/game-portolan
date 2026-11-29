@@ -1,5 +1,5 @@
 import { charged, type Crew, progress } from '../sim/read.ts';
-import type { Kit } from './player.ts';
+import type { Kit } from './status.ts';
 
 export function createKit() {
   const using = { slot: 0, done: 0 };

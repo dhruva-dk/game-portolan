@@ -16,7 +16,8 @@ import { db } from './dsp.ts';
 import { createListen, type Call, type Hearing } from './listen.ts';
 import { createMixer } from './mixer.ts';
 import { close, hear, heard } from './space.ts';
-import { LIFT, type Screen } from '../play/player.ts';
+import { LIFT } from '../play/deed.ts';
+import type { Screen } from '../play/status.ts';
 
 function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
   const mixer = createMixer(ctx);

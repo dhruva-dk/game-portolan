@@ -2,7 +2,7 @@ import { STICK } from './tuning.ts';
 import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Hands, Helm } from '../sim/engine.ts';
 import type { Sight } from '../sim/read.ts';
-import type { Thumbs } from './player.ts';
+import type { Thumbs } from './thumbs.ts';
 
 export interface Pressed {
   readonly fire: boolean;

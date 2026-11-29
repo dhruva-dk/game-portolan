@@ -1,4 +1,4 @@
-import type { Mate, Race } from './player.ts';
+import type { Mate, Race } from './status.ts';
 import type { Crew } from '../sim/read.ts';
 import { SHIELD } from '../sim/tuning.ts';
 

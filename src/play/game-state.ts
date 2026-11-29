@@ -4,7 +4,7 @@ import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { Ending } from './ending-camera.ts';
 import { UNPRESSED, pressed, sent, stepped, type Pressed } from './orders.ts';
-import { IDLE, type Thumbs } from './player.ts';
+import { IDLE, type Thumbs } from './thumbs.ts';
 
 export interface View {
   watch: number;

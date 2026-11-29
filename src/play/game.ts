@@ -20,7 +20,7 @@ import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
-import type { Thumbs } from './player.ts';
+import type { Thumbs } from './thumbs.ts';
 import { teammateBerth, type Side } from './lobby-camera.ts';
 import { createLobbySeat } from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';

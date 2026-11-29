@@ -9,7 +9,7 @@ import {
   stepped,
   stopped,
 } from '../../src/play/orders.ts';
-import { IDLE, type Thumbs } from '../../src/play/player.ts';
+import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { STICK } from '../../src/play/tuning.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';
 

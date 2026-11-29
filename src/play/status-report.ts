@@ -19,7 +19,8 @@ import {
 import { GUN, GUNS, SHIELD } from '../sim/tuning.ts';
 import type { Rise } from '../planet/land/planet.ts';
 import type { Eye } from '../render/snapshot.ts';
-import { PLAYER_SHIP, type Deed, type Status } from './player.ts';
+import type { Deed } from './deed.ts';
+import { PLAYER_SHIP, type Status } from './status.ts';
 import { createMoments } from './moments.ts';
 import { placed, type Point, type View } from './projection.ts';
 import type { PlayState } from './state.ts';

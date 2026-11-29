@@ -1,7 +1,7 @@
 import { KEPT_FOR } from './tuning.ts';
 import type { Cue, Mended, Shot, Splash, Strike, Taken } from '../sim/read.ts';
 import { bearingFrom, type Blast, type Eye } from '../render/snapshot.ts';
-import { LIFT, type Deed, type Moment } from './player.ts';
+import { type Deed, LIFT, type Moment } from './deed.ts';
 import { R, normalize, type Vec3 } from '../math/sphere.ts';
 import { placed, type Point, type View } from './projection.ts';
 
