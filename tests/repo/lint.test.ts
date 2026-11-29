@@ -86,3 +86,39 @@ test('a tool keeps no state, reads no wall time and rolls no unseeded dice outsi
     '3 boxes/sources',
   ]);
 });
+
+test('a view keeps no let a nested function holds and writes no captured object, array, map or set from one, but the named holders', async () => {
+  const code = [
+    'export function view(el: HTMLElement) {',
+    '  let shown = 0;',
+    '  let local = 0;',
+    '  local += 1;',
+    '  const s = { n: 0 }, rows: number[] = [], seen = new Map<string, number>();',
+    "  const box = document.createElement('div');",
+    '  const read = { n: local };',
+    '  return () => {',
+    '    shown++;',
+    '    s.n = 1;',
+    '    rows.push(1);',
+    '    rows.length = 0;',
+    "    seen.set('a', 1);",
+    '    Object.assign(s, { n: 2 });',
+    "    box.textContent = String(read.n + rows[0] + (seen.get('a') ?? 0));",
+    '    el.append(box);',
+    '  };',
+    '}',
+    '',
+  ].join('\n');
+  const flagged = [
+    '2 boxes/captured',
+    '10 boxes/captured',
+    '11 boxes/captured',
+    '12 boxes/captured',
+    '13 boxes/captured',
+    '14 boxes/captured',
+  ];
+  assert.deepEqual(await found('src/ui/widgets/made.ts', code), flagged);
+  assert.deepEqual(await found('src/app/made.ts', code), flagged);
+  assert.deepEqual(await found('src/ui/base/hold.ts', code), []);
+  assert.deepEqual(await found('src/sim/made.ts', code), []);
+});

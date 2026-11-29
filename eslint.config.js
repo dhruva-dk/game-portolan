@@ -510,6 +510,143 @@ const DERIVED = [
   'ConstructorParameters',
 ];
 
+const HOLDERS_IN = {
+  'src/ui/base/hold.ts':
+    'holds one value per view, moved only by the reducer it is handed',
+  'src/ui/base/timers.ts':
+    'keeps the handle of a frame loop between the frames it runs',
+  'src/ui/base/frames.ts':
+    "drives the clock from the platform's frame and timer handles",
+};
+
+const HELD_IN = ['src/ui/', 'src/app/'];
+
+const CAPTURED_LEFT = [
+  'src/app/frame-meter.ts',
+  'src/app/idle-loop.ts',
+  'src/app/lobby-draw.ts',
+  'src/app/lobby-fit.ts',
+  'src/app/lobby-present.ts',
+  'src/app/lobby-scene.ts',
+  'src/app/lobby-store.ts',
+  'src/app/main.ts',
+  'src/app/new-career-service.ts',
+  'src/app/race-guide-facts.ts',
+  'src/app/race-scene.ts',
+  'src/app/repaint.ts',
+  'src/app/save.ts',
+  'src/app/settings-store.ts',
+  'src/app/stage.ts',
+  'src/ui/base/beats.ts',
+  'src/ui/base/changed.ts',
+  'src/ui/base/count-up.ts',
+  'src/ui/base/redraw.ts',
+  'src/ui/base/sequence.ts',
+  'src/ui/base/touch.ts',
+  'src/ui/base/trace-audit.ts',
+  'src/ui/base/trace-book.ts',
+  'src/ui/draw/rose.ts',
+  'src/ui/globe/globe.ts',
+  'src/ui/globe/storm-rings.ts',
+  'src/ui/guide/bubble-host.ts',
+  'src/ui/guide/guide.ts',
+  'src/ui/lobby/candidate.ts',
+  'src/ui/lobby/deal.ts',
+  'src/ui/lobby/landing.ts',
+  'src/ui/lobby/livery.ts',
+  'src/ui/lobby/lobby.ts',
+  'src/ui/lobby/negotiation.ts',
+  'src/ui/lobby/new-career.ts',
+  'src/ui/lobby/offseason.ts',
+  'src/ui/lobby/opponents.ts',
+  'src/ui/lobby/paint.ts',
+  'src/ui/lobby/paper.ts',
+  'src/ui/lobby/planet-orb.ts',
+  'src/ui/lobby/planet.ts',
+  'src/ui/lobby/result.ts',
+  'src/ui/lobby/ship-art.ts',
+  'src/ui/lobby/ship.ts',
+  'src/ui/lobby/sponsors.ts',
+  'src/ui/lobby/team-sheet.ts',
+  'src/ui/lobby/team.ts',
+  'src/ui/sea/aim.ts',
+  'src/ui/sea/fast-forward.ts',
+  'src/ui/sea/feedback.ts',
+  'src/ui/sea/flash.ts',
+  'src/ui/sea/hits.ts',
+  'src/ui/sea/hud.ts',
+  'src/ui/sea/input.ts',
+  'src/ui/sea/land-map.ts',
+  'src/ui/sea/minimap.ts',
+  'src/ui/sea/status-readings.ts',
+  'src/ui/sea/sunk-menu.ts',
+  'src/ui/sea/territory-map.ts',
+  'src/ui/sea/vitals.ts',
+  'src/ui/widgets/card.ts',
+  'src/ui/widgets/field.ts',
+  'src/ui/widgets/list.ts',
+  'src/ui/widgets/loading.ts',
+  'src/ui/widgets/picker.ts',
+  'src/ui/widgets/settings.ts',
+  'src/ui/widgets/slider.ts',
+  'src/ui/widgets/stepper.ts',
+  'src/ui/widgets/veil.ts',
+];
+
+const MUTATORS = [
+  'push',
+  'pop',
+  'shift',
+  'unshift',
+  'splice',
+  'sort',
+  'reverse',
+  'fill',
+  'copyWithin',
+  'set',
+  'add',
+  'delete',
+  'clear',
+];
+
+const MADE_FOR_STATE = ['ObjectExpression', 'ArrayExpression'];
+
+const madeForState = (init) =>
+  init !== null &&
+  (MADE_FOR_STATE.includes(init.type) ||
+    (init.type === 'NewExpression' &&
+      ['Map', 'Set', 'WeakMap', 'WeakSet', 'Array', 'Object'].includes(
+        calleeName(init.callee)
+      )));
+
+function writesThrough(id) {
+  let node = id;
+  while (node.parent.type === 'MemberExpression' && node.parent.object === node)
+    node = node.parent;
+  if (node === id) {
+    const call = id.parent;
+    return (
+      call.type === 'CallExpression' &&
+      call.arguments[0] === id &&
+      call.callee.type === 'MemberExpression' &&
+      nameOf(call.callee.object) === 'Object' &&
+      keyOf(call.callee.property, call.callee.computed) === 'assign'
+    );
+  }
+  const up = node.parent;
+  if (up.type === 'AssignmentExpression' && up.left === node) return true;
+  if (up.type === 'UpdateExpression') return true;
+  if (up.type === 'UnaryExpression' && up.operator === 'delete') return true;
+  if (
+    up.type === 'CallExpression' &&
+    up.callee === node &&
+    node.type === 'MemberExpression' &&
+    MUTATORS.includes(keyOf(node.property, node.computed))
+  )
+    return true;
+  return false;
+}
+
 const boxes = {
   rules: {
     named: {
@@ -623,6 +760,52 @@ const boxes = {
             for (const p of node.properties)
               if (p.type === 'Property')
                 read(p, keyOf(p.key, p.computed), from);
+          },
+        };
+      },
+    },
+    captured: {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const file = relative(ROOT, context.filename);
+        if (
+          !HELD_IN.some((root) => file.startsWith(root)) ||
+          Object.hasOwn(HOLDERS_IN, file)
+        )
+          return {};
+        const inner = (scope) => scope.variableScope.type === 'function';
+        return {
+          'Program:exit'(program) {
+            const scopes = context.sourceCode.scopeManager.scopes;
+            for (const scope of scopes) {
+              if (!inner(scope)) continue;
+              for (const v of scope.variables) {
+                const def = v.defs[0];
+                if (def?.type !== 'Variable') continue;
+                const kind = def.parent.kind,
+                  home = v.scope.variableScope;
+                const away = v.references.filter(
+                  (r) => r.from.variableScope !== home
+                );
+                if (kind === 'let' && away.length > 0)
+                  context.report({
+                    node: def.name,
+                    message: `${v.name} is a let a nested function keeps: hold the value in hold() and move it by its reducer (holders are in HOLDERS_IN)`,
+                  });
+                else if (
+                  kind === 'const' &&
+                  def.node.init !== undefined &&
+                  madeForState(def.node.init)
+                )
+                  for (const r of away)
+                    if (writesThrough(r.identifier))
+                      context.report({
+                        node: r.identifier,
+                        message: `${v.name} is state written from a nested function: hold it in hold() and move it by its reducer`,
+                      });
+              }
+            }
+            void program;
           },
         };
       },
@@ -868,6 +1051,11 @@ export default [
       ],
       'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE],
     },
+  },
+  {
+    files: ['src/ui/**/*.ts', 'src/app/**/*.ts'],
+    ignores: CAPTURED_LEFT,
+    rules: { 'boxes/captured': 'error' },
   },
   {
     files: ['src/ui/**/*.ts'],
