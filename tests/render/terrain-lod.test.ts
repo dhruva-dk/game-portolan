@@ -4,6 +4,7 @@ import {
   LOD,
   STRIDE,
   createLod,
+  lodSelect,
   type LodEye,
 } from '../../src/render/land/terrain-lod.ts';
 import {
@@ -36,7 +37,7 @@ interface Patch {
   end: number;
 }
 function patches(eye: LodEye): Patch[] {
-  const n = lod.select(eye, always, out),
+  const n = lodSelect(lod, eye, always, out),
     list: Patch[] = [];
   for (let k = 0; k < n; k++) {
     const o = k * STRIDE,
@@ -131,7 +132,7 @@ for (const [name, eye] of eyes) {
 test('terrain lod: nothing the view excludes is drawn, and nothing beyond the horizon', () => {
   const eye = eyeAt([1, 0.3, 0.2], 10);
   assert.equal(
-    lod.select(eye, () => false, out),
+    lodSelect(lod, eye, () => false, out),
     0
   );
   const reach = R * (horizonDip(eye.height) + horizonDip(25));

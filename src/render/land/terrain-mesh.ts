@@ -24,7 +24,7 @@ import { R, FACE_HALF_ANGLE, XYZ } from '../../math/sphere.ts';
 import { heightBounds, type Land } from '../../planet/land/land.ts';
 import type { Ground } from './ground.ts';
 import type { Sand } from './sand.ts';
-import { LOD, STRIDE, createLod } from './terrain-lod.ts';
+import { LOD, STRIDE, createLod, lodSelect, type Lod } from './terrain-lod.ts';
 import { MOST } from './tuning.ts';
 
 const MORPH_AT = 3;
@@ -72,12 +72,39 @@ function patchGeometry(): InstancedBufferGeometry {
   return geometry;
 }
 
+interface Sight {
+  readonly bounds: Sphere;
+  frustum: Eye['frustum'] | null;
+}
+
+export interface TerrainMesh {
+  readonly mesh: Mesh;
+  readonly lod: Lod;
+  readonly geometry: InstancedBufferGeometry;
+  readonly list: Float32Array;
+  readonly patches: InstancedInterleavedBuffer;
+  readonly sight: Sight;
+  readonly inView: (x: number, y: number, z: number, radius: number) => boolean;
+}
+
+function seenBy(
+  s: Sight,
+  x: number,
+  y: number,
+  z: number,
+  radius: number
+): boolean {
+  s.bounds.center.set(x, y, z);
+  s.bounds.radius = radius;
+  return s.frustum !== null && s.frustum.intersectsSphere(s.bounds);
+}
+
 export function createTerrainMesh(
   view: View,
   ground: Ground,
   sand: Sand,
   terrain: Land
-) {
+): TerrainMesh {
   const lod = createLod(heightBounds(terrain, 2 ** LOD.LEAF));
   const geometry = patchGeometry();
   const list = new Float32Array(MOST * STRIDE),
@@ -128,23 +155,24 @@ export function createTerrainMesh(
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
 
-  const bounds = new Sphere();
-  let frustum: Eye['frustum'] | null = null;
-  const inView = (x: number, y: number, z: number, radius: number) => {
-    bounds.center.set(x, y, z);
-    bounds.radius = radius;
-    return frustum !== null && frustum.intersectsSphere(bounds);
-  };
-
+  const sight: Sight = { bounds: new Sphere(), frustum: null };
   return {
     mesh,
-    update(eye: Eye) {
-      frustum = eye.frustum;
-      const count = lod.select(eye, inView, list);
-      geometry.instanceCount = count;
-      patches.clearUpdateRanges();
-      patches.addUpdateRange(0, count * STRIDE);
-      patches.needsUpdate = true;
-    },
+    lod,
+    geometry,
+    list,
+    patches,
+    sight,
+    inView: (x, y, z, radius) => seenBy(sight, x, y, z, radius),
   };
+}
+
+export function terrainSeen(t: TerrainMesh, eye: Eye): void {
+  const { geometry, patches } = t;
+  t.sight.frustum = eye.frustum;
+  const count = lodSelect(t.lod, eye, t.inView, t.list);
+  geometry.instanceCount = count;
+  patches.clearUpdateRanges();
+  patches.addUpdateRange(0, count * STRIDE);
+  patches.needsUpdate = true;
 }

@@ -38,7 +38,7 @@ import { createGround } from './land/ground.ts';
 import { createGroves, grovesSeen } from './land/groves.ts';
 import { createLighting } from './sky/light.ts';
 import { createSand } from './land/sand.ts';
-import { createTerrainMesh } from './land/terrain-mesh.ts';
+import { createTerrainMesh, terrainSeen } from './land/terrain-mesh.ts';
 import { castOn, createShadow, shadowDrawn } from './land/shadow.ts';
 import { createView } from './view/view.ts';
 import { createWater, type SeaShows } from './water/water.ts';
@@ -357,7 +357,7 @@ export function createFrame(
     gunfire.update(eye);
     loot.update(eye);
     const sea = water.update(env, dt, fleet.ships, s);
-    terrain.update(eye);
+    terrainSeen(terrain, eye);
     const shade = grovesSeen(groves, eye);
     if (shade)
       shadeSun.fromArray(

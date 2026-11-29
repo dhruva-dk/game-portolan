@@ -39,7 +39,32 @@ export interface LodEye {
 }
 type InView = (x: number, y: number, z: number, radius: number) => boolean;
 
-export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
+interface Level {
+  readonly n: number;
+  readonly lo: Float32Array;
+  readonly hi: Float32Array;
+  readonly sphere: Float32Array;
+  readonly dir: Float32Array;
+}
+
+interface Walk {
+  ex: number;
+  ey: number;
+  ez: number;
+  el: number;
+  dip: number;
+  max: number;
+  count: number;
+  inView: InView;
+  out: Float32Array;
+}
+
+export interface Lod {
+  readonly levels: readonly Level[];
+  readonly walk: Walk;
+}
+
+export function createLod(bounds: { lo: Float32Array; hi: Float32Array }): Lod {
   const levels = Array.from({ length: LOD.LEAF + 1 }, (_, L) => {
     const n = 2 ** L;
     const nodes = CUBE_FACES * n * n;
@@ -102,63 +127,80 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
         }
   }
 
-  let ex = 0,
-    ey = 0,
-    ez = 0,
-    el = 1,
-    dip = 0,
-    max = 0,
-    count = 0;
-  let inView: InView = () => false,
-    out: Float32Array = new Float32Array(0);
-
-  function visit(L: number, f: number, i: number, j: number) {
-    if (count >= max) return;
-    const { n, hi, sphere, dir } = levels[L],
-      k = (f * n + j) * n + i;
-    const cx = sphere[4 * k],
-      cy = sphere[4 * k + 1],
-      cz = sphere[4 * k + 2],
-      r = sphere[4 * k + 3];
-    const round = Math.acos(
-      Math.min(
-        1,
-        (ex * dir[3 * k] + ey * dir[3 * k + 1] + ez * dir[3 * k + 2]) / el
-      )
-    );
-    if (round - r / R > dip + horizonDip(Math.max(hi[k], 0))) return;
-    if (!inView(cx, cy, cz, r)) return;
-    const near = Math.hypot(cx - ex, cy - ey, cz - ez) - r;
-    if (L < LOD.LEAF && near < range(L + 1)) {
-      for (let q = 0; q < QUAD_CHILDREN; q++)
-        visit(L + 1, f, 2 * i + (q & 1), 2 * j + (q >> 1));
-      return;
-    }
-    const s = 2 / n,
-      o = count++ * STRIDE,
-      quad = size(L) / LOD.P;
-    out[o] = -1 + i * s;
-    out[o + 1] = -1 + j * s;
-    out[o + 2] = s;
-    out[o + 3] = 0.5 + QUAD_SHADE * quad;
-    out[o + 4] = LOD.MORPH * range(L);
-    out[o + 5] = range(L);
-    for (let m = 0; m < AXIS_WORDS; m++) out[o + 6 + m] = AXES[9 * f + m];
-  }
-
   return {
-    select(eye: LodEye, seen: InView, into: Float32Array): number {
-      ex = eye.position[0];
-      ey = eye.position[1];
-      ez = eye.position[2];
-      el = Math.hypot(ex, ey, ez);
-      dip = horizonDip(eye.height);
-      inView = seen;
-      out = into;
-      max = Math.floor(into.length / STRIDE);
-      count = 0;
-      for (let f = 0; f < CUBE_FACES; f++) visit(0, f, 0, 0);
-      return count;
+    levels,
+    walk: {
+      ex: 0,
+      ey: 0,
+      ez: 0,
+      el: 1,
+      dip: 0,
+      max: 0,
+      count: 0,
+      inView: () => false,
+      out: new Float32Array(0),
     },
   };
+}
+
+function visit(
+  levels: readonly Level[],
+  w: Walk,
+  L: number,
+  f: number,
+  i: number,
+  j: number
+): void {
+  const { ex, ey, ez, el, dip, out } = w;
+  if (w.count >= w.max) return;
+  const { n, hi, sphere, dir } = levels[L],
+    k = (f * n + j) * n + i;
+  const cx = sphere[4 * k],
+    cy = sphere[4 * k + 1],
+    cz = sphere[4 * k + 2],
+    r = sphere[4 * k + 3];
+  const round = Math.acos(
+    Math.min(
+      1,
+      (ex * dir[3 * k] + ey * dir[3 * k + 1] + ez * dir[3 * k + 2]) / el
+    )
+  );
+  if (round - r / R > dip + horizonDip(Math.max(hi[k], 0))) return;
+  if (!w.inView(cx, cy, cz, r)) return;
+  const near = Math.hypot(cx - ex, cy - ey, cz - ez) - r;
+  if (L < LOD.LEAF && near < range(L + 1)) {
+    for (let q = 0; q < QUAD_CHILDREN; q++)
+      visit(levels, w, L + 1, f, 2 * i + (q & 1), 2 * j + (q >> 1));
+    return;
+  }
+  const s = 2 / n,
+    o = w.count++ * STRIDE,
+    quad = size(L) / LOD.P;
+  out[o] = -1 + i * s;
+  out[o + 1] = -1 + j * s;
+  out[o + 2] = s;
+  out[o + 3] = 0.5 + QUAD_SHADE * quad;
+  out[o + 4] = LOD.MORPH * range(L);
+  out[o + 5] = range(L);
+  for (let m = 0; m < AXIS_WORDS; m++) out[o + 6 + m] = AXES[9 * f + m];
+}
+
+export function lodSelect(
+  lod: Lod,
+  eye: LodEye,
+  seen: InView,
+  into: Float32Array
+): number {
+  const w = lod.walk;
+  w.ex = eye.position[0];
+  w.ey = eye.position[1];
+  w.ez = eye.position[2];
+  w.el = Math.hypot(w.ex, w.ey, w.ez);
+  w.dip = horizonDip(eye.height);
+  w.inView = seen;
+  w.out = into;
+  w.max = Math.floor(into.length / STRIDE);
+  w.count = 0;
+  for (let f = 0; f < CUBE_FACES; f++) visit(lod.levels, w, 0, f, 0, 0);
+  return w.count;
 }
