@@ -77,6 +77,8 @@ export function reflow(el: Element | null | undefined) {
 
 export const boxOf = (el: Element): DOMRect => el.getBoundingClientRect();
 
+export const windowSize = () => ({ w: innerWidth, h: innerHeight });
+
 const resizes = new Set<() => void>();
 
 export function onResize(fn: () => void): () => void {

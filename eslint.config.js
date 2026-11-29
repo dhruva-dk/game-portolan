@@ -573,24 +573,45 @@ const THREE = [
   },
 ];
 
-const LAYOUT = [
-  {
-    selector: "CallExpression[callee.property.name='getBoundingClientRect']",
-    message:
-      'Draw from your own numbers: layout read while drawing is caught mid-animation',
-  },
-  {
-    selector: "CallExpression[callee.name='boxOf']",
-    message:
-      'Draw from your own numbers: layout read while drawing is caught mid-animation',
-  },
-  {
-    selector:
-      'MemberExpression[property.name=/^(offset(Width|Height|Top|Left)|client(Width|Height))$/]',
-    message:
-      'Draw from your own numbers: layout read while drawing is caught mid-animation',
-  },
+const DRAWN_FROM_OWN =
+  'Draw from your own numbers: layout read while drawing is caught mid-animation';
+
+const LAYOUT = {
+  box: [
+    "CallExpression[callee.property.name='getBoundingClientRect']",
+    "CallExpression[callee.name='boxOf']",
+    'MemberExpression[property.name=/^(offset(Width|Height|Top|Left)|client(Width|Height))$/]',
+  ],
+  style: [
+    "CallExpression[callee.name='getComputedStyle']",
+    "CallExpression[callee.property.name='getComputedStyle']",
+  ],
+  window: ['Identifier[name=/^inner(Width|Height)$/]'],
+  scroll: ['MemberExpression[property.name=/^scroll(Width|Height)$/]'],
+  ruler: ["CallExpression[callee.property.name='measureText']"],
+};
+
+const LAYOUT_EXEMPT = [
+  'src/ui/base/trace-audit.ts',
+  'src/ui/base/page.ts',
+  'src/ui/widgets/slider.ts',
+  'src/ui/guide/bubble-host.ts',
+  'src/ui/sea/feedback.ts',
 ];
+
+const LAYOUT_READ_IN = {
+  'src/ui/draw/word.ts': ['ruler'],
+  'src/ui/base/trace-book.ts': ['scroll'],
+  'src/ui/base/beats.ts': ['style'],
+  'src/ui/sea/input.ts': ['style'],
+};
+
+const layoutBut = (kept = []) =>
+  Object.entries(LAYOUT)
+    .filter(([kind]) => !kept.includes(kind))
+    .flatMap(([, selectors]) =>
+      selectors.map((selector) => ({ selector, message: DRAWN_FROM_OWN }))
+    );
 
 const THREE_SOURCE = {
   group: ['three/src/*'],
@@ -629,17 +650,27 @@ export default [
   },
   {
     files: ['src/ui/**/*.ts'],
-    ignores: [
-      'src/ui/base/trace-audit.ts',
-      'src/ui/base/page.ts',
-      'src/ui/widgets/slider.ts',
-      'src/ui/guide/bubble-host.ts',
-      'src/ui/sea/feedback.ts',
-    ],
+    ignores: [...LAYOUT_EXEMPT, ...Object.keys(LAYOUT_READ_IN)],
     rules: {
-      'no-restricted-syntax': ['error', ...EXTENSIONS, ...THREE, ...LAYOUT],
+      'no-restricted-syntax': [
+        'error',
+        ...EXTENSIONS,
+        ...THREE,
+        ...layoutBut(),
+      ],
     },
   },
+  ...Object.entries(LAYOUT_READ_IN).map(([file, kept]) => ({
+    files: [file],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...EXTENSIONS,
+        ...THREE,
+        ...layoutBut(kept),
+      ],
+    },
+  })),
   {
     files: ['src/**/*.ts'],
     ignores: WALL_TIME_IN,

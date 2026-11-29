@@ -125,7 +125,10 @@ export function mirrorTo(on: boolean) {
   mirror = on;
 }
 
-export function begin(mirrored: boolean): boolean {
+export function begin(
+  mirrored: boolean,
+  size: { w: number; h: number }
+): boolean {
   if (started || typeof window === 'undefined') return false;
   started = true;
   mirror = mirrored;
@@ -133,8 +136,8 @@ export function begin(mirrored: boolean): boolean {
   trace('life', 'boot', {
     at: new Date().toISOString(),
     query: location.search,
-    w: innerWidth,
-    h: innerHeight,
+    w: size.w,
+    h: size.h,
     dpr: devicePixelRatio,
     agent: navigator.userAgent,
   });

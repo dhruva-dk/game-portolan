@@ -1,5 +1,6 @@
 import { audit, touches } from './trace-audit.ts';
 import { createBook } from './trace-book.ts';
+import { windowSize } from './page.ts';
 import {
   TRACE,
   begin,
@@ -22,7 +23,7 @@ export function startTrace(): void {
       asked.has('debug') ||
       localStorage.getItem(TRACE.mirror) === '1';
   } catch {}
-  if (!begin(mirrored)) return;
+  if (!begin(mirrored, windowSize())) return;
   const { open } = createBook();
   addEventListener('pagehide', () => {
     trace('life', 'pagehide');
@@ -41,9 +42,10 @@ export function startTrace(): void {
   addEventListener('unhandledrejection', (e) =>
     trace('life', 'REJECTION', { reason: String(e.reason) })
   );
-  addEventListener('resize', () =>
-    edge('life.size', `${innerWidth}x${innerHeight}`)
-  );
+  addEventListener('resize', () => {
+    const { w, h } = windowSize();
+    edge('life.size', `${w}x${h}`);
+  });
   addEventListener(
     'touchstart',
     (e) => {
