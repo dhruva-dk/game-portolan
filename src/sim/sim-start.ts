@@ -1,0 +1,131 @@
+import { battleOf, crewOf } from './battle.ts';
+import { freshMemory } from './bot/bot.ts';
+import { driver } from './bot/driver.ts';
+import { afloat } from './collision.ts';
+import type { Berthed } from './depths.ts';
+import { STEP } from './fixed-step.ts';
+import { lootLayout } from './loot.ts';
+import { PLAYER } from './match.ts';
+import { pose, settled } from './ride.ts';
+import type { DriverStats, ShipSpec, ShipValues } from './setup.ts';
+import { shipAt, type Helm, type ShipState } from './ship.ts';
+import { assigned, berths, type Spawn } from './spawn.ts';
+import { createTally } from './tally.ts';
+import { teamsOf } from './teams.ts';
+import { createTerritory } from './territory.ts';
+import { BECALMED, seedOf, valuesOf, type SimState } from './sim-state.ts';
+import { bearingAt, type Vec3 } from '../math/sphere.ts';
+
+const AMIDSHIPS: Helm = { course: null, throttle: 0 };
+
+export interface Rules {
+  loot: boolean;
+  held: boolean;
+}
+export const MATCH_RULES: Rules = { loot: true, held: true };
+const LOBBY_RULES: Rules = { loot: false, held: false };
+
+export const statsOf = (spec: ShipSpec): DriverStats | null =>
+  spec.hands === 'player' ? null : spec.hands;
+
+export function launch(
+  s: SimState,
+  id: number,
+  ship: ShipState,
+  lashed: Helm | null,
+  stats: DriverStats | null
+): void {
+  s.fleet.push(afloat(id, ship));
+  s.vessels.stale();
+  const top = valuesOf(s, id).topSpeed,
+    r = settled(ship, top, s.sea, s.tick * STEP, id),
+    p = pose(ship, r);
+  s.aboard.set(id, {
+    top,
+    mind: stats && !lashed ? freshMemory(seedOf(s, id), ship.at) : null,
+    bot: stats && {
+      seed: seedOf(s, id),
+      brain: s.brain,
+      temper: driver(stats),
+    },
+    steady: lashed ?? AMIDSHIPS,
+    ride: r,
+    before: p,
+    after: p,
+    ...(s.teams && { team: s.teams[id] }),
+  });
+}
+
+export function cleared(
+  s: SimState,
+  ids: readonly number[],
+  { loot, held }: Rules,
+  values: (id: number) => ShipValues,
+  by?: readonly number[]
+): void {
+  s.specOf.clear();
+  for (const id of ids) s.specOf.set(id, values(id));
+  s.teams = by;
+  s.tally = by ? createTally(by, s.course.closed) : null;
+  s.loose = false;
+  s.lay =
+    loot && s.course.heals !== null
+      ? lootLayout(s.course.seed, s.depth, s.course.heals)
+      : null;
+  s.lootField = s.lay ? s.lay.strewn() : { pieces: [], next: 0 };
+  s.dropped = s.lay ? 0 : Infinity;
+  s.gunfire = [];
+  s.fleet = [];
+  s.aboard.clear();
+  s.aims.clear();
+  s.founded.length = 0;
+  s.happened = null;
+  s.last = BECALMED;
+  s.born.clear();
+  s.sinkings.length = 0;
+  s.struck.clear();
+  s.alive = null;
+  s.battle = battleOf(
+    ids.map((id) => crewOf(id, valuesOf(s, id))),
+    s.course.seed,
+    s.teams
+  );
+  s.territory = held
+    ? createTerritory(by?.length ?? Math.max(...ids) + 1, s.teams)
+    : null;
+  s.begun = s.tick;
+  s.quiet = false;
+}
+
+export function started(
+  s: SimState,
+  ships: readonly ShipSpec[],
+  berthed?: Berthed
+): void {
+  s.specs = ships;
+  s.berthed = berthed;
+  const count = ships.length,
+    ids = ships.map((_, id) => id);
+  cleared(s, ids, MATCH_RULES, (id) => ships[id], teamsOf(ships));
+  const open =
+    berthed?.match === s.course.seed && berthed.spawns.length === count
+      ? berthed.spawns
+      : berths(s.water, s.course.seed, count, s.depth);
+  const at: Spawn[] = assigned(open, s.course.seed, ships);
+  for (const id of ids)
+    launch(s, id, shipAt(at[id].at, at[id].heading), null, statsOf(ships[id]));
+  s.territory?.begin(
+    at.map((b, id) => (s.aboard.has(id) ? b.at : null)),
+    s.tick * STEP
+  );
+}
+
+export function anchored(
+  s: SimState,
+  at: { at: Vec3; bearing: number },
+  values: ShipValues
+): void {
+  cleared(s, [PLAYER], LOBBY_RULES, () => values);
+  s.quiet = true;
+  launch(s, PLAYER, shipAt(at.at, bearingAt(at.at, at.bearing)), null, null);
+}

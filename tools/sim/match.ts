@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
-import { createMatch, debugOf, type MatchView } from '../../src/sim/engine.ts';
+import { createMatch, debugOf } from '../../src/sim/engine.ts';
+import type { MatchView } from '../../src/sim/sim-view.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
