@@ -2,6 +2,7 @@ import { INK, PAPER, WASH, paperDisc, r2, roughRect } from '../draw/ink.ts';
 import { nameOf, trace } from '../base/trace.ts';
 import { own } from '../base/tap-gate.ts';
 import { reflow } from '../base/page.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 
 const SLIDER = { h: 44, track: 10, knob: 12.5, notch: 5 } as const;
 
@@ -58,6 +59,28 @@ function placeSlider(svg: SVGSVGElement, id: string, t: Track, share: number) {
     ?.setAttribute('width', String(r2(Math.max(0, at - left + th / 2 - 1.6))));
 }
 
+export type Slide = { readonly held: number; readonly share: number | null };
+
+export type SlideEvent =
+  | { type: 'Press'; id: number; share: number }
+  | { type: 'Move'; id: number; share: number }
+  | { type: 'Settle'; id: number; kept: number };
+
+export const unslid: Slide = { held: -1, share: null };
+
+export function slid(s: Slide, e: SlideEvent | Clocked): Slide {
+  switch (e.type) {
+    case 'Press':
+      return { held: e.id, share: e.share };
+    case 'Move':
+      return e.id === s.held ? { ...s, share: e.share } : s;
+    case 'Settle':
+      return e.id === s.held ? { held: -1, share: e.kept } : s;
+    default:
+      return s;
+  }
+}
+
 export function bindSlider(
   svg: SVGSVGElement,
   id: string,
@@ -71,40 +94,43 @@ export function bindSlider(
   el.setAttribute('data-tap', id);
   svg.style.touchAction = 'none';
   const { left, len } = reach(t);
-  let held = -1,
-    last = 0;
   const shareAt = (e: PointerEvent) => {
     const box = hit.getBoundingClientRect(),
       units = ((e.clientX - box.left) / box.width) * t.w + t.x;
     return clamp01((units - left) / len);
   };
-  const follow = (e: PointerEvent) => {
-    last = shareAt(e);
-    placeSlider(svg, id, t, last);
-    act.move(last);
-  };
+  const slider = hold<Slide, SlideEvent>(unslid, slid, (a, b) => {
+    if (b.held !== -1 && b.held !== a.held) {
+      el.setPointerCapture(b.held);
+      el.classList.remove('settled');
+      el.classList.add('held');
+    }
+    if (b.share !== null) placeSlider(svg, id, t, b.share);
+    if (b.held === -1 && a.held !== -1) {
+      el.classList.remove('held');
+      reflow(el);
+      el.classList.add('settled');
+    }
+  });
   own(el);
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    held = e.pointerId;
-    el.setPointerCapture(e.pointerId);
-    el.classList.remove('settled');
-    el.classList.add('held');
     trace('tap', `fired slide ${nameOf(el)}`);
-    follow(e);
+    const share = shareAt(e);
+    slider.send({ type: 'Press', id: e.pointerId, share });
+    act.move(share);
   });
   el.addEventListener('pointermove', (e) => {
-    if (e.pointerId === held) follow(e);
+    if (e.pointerId !== slider.state.held) return;
+    const share = shareAt(e);
+    slider.send({ type: 'Move', id: e.pointerId, share });
+    act.move(share);
   });
   const end = (e: PointerEvent) => {
-    if (e.pointerId !== held) return;
+    const { held, share } = slider.state;
+    if (e.pointerId !== held || share === null) return;
     e.stopPropagation();
-    held = -1;
-    const kept = act.done(last);
-    placeSlider(svg, id, t, kept);
-    el.classList.remove('held');
-    reflow(el);
-    el.classList.add('settled');
+    slider.send({ type: 'Settle', id: held, kept: act.done(share) });
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);

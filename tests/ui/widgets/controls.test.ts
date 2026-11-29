@@ -4,9 +4,19 @@ import assert from 'node:assert/strict';
 import { FakeEvent, pointer } from '../base/dom.ts';
 import { frame, now, pinsFor, run } from '../base/drive.ts';
 import { svgNode } from '../../../src/ui/draw/ink.ts';
-import { holdable } from '../../../src/ui/widgets/stepper.ts';
-import { bindSlider, sliderFace } from '../../../src/ui/widgets/slider.ts';
-import { field } from '../../../src/ui/widgets/field.ts';
+import {
+  holdable,
+  repeated,
+  unpressed,
+} from '../../../src/ui/widgets/stepper.ts';
+import {
+  bindSlider,
+  sliderFace,
+  slid,
+  unslid,
+} from '../../../src/ui/widgets/slider.ts';
+import { field, typedIn, untyped } from '../../../src/ui/widgets/field.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
 
 const pin = pinsFor(import.meta.url);
 
@@ -128,4 +138,63 @@ test('a field shows what it is set to, types a name in letter by letter when it 
   log.push(`set mid-roll ${f.value()}`);
   pin('field', log);
   assert.ok(log.length > 0);
+});
+
+test('a press repeats nothing until its delay, then once per gap, the gap shrinking to its least and the times growing in bursts', () => {
+  const { delay, first, least } = MOTION.hold;
+  const pressed = repeated(unpressed, { type: 'Press', at: 100 });
+  assert.deepEqual(
+    [pressed.down, pressed.fired, pressed.times, pressed.frames],
+    [true, 1, 1, true]
+  );
+  assert.equal(
+    repeated(pressed, { type: 'Frame', at: 100 + delay - 1 }),
+    pressed
+  );
+  const once = repeated(pressed, { type: 'Frame', at: 100 + delay });
+  assert.equal(once.fired, 2);
+  assert.ok(once.gap < first);
+  let s = once;
+  for (let at = 100 + delay; s.count < 80; at += 16)
+    s = repeated(s, { type: 'Frame', at });
+  assert.equal(s.gap, least);
+  assert.equal(s.times, MOTION.hold.burst[0].times);
+  const lifted = repeated(s, { type: 'Lift' });
+  assert.deepEqual([lifted.down, lifted.frames], [false, false]);
+  assert.equal(repeated(lifted, { type: 'Lift' }), lifted);
+  assert.equal(repeated(lifted, { type: 'Frame', at: 1e6 }), lifted);
+});
+
+test('a slide belongs to the finger that pressed it: other fingers neither move nor settle it, and it settles where its owner keeps it', () => {
+  const pressed = slid(unslid, { type: 'Press', id: 1, share: 0.2 });
+  assert.equal(slid(pressed, { type: 'Move', id: 2, share: 0.9 }), pressed);
+  assert.equal(slid(pressed, { type: 'Settle', id: 2, kept: 0.9 }), pressed);
+  const moved = slid(pressed, { type: 'Move', id: 1, share: 0.6 });
+  assert.deepEqual(moved, { held: 1, share: 0.6 });
+  assert.deepEqual(slid(moved, { type: 'Settle', id: 1, kept: 0.5 }), {
+    held: -1,
+    share: 0.5,
+  });
+});
+
+test('a field set to arrive shows one more letter each time a letter is due, catching up after a long frame, and typing stops it', () => {
+  const { letter } = MOTION.roll;
+  const arriving = typedIn(untyped('Anne'), {
+    type: 'Set',
+    value: 'Grace',
+    arrive: true,
+    at: 0,
+  });
+  assert.deepEqual([arriving.shown, arriving.frames], [0, true]);
+  const early = typedIn(arriving, { type: 'Frame', at: letter - 1 });
+  assert.equal(early, arriving);
+  const two = typedIn(arriving, { type: 'Frame', at: 2 * letter });
+  assert.equal(two.shown, 2);
+  const all = typedIn(two, { type: 'Frame', at: 100 * letter });
+  assert.deepEqual([all.shown, all.frames], [5, false]);
+  const typed = typedIn(two, { type: 'Typed', value: 'Gr!' });
+  assert.deepEqual([typed.value, typed.shown, typed.frames], ['Gr!', 3, false]);
+  const focused = typedIn(typed, { type: 'Focus', on: true });
+  assert.equal(focused.typing, true);
+  assert.equal(typedIn(focused, { type: 'Focus', on: true }), focused);
 });

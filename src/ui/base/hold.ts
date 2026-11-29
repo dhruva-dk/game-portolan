@@ -3,10 +3,10 @@ import { cancel, later, loop } from './timers.ts';
 
 export type Waits = Readonly<Record<string, number>>;
 
-export interface Held {
+export type Held = object & {
   readonly waits?: Waits;
   readonly frames?: boolean;
-}
+};
 
 export type Woke = {
   readonly type: 'Woke';

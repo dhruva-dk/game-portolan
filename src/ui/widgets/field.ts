@@ -1,7 +1,7 @@
 import { MOTION, SIZE, TYPE } from '../base/tokens.ts';
 import { FIGURES, GILT, INK, slip, svgNode } from '../draw/ink.ts';
 import { now } from '../base/clock.ts';
-import { loop } from '../base/timers.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { keep } from '../base/touch.ts';
 import { placed } from '../base/page.ts';
 
@@ -54,14 +54,22 @@ export function field(
   keep(input);
   el.append(input);
 
-  let stop: () => void = () => undefined;
-  input.addEventListener('focus', () => el.classList.add('typing'));
-  input.addEventListener('blur', () => {
-    el.classList.remove('typing');
-    window.scrollTo(0, 0);
+  const typed = hold<Typed, TypedEvent>(untyped(o.value), typedIn, (a, b) => {
+    if (b.typing !== a.typing) {
+      el.classList.toggle('typing', b.typing);
+      if (!b.typing) window.scrollTo(0, 0);
+    }
+    const text = b.value.slice(0, b.shown);
+    if (input.value !== text) input.value = text;
   });
+  input.addEventListener('focus', () =>
+    typed.send({ type: 'Focus', on: true })
+  );
+  input.addEventListener('blur', () =>
+    typed.send({ type: 'Focus', on: false })
+  );
   input.addEventListener('input', () => {
-    stop();
+    typed.send({ type: 'Typed', value: input.value });
     o.changed(input.value);
   });
   input.addEventListener('keydown', (e) => {
@@ -72,24 +80,54 @@ export function field(
     el,
     input,
     value: () => input.value,
-    set(value, arrive = false) {
-      stop();
-      if (!arrive) {
-        input.value = value;
-        return;
-      }
-      let shown = 0,
-        due = now() + MOTION.roll.letter;
-      input.value = '';
-      stop = loop((at) => {
-        const was = shown;
-        while (at >= due && shown < value.length) {
-          shown++;
-          due += MOTION.roll.letter;
-        }
-        if (shown !== was) input.value = value.slice(0, shown);
-        return shown < value.length;
-      });
-    },
+    set: (value, arrive = false) =>
+      typed.send({ type: 'Set', value, arrive, at: now() }),
   };
+}
+
+export type Typed = {
+  readonly value: string;
+  readonly shown: number;
+  readonly due: number;
+  readonly typing: boolean;
+  readonly frames: boolean;
+};
+
+export type TypedEvent =
+  | { type: 'Set'; value: string; arrive: boolean; at: number }
+  | { type: 'Typed'; value: string }
+  | { type: 'Focus'; on: boolean };
+
+export const untyped = (value: string): Typed => ({
+  value,
+  shown: value.length,
+  due: 0,
+  typing: false,
+  frames: false,
+});
+
+export function typedIn(s: Typed, e: TypedEvent | Clocked): Typed {
+  const { letter } = MOTION.roll;
+  switch (e.type) {
+    case 'Set':
+      return e.arrive
+        ? { ...s, value: e.value, shown: 0, due: e.at + letter, frames: true }
+        : { ...s, value: e.value, shown: e.value.length, frames: false };
+    case 'Typed':
+      return { ...s, value: e.value, shown: e.value.length, frames: false };
+    case 'Focus':
+      return s.typing === e.on ? s : { ...s, typing: e.on };
+    case 'Frame': {
+      if (!s.frames) return s;
+      let { shown, due } = s;
+      while (e.at >= due && shown < s.value.length) {
+        shown++;
+        due += letter;
+      }
+      const frames = shown < s.value.length;
+      return shown === s.shown && frames ? s : { ...s, shown, due, frames };
+    }
+    case 'Woke':
+      return s;
+  }
 }
