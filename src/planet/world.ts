@@ -63,8 +63,6 @@ export interface Environment {
   haze: number;
 }
 
-const now: Weather = { wind: 0, cloud: 0, haze: 0 };
-
 export function environmentAt(
   world: World,
   clock: number,
@@ -72,7 +70,7 @@ export function environmentAt(
   into?: Environment
 ): Environment {
   const { timeOfDay, sunPlaces, weather, seaWind } = world.climate;
-  weather(clock, now);
+  const now = weather(clock);
   if (!into) {
     const sunDirection: Out3 = [0, 0, 0],
       windDirection: Out3 = [0, 0, 0];
