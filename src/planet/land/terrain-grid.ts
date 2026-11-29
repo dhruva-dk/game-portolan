@@ -213,7 +213,7 @@ export function disc(
   }
 }
 
-interface Taps {
+export interface Taps {
   cell: Int32Array;
   weight: Float64Array;
   n: number;

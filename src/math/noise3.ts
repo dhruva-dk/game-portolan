@@ -13,7 +13,7 @@ const G = new Float64Array([
   -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1,
 ]);
 
-interface Noise3 {
+export interface Noise3 {
   value(x: number, y: number, z: number): number;
   withGradient(x: number, y: number, z: number, grad: Float64Array): number;
 }
