@@ -26,17 +26,14 @@ const AREA_M2 = (4 * Math.PI * R * R) / PLANET_QUANTA;
 export const areaOf = (c: number) => areaQuanta(c) * AREA_M2;
 export const CELL = (R * Math.PI) / 2 / N;
 
-let centerTable: Float64Array | null = null;
-export function centers(): Float64Array {
-  if (centerTable) return centerTable;
-  centerTable = new Float64Array(XYZ * CELLS);
-  for (let c = 0; c < CELLS; c++) centerTable.set(centerOf(c), XYZ * c);
-  return centerTable;
+export function centersOf(): Float64Array {
+  const table = new Float64Array(XYZ * CELLS);
+  for (let c = 0; c < CELLS; c++) table.set(centerOf(c), XYZ * c);
+  return table;
 }
 
-function arc(a: number, b: number): number {
-  const p = centers(),
-    dx = p[3 * a] - p[3 * b],
+function arc(p: Float64Array, a: number, b: number): number {
+  const dx = p[3 * a] - p[3 * b],
     dy = p[3 * a + 1] - p[3 * b + 1],
     dz = p[3 * a + 2] - p[3 * b + 2];
   return (
@@ -115,9 +112,12 @@ export function seaLevel(field: Float32Array, share: number): number {
   return field[order[CELLS - 1]];
 }
 
-export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
-  const p = centers(),
-    dist = new Float64Array(CELLS).fill(Infinity),
+export function shoreOf(
+  p: Float64Array,
+  field: ArrayLike<number>,
+  level: number
+): Float32Array {
+  const dist = new Float64Array(CELLS).fill(Infinity),
     src = new Float64Array(XYZ * CELLS),
     h = heap();
   const from = (c: number, x: number, y: number, z: number) => {
@@ -199,6 +199,7 @@ export function components(mask: Uint8Array): {
 }
 
 export function disc(
+  p: Float64Array,
   c: number,
   radius: number,
   seen: Int32Array,
@@ -212,7 +213,7 @@ export function disc(
     visit(x);
     for (let k = 0; k < SIDES; k++) {
       const n = neighbor(x, k);
-      if (seen[n] !== mark && arc(n, c) <= radius) {
+      if (seen[n] !== mark && arc(p, n, c) <= radius) {
         seen[n] = mark;
         stack.push(n);
       }
@@ -247,26 +248,34 @@ function catmullRom(t: number, w: Float64Array) {
   w[3] = 0.5 * (t3 - t2);
 }
 
-const FOLD = new Int32Array(24 * 5);
-for (let f = 0; f < CUBE_FACES; f++)
-  for (let s = 0; s < SIDES; s++) {
-    const rim = s === 0 || s === 2 ? 0 : N - 1;
-    const edge = (k: number) => f * N * N + (s < 2 ? k * N + rim : rim * N + k);
-    const a = neighbor(edge(0), s),
-      b = neighbor(edge(1), s),
-      o = FOLD_WORDS * (SIDES * f + s),
-      rows = +(columnOf(a) === columnOf(b));
-    FOLD.set(
-      [
-        faceOf(a),
-        rows,
-        rows ? rowOf(b) - rowOf(a) : columnOf(b) - columnOf(a),
-        rows ? rowOf(a) : columnOf(a),
-        rows ? columnOf(a) : rowOf(a),
-      ],
-      o
-    );
-  }
+function edgeOf(f: number, s: number, k: number): number {
+  const rim = s === 0 || s === 2 ? 0 : N - 1;
+  return f * N * N + (s < 2 ? k * N + rim : rim * N + k);
+}
+
+function foldTable(): Int32Array {
+  const fold = new Int32Array(CUBE_FACES * SIDES * FOLD_WORDS);
+  for (let f = 0; f < CUBE_FACES; f++)
+    for (let s = 0; s < SIDES; s++) {
+      const a = neighbor(edgeOf(f, s, 0), s),
+        b = neighbor(edgeOf(f, s, 1), s),
+        o = FOLD_WORDS * (SIDES * f + s),
+        rows = +(columnOf(a) === columnOf(b));
+      fold.set(
+        [
+          faceOf(a),
+          rows,
+          rows ? rowOf(b) - rowOf(a) : columnOf(b) - columnOf(a),
+          rows ? rowOf(a) : columnOf(a),
+          rows ? columnOf(a) : rowOf(a),
+        ],
+        o
+      );
+    }
+  return fold;
+}
+
+const FOLD = foldTable();
 
 function unfold(f: number, i: number, j: number, s: number): number {
   const o = FOLD_WORDS * (SIDES * f + s),

@@ -15,7 +15,7 @@ import {
   CELL,
   areaOf,
   between,
-  centers,
+  centersOf,
   components,
   disc,
   heap,
@@ -90,10 +90,13 @@ interface TerrainStats {
   summit: number;
 }
 
-function relief(seed: number, o: TerrainOptions = TERRAIN): Float32Array {
+function relief(
+  p: Float64Array,
+  seed: number,
+  o: TerrainOptions = TERRAIN
+): Float32Array {
   const noise = createNoise3(seed),
     warpNoise = createNoise3(seed + STRIDE),
-    p = centers(),
     out = new Float32Array(CELLS);
   const fbm = (x: number, y: number, z: number, octaves: number) => {
     let v = 0,
@@ -129,6 +132,7 @@ const largest = (area: number[]) =>
   area.reduce((best, a, i) => (a > area[best] ? i : best), 0);
 
 function repair(
+  p: Float64Array,
   field: Float32Array,
   level: number,
   o: TerrainOptions = TERRAIN
@@ -152,7 +156,7 @@ function repair(
   };
   for (let round = 0; round < CARVE_ROUNDS; round++) {
     const water = below(field, level),
-      shore = shoreOf(field, level);
+      shore = shoreOf(p, field, level);
     const sail = Uint8Array.from(
       { length: CELLS },
       (_, c) => +(water[c] && shore[c] >= o.clear)
@@ -224,7 +228,7 @@ function repair(
     for (const start of nearest.values()) {
       channels++;
       for (let c = start; c >= 0 && S.part[c] !== main; c = from[c])
-        disc(c, o.clear + CHANNEL_MARGIN * CELL, seen, ++mark, dig);
+        disc(p, c, o.clear + CHANNEL_MARGIN * CELL, seen, ++mark, dig);
     }
   }
   return { changed, channels, filled, sailableBefore };
@@ -301,10 +305,16 @@ export function createTerrain(
   seed: number,
   o: TerrainOptions = TERRAIN
 ): Terrain {
-  const field = relief(seed, o),
+  const p = centersOf(),
+    field = relief(p, seed, o),
     level = seaLevel(field, o.land);
   const landBefore = share(below(field, level), 0);
-  const { changed, channels, filled, sailableBefore } = repair(field, level, o);
+  const { changed, channels, filled, sailableBefore } = repair(
+    p,
+    field,
+    level,
+    o
+  );
   let lo = Infinity,
     hi = -Infinity;
   for (const v of field) {
@@ -312,7 +322,7 @@ export function createTerrain(
     hi = Math.max(hi, v);
   }
   const water = below(field, level),
-    shore = shoreOf(field, level),
+    shore = shoreOf(p, field, level),
     shape = { level, lo, hi, options: o };
   const height = Float32Array.from({ length: CELLS }, (_, c) =>
     profile(shape, field[c], shore[c])

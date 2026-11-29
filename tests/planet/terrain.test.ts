@@ -11,7 +11,7 @@ import {
 } from '../../src/math/sphere.ts';
 import {
   CELL,
-  centers,
+  centersOf,
   components,
   shoreOf,
 } from '../../src/planet/land/terrain-grid.ts';
@@ -48,9 +48,9 @@ test('the same seed makes the same terrain, to the bit', () => {
 
 test('the distance to the coast is to a smooth contour, within a fraction of a cell', () => {
   const a = 0.3,
-    p = centers(),
+    p = centersOf(),
     field = Float32Array.from({ length: CELLS }, (_, c) => p[3 * c + 1]);
-  const shore = shoreOf(field, a);
+  const shore = shoreOf(p, field, a);
   let worst = 0,
     sum = 0;
   for (let c = 0; c < CELLS; c++) {
