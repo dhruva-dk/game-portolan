@@ -13,6 +13,8 @@ import type {
   TeamSheetView,
 } from '../../../src/career/views/opponents.ts';
 import type { CardView } from '../../../src/career/views/card.ts';
+import { opposed, unopposed } from '../../../src/ui/lobby/opponents.ts';
+import type { OpponentsView } from '../../../src/career/views/opponents.ts';
 
 const race = {} as ResultView,
   money = {} as MoneyView;
@@ -109,4 +111,40 @@ test('a team sheet builds once per team, grows and shrinks its card, resolves it
   assert.equal(sheeted(away, { type: 'Show', next: null, at: 0 }), away);
   assert.equal(sheeted(away, { type: 'Reset' }), away);
   assert.equal(sheeted(swapped, { type: 'Reset' }).resets, 1);
+});
+
+test('the standings redraw only on new rows, ink only when freshly opened, choose and bring the sheet team, and shake a tap on it', () => {
+  const v = { rows: [], mean: 1, open: 0 } as unknown as OpponentsView;
+  const sheetOf = (team: number) => ({
+    view: { team } as unknown as TeamSheetView,
+    enlarged: null,
+  });
+  const first = opposed(unopposed, { type: 'Show', view: v, sheet: null });
+  assert.deepEqual(
+    [first.draws, first.inking, first.fresh, first.brings],
+    [1, true, false, 0]
+  );
+  const again = opposed(first, { type: 'Show', view: v, sheet: null });
+  assert.deepEqual([again.draws, again.shows], [1, 2]);
+  const tapped = opposed(again, { type: 'Tap', team: 3 });
+  assert.deepEqual([tapped.chosen, tapped.asked], [3, { team: 3 }]);
+  const open = opposed(tapped, { type: 'Show', view: v, sheet: sheetOf(3) });
+  assert.deepEqual([open.team, open.chosen, open.brings], [3, 3, 1]);
+  const shaken = opposed(open, { type: 'Tap', team: 3 });
+  assert.deepEqual([shaken.shook, shaken.asked], [{ team: 3 }, { team: 3 }]);
+  assert.equal(shaken.asked, open.asked);
+  const redrawn = opposed(open, {
+    type: 'Show',
+    view: { ...v, mean: 2 },
+    sheet: sheetOf(3),
+  });
+  assert.deepEqual([redrawn.draws, redrawn.inking], [2, false]);
+  const reset = opposed(open, { type: 'Reset' });
+  assert.deepEqual([reset.team, reset.chosen, reset.resets], [null, null, 1]);
+  const reopened = opposed(opposed(reset, { type: 'Open' }), {
+    type: 'Show',
+    view: v,
+    sheet: null,
+  });
+  assert.deepEqual([reopened.draws, reopened.inking], [2, true]);
 });

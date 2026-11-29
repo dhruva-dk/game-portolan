@@ -543,7 +543,6 @@ const CAPTURED_LEFT = [
   'src/ui/lobby/lobby.ts',
   'src/ui/lobby/negotiation.ts',
   'src/ui/lobby/new-career.ts',
-  'src/ui/lobby/opponents.ts',
   'src/ui/lobby/paint.ts',
   'src/ui/lobby/paper.ts',
   'src/ui/lobby/planet-orb.ts',

@@ -20,6 +20,7 @@ type List = {
   show(rows: readonly HTMLElement[]): void;
   to(index: number, instant?: boolean): void;
   near(index: number): boolean;
+  rows(): readonly HTMLElement[];
 };
 
 const THUMB = { w: 3, inset: 2, least: 18, opacity: 0.4 } as const;
@@ -137,6 +138,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
     show: (rows) => list.send({ type: 'Show', rows }),
     to: (index, instant = false) =>
       list.send({ type: 'To', index, instant, at: now() }),
+    rows: () => list.state.rows ?? [],
     near(index) {
       const top = EDGE + index * row - list.state.y;
       return top + row > 0 && top < box.h;

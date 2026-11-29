@@ -8,6 +8,7 @@ import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { GILT, INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
 import { createList } from '../widgets/list.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { LEVELS, rangeBar } from '../draw/rangebar.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, placed, screen, reflow } from '../base/page.ts';
@@ -111,7 +112,95 @@ function shake(el: Element | null) {
   el.classList.add('refuse');
 }
 
-export function createOpponents(calls: LobbyCalls) {
+export interface Opposing {
+  readonly view: OpponentsView | null;
+  readonly sheet: SheetShown | null;
+  readonly team: number | null;
+  readonly shows: number;
+  readonly key: string;
+  readonly fresh: boolean;
+  readonly draws: number;
+  readonly inking: boolean;
+  readonly chosen: number | null;
+  readonly brings: number;
+  readonly resets: number;
+  readonly shook: { readonly team: number } | null;
+  readonly asked: { readonly team: number } | null;
+}
+
+export type OpponentsEvent =
+  | {
+      readonly type: 'Show';
+      readonly view: OpponentsView;
+      readonly sheet: SheetShown | null;
+    }
+  | { readonly type: 'Open' }
+  | { readonly type: 'Reset' }
+  | { readonly type: 'Tap'; readonly team: number };
+
+export const unopposed: Opposing = {
+  view: null,
+  sheet: null,
+  team: null,
+  shows: 0,
+  key: '',
+  fresh: true,
+  draws: 0,
+  inking: false,
+  chosen: null,
+  brings: 0,
+  resets: 0,
+  shook: null,
+  asked: null,
+};
+
+export function opposed(s: Opposing, e: OpponentsEvent | Clocked): Opposing {
+  switch (e.type) {
+    case 'Show': {
+      const team = e.sheet?.view.team ?? null,
+        key = rowsKey(e.view),
+        drawn = key !== s.key,
+        brought = team !== s.team;
+      return {
+        ...s,
+        view: e.view,
+        sheet: e.sheet,
+        team,
+        shows: s.shows + 1,
+        key,
+        fresh: false,
+        draws: drawn ? s.draws + 1 : s.draws,
+        inking: drawn ? s.fresh : s.inking,
+        chosen: drawn || brought ? team : s.chosen,
+        brings: brought && team !== null ? s.brings + 1 : s.brings,
+      };
+    }
+    case 'Open':
+      return { ...s, fresh: true, key: '' };
+    case 'Reset':
+      return {
+        ...s,
+        sheet: null,
+        team: null,
+        chosen: null,
+        resets: s.resets + 1,
+      };
+    case 'Tap':
+      if (s.team === e.team) return { ...s, shook: { team: e.team } };
+      return { ...s, chosen: e.team, asked: { team: e.team } };
+    default:
+      return s;
+  }
+}
+
+export interface Opponents {
+  readonly el: HTMLElement;
+  show(v: OpponentsView, sheet: SheetShown | null): void;
+  open(): void;
+  reset(): void;
+}
+
+export function createOpponents(calls: LobbyCalls): Opponents {
   const el = screen();
   el.hidden = true;
   const left = piece(el, 'bottom left', false, true);
@@ -124,17 +213,12 @@ export function createOpponents(calls: LobbyCalls) {
   const right = piece(el, 'bottom right', false, true);
   right.style.width = `${SIDE.w}px`;
   right.style.height = `${SIDE.h}px`;
-
-  let standings: OpponentsView | null = null,
-    key = '',
-    rows: HTMLElement[] = [],
-    fresh = true;
   const sheets = createTeamSheet(calls, right);
 
-  function choose(team: number | null) {
-    standings?.rows.forEach((row, i) =>
-      rows[i]?.classList.toggle('on', row.team === team)
-    );
+  function choose(v: OpponentsView, team: number | null) {
+    const rows = list.rows();
+    for (const [i, row] of v.rows.entries())
+      rows[i]?.classList.toggle('on', row.team === team);
   }
 
   function still(div: HTMLElement) {
@@ -143,12 +227,8 @@ export function createOpponents(calls: LobbyCalls) {
       .forEach((e) => e.classList.remove('drawn', 'moved', 'ticked-in'));
   }
 
-  function drawRows(v: OpponentsView) {
-    const next = rowsKey(v);
-    if (next === key) return;
-    key = next;
-    const inking = fresh;
-    rows = v.rows.map((row) => {
+  function drawRows(v: OpponentsView, inking: boolean) {
+    const rows = v.rows.map((row) => {
       const div = document.createElement('div');
       div.className = 'row';
       const svg = svgNode(
@@ -159,63 +239,58 @@ export function createOpponents(calls: LobbyCalls) {
       div.append(svg);
       pressable(
         svg.querySelector<SVGElement>(`#row-${row.place}`),
-        () => tapRow(row.team, div),
+        () => held.send({ type: 'Tap', team: row.team }),
         `row-${row.place}`
       );
       return div;
     });
     list.show(rows);
-    if (inking) list.to(v.open, true);
-    if (inking) {
-      const first = rows.findIndex((_, i) => list.near(i));
-      rows.forEach((div, i) => {
-        if (!list.near(i)) {
-          still(div);
-          return;
-        }
-        const svg = div.firstElementChild;
-        if (!(svg instanceof SVGElement)) return;
-        const d = MOTION.rows.after + (i - first) * MOTION.rows.stagger;
-        svg.classList.add('inked-row');
-        svg.style.setProperty('--d', `${d}ms`);
-      });
-    } else rows.forEach(still);
-    choose(sheets.team());
-  }
-
-  function tapRow(team: number, div: HTMLElement) {
-    if (sheets.team() === team) {
-      shake(div.firstElementChild);
+    if (!inking) {
+      rows.forEach(still);
       return;
     }
-    choose(team);
-    calls.open('teamSheet', { team });
+    list.to(v.open, true);
+    const first = rows.findIndex((_, i) => list.near(i));
+    for (const [i, div] of rows.entries()) {
+      if (!list.near(i)) {
+        still(div);
+        continue;
+      }
+      const svg = div.firstElementChild;
+      if (!(svg instanceof SVGElement)) continue;
+      const d = MOTION.rows.after + (i - first) * MOTION.rows.stagger;
+      svg.classList.add('inked-row');
+      svg.style.setProperty('--d', `${d}ms`);
+    }
   }
 
-  function bring(team: number | null) {
-    choose(team);
-    if (team === null) return;
-    const row = standings?.rows.findIndex((r) => r.team === team) ?? -1;
-    if (row >= 0 && !list.near(row)) list.to(row);
-  }
+  const draw = (was: Opposing, s: Opposing) => {
+    const v = s.view;
+    if (s.resets !== was.resets) sheets.reset();
+    if (s.shows !== was.shows) sheets.show(s.sheet);
+    if (!v) return;
+    if (s.draws !== was.draws) drawRows(v, s.inking);
+    if (s.draws !== was.draws || s.chosen !== was.chosen) choose(v, s.chosen);
+    if (s.brings !== was.brings && s.team !== null) {
+      const team = s.team,
+        row = v.rows.findIndex((r) => r.team === team);
+      if (row >= 0 && !list.near(row)) list.to(row);
+    }
+    if (s.shook !== was.shook && s.shook) {
+      const team = s.shook.team,
+        row = v.rows.findIndex((r) => r.team === team);
+      shake(list.rows()[row]?.firstElementChild ?? null);
+    }
+    if (s.asked !== was.asked && s.asked)
+      calls.open('teamSheet', { team: s.asked.team });
+  };
+
+  const held = hold<Opposing, OpponentsEvent>(unopposed, opposed, draw);
 
   return {
     el,
-    show(v: OpponentsView, sheet: SheetShown | null) {
-      standings = v;
-      const was = sheets.team();
-      sheets.show(sheet);
-      drawRows(v);
-      fresh = false;
-      if (sheets.team() !== was) bring(sheets.team());
-    },
-    open() {
-      fresh = true;
-      key = '';
-    },
-    reset() {
-      sheets.reset();
-      choose(null);
-    },
+    show: (view, sheet) => held.send({ type: 'Show', view, sheet }),
+    open: () => held.send({ type: 'Open' }),
+    reset: () => held.send({ type: 'Reset' }),
   };
 }
