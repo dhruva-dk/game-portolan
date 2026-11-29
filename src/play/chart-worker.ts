@@ -1,11 +1,9 @@
+import { CHART_PREVIEW } from './tuning.ts';
 import type { Chart } from './player.ts';
 import { cellOf } from '../planet/cells.ts';
 import { coastLines } from '../planet/land/coastline.ts';
 import { landOf, planetOf } from '../planet/land/land.ts';
 import { seedOf } from '../planet/seeds.ts';
-
-const EVERY = 2;
-const DOTS = 14000;
 
 self.onmessage = (e: MessageEvent<{ name: string }>) => {
   const { name } = e.data,
@@ -16,13 +14,14 @@ self.onmessage = (e: MessageEvent<{ name: string }>) => {
     runs: number[] = [0];
   for (const line of lines) {
     line.forEach((p, i) => {
-      if (i % EVERY === 0 || i === line.length - 1) kept.push(p[0], p[1], p[2]);
+      if (i % CHART_PREVIEW.every === 0 || i === line.length - 1)
+        kept.push(p[0], p[1], p[2]);
     });
     runs.push(kept.length / 3);
   }
   const dots: number[] = [];
-  for (let i = 0; i < DOTS; i++) {
-    const y = 1 - (2 * (i + 0.5)) / DOTS,
+  for (let i = 0; i < CHART_PREVIEW.dots; i++) {
+    const y = 1 - (2 * (i + 0.5)) / CHART_PREVIEW.dots,
       r = Math.sqrt(1 - y * y),
       a = i * Math.PI * (3 - Math.sqrt(5));
     const x = r * Math.cos(a),

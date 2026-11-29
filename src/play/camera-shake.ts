@@ -1,3 +1,11 @@
+import {
+  SHAKE,
+  SHAKE_BANDS,
+  CAMERA,
+  type Answer,
+  type Band,
+  type Pulse,
+} from './tuning.ts';
 import { blowOf, felt, type Blow, type Deed } from './player.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { rankOf } from '../sim/gun-kinds.ts';
@@ -12,107 +20,7 @@ import {
   type Turn,
 } from '../math/turn.ts';
 
-const GENTLE = 0.75,
-  PULSE = 6;
-
-type Band = 'hit' | 'rumble';
 const BAND_NAMES: readonly Band[] = ['hit', 'rumble'];
-const BANDS: Record<
-  Band,
-  { freq: number; decay: number; pos: Vec3; rot: Vec3 }
-> = {
-  hit: { freq: 16, decay: 1.8, pos: [0.5, 0.4, 0.3], rot: [2.2, 2.2, 4] },
-  rumble: { freq: 4, decay: 0.8, pos: [0.6, 0.5, 0.4], rot: [1.4, 1.6, 3] },
-};
-
-interface Kick {
-  right?: number;
-  up?: number;
-  back?: number;
-  pitch?: number;
-  yaw?: number;
-  roll?: number;
-  away?: number;
-  tilt?: number;
-}
-interface Pulse {
-  deg: number;
-  attack: number;
-  hold: number;
-  release: number;
-}
-interface Answer {
-  shake?: number;
-  band?: Band;
-  kick?: Kick;
-  fov?: Pulse;
-  falloff?: readonly [number, number];
-}
-
-export const CAMERA = {
-  fire: { shake: 0.2, kick: { back: 0.5, pitch: 0.9, roll: 0.4 } },
-  hit: {
-    shake: 0.22,
-    fov: { deg: -1.6, attack: 0.035, hold: 0.03, release: 0.22 },
-  },
-  shieldHit: {
-    shake: 0.18,
-    fov: { deg: -1.2, attack: 0.035, hold: 0.02, release: 0.2 },
-  },
-  shieldBreak: {
-    shake: 0.42,
-    kick: { pitch: 0.7, back: 0.3 },
-    fov: { deg: -5, attack: 0.05, hold: 0.08, release: 0.42 },
-  },
-  shieldLost: {
-    shake: 0.5,
-    kick: { away: 0.7, tilt: 2.5 },
-    fov: { deg: -2.5, attack: 0.04, hold: 0.05, release: 0.35 },
-  },
-  hurt: { shake: 0.38, kick: { away: 0.55, tilt: 2 } },
-  sink: {
-    shake: 0.45,
-    fov: { deg: -6, attack: 0.08, hold: 0.25, release: 0.6 },
-  },
-  sunk: {
-    shake: 0.6,
-    band: 'rumble',
-    fov: { deg: -6, attack: 0.1, hold: 0.4, release: 1.2 },
-  },
-  near: { shake: 0.3, band: 'rumble', falloff: [40, 220] },
-  gust: {
-    shake: 0.3,
-    band: 'rumble',
-    kick: { back: 1.4, up: 0.5, pitch: -0.6 },
-    fov: { deg: 9, attack: 0.12, hold: 0.35, release: 0.7 },
-  },
-  repair: { fov: { deg: 1, attack: 0.1, hold: 0.1, release: 0.4 } },
-  built: {
-    shake: 0.34,
-    kick: { back: 0.3, pitch: -0.9, up: -0.2 },
-    fov: { deg: -2.6, attack: 0.04, hold: 0.06, release: 0.4 },
-  },
-  focused: { fov: { deg: -1, attack: 0.08, hold: 0.05, release: 0.35 } },
-  painted: {
-    kick: { up: 0.25, roll: 0.5 },
-    fov: { deg: 1.6, attack: 0.14, hold: 0.12, release: 0.55 },
-  },
-  pickup: [
-    {},
-    {},
-    { fov: { deg: -1, attack: 0.05, hold: 0.04, release: 0.25 } },
-    {
-      shake: 0.14,
-      band: 'rumble',
-      fov: { deg: -2, attack: 0.05, hold: 0.06, release: 0.35 },
-    },
-    {
-      shake: 0.28,
-      band: 'rumble',
-      fov: { deg: -3.5, attack: 0.06, hold: 0.12, release: 0.5 },
-    },
-  ],
-} as const satisfies Record<string, Answer | readonly Answer[]>;
 
 const DEALT: Record<Blow, Answer> = {
   broke: CAMERA.shieldBreak,
@@ -247,7 +155,7 @@ export function createShake(seed = 1) {
 
   return {
     play(a: Answer, strength: number, bearing?: number, meters?: number) {
-      let k = strength * GENTLE;
+      let k = strength * SHAKE.gentle;
       if (a.falloff && meters !== undefined)
         k *= clamp((a.falloff[1] - meters) / (a.falloff[1] - a.falloff[0]));
       if (k <= 0) return;
@@ -270,7 +178,7 @@ export function createShake(seed = 1) {
       if (a.fov)
         pulses.push({
           ...a.fov,
-          deg: clamp(a.fov.deg * k, -PULSE, PULSE),
+          deg: clamp(a.fov.deg * k, -SHAKE.pulse, SHAKE.pulse),
           age: 0,
         });
     },
@@ -280,7 +188,7 @@ export function createShake(seed = 1) {
       for (const band of BAND_NAMES) {
         const tr = trauma[band];
         if (tr <= 0) continue;
-        const b = BANDS[band],
+        const b = SHAKE_BANDS[band],
           amount = tr * tr,
           f = t * b.freq;
         o.x += shook(f, 0, seed, band, amount) * b.pos[0];

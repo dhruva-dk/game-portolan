@@ -1,3 +1,4 @@
+import { SINKING } from './tuning.ts';
 import type { PoseOut, ShipPose } from '../sim/pose.ts';
 import {
   add,
@@ -6,8 +7,6 @@ import {
   rotateAbout,
   type Out3,
 } from '../math/sphere.ts';
-
-const SINKING = { seconds: 7, depth: 34, list: 0.55, trim: 0.3 } as const;
 
 const up1: Out3 = [0, 0, 0],
   beam: Out3 = [0, 0, 0];

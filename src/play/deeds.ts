@@ -1,3 +1,4 @@
+import { KEPT_FOR } from './tuning.ts';
 import type { Cue, Shot, Splash, Strike } from '../sim/battle.ts';
 import type { Taken } from '../sim/loot.ts';
 import type { Mended } from '../sim/heal-use.ts';
@@ -7,8 +8,6 @@ import { R, normalize, type Vec3 } from '../math/sphere.ts';
 import { placed, type Point, type View } from './projection.ts';
 
 export { bearingFrom } from '../render/snapshot.ts';
-
-export const KEEP = 1;
 
 export interface Done {
   shots: readonly Pick<Shot, 'shooter' | 'gun' | 'dirs' | 'from'>[];
@@ -125,7 +124,6 @@ export function deedsOf(
   return out;
 }
 
-const KEPT = 5;
 type Fighting = Pick<Done, 'shots' | 'splashes' | 'strikes' | 'sunk'>;
 
 const stale = (list: readonly { time: number }[], cut: number) =>
@@ -141,9 +139,9 @@ function blastsOf(
     done.splashes.length +
     done.strikes.length +
     done.sunk.length;
-  if (!fresh && !stale(blasts, time - KEPT)) return blasts;
+  if (!fresh && !stale(blasts, time - KEPT_FOR.blasts)) return blasts;
   const out: Blast[] = [];
-  for (const b of blasts) if (b.time > time - KEPT) out.push(b);
+  for (const b of blasts) if (b.time > time - KEPT_FOR.blasts) out.push(b);
   for (const s of done.shots)
     out.push({ kind: 'shot', time, from: s.from, dir: s.dirs[0], gun: s.gun });
   for (const s of done.splashes)
@@ -167,9 +165,9 @@ export function kept(
   fresh: readonly Deed[],
   time: number
 ): readonly Deed[] {
-  if (!fresh.length && !stale(deeds, time - KEEP)) return deeds;
+  if (!fresh.length && !stale(deeds, time - KEPT_FOR.deeds)) return deeds;
   const out: Deed[] = [];
-  for (const d of deeds) if (d.time > time - KEEP) out.push(d);
+  for (const d of deeds) if (d.time > time - KEPT_FOR.deeds) out.push(d);
   for (const d of fresh) out.push(d);
   return out;
 }

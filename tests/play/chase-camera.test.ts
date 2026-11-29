@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createChase, PITCH } from '../../src/play/chase-camera.ts';
+import { createChase } from '../../src/play/chase-camera.ts';
+import { CHASE_CAMERA } from '../../src/play/tuning.ts';
 import { finale } from '../../src/play/ending-camera.ts';
 import { placed } from '../../src/play/projection.ts';
 import { toEdge, STORM_CLOUD } from '../../src/sim/storm.ts';
@@ -109,7 +110,7 @@ test('the middle of the screen is the line of sight, and it passes clear of her 
       `its heading ${off}° off the look: the line on it`
     );
   }
-  assert.ok(PITCH > 0.1 && PITCH < 0.5);
+  assert.ok(CHASE_CAMERA.pitch > 0.1 && CHASE_CAMERA.pitch < 0.5);
 });
 
 test('as it starts, the ship is seen whole, low and left in the frame, its trucks about level with the reticle and its stern above the foot', () => {

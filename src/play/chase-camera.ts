@@ -1,3 +1,4 @@
+import { CHASE_CAMERA } from './tuning.ts';
 import { toEdge, type Cap, STORM_CLOUD } from '../sim/storm.ts';
 import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import type { ShipPose } from '../sim/pose.ts';
@@ -20,22 +21,6 @@ import {
 } from '../math/sphere.ts';
 import { lookAt, rotate, slerp, type Turn } from '../math/turn.ts';
 
-export const BOOM = 60;
-const FOCUS = 20,
-  SHOULDER = 14;
-export const PITCH = 0.43;
-const HIGHEST = -0.12,
-  STEEPEST = 1.0;
-const TURN = 0.0056,
-  TILT = 0.0046;
-const ROOM = 1.5,
-  LEAST = 0.15,
-  STEPS = 0.05,
-  IN = 6,
-  OUT = 0.8;
-const CLEAR = 1.5;
-const SIGHT = 8;
-
 export interface Shot {
   boom?: number;
   spin?: number;
@@ -50,7 +35,7 @@ export function createChase(
     orientation: Turn = [0, 0, 0, 1];
   let at: Vec3 = [0, 1, 0],
     facing: Vec3 = [0, 0, -1];
-  let pitch = PITCH;
+  let pitch: number = CHASE_CAMERA.pitch;
   let out = 1;
   let flight: {
     from: Vec3;
@@ -75,9 +60,10 @@ export function createChase(
     under: Out3 = [0, 0, 0];
   const blocked = (a: Vec3, b: Vec3) => {
     const d = add(b, a, -1, gap);
-    for (let i = 1; i <= SIGHT; i++) {
-      const p = add(a, d, i / SIGHT, point);
-      if (ground(normalize(p, under)) + ROOM > length(p) - R) return true;
+    for (let i = 1; i <= CHASE_CAMERA.sight; i++) {
+      const p = add(a, d, i / CHASE_CAMERA.sight, point);
+      if (ground(normalize(p, under)) + CHASE_CAMERA.room > length(p) - R)
+        return true;
     }
     return false;
   };
@@ -91,26 +77,28 @@ export function createChase(
   ) {
     const ahead = view(),
       right = cross(ahead, at),
-      tilt = Math.min(STEEPEST, pitch + (shot.tilt ?? 0));
+      tilt = Math.min(CHASE_CAMERA.steepest, pitch + (shot.tilt ?? 0));
     const dir = normalize(
       add(scale(ahead, Math.cos(tilt)), at, -Math.sin(tilt))
     );
-    const deck = place(at, FOCUS),
-      boom = shot.boom ?? BOOM;
+    const deck = place(at, CHASE_CAMERA.focus),
+      boom = shot.boom ?? CHASE_CAMERA.boom;
     const eyeAt = (k: number) =>
-      add(add(deck, right, SHOULDER * k), dir, -boom * k);
+      add(add(deck, right, CHASE_CAMERA.shoulder * k), dir, -boom * k);
     const clear = (k: number) => {
       const eye = eyeAt(k),
         under = normalize(eye);
       return (
-        length(eye) - R > Math.max(ground(under), sea(under, time)) + CLEAR &&
+        length(eye) - R >
+          Math.max(ground(under), sea(under, time)) + CHASE_CAMERA.clear &&
         !clouded(eye) &&
-        !blocked(deck, add(deck, right, SHOULDER * k)) &&
-        !blocked(add(deck, right, SHOULDER * k), eye)
+        !blocked(deck, add(deck, right, CHASE_CAMERA.shoulder * k)) &&
+        !blocked(add(deck, right, CHASE_CAMERA.shoulder * k), eye)
       );
     };
     let need = 1;
-    while (need > LEAST && !clear(need)) need -= STEPS;
+    while (need > CHASE_CAMERA.least && !clear(need))
+      need -= CHASE_CAMERA.steps;
     out += (need - out) * (1 - Math.exp(-rate(need < out) * dt));
     position = eyeAt(out);
     orientation = lookAt(position, add(position, dir), normalize(position));
@@ -132,7 +120,7 @@ export function createChase(
       Math.exp(Math.log(r0) * (1 - s) + Math.log(r1) * s) + lift
     );
     const base = slerp(f.look, orientation, s),
-      deck = place(at, FOCUS),
+      deck = place(at, CHASE_CAMERA.focus),
       r = length(f.aim);
     const between = scale(
       normalize(add(scale(f.aim, (1 - s) / r), deck, s / length(deck))),
@@ -155,7 +143,7 @@ export function createChase(
     reset(pose: ShipPose, time: number, shot: Shot = {}) {
       at = level(pose);
       facing = normalize(tangent(pose.forward, at));
-      pitch = PITCH;
+      pitch = CHASE_CAMERA.pitch;
       out = 1;
       flight = null;
       spin = shot.spin ?? 0;
@@ -166,7 +154,7 @@ export function createChase(
       flight = {
         from: position,
         look: orientation,
-        aim: place(at, FOCUS),
+        aim: place(at, CHASE_CAMERA.focus),
         span: seconds,
         done: 0,
       };
@@ -184,10 +172,18 @@ export function createChase(
       facing = transport(facing, at, up);
       at = up;
       facing = normalize(tangent(facing, at));
-      facing = rotateAbout(facing, at, -look.x * TURN);
-      pitch = Math.min(STEEPEST, Math.max(HIGHEST, pitch + look.y * TILT));
+      facing = rotateAbout(facing, at, -look.x * CHASE_CAMERA.turn);
+      pitch = Math.min(
+        CHASE_CAMERA.steepest,
+        Math.max(CHASE_CAMERA.highest, pitch + look.y * CHASE_CAMERA.tilt)
+      );
       spin = shot.spin ?? 0;
-      put(time, dt, (drawing) => (drawing ? IN : OUT), shot);
+      put(
+        time,
+        dt,
+        (drawing) => (drawing ? CHASE_CAMERA.in : CHASE_CAMERA.out),
+        shot
+      );
     },
     axes(): { ahead: Vec3; right: Vec3 } {
       const ahead = view();

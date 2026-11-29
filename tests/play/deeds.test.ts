@@ -1,9 +1,9 @@
+import { KEPT_FOR, CAMERA, HIT_STOPS } from '../../src/play/tuning.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAYER_SHIP, LIFT, type Deed } from '../../src/play/player.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import {
-  KEEP,
   bearingFrom,
   deedsOf,
   kept,
@@ -11,13 +11,12 @@ import {
   type Done,
 } from '../../src/play/deeds.ts';
 import {
-  CAMERA,
   answerTo,
   createShake,
   envelope,
   noise,
 } from '../../src/play/camera-shake.ts';
-import { STOPS, createStops, stopFor } from '../../src/play/hit-stops.ts';
+import { createStops, stopFor } from '../../src/play/hit-stops.ts';
 import { createState, debugOf } from '../../src/play/state.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { PLAYER } from '../../src/sim/match.ts';
@@ -150,7 +149,7 @@ test(
   }
 );
 
-test('kept: the last KEEP seconds, then the fresh; nothing new and nothing stale keeps the same list', () => {
+test('kept: the last KEPT_FOR.deeds seconds, then the fresh; nothing new and nothing stale keeps the same list', () => {
   const deed = (seq: number, time: number): Deed => ({
     seq,
     time,
@@ -169,7 +168,7 @@ test('kept: the last KEEP seconds, then the fresh; nothing new and nothing stale
     [1, 2]
   );
   assert.deepEqual(
-    kept(old, [], 0.5 + KEEP).map((d) => d.seq),
+    kept(old, [], 0.5 + KEPT_FOR.deeds).map((d) => d.seq),
     []
   );
 });
@@ -316,7 +315,7 @@ test("the camera answers: its blows, the blows on it, its sinking of one; others
     answerTo({ seq: 1, time: 0, at, ship: 2, kind: 'fired', gun: 'cannon' }, 0),
     null
   );
-  assert.equal(stopFor(struck(0, 2, 0, 30), 0)?.stop, STOPS.hit);
+  assert.equal(stopFor(struck(0, 2, 0, 30), 0)?.stop, HIT_STOPS.hit);
   assert.equal(stopFor(struck(2, 3, 0, 30), 0), null);
 });
 
@@ -351,7 +350,7 @@ test('shake: trauma drains, the shake is bounded and at rest after; a pulse rise
 
 test("hit-stop: held, then eased back; a sinking's outlasts a hit's; a run of hits is budgeted", () => {
   const s = createStops();
-  s.request(STOPS.hit);
+  s.request(HIT_STOPS.hit);
   assert.ok(s.update(1 / 60) < 0.1 / 60);
   let t = 0;
   for (let i = 0; i < 30; i++) t += s.update(1 / 60);
@@ -359,7 +358,7 @@ test("hit-stop: held, then eased back; a sinking's outlasts a hit's; a run of hi
   const k = createStops();
   let frozen = 0;
   for (let i = 0; i < 60; i++) {
-    if (i % 3 === 0) k.request(STOPS.shieldBreak);
+    if (i % 3 === 0) k.request(HIT_STOPS.shieldBreak);
     frozen += 1 / 60 - k.update(1 / 60);
   }
   assert.ok(frozen < 0.35, `${frozen}`);

@@ -1,19 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOM } from '../../src/play/chase-camera.ts';
-import { FINALE, finale } from '../../src/play/ending-camera.ts';
+import { CHASE_CAMERA, ENDING_CAMERA } from '../../src/play/tuning.ts';
+import { finale } from '../../src/play/ending-camera.ts';
 
 test('no end, no shot: the chase as it is', () => {
   assert.deepEqual(finale(null, 3), {});
 });
 
 for (const end of ['sunk', 'won'] as const) {
-  const f = FINALE[end];
+  const f = ENDING_CAMERA[end];
   test(`${end}: it starts on the chase's own boom and eases out to its own, still turning`, () => {
     const at = (t: number) => finale(end, t);
-    assert.deepEqual([at(0).boom, at(0).tilt, at(0).spin], [BOOM, 0, 0]);
-    assert.ok(Math.abs(at(f.rise).boom! - (BOOM + f.back)) < 1e-9);
-    assert.ok(Math.abs(at(f.rise * 4).boom! - (BOOM + f.back)) < 1e-9);
+    assert.deepEqual(
+      [at(0).boom, at(0).tilt, at(0).spin],
+      [CHASE_CAMERA.boom, 0, 0]
+    );
+    assert.ok(Math.abs(at(f.rise).boom! - (CHASE_CAMERA.boom + f.back)) < 1e-9);
+    assert.ok(
+      Math.abs(at(f.rise * 4).boom! - (CHASE_CAMERA.boom + f.back)) < 1e-9
+    );
     assert.ok(Math.abs(at(f.rise).tilt! - f.tilt) < 1e-9);
     const rate = (at(f.rise + 2).spin! - at(f.rise + 1).spin!) / 1;
     assert.ok(Math.abs(rate - f.turn) < 1e-9, `${rate}`);
@@ -45,7 +50,8 @@ for (const end of ['sunk', 'won'] as const) {
 test('the beat ends before the shot has eased all the way out, so the result comes over a camera still moving', () => {
   for (const end of ['sunk', 'won'] as const)
     assert.ok(
-      FINALE[end].beat > 1.5 && FINALE[end].beat <= FINALE[end].rise,
+      ENDING_CAMERA[end].beat > 1.5 &&
+        ENDING_CAMERA[end].beat <= ENDING_CAMERA[end].rise,
       end
     );
 });

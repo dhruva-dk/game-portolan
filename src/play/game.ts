@@ -1,3 +1,11 @@
+import {
+  STICK,
+  LOOT_DRAWN,
+  TEAMMATE,
+  LOBBY_FOCI,
+  ARRIVAL_CAMERA,
+  CAMERA,
+} from './tuning.ts';
 import type { World } from '../planet/world.ts';
 import { fixedClock, STEP } from '../sim/fixed-step.ts';
 import type { Crew } from '../sim/battle.ts';
@@ -35,8 +43,6 @@ import {
   type Status,
 } from './player.ts';
 import {
-  CONSORT,
-  FOCI,
   LOOSE,
   PARTS,
   REST,
@@ -54,12 +60,12 @@ import {
   type Orbit,
   type PartType,
 } from './lobby-camera.ts';
-import { ARRIVAL, arriving } from './arrival-camera.ts';
+import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
 import { placed, type Point, type View as Viewport } from './projection.ts';
 import { finale, type Ending } from './ending-camera.ts';
 import { see, seenOf } from './deeds.ts';
-import { CAMERA, answerTo, createShake } from './camera-shake.ts';
+import { answerTo, createShake } from './camera-shake.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
 import { createStops, stopFor } from './hit-stops.ts';
@@ -73,9 +79,6 @@ export interface DebugDamage {
   wear: 0 | 1 | 2;
 }
 
-const DEAD = 0.15;
-const DRAWN = 700,
-  RIDES = 320;
 const LONG_AGO = 1e3;
 const reloading = (g: Gun, c: Crew): number | null =>
   g.reload > 0 ? 1 - g.reload / reloadOf(g.kind, c.values.reloadFactor) : null;
@@ -146,11 +149,11 @@ export function createGame(
 
   const orders = (stick: Thumbs['stick']): Helm => {
     const push = stick ? Math.hypot(stick.x, stick.y) : 0;
-    if (!stick || push < DEAD) return { course: null, throttle: 0 };
+    if (!stick || push < STICK.dead) return { course: null, throttle: 0 };
     const { ahead, right } = chase.axes();
     return {
       course: add(scale(ahead, stick.y), right, stick.x),
-      throttle: Math.min(1, (push - DEAD) / (1 - DEAD)),
+      throttle: Math.min(1, (push - STICK.dead) / (1 - STICK.dead)),
     };
   };
 
@@ -413,7 +416,7 @@ export function createGame(
       if (anchored) {
         dragged(orbit, read.look, orbit);
         if (!read.look.held) relaxed(orbit, dt, orbit);
-        focused(seat.focus, part ? FOCI[part] : LOOSE, dt);
+        focused(seat.focus, part ? LOBBY_FOCI[part] : LOOSE, dt);
         floorAt = state.clock(between);
         framed(framing, wanted, dt);
         berthed.center[0] = framing.center[0];
@@ -448,9 +451,11 @@ export function createGame(
         : (arrival !== null && arriving(arrival, last, eye)) || shake.on(eye);
       let n = 0;
       for (const l of state.loot().pieces) {
-        if (distance(seen.position, l.at) > DRAWN) continue;
+        if (distance(seen.position, l.at) > LOOT_DRAWN.within) continue;
         const up =
-            dot(near, l.at) > Math.cos(RIDES / R) ? sea.at(l.at, time) : 0,
+            dot(near, l.at) > Math.cos(LOOT_DRAWN.riding / R)
+              ? sea.at(l.at, time)
+              : 0,
           k = R + up;
         const at = (spots[n] ??= [0, 0, 0]),
           d = (floating[n] ??= { id: 0, at, heal: 'common', born: 0 });
@@ -516,7 +521,9 @@ export function createGame(
       report.heading = watched?.heading ?? v?.ship.heading ?? last.forward;
       report.facing = chase.axes().ahead;
       report.arriving =
-        arrival === null ? 0 : Math.max(0, 1 - arrival / ARRIVAL.seconds);
+        arrival === null
+          ? 0
+          : Math.max(0, 1 - arrival / ARRIVAL_CAMERA.seconds);
       const w = (watched ? state.crew(view.watch) : c) ?? c;
       report.hull = w.health.hull;
       report.top = w.values.topSpeed;
@@ -605,7 +612,7 @@ export function createGame(
       const berth = two
         ? consortBerth(normalize(last.position), last.forward, depth, side)
         : null;
-      state.moor(CONSORT.id, berth);
+      state.moor(TEAMMATE.id, berth);
     },
     view(next: View) {
       if (next.watch !== view.watch) chase.fly();

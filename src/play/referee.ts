@@ -8,7 +8,7 @@ import {
   type Sunk,
 } from '../sim/match.ts';
 import type { End } from './player.ts';
-import { FINALE } from './ending-camera.ts';
+import { ENDING_CAMERA } from './tuning.ts';
 import type { Game } from './game.ts';
 
 export type Table = {
@@ -95,7 +95,8 @@ export function createReferee(game: Table) {
         of,
         share: m.share,
         afloat: report.alive.length,
-        settled: m.since >= FINALE[m.phase === 'won' ? 'won' : 'sunk'].beat,
+        settled:
+          m.since >= ENDING_CAMERA[m.phase === 'won' ? 'won' : 'sunk'].beat,
         over: m.over,
       };
     },
