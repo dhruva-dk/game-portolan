@@ -1,5 +1,5 @@
 import { EVEN_STAT, evenShip } from '../../src/../src/app/moored-ship.ts';
-import type { Rig } from '../../src/sim/engine.ts';
+import type { Rig } from '../sim/debug.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import type { MatchSetup } from '../../src/sim/setup.ts';

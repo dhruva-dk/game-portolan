@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Race, Status } from '../../src/play/player.ts';
+import type { Race, Status } from '../../src/play/status.ts';
 import { vitalsOf } from '../../src/ui/sea/vitals.ts';
 import {
   seaShown,

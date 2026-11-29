@@ -11,7 +11,7 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import { lookOf, rivalLivery } from '../../src/play/livery-look.ts';
-import type { Berth } from '../../src/play/state.ts';
+import type { Berth } from '../play/debug.ts';
 import { degrees, number, params } from './params.ts';
 
 export function demoShips(

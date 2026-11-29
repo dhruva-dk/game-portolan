@@ -7,7 +7,7 @@ import {
   type RaceEvent,
   type RaceScreen,
 } from '../../src/app/race-screen.ts';
-import type { End } from '../../src/play/player.ts';
+import type { End } from '../../src/play/status.ts';
 import { MOTION } from '../../src/ui/base/tokens.ts';
 
 const end = (o: Partial<End>): End => ({

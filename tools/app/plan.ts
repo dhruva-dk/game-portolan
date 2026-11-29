@@ -2,7 +2,7 @@ import type { Services } from '../../src/app/services.ts';
 import type { DeviceSettings } from '../../src/app/settings-store.ts';
 import type { Stage as Shown } from '../../src/app/stage.ts';
 import type { Audio } from '../../src/audio/audio.ts';
-import type { Rig } from '../../src/sim/engine.ts';
+import type { Rig } from '../sim/debug.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import type { Setup } from './params.ts';
 

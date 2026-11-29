@@ -1,5 +1,5 @@
 import type { Setup as Release } from '../../src/app/stage.ts';
-import type { DebugDamage } from '../../src/play/game.ts';
+import type { DebugDamage } from '../play/debug.ts';
 import { checkedLivery } from '../../src/play/livery-look.ts';
 import type { Livery } from '../../src/livery/livery.ts';
 import { named, seedOf } from '../../src/planet/seeds.ts';

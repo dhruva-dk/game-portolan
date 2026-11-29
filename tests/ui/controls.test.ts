@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUST_NOTCH, HEAL_SLOTS } from '../../src/play/player.ts';
+import { GUST_NOTCH, HEAL_SLOTS } from '../../src/play/status.ts';
 import { GUST_METER, HEAL } from '../../src/sim/tuning.ts';
 import {
   GUST,

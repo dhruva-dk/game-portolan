@@ -1,11 +1,11 @@
 import { budget } from '../../src/app/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame, type Game } from '../../src/play/game.ts';
-import { IDLE } from '../../src/play/player.ts';
+import { IDLE } from '../../src/play/thumbs.ts';
 import { lineOf, type Line } from '../../src/career/guide.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
 import { createGuide } from '../../src/ui/guide/guide.ts';
-import { createReferee, type Referee } from '../../src/play/referee.ts';
+import { createReferee } from '../../src/play/referee.ts';
 import { watersOf } from '../../src/play/depths-client.ts';
 import { loaded } from '../../src/render/load.ts';
 import type { Snapshot } from '../../src/render/snapshot.ts';
@@ -39,10 +39,11 @@ import { settingsPort } from '../../src/app/settings-port.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 import type { Sea } from './plan.ts';
 import { raceSetup } from './race-setup.ts';
+import { worn, type DebugDamage } from '../play/debug.ts';
 
 export interface Played {
   game: Game;
-  referee: Referee;
+  referee: ReturnType<typeof createReferee>;
   race: MatchSetup;
   go(to: 'match' | 'sunk' | 'spectate' | 'over'): void;
   map(): void;
@@ -52,6 +53,7 @@ export interface Played {
   say(id: string): void;
   next(dt: number): Snapshot;
   drawn(canvas: HTMLCanvasElement): void;
+  wear(damage: DebugDamage | null): void;
 }
 
 export async function bench({
@@ -200,6 +202,7 @@ export async function bench({
   void s.ready.then(() => loaded('title'));
   loaded('play');
 
+  let damage: DebugDamage | null = null;
   const settle = (real: number): Snapshot => {
     const dt = game.hasten(budget(SETTLE.slice));
     const end = referee.update(dt);
@@ -207,7 +210,7 @@ export async function bench({
     settling.update(shown.storm, shown.afloat);
     audio.update(hearing, 0, real);
     if (game.done() || end?.over) send({ type: 'Done' });
-    return game.snapshot();
+    return worn(game.snapshot(), damage);
   };
 
   return {
@@ -274,7 +277,7 @@ export async function bench({
       game.step(dt, hands);
       const end = referee.update(dt);
       if (end) send({ type: 'Ended', end });
-      const scene = game.snapshot();
+      const scene = worn(game.snapshot(), damage);
       if (!covered) {
         guide.hear('sea', said, seen, hud.anchor);
         hud.update(hudState(), scene.sea, scene.own, globe.open);
@@ -296,6 +299,9 @@ export async function bench({
     },
     drawn(canvas) {
       if (globe.waiting) globe.hold(canvas);
+    },
+    wear(w: DebugDamage | null) {
+      damage = w;
     },
   };
 }

@@ -26,12 +26,8 @@ import { LINES } from '../../src/career/state.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
 import { MATCH_END, TRICKS } from '../../src/sim/tuning.ts';
 import { lobbyView } from '../../src/career/views/lobby.ts';
-import {
-  PLAYER_SHIP,
-  type Kit,
-  type Moment,
-  type Status,
-} from '../../src/play/player.ts';
+import { PLAYER_SHIP, type Kit, type Status } from '../../src/play/status.ts';
+import { type Moment } from '../../src/play/deed.ts';
 import {
   GUIDE_AT_SEA,
   createSeaFacts,

@@ -1,7 +1,8 @@
-import { IDLE, type Thumbs } from '../../src/play/player.ts';
+import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
+import { hurtShip, shoot } from '../play/debug.ts';
 import { bench } from './bench.ts';
 import { demoShips } from './demo-ships.ts';
 import { room } from './fly-over.ts';
@@ -88,7 +89,7 @@ export function sea(setup: Plan['setup']): Plan {
             ? [
                 {
                   at: at || 0,
-                  act: () => p.game.debug.shoot(who || PLAYER, damage),
+                  act: () => shoot(p.game.match(), who || PLAYER, damage),
                 },
               ]
             : [];
@@ -100,15 +101,15 @@ export function sea(setup: Plan['setup']): Plan {
           ? [
               {
                 at: hurtAt || 0,
-                act: () => p.game.debug.hurt(hurtWho || PLAYER, hurt),
+                act: () => hurtShip(p.game.match(), hurtWho || PLAYER, hurt),
               },
             ]
           : []),
         ...(damage && number('worn', 0) > 0
-          ? [{ at: number('worn', 0), act: () => p.game.debug.wear(damage) }]
+          ? [{ at: number('worn', 0), act: () => p.wear(damage) }]
           : []),
       ];
-      if (damage && !(number('worn', 0) > 0)) p.game.debug.wear(damage);
+      if (damage && !(number('worn', 0) > 0)) p.wear(damage);
       let drawn = 0;
       s.draw((real) => {
         const dt = paused ? 0 : real * slow,

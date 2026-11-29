@@ -8,7 +8,7 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import type { Berth } from '../../src/play/state.ts';
+import type { Berth } from '../play/debug.ts';
 import type {
   ShipDraw,
   Snapshot,

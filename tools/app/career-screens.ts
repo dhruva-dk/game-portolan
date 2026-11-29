@@ -2,17 +2,13 @@ import { runLobby } from '../../src/app/lobby-scene.ts';
 import { memoryStore, saveQueue } from '../../src/app/save.ts';
 import { planetSeed } from '../../src/career/fit.ts';
 import {
-  gunned,
   haggled,
   owing,
   recorded,
   rehearsed,
-  reported,
-  sponsored,
   wintered,
-  type Founding,
-  type Haggle,
 } from '../../src/career/staged.ts';
+import { gunned, reported, sponsored } from '../career/staging.ts';
 import {
   ROLES,
   YOURS,
@@ -48,6 +44,9 @@ export const CAREER_SCREENS = [
 ] as const;
 
 export const FIXED_PLANET = 'portolan';
+
+type Founding = NonNullable<Parameters<typeof rehearsed>[3]>;
+type Haggle = Parameters<typeof haggled>[2][number];
 
 const HAGGLES: readonly Haggle[] = ['refuse', 'counter', 'sign'];
 
