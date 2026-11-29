@@ -30,7 +30,7 @@ const planet = planetOf(SEED, landOf(SEED));
 const depth = (p: readonly [number, number, number]) => -planet.height(p);
 const water = spawnPoints(depth);
 
-test("a match's berths are its seed's alone: the same seed the same berths, to the bit; another seed others", () => {
+test("a match's spawns are its seed's alone: the same seed the same spawns, to the bit; another seed others", () => {
   const a = spawnsFor(water, 1234, FLEET_SIZE.most, depth),
     b = spawnsFor(spawnPoints(depth), 1234, FLEET_SIZE.most, depth),
     c = spawnsFor(water, 1235, FLEET_SIZE.most, depth);
@@ -82,7 +82,7 @@ test('every ship starts afloat in open water, clear of land all round, heading a
   }
 });
 
-test("the berths spread over all the open water: no two within a few ships' lengths, the nearest pair far apart", () => {
+test("the spawns spread over all the open water: no two within a few ships' lengths, the nearest pair far apart", () => {
   const open =
     water.points.length /
     Math.round((4 * Math.PI * R * R) / SPAWN.lattice ** 2);
@@ -100,7 +100,7 @@ test("the berths spread over all the open water: no two within a few ships' leng
   }
 });
 
-test('each match is berthed ahead of its start (off the main thread in the game), so PLAY does not work its berths out', () => {
+test('each match is spawned ahead of its start (off the main thread in the game), so PLAY does not work its spawns out', () => {
   const waters = watersAt(planet),
     setup = setupOf(SEED),
     count = setup.ships.length;
@@ -116,7 +116,7 @@ test('each match is berthed ahead of its start (off the main thread in the game)
   assert.deepEqual(
     at({ match: SEED, spawns: other }),
     placed(other),
-    'the berths handed it are the ones it takes'
+    'the spawns handed it are the ones it takes'
   );
   assert.deepEqual(
     at({ match: SEED + 1, spawns: other }),
@@ -149,7 +149,7 @@ function started(seed: number) {
   return { setup, at, path, onPath };
 }
 
-test('berths go by standing: each ship its own; a team two in a row along the path, slot 0 first; the best team at its start', () => {
+test('spawns go by standing: each ship its own; a team two in a row along the path, slot 0 first; the best team at its start', () => {
   for (const seed of SEEDS) {
     const { setup, onPath } = started(seed);
     assert.ok(
@@ -195,7 +195,7 @@ test('teams close in standing start nearer each other than teams far apart in it
   );
 });
 
-test("a match's seed fixes its path: the same seed the same berths for every ship, another seed starts the path elsewhere", () => {
+test("a match's seed fixes its path: the same seed the same spawns for every ship, another seed starts the path elsewhere", () => {
   const a = started(SEEDS[0]);
   assert.deepEqual(started(SEEDS[0]).at, a.at);
   const spawns = spawnsFor(water, SEEDS[0], FLEET_SIZE.most, depth);

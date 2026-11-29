@@ -121,7 +121,7 @@ test('a scripted game in the lobby, at a race, watching, ending, hastened and an
   assert.equal(fingerprint(lines.join('\n')), '320fc375');
 });
 
-test('a game is made around its play state as the root hands it: moored in the lobby, or already at sea and at the helm', () => {
+test('a game is made around its play state as the root hands it: idle in the lobby, or already at sea and at the helm', () => {
   const idle = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP);
   assert.equal(idle.state.anchored(), true);
   assert.equal(

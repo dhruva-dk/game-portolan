@@ -56,7 +56,7 @@ const rich = (state: CareerState, balance = 1_000_000) =>
 const thrift = (state: CareerState) =>
   seatStat(state, YOURS, 'mechanic', 'thrift');
 
-test('a new career: seven stops, every level at 5, Build faint with a tick, Uncle on the second ship', () => {
+test('a new career: seven stops, every level at 5, Build faint with a tick, the stand-in on the second ship', () => {
   const view = shipView(FRESH, 'sails');
   assert.deepEqual(
     view.stops.map((s) => s.line),

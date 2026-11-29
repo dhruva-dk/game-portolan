@@ -1,5 +1,6 @@
 import { apply, type Applied } from '../career/apply.ts';
 import type { Command } from '../career/commands.ts';
+import { withLinesRenamed } from '../career/guide.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 
 export type Entries = Readonly<Record<string, string>>;
@@ -147,7 +148,7 @@ async function careerAt(
   try {
     const text = await store.read(key);
     const value: unknown = text === null ? null : JSON.parse(text);
-    return isCareer(value) ? value : null;
+    return isCareer(value) ? withLinesRenamed(value) : null;
   } catch {
     return null;
   }

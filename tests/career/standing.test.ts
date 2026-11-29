@@ -103,7 +103,7 @@ test('reputation moves from last season toward the standing by races done over t
   assert.equal(reputation(7, 7, 4), 7);
 });
 
-test('races done is race − 1 ashore and at sea, and ten in the off-season', () => {
+test('races done is race − 1 in the lobby and at sea, and ten in the off-season', () => {
   assert.equal(racesDone({ race: 1, phase: 'lobby' }), 0);
   assert.equal(racesDone({ race: 3, phase: 'racing' }), 2);
   assert.equal(racesDone({ race: LEAGUE.racesPerSeason, phase: 'lobby' }), 9);

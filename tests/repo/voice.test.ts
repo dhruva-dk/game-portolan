@@ -68,6 +68,58 @@ const voiced = (name: string): string | undefined =>
 
 const CHANNELS = ['trace', 'edge', 'watch', 'later', 'wait', 'loop', 'tween'];
 
+const TITLED = ['test', 'describe', 'it'];
+
+const textIn = (node: ts.Expression): string =>
+  ts.isStringLiteralLike(node)
+    ? node.text
+    : ts.isTemplateExpression(node)
+      ? [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join(
+          ' '
+        )
+      : '';
+
+const persisted = (node: ts.Node): boolean =>
+  (ts.isPropertyAssignment(node.parent) &&
+    node.parent.initializer === node &&
+    ts.isIdentifier(node.parent.name) &&
+    node.parent.name.text === 'id') ||
+  (ts.isArrayLiteralExpression(node.parent) &&
+    ts.isPropertyAssignment(node.parent.parent) &&
+    ts.findAncestor(
+      node,
+      (up) =>
+        ts.isVariableDeclaration(up) &&
+        ts.isIdentifier(up.name) &&
+        up.name.text === 'LINE_IDS'
+    ) !== undefined);
+
+function titlesIn(file: string): string[] {
+  const source = parsed(file),
+    out: string[] = [];
+  for (const node of nodesOf(source))
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      TITLED.includes(node.expression.text) &&
+      node.arguments[0]
+    ) {
+      const title = textIn(node.arguments[0]),
+        word = title.split(/[^A-Za-z]+/).find((w) => voiced(w));
+      if (word) out.push(`${file}:${lineAt(source, node.getStart())} ${word}`);
+    }
+  return out;
+}
+
+function idsIn(file: string): string[] {
+  const source = parsed(file),
+    out: string[] = [];
+  for (const node of nodesOf(source))
+    if (ts.isStringLiteral(node) && persisted(node) && voiced(node.text))
+      out.push(`${file}:${lineAt(source, node.getStart())} '${node.text}'`);
+  return out;
+}
+
 function namesIn(file: string): string[] {
   const source = parsed(file),
     out: string[] = [];
@@ -92,6 +144,14 @@ function namesIn(file: string): string[] {
 
 test('no identifier or trace or timer channel in src, tests or tools speaks in the nautical voice', () => {
   assert.deepEqual(codeIn('src', 'tests', 'tools').flatMap(namesIn), []);
+});
+
+test('no test title in tests speaks in the nautical voice', () => {
+  assert.deepEqual(codeIn('tests').flatMap(titlesIn), []);
+});
+
+test('no id a save keeps, a guide line or any other, speaks in the nautical voice', () => {
+  assert.deepEqual(codeIn('src').flatMap(idsIn), []);
 });
 
 test('a voice word is caught in any of its forms and any casing, and only as a whole word', () => {

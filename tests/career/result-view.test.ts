@@ -94,7 +94,7 @@ test('a career that has sailed no race has no result or money to show', () => {
   assert.equal(moneyView(FRESH), null);
 });
 
-test('the first race of a career is left unread and shows you and Uncle', () => {
+test('the first race of a career is left unread and shows you and the stand-in', () => {
   assert.equal(FIRST.unread, true);
   const v = resultOf(FIRST),
     report = reportOf(FIRST);

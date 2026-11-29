@@ -130,7 +130,7 @@ test('the same bots from the same places sail the same voyage, to the bit', () =
   assert.notDeepEqual(a.fleet, c.fleet);
 });
 
-test('a bot never grounds nor lies pinned on a shore over a long voyage round the shoals', () => {
+test('a bot never grounds nor lies pinned on a shore over a long voyage round the shallows', () => {
   for (const seed of [3, 17, 41, 99]) {
     let least = Infinity,
       pinned = 0,

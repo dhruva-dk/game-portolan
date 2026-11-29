@@ -42,10 +42,10 @@ export const LINE_IDS = {
     'shop',
     'winter',
   ],
-  planet: ['ring', 'berths', 'stormSpeed', 'healStars'],
+  planet: ['ring', 'places', 'stormSpeed', 'healStars'],
   team: [
     'seats',
-    'uncleSeat',
+    'standInSeat',
     'candidates',
     'scouting',
     'stars',
@@ -157,3 +157,8 @@ export const keyOf = (screen: Spoken, id: string): string => `${screen}.${id}`;
 export const SAID: ReadonlySet<string> = new Set(
   SPOKEN.flatMap((screen) => LINE_IDS[screen].map((id) => keyOf(screen, id)))
 );
+
+export const RENAMED_LINES: ReadonlyMap<string, string> = new Map([
+  ['planet.berths', 'planet.places'],
+  ['team.uncleSeat', 'team.standInSeat'],
+]);

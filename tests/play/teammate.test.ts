@@ -17,7 +17,7 @@ const place = { at: [0, 0, 1] as Vec3, heading: [1, 0, 0] as Vec3 };
 const look = lookOf(LIVERY, 0);
 const top = EVEN_SHIP.topSpeed;
 
-test('a teammate is drawn only while moored, riding its berth, in the look it was last dressed in', () => {
+test('a teammate is drawn only while idle, riding its place, in the look it was last dressed in', () => {
   const seen: { id: number; sail: unknown }[] = [];
   const slot = poseOut();
   const draw = (mate: Parameters<typeof drawTeammate>[0]) =>

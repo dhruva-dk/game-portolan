@@ -17,7 +17,8 @@ import type { SponsorsView } from './views/sponsors.ts';
 import type { OpponentsView } from './views/opponents.ts';
 import type { OffseasonPages } from './views/offseason.ts';
 import type { PaperView } from './views/paper.ts';
-import { keyOf, type Said, type Spoken } from './guide/said.ts';
+import { keyOf, RENAMED_LINES, type Said, type Spoken } from './guide/said.ts';
+import type { CareerState } from './state.ts';
 
 export type { Spoken } from './guide/said.ts';
 
@@ -75,3 +76,8 @@ export function linesOf<S extends Spoken>(screen: S, facts: Facts[S]): Line[] {
     .filter((line) => line.if?.(facts) ?? true)
     .map((line) => spokenLine(screen, line, facts));
 }
+
+export const withLinesRenamed = (state: CareerState): CareerState => ({
+  ...state,
+  seen: state.seen.map((key) => RENAMED_LINES.get(key) ?? key),
+});

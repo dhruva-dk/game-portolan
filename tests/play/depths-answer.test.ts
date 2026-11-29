@@ -10,7 +10,7 @@ const land = landOf(SEED),
   planet = planetOf(SEED, land),
   depth = (p: Vec3) => -planet.height(p);
 
-test('the depths answered: berths asked before the waters are none; then the waters measured, and a match’s berths dealt from them, each sent with its buffers', () => {
+test('the depths answered: spawns asked before the waters are none; then the waters measured, and a match’s spawns dealt from them, each sent with its buffers', () => {
   const answer = depthAnswers();
   const early = answer({ match: 3, count: 4 });
   assert.deepEqual(early.reply, { match: 3, spawns: new Float64Array() });

@@ -268,7 +268,7 @@ test('a contract with no races left shows none', () => {
   assert.equal(held(people(lapsing).seats[0]).racesLeft, 0);
 });
 
-test('a seat that was empty is an empty seat, and Uncle is not drawn', () => {
+test('a seat that was empty is an empty seat, and the stand-in is not drawn', () => {
   const faces = people(VACANT).seats;
   assert.deepEqual(faces[1], { kind: 'empty', role: 'designer' });
   assert.equal(faces[0].kind, 'person');

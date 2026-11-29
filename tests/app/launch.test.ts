@@ -33,7 +33,7 @@ test('with no career, launch builds the first planet and shows New Career', () =
   assert.equal(FIRST_PLANET, 'portolan');
 });
 
-test('a founded career is racing: launch sails race one on its planet', () => {
+test('a begun career is racing: launch sails race one on its planet', () => {
   const { state } = begun(options);
   const l = launchOf(state);
   assert.equal(l.kind, 'race');

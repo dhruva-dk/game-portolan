@@ -147,7 +147,7 @@ const BEACHED: readonly Pose[] = [
   },
 ];
 
-test('beached bow on, a ship steered astern backs off the bank, comes round and sails away, never over land', () => {
+test('beached bow on, a ship steered in reverse backs off the bank, comes round and sails away, never over land', () => {
   for (const [i, pose] of BEACHED.entries()) {
     const course = bearingAt(pose.at, pose.bearing + Math.PI),
       m = aground(pose, true);
@@ -163,7 +163,7 @@ test('beached bow on, a ship steered astern backs off the bank, comes round and 
   }
 });
 
-test('with open water under its bow, a stopped ship steered astern turns and goes ahead, never astern', () => {
+test('with open water under its bow, a stopped ship steered in reverse turns and goes ahead, never backwards', () => {
   const m = aground({ at: OPEN, bearing: 0 }, true),
     course = bearingAt(OPEN, Math.PI);
   let sternmost = 0;
@@ -265,7 +265,7 @@ const FOULED: readonly (readonly [Pose, number, number])[] = [
   [JAMMED[1], -0.9, 12],
 ];
 
-test('aground with a moored hull lying against its bow, a bot still works its way off and leaves, never over land', () => {
+test('aground with an idle hull lying against its bow, a bot still works its way off and leaves, never over land', () => {
   for (const [i, [pose, off, meters]] of FOULED.entries())
     for (const match of [1, 2]) {
       const m = fouled(pose, off, meters, match),
@@ -357,7 +357,7 @@ test('two mates wedged hull to hull in an inlet, as in a real race, part within 
   assert.ok(widest > RAM.rearm, `${widest.toFixed(2)} m apart at most`);
 });
 
-test('a hand-steered ship wedged there against its moored mate turns either way, never over land', () => {
+test('a hand-steered ship wedged there against its idle mate turns either way, never over land', () => {
   const [a] = LOCKED;
   for (const away of [-1.2, 1.2]) {
     const m = locked(true, { course: null, throttle: 0 }),

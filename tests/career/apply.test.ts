@@ -552,7 +552,7 @@ test('the state survives a JSON round trip before and after every command', () =
   }
 });
 
-test("MarkSeen adds a line of Uncle's once, in any phase, and ForgetSeen clears them ashore", () => {
+test('MarkSeen adds a guide line once, in any phase, and ForgetSeen clears them in the lobby', () => {
   for (const phase of PHASES) {
     let state = career(phase);
     for (const id of [...SAYINGS, SAYINGS[0]]) {

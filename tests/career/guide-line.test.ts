@@ -1,8 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUIDE_LINES, linesOf } from '../../src/career/guide.ts';
+import {
+  GUIDE_LINES,
+  linesOf,
+  withLinesRenamed,
+} from '../../src/career/guide.ts';
 import { lineOf } from '../../tools/career/lines.ts';
-import { LINE_IDS, SPOKEN, keyOf } from '../../src/career/guide/said.ts';
+import { rehearsed } from '../../tools/career/staging.ts';
+import {
+  LINE_IDS,
+  RENAMED_LINES,
+  SAID,
+  SPOKEN,
+  keyOf,
+} from '../../src/career/guide/said.ts';
 import type { SeaFacts } from '../../src/career/guide/sea.ts';
 
 const QUIET: SeaFacts = {
@@ -54,4 +65,21 @@ test('every screen says its lines under the ids the career knows, in the same or
       LINE_IDS[screen],
       screen
     );
+});
+
+test('a save from before the line ids were renamed hears the same lines: each old id becomes a line still said, in its place', () => {
+  for (const [old, now] of RENAMED_LINES) {
+    assert.equal(SAID.has(old), false, old);
+    assert.equal(SAID.has(now), true, now);
+  }
+  const state = rehearsed('guide', 0),
+    old = {
+      ...state,
+      seen: ['lobby.opening', 'team.uncleSeat', 'planet.berths'],
+    };
+  assert.deepEqual(withLinesRenamed(old), {
+    ...state,
+    seen: ['lobby.opening', 'team.standInSeat', 'planet.places'],
+  });
+  assert.deepEqual(withLinesRenamed(state), state);
 });

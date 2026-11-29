@@ -99,7 +99,7 @@ test('a fresh lobby shows race one of ten, with nothing owed and nothing moved',
   assert.equal(view.seed, FRESH.seed);
 });
 
-test('what Uncle has said changes nothing in the lobby', () => {
+test('what the guide has said changes nothing in the lobby', () => {
   for (const state of [FRESH, EARLY])
     assert.deepEqual(
       lobbyView(seeing(state, ['team', 'ship', 'sponsors', 'opponents'])),
@@ -134,7 +134,7 @@ test('the race slip shows the next race, and nothing but winter at the stop', ()
   assert.deepEqual(lobbyView(MID).race, { race: MID.race, of: 10 });
 });
 
-test('Uncle sits in the empty driver seat with the stand-in stats and no age, wage or contract', () => {
+test('the stand-in sits in the empty driver seat with the stand-in stats and no age, wage or contract', () => {
   const driver = seat(FRESH, 'driver');
   assert.equal(driver.card?.who, 'standIn');
   assert.equal(driver.card?.age, null);
@@ -221,7 +221,7 @@ test('a deal waiting gives the seat its candidates, by portrait', () => {
   assert.deepEqual(seat(noDeals(MID), role).deal, []);
 });
 
-test('Release empties the seat, and an empty driver seat brings Uncle back', () => {
+test('Release empties the seat, and an empty driver seat brings the stand-in back', () => {
   const role = hiredRole(MID);
   const person = employee(MID, role);
   const released = sent(MID, {
@@ -395,7 +395,7 @@ test('a short balance makes Report and Approach faint for funds', () => {
   }
 });
 
-test('the holder is the seat holder, Uncle in an empty driver seat, or no one', () => {
+test('the holder is the seat holder, the stand-in in an empty driver seat, or no one', () => {
   for (const role of ROLES) {
     const holder = dealView(STOP, role).holder;
     const person = employee(STOP, role);

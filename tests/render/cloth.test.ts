@@ -52,7 +52,7 @@ test("the canvas is the finest level's cloth, a particle a vertex, cut where it 
   );
 });
 
-test('each sail is lashed along its yard and at its clews, a pennant at its truck; the rest is free', () => {
+test('each sail is pinned along its yard and at its clews, a pennant at its truck; the rest is free', () => {
   for (const g of canvas.grids) {
     const free = (i: number, j: number) =>
       canvas.rest[(g.first + j * (g.columns + 1) + i) * 4 + 3];
@@ -82,7 +82,7 @@ test('each sail is lashed along its yard and at its clews, a pennant at its truc
   }
 });
 
-test("every free particle is held within the cloth's reach of a lashing on its own sail, no nearer than straight", () => {
+test("every free particle is held within the cloth's reach of a pin on its own sail, no nearer than straight", () => {
   for (const g of canvas.grids)
     for (let k = g.first; k < g.first + (g.columns + 1) * (g.rows + 1); k++) {
       if (canvas.rest[k * 4 + 3] === 0) {
@@ -151,7 +151,7 @@ const run = (
 const held = (b: (Place | null)[]) =>
   b.flatMap((x) => (x ? [x.ship] : [])).sort((p, q) => p - q);
 
-test('the berths go to the player and the nearest within reach, the cloth settling unseen before it is shown', () => {
+test('the places go to the player and the nearest within reach, the cloth settling unseen before it is shown', () => {
   const meters = ships(10, (i) => 20 + i * 15);
   meters[7] = 5;
   const empty = () => new Array(PLACES).fill(null);
@@ -181,7 +181,7 @@ test('the berths go to the player and the nearest within reach, the cloth settli
   );
 });
 
-test('a ship that is no longer among the nearest fades out before its berth goes to another, with no jump', () => {
+test('a ship that is no longer among the nearest fades out before its place goes to another, with no jump', () => {
   const meters = ships(5, (i) => 20 + i * 10);
   let b = run(new Array(PLACES).fill(null), meters, -1, SETTLE + FADE + 0.1);
   assert.deepEqual(held(b), [0, 1, 2, 3]);
@@ -207,7 +207,7 @@ test('a ship that is no longer among the nearest fades out before its berth goes
   );
 });
 
-test("two ships at about the same distance don't trade a berth back and forth", () => {
+test("two ships at about the same distance don't trade a place back and forth", () => {
   const meters = ships(PLACES + 1, (i) => 20 + i * 10);
   let b = run(new Array(PLACES).fill(null), meters, -1, 3);
   const last = PLACES - 1;
@@ -279,7 +279,7 @@ test('its motion: gathering way, its canvas is thrown aft; a jump is not a jolt'
   );
 });
 
-test('at rest, its yards are trimmed to the wind: square to it from astern, hard round when it is forward of the beam', () => {
+test('at rest, its yards are trimmed to the wind: square to it from behind, hard round when it is forward of the beam', () => {
   assert.equal(trim([0, 0, 5], 0, 0), 0);
   const quarter = trim([3, 0, 3], 0, 0);
   assert.ok(

@@ -587,7 +587,7 @@ test('RecordRace fills the race report with numbers recomputed from the result',
   }
 });
 
-test('Uncle sails slot 1 in the report when the driver seat is empty', () => {
+test('the stand-in sails slot 1 in the report when the driver seat is empty', () => {
   const state = structuredClone(BASE);
   const next = record({ ...state, phase: 'racing' }, handResult(2));
   assert.equal(next.lastRace?.driver, null);

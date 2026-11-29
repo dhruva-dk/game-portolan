@@ -70,7 +70,7 @@ test('a portrait shows its jacket and differs from every other look', () => {
   assert.equal(new Set(seen.values()).size, seen.size);
 });
 
-test("Uncle's portrait is fixed and no seed draws it", () => {
+test("the stand-in's portrait is fixed and no seed draws it", () => {
   for (const size of SIZES) {
     assert.equal(standInPortrait(size), standInPortrait(size));
     const his = standInPortrait(size),
