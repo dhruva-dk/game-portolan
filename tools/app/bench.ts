@@ -42,8 +42,11 @@ import { SETTLE } from '../../src/app/race.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 
 export async function bench(s: Stage): Promise<Played> {
-  const { waters, ms } = await watersOf(s.world.seed, s.world.land);
-  console.info(`water sounded in ${ms.toFixed(0)} ms`);
+  const sounding = performance.now();
+  const { waters } = await watersOf(s.world.seed, s.world.land);
+  console.info(
+    `water sounded in ${(performance.now() - sounding).toFixed(0)} ms`
+  );
   loaded('sounded');
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
   const game = createGame(s.world, s.anchors, waters, s.start, MOORED_SHIP);

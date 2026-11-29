@@ -77,7 +77,7 @@ export async function createStage(
 
   const world = createWorld(setup.seed, setup.mean, setup.swing, setup.hours);
   loaded('world');
-  const frame = createFrame(renderer, world, setup.drawing);
+  const frame = createFrame(renderer, world, setup.drawing, frames.next);
   loaded('frame');
   const meter = createMeter(renderer, meterEl, setup.meter);
   meter.show(setup.meter);
