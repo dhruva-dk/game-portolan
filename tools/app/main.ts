@@ -7,7 +7,7 @@ import { createAudio } from '../../src/audio/audio.ts';
 import { rolled } from '../../src/planet/seeds.ts';
 import { loaded } from '../../src/render/load.ts';
 import { wait } from '../../src/ui/base/timers.ts';
-import { startTrace } from '../../src/ui/base/trace.ts';
+import { startTrace } from '../../src/ui/base/trace-start.ts';
 import { createLoading } from '../../src/ui/widgets/loading.ts';
 import { CAREER_SCREENS, careerScreen } from './career-screens.ts';
 import { flyOver } from './fly-over.ts';

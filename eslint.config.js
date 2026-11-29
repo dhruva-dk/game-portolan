@@ -168,6 +168,7 @@ const BOXES = {
       'timers.ts',
       'tokens.ts',
       'touch.ts',
+      'trace-start.ts',
       'trace.ts',
     ],
     'ui/widgets': ['loading.ts', 'settings.ts', 'sheet.ts', 'veil.ts'],
@@ -522,7 +523,7 @@ export default [
   {
     files: ['src/ui/**/*.ts'],
     ignores: [
-      'src/ui/base/trace.ts',
+      'src/ui/base/trace-audit.ts',
       'src/ui/base/page.ts',
       'src/ui/widgets/slider.ts',
       'src/ui/guide/bubble-host.ts',
