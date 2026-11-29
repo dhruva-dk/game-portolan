@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import type { Status } from '../../play/player.ts';
 import { clamp } from '../../math/scalar.ts';
 import { MOTION } from '../base/tokens.ts';
@@ -198,11 +199,11 @@ export function createVitals(face: HTMLElement) {
     el: svg,
     update(s: Status) {
       const v = vitalsOf(s),
-        now = performance.now();
-      set(bars.shield, v.shield, v.shieldShare, now);
-      set(bars.hull, v.hull, v.hullShare, now);
-      roll(bars.shield, now);
-      roll(bars.hull, now);
+        at = now();
+      set(bars.shield, v.shield, v.shieldShare, at);
+      set(bars.hull, v.hull, v.hullShare, at);
+      roll(bars.shield, at);
+      roll(bars.hull, at);
       if (v.broken !== broken) {
         if (v.broken && !Number.isNaN(bars.shield.shown) && !s.sunk)
           restart(bars.shield.g, 'cracked');

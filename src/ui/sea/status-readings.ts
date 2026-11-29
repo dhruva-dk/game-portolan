@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import type { Race, Status } from '../../play/player.ts';
 import { clamp } from '../../math/scalar.ts';
 import { pressable } from '../widgets/button.ts';
@@ -190,12 +191,12 @@ export function createReadings(
       }
       const p = seaTenths(s.sea);
       if (p !== percent) {
-        const now = performance.now(),
+        const at = now(),
           gained = percent >= 0 && p > percent;
         percent = p;
         text('r-sea', seaShown(s.sea));
-        if (gained && now - popped > MOTION.sea.apart) {
-          popped = now;
+        if (gained && at - popped > MOTION.sea.apart) {
+          popped = at;
           part<SVGGElement>('r-sea')?.animate(
             [
               { transform: 'scale(1)' },

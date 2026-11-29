@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import type { Sea } from '../../render/snapshot.ts';
 import { R, along, dot, type Vec3 } from '../../math/sphere.ts';
 import {
@@ -66,7 +67,6 @@ export function createMinimap(
   const land = createGround(ground.height, SPAN + 50, ground.top);
   const rings = createRings(RINGS),
     ringOf = (s: Storm) => rings(s.center, s.radius);
-  const stats = { draws: 0, ms: 0, since: performance.now() };
 
   const l = newLay();
   const lay: LayOnto = (o, e, n, w, h, m) => {
@@ -97,10 +97,10 @@ export function createMinimap(
     seq: NaN,
   };
   let drawnFill = '',
-    then = performance.now();
+    then = now();
   return (at: Vec3, heading: Vec3, more: More) => {
-    const now = performance.now(),
-      dt = (now - then) / 1000;
+    const t = now(),
+      dt = (t - then) / 1000;
     if (dt < 1 / RATE - 0.002) return;
     const c = canvas.width / 2,
       k = (inner * dpr) / SPAN;
@@ -135,7 +135,7 @@ export function createMinimap(
     was.calmAt = calmAt;
     was.next = nextR;
     was.seq = seq;
-    then = now;
+    then = t;
     marker.setAttribute(
       'transform',
       `translate(${r} ${r}) rotate(${(turned / 10).toFixed(1)})`
@@ -175,16 +175,6 @@ export function createMinimap(
     const goal = next ?? calm,
       w = goal && wayIn(at, goal);
     if (w) way(at, w.to, w.gap, c, k);
-    stats.draws++;
-    stats.ms += performance.now() - now;
-    if (now - stats.since > 2000) {
-      const s = (now - stats.since) / 1000;
-      host.dataset.cost =
-        `${(stats.ms / stats.draws).toFixed(2)} ${(stats.draws / s).toFixed(1)} ` +
-        `${(held.stats.ms / Math.max(1, held.stats.samplings)).toFixed(2)} ${(held.stats.samplings / s).toFixed(1)}`;
-      stats.draws = stats.ms = held.stats.ms = held.stats.samplings = 0;
-      stats.since = now;
-    }
   };
 
   function way(at: Vec3, to: Vec3, gap: number, c: number, k: number) {

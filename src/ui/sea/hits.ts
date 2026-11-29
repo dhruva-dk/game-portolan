@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import { FIGURES, INK, LIGHT, svgNode } from '../draw/ink.ts';
 
 const MARK = { cross: 0.28, kill: 0.8, figure: 0.9 } as const;
@@ -57,7 +58,6 @@ export function createHits(parent: HTMLElement) {
   layer.style.cssText =
     'position:absolute;inset:0;pointer-events:none;overflow:hidden';
   parent.prepend(layer);
-  const now = () => performance.now() / 1000;
   let figures: {
     ship: number;
     total: number;
@@ -174,7 +174,7 @@ export function createHits(parent: HTMLElement) {
       x: number,
       y: number
     ) {
-      const t = now(),
+      const t = now() / 1000,
         same = figures.find((f) => f.ship === ship && t - f.last < MERGE);
       const total = Math.round((same?.total ?? 0) + points);
       if (total <= 0) return;

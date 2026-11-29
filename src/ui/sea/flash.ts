@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import { clamp } from '../../math/scalar.ts';
 import { INK, LIGHT } from '../draw/ink.ts';
 
@@ -120,11 +121,10 @@ export function createFlash(parent: HTMLElement) {
     beat = 0,
     low = 0,
     reached = -1;
-  const now = () => performance.now() / 1000;
 
   return {
     flash(f: Flash, strength = 1) {
-      const t = now();
+      const t = now() / 1000;
       big = big.filter((b) => b > t - 1);
       const alpha = capped(f.alpha * strength, big.length);
       if (alpha <= 0) return;

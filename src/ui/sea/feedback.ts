@@ -1,3 +1,4 @@
+import { now } from '../base/clock.ts';
 import {
   PLAYER_SHIP,
   blowOf,
@@ -36,7 +37,7 @@ export function createJuice(body: HTMLElement, parts: Parts) {
   const flash = createFlash(body),
     hits = createHits(body);
   let heard = 0,
-    then = performance.now(),
+    then = now(),
     fired = -Infinity,
     using: number | null = null;
 
@@ -261,7 +262,7 @@ export function createJuice(body: HTMLElement, parts: Parts) {
       pop(el, MOTION.wake.swell * 1.1, MOTION.wake.ms);
     },
     update(s: Status & { using?: { slot: number } | null }, shown: boolean) {
-      const t = performance.now(),
+      const t = now(),
         dt = Math.min(0.1, (t - then) / 1000);
       then = t;
       for (const m of s.moments) {

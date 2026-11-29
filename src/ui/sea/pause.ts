@@ -12,6 +12,7 @@ import {
 import { guideFace } from '../widgets/speech-bubble.ts';
 import { createSettingsSheet, type SettingsPort } from '../widgets/settings.ts';
 import { rise, sheet } from '../widgets/sheet.ts';
+import { interrupt, whenStill } from '../base/still.ts';
 import { piece, screen } from '../base/page.ts';
 import { word, type Word } from '../draw/word.ts';
 
@@ -96,8 +97,7 @@ export function createPause(
   const sheetPiece = centered(el, settings.w, settings.h);
   sheetPiece.append(settings.el);
 
-  let state: Paused = 'playing',
-    timer = 0;
+  let state: Paused = 'playing';
 
   const forfeit = art.querySelector<SVGElement>('#forfeit'),
     pair = art.querySelector<SVGElement>('#pair'),
@@ -109,7 +109,7 @@ export function createPause(
   function open(o: { forfeit: boolean }) {
     if (state !== 'playing') return;
     state = 'paused';
-    window.clearTimeout(timer);
+    interrupt(el);
     disarm();
     forfeit?.toggleAttribute('hidden', !o.forfeit);
     wide?.toggleAttribute('hidden', !o.forfeit);
@@ -129,12 +129,12 @@ export function createPause(
     rise(card, false);
     rise(sheetPiece, false);
     dim.style.opacity = '0';
-    window.clearTimeout(timer);
-    timer = window.setTimeout(
+    whenStill(
+      el,
       () => {
         el.hidden = true;
       },
-      Math.max(MOTION.paused.ms, MOTION.sheet.leave)
+      { subtree: true }
     );
     then();
   }

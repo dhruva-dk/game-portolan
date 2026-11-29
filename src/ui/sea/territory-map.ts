@@ -34,14 +34,12 @@ export function createHeld(span: number) {
     seq = -1,
     since = Infinity,
     any = false;
-  const stats = { samplings: 0, ms: 0 };
 
   let inks: number[][] = [],
     from: Sea['colors'] | null = null;
   const q: Mutable = [0, 0, 0];
 
   function sample(l: Lay, sea: Sea, me: number) {
-    const t0 = performance.now();
     for (let m = 0; m < 3; m++) {
       at[m] = l.at[m];
       right[m] = l.right[m];
@@ -68,8 +66,6 @@ export function createHeld(span: number) {
       }
     }
     if (any) paint(me);
-    stats.samplings++;
-    stats.ms += performance.now() - t0;
   }
 
   function paint(me: number) {
@@ -107,7 +103,6 @@ export function createHeld(span: number) {
   }
 
   return {
-    stats,
     draw(
       ctx: CanvasRenderingContext2D,
       l: Lay,
