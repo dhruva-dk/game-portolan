@@ -390,8 +390,49 @@ function madeIn(node) {
   return node.type === 'NewExpression' ? [node, ...inner] : inner;
 }
 
+const ENGINE = [
+  'math',
+  'livery',
+  'planet',
+  'sim',
+  'career',
+  'render',
+  'play',
+  'audio',
+].map((box) => `src/${box}/`);
+
+const NAMED_TYPES_IN = ENGINE;
+
+const DERIVED = [
+  'ReturnType',
+  'Parameters',
+  'InstanceType',
+  'ConstructorParameters',
+];
+
 const boxes = {
   rules: {
+    named: {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const file = relative(ROOT, context.filename);
+        if (!NAMED_TYPES_IN.some((kept) => file.startsWith(kept))) return {};
+        return {
+          TSTypeReference(node) {
+            if (
+              DERIVED.includes(nameOf(node.typeName)) &&
+              (node.typeArguments?.params ?? []).some(
+                (param) => param.type === 'TSTypeQuery'
+              )
+            )
+              context.report({
+                node,
+                message: `Name the type: write its interface where it is made, not ${nameOf(node.typeName)}<typeof …>`,
+              });
+          },
+        };
+      },
+    },
     state: {
       meta: { type: 'problem', schema: [] },
       create(context) {
@@ -639,6 +680,7 @@ export default [
     files: ['src/**/*.ts'],
     rules: {
       'boxes/imports': 'error',
+      'boxes/named': 'error',
       'boxes/state': 'error',
       'boxes/sources': 'error',
       '@typescript-eslint/consistent-type-assertions': [

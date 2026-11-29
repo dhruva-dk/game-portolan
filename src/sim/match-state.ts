@@ -2,6 +2,7 @@ import {
   battleOf,
   type Battle,
   type Crew,
+  type Fought,
   type Shot,
   type Splash,
   type Strike,
@@ -9,12 +10,12 @@ import {
 import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import type { Report } from './bot/hunt.ts';
 import type { Vessel } from './collision.ts';
-import { createOrders, type Hand } from './crew-orders.ts';
+import { createOrders, type Hand, type Orders } from './crew-orders.ts';
 import type { MatchSpawns, Waters } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
-import { indexed } from './indexed.ts';
-import type { lootLayout, LootField, Taken } from './loot.ts';
+import { indexed, type Indexed } from './indexed.ts';
+import type { LootField, LootLayout, Taken } from './loot.ts';
 import type { Sunk } from './match.ts';
 import type { ShipPose } from './pose.ts';
 import type { Ride } from './ride.ts';
@@ -25,9 +26,7 @@ import { calm, type Storm } from './storm.ts';
 import type { Tally } from './tally.ts';
 import type { Move, Outcome, Territory } from './territory.ts';
 import type { Regained } from './territory-regain.ts';
-import type { asked, stored } from './heal-use.ts';
-import type { stepBattle } from './battle.ts';
-import type { stepFleet } from './collision.ts';
+import type { Kept, Wants } from './heal-use.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import type { Rise } from '../planet/land/planet.ts';
 import { hash } from '../math/random.ts';
@@ -53,11 +52,6 @@ interface Manned extends Hand {
   before: ShipPose;
   after: ShipPose;
 }
-
-export type Met = ReturnType<typeof stepFleet>;
-export type Wants = ReturnType<typeof asked>;
-export type Fought = ReturnType<typeof stepBattle>;
-export type Kept = ReturnType<typeof stored>;
 
 export interface Happened {
   fought: Fought;
@@ -108,7 +102,7 @@ export interface SimState {
   readonly rises: readonly Rise[];
   readonly depth: (p: Vec3) => number;
   course: Course;
-  lay: ReturnType<typeof lootLayout> | null;
+  lay: LootLayout | null;
   specs: readonly ShipSpec[] | null;
   teams: readonly number[] | undefined;
   dealt: MatchSpawns | undefined;
@@ -132,10 +126,10 @@ export interface SimState {
   readonly sunkNow: SunkNow[];
   happened: Happened | null;
   last: Stepped;
-  readonly orders: ReturnType<typeof createOrders>;
+  readonly orders: Orders;
   readonly brain: Brain;
   readonly crewsById: (crews: readonly Crew[]) => ReadonlyMap<number, Crew>;
-  readonly vessels: ReturnType<typeof indexed<Vessel>>;
+  readonly vessels: Indexed<Vessel>;
   alive: number[] | null;
   readonly specOf: Map<number, ShipValues>;
   readonly scratch: Scratch;

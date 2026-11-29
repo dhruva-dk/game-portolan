@@ -62,6 +62,27 @@ const stroke = (d: FloatNode, w: number, px: FloatNode): FloatNode => {
   return exp(d.mul(d).div(we.mul(we)).negate()).mul(float(w).div(we));
 };
 
+interface Acc {
+  a: FloatNode;
+  b: FloatNode;
+  c: FloatNode;
+  base: FloatNode;
+  gBase: Vec2Node;
+  eA: FloatNode;
+  gA: Vec2Node;
+  eB: FloatNode;
+  gB: Vec2Node;
+  eC: FloatNode;
+  gC: Vec2Node;
+}
+
+interface Field {
+  v: FloatNode;
+  px: FloatNode;
+  lo: FloatNode;
+  hi: FloatNode;
+}
+
 export function createClaims(ships: number) {
   const claimed = createClaimed();
   const cellsAttr = new StorageBufferAttribute(claimed.gpuCells, 1),
@@ -134,7 +155,7 @@ export function createClaims(ships: number) {
         ];
         const ax = axis(u.x),
           ay = axis(u.y);
-        const acc = (first: FloatNode) => ({
+        const acc = (first: FloatNode): Acc => ({
           a: first,
           b: float(-1).toVar(),
           c: float(-1).toVar(),
@@ -150,7 +171,6 @@ export function createClaims(ships: number) {
         const prevOwn = float(w0.shiftRight(8).bitAnd(255));
         const now = acc(own),
           before = acc(select(r0.greaterThan(settled), prevOwn, own));
-        type Acc = ReturnType<typeof acc>;
         const add = (
           s: Acc,
           id: FloatNode,
@@ -241,7 +261,7 @@ export function createClaims(ships: number) {
           ] as const)
             before[k].assign(now[k]);
         });
-        const field = (s: Acc) => {
+        const field = (s: Acc): Field => {
           const lone = s.b.lessThan(0);
           const aWins = s.eA.greaterThanEqual(s.eB);
           const x = {
@@ -278,7 +298,7 @@ export function createClaims(ships: number) {
             hi: select(lone, s.a, max(x.id, y.id)),
           };
         };
-        const shade = (f: ReturnType<typeof field>) => {
+        const shade = (f: Field) => {
           const t = clamp(f.v.div(f.px).add(0.5), 0, 1);
           const lo = colorOf(f.lo),
             hi = colorOf(f.hi);

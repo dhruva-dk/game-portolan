@@ -13,7 +13,7 @@ import {
 import type { Crew } from './battle.ts';
 import type { Vessel } from './collision.ts';
 import { RARITIES, type Rarity } from './gun-kinds.ts';
-import { slotted } from './heal-slots.ts';
+import { slotted, type Slotted } from './heal-slots.ts';
 import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
@@ -70,11 +70,16 @@ function opened(depth: Depth, p: Vec3): Vec3 | null {
   return null;
 }
 
+export interface LootLayout {
+  strewn(): LootField;
+  cached(f: LootField, cap: Cap, phase: number): LootField;
+}
+
 export function lootLayout(
   seed: number,
   depth: Depth,
   rating: MatchSetup['heals']
-) {
+): LootLayout {
   return {
     strewn: () => strewn(seed, depth, healSpots(rating)),
     cached: (f: LootField, cap: Cap, phase: number) =>
@@ -206,9 +211,7 @@ export function swept(
     const kept: Loot[] = [],
       thrown: Loot[] = [];
     for (const l of pieces) {
-      const s: ReturnType<typeof slotted> = within(p, l)
-        ? slotted(c.hold, l.heal)
-        : null;
+      const s: Slotted | null = within(p, l) ? slotted(c.hold, l.heal) : null;
       if (!s) {
         kept.push(l);
         continue;

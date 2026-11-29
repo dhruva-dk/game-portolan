@@ -15,7 +15,11 @@ import { sinkOutright } from './step/sink.ts';
 import { stepSim } from './step/step.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export type { Stepped } from './match-state.ts';
+export type { Sinking, Stepped } from './match-state.ts';
+export type { Afloat } from './match-view.ts';
+export type { MatchResult } from './result.ts';
+export type { Storm } from './storm.ts';
+export type { LootField } from './loot.ts';
 export type { Hands } from './controls.ts';
 export { STEP, blendPose, fixedClock } from './fixed-step.ts';
 export { pose, ride, settled, type Ride } from './ride.ts';

@@ -8,6 +8,7 @@ import {
   Vector3,
   type Object3D,
   type PassNode,
+  type TextureNode,
   type WebGPURenderer,
 } from 'three/webgpu';
 import {
@@ -149,7 +150,7 @@ export function createFrame(
   };
   const pipelineOf = (
     post: Vec4Node,
-    depth: ReturnType<typeof look>['depth']
+    depth: TextureNode
   ): { pipeline: RenderPipeline; shafts: Shafts } => {
     const light = rtt(post, null, null, { depthBuffer: false });
     const glow = bloom(light, gain);

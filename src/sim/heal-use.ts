@@ -28,10 +28,15 @@ export interface Mended {
 
 export const NOTHING: Ask = { heal: null, gust: false };
 
+export interface Wants {
+  crews: Crew[];
+  blew: number[];
+}
+
 export function asked(
   crews: readonly Crew[],
   asks: ReadonlyMap<number, Ask>
-): { crews: Crew[]; blew: number[] } {
+): Wants {
   const blew: number[] = [];
   const after = crews.map((c) => {
     const ask = asks.get(c.id);
@@ -62,6 +67,13 @@ export function crewed(h: Helm, c: Crew | undefined): Helm {
   return gust || throttle !== h.throttle ? { ...h, throttle, gust } : h;
 }
 
+export interface Kept {
+  crews: Crew[];
+  lootField: LootField;
+  took: Taken[];
+  mended: Mended[];
+}
+
 export function stored(
   crews: readonly Crew[],
   lootField: LootField,
@@ -70,7 +82,7 @@ export function stored(
   dt: number,
   depth: Depth,
   seed: number
-): { crews: Crew[]; lootField: LootField; took: Taken[]; mended: Mended[] } {
+): Kept {
   const f = drifted(lootField, dt, depth);
   const mended: Mended[] = [];
   const stepped = crews.map((c): Crew => {

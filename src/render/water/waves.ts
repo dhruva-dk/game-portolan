@@ -6,6 +6,7 @@ import {
   RepeatWrapping,
   Vector2,
   type StorageTexture,
+  type UniformNode,
 } from 'three/webgpu';
 import {
   Fn,
@@ -84,9 +85,17 @@ const twice = (a: Vec4Node, w: Vec2Node): Vec4Node =>
     a.z.mul(w.y).add(a.w.mul(w.x))
   );
 
-export type Waves = ReturnType<typeof createWaves>;
+export interface Waves {
+  displacement: StorageTexture[];
+  slopes: StorageTexture[];
+  curvature: StorageTexture[];
+  amplitude: UniformNode<'float', number>;
+  ripples: UniformNode<'float', number>;
+  steepness: UniformNode<'float', number>;
+  update(sea: Sea, now: number, clock: number, dt: number): Compute[];
+}
 
-export function createWaves() {
+export function createWaves(): Waves {
   const spectra = new Float32Array(AREA * COUNT * 4);
   const initial = new DataTexture(
     spectra,

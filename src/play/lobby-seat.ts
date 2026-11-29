@@ -18,7 +18,7 @@ import {
 } from './lobby-camera.ts';
 import { PARTS, type Focus, type PartType } from './tuning.ts';
 
-interface Staging {
+export interface Staging {
   framing: Readonly<Framing>;
   focus?: string | null;
 }

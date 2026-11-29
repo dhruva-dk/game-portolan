@@ -22,7 +22,7 @@ import {
 } from './match-state.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-interface Afloat {
+export interface Afloat {
   id: number;
   at: Vec3;
   heading: Vec3;
@@ -47,8 +47,42 @@ export const standingOf = (s: SimState): Standing => ({
   shares: () => s.territory?.inside(stormAt(s, timeOf(s))) ?? [],
 });
 
-export function viewOf(s: SimState) {
-  const view = {
+export interface MatchView {
+  time(): number;
+  clock(between: number): number;
+  storm(between: number): Storm;
+  after(id: number): ShipPose | null;
+  poses(
+    id: number
+  ): { readonly before: ShipPose; readonly after: ShipPose } | null;
+  aim(id: number): Vec3 | null | undefined;
+  balls(): Battle['balls'];
+  loot(): LootField;
+  born(id: number): number | undefined;
+  territory(): Territory | null;
+  share(id: number): number;
+  sunkNow(): readonly SunkNow[];
+  happened(): Happened | null;
+  last(): Stepped;
+  seed(): number;
+  standing(): Standing;
+  teamShare(id: number): number;
+  order(): number[];
+  teams(): readonly number[] | undefined;
+  marks(id: number): readonly Vessel[];
+  vessels(): readonly Vessel[];
+  vessel(id: number): Vessel | null;
+  crew(id: number): Crew;
+  crews(): readonly Crew[];
+  mine(): Vessel | null;
+  alive(): readonly number[];
+  sinkings(): readonly Sinking[];
+  sinking(id: number): Sinking | null;
+  ships(): Afloat[];
+}
+
+export function viewOf(s: SimState): MatchView {
+  const view: MatchView = {
     time: () => timeOf(s),
     clock: (between: number) => clockOf(s, between),
     storm(between: number): Storm {
@@ -103,5 +137,3 @@ export function viewOf(s: SimState) {
   };
   return view;
 }
-
-export type MatchView = ReturnType<typeof viewOf>;

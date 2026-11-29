@@ -1,4 +1,10 @@
-import { Matrix4, NearestFilter, StorageTexture, Vector3 } from 'three/webgpu';
+import {
+  Matrix4,
+  NearestFilter,
+  StorageTexture,
+  Vector3,
+  type UniformNode,
+} from 'three/webgpu';
 import {
   Fn,
   If,
@@ -94,7 +100,21 @@ function catmullRom(
   return sum.div(weight);
 }
 
-function cameraInputs() {
+interface CameraInputs {
+  projectionInverse: UniformNode<'mat4', Matrix4>;
+  cameraWorld: UniformNode<'mat4', Matrix4>;
+  previousViewProjection: UniformNode<'mat4', Matrix4>;
+  previousFrame: {
+    east: UniformNode<'vec3', Vector3>;
+    up: UniformNode<'vec3', Vector3>;
+    south: UniformNode<'vec3', Vector3>;
+    dip: UniformNode<'float', number>;
+  };
+  shift: UniformNode<'vec3', Vector3>;
+  frameIndex: UniformNode<'uint', number>;
+}
+
+function cameraInputs(): CameraInputs {
   return {
     projectionInverse: uniform(new Matrix4()),
     cameraWorld: uniform(new Matrix4()),
@@ -115,7 +135,7 @@ function createPasses(
   height: number,
   view: View,
   field: CloudField,
-  cam: ReturnType<typeof cameraInputs>
+  cam: CameraInputs
 ) {
   const rayAt = (uv: Vec2Node): Vec3Node => {
     const ndc = vec4(uv.x.mul(2).sub(1), float(1).sub(uv.y.mul(2)), 1, 1);

@@ -339,13 +339,19 @@ function backOff(s: ShipState, dt: number, depth: Depth): ShipState {
   return { ...(dry(to, s, depth) ? to : s), speed: 0, turn: 0 };
 }
 
+export interface Met {
+  fleet: Vessel[];
+  blows: Blow[];
+  jolts: Vec3[];
+}
+
 export function stepFleet(
   fleet: readonly Vessel[],
   helms: readonly Helm[],
   dt: number,
   depth: Depth,
   fits: readonly Sailing[]
-): { fleet: Vessel[]; blows: Blow[]; jolts: Vec3[] } {
+): Met {
   const order = fleet
     .map((_, i) => i)
     .sort((i, j) => fleet[i].id - fleet[j].id);

@@ -205,9 +205,14 @@ const weatherKernel = (weatherMap: StorageTexture) =>
     );
   })().compute(WEATHER_N * WEATHER_N, [64]);
 
-export type CloudNoise = ReturnType<typeof createCloudNoise>;
+export interface CloudNoise {
+  shape: Storage3DTexture;
+  detail: Storage3DTexture;
+  weather: StorageTexture;
+  bake: Compute[];
+}
 
-export function createCloudNoise() {
+export function createCloudNoise(): CloudNoise {
   const shape = volume(SHAPE_N);
   const detail = volume(DETAIL_N);
   const weather = storageTable(WEATHER_N, WEATHER_N, { wrap: RepeatWrapping });

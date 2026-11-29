@@ -1,4 +1,11 @@
-import { Vector4, type StorageBufferNode } from 'three/webgpu';
+import {
+  Vector4,
+  type StorageBufferAttribute,
+  type StorageBufferNode,
+  type StorageInstancedBufferAttribute,
+  type UniformArrayNode,
+  type UniformNode,
+} from 'three/webgpu';
 import {
   Fn,
   If,
@@ -96,9 +103,19 @@ export interface Felt {
   spinning: Vec3;
 }
 
-export type Cloth = ReturnType<typeof createCloth>;
+type Shared = StorageBufferAttribute | StorageInstancedBufferAttribute;
 
-export function createCloth() {
+export interface Cloth {
+  count: number;
+  positions: Shared;
+  normals: Shared;
+  grids: UniformArrayNode<'vec4'>;
+  clock: UniformNode<'float', number>;
+  set(k: number, felt: Felt | null, fresh?: boolean): void;
+  update(dt: number): Compute[];
+}
+
+export function createCloth(): Cloth {
   const canvas = cutCanvas(),
     n = canvas.count,
     total = PLACES * n;

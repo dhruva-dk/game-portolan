@@ -5,18 +5,26 @@ import {
   type WaterCharts,
   watersFrom,
 } from '../sim/depths.ts';
-import { createMatch, fixedClock, STEP } from '../sim/engine.ts';
-import { PLAYER } from '../sim/match.ts';
+import {
+  createMatch,
+  fixedClock,
+  STEP,
+  type Afloat,
+  type MatchResult,
+  type Sinking,
+} from '../sim/engine.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
+import { PLAYER, type Report } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import { RIDE } from '../sim/tuning.ts';
-import type { Snapshot, StormDraw } from '../render/snapshot.ts';
-import { createSwell } from '../planet/sea/swell.ts';
+import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
+import { createSwell, type Swell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
 import type { Thumbs } from './thumbs.ts';
 import { teammatePlace, type Side } from './lobby-camera.ts';
-import { createLobbySeat } from './lobby-seat.ts';
+import { createLobbySeat, type Staging } from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
 import { endingShot } from './ending-camera.ts';
@@ -49,12 +57,13 @@ import {
   type View,
 } from './frame-state.ts';
 import { createStatusReport } from './status-report.ts';
+import type { Kit, Status } from './status.ts';
 import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
 
 interface GameParts {
-  readonly sea: ReturnType<typeof createSwell>;
+  readonly sea: Swell;
   readonly state: PlayState;
 }
 
@@ -78,12 +87,45 @@ export function idleAt(
   return { sea, state };
 }
 
+export interface Game {
+  steering(): boolean;
+  wear(l: Livery): Livery;
+  worn(): Livery;
+  paint(look: Look): void;
+  arm(kind: GunKind | null): void;
+  jolt(kind: Jolt): void;
+  stage(to: Staging | null, eased?: boolean): void;
+  hasten(within: () => boolean): number;
+  step(dt: number, read: Thumbs): void;
+  snapshot(): Snapshot;
+  kit(): Kit;
+  status(width?: number, height?: number): Status;
+  sinkings(): readonly Sinking[];
+  forfeit(): void;
+  share(): number;
+  ships(): Afloat[];
+  alive(): readonly number[];
+  leader(): number | null;
+  rival(): number | null;
+  race(): Report['race'] | null;
+  done(): boolean;
+  result(): MatchResult;
+  start(
+    setup: MatchSetup,
+    liveries: readonly Livery[],
+    dealt?: MatchSpawns
+  ): void;
+  anchor(): void;
+  teamUp(two: boolean, side?: Side): void;
+  view(next: View): void;
+}
+
 export function createGame(
   world: World,
   { sea, state }: GameParts,
   start: { at: Vec3; bearing: number },
   idle: ShipValues
-) {
+): Game {
   const ground = world.planet.height,
     depth = (p: Vec3) => -ground(p),
     rises = world.planet.rises;
@@ -277,5 +319,3 @@ export function createGame(
     },
   };
 }
-
-export type Game = ReturnType<typeof createGame>;

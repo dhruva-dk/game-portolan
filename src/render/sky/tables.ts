@@ -1,4 +1,4 @@
-import { NearestFilter } from 'three/webgpu';
+import { NearestFilter, type UniformNode } from 'three/webgpu';
 import {
   Fn,
   If,
@@ -100,9 +100,17 @@ const ZENITH_HORIZON = Math.PI - BETA;
 
 export const VIEW_RADIUS = VIEW_R;
 
-export type Tables = ReturnType<typeof createTables>;
+export interface Tables {
+  haze: UniformNode<'float', number>;
+  sunTransmittance(radius: FloatNode | number, mu: FloatNode): Vec3Node;
+  skyRadiance(dir: Vec3Node, sunDir: Vec3Node): Vec3Node;
+  skyAmbientUp: Vec3Node;
+  skyHorizon: Vec3Node;
+  skyZenith: Vec3Node;
+  update(sunY: number, hazeAmount: number): readonly Compute[];
+}
 
-export function createTables() {
+export function createTables(): Tables {
   const transmittanceTable = storageTable(T_W, T_H);
   const multipleTable = storageTable(M_N, M_N);
   const skyViewTable = storageTable(V_W, V_H);

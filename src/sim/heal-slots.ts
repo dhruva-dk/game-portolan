@@ -36,10 +36,13 @@ export function slotFor(h: HealSlots, heal: Rarity): number {
   return held && rankOf(heal) > rankOf(held) ? low : -1;
 }
 
-export function slotted(
-  h: HealSlots,
-  heal: Rarity
-): { hold: HealSlots; slot: number; dropped: Rarity | null } | null {
+export interface Slotted {
+  hold: HealSlots;
+  slot: number;
+  dropped: Rarity | null;
+}
+
+export function slotted(h: HealSlots, heal: Rarity): Slotted | null {
   const slot = slotFor(h, heal);
   if (slot < 0) return null;
   const items = [...h.items],

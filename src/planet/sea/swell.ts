@@ -32,7 +32,7 @@ export type Hull = (
   time: number
 ) => Under;
 
-interface Swell {
+export interface Swell {
   at: Surface;
   hull: Hull;
 }

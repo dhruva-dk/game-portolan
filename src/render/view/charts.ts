@@ -44,9 +44,22 @@ export interface Read {
   dw: Vec3Node;
 }
 
-export type Charts = ReturnType<typeof createCharts>;
+export interface Charts {
+  anchors: readonly Anchor[];
+  each(
+    p: Vec3Node,
+    read: (r: Read, slot: number) => void,
+    dp?: [Vec3Node, Vec3Node]
+  ): void;
+  debug(p: Vec3Node): Vec3Node;
+  update(eye: Vec3, reach: number): void;
+}
 
-export function createCharts(span: number, alike: Likeness, wind: Wind) {
+export function createCharts(
+  span: number,
+  alike: Likeness,
+  wind: Wind
+): Charts {
   const all: readonly Anchor[] = anchors(
     icosphere(FREQUENCY),
     wind,

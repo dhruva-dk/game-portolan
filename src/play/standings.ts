@@ -11,7 +11,9 @@ interface Seat {
   order(): readonly number[];
 }
 
-export function createStandings(teams: readonly number[]) {
+export type Standings = (id: number, sea: Sea, at: Seat) => Race;
+
+export function createStandings(teams: readonly number[]): Standings {
   const places = teams.map(() => 0),
     mates: Mate[] = [];
   const race: Race = { team: 0, place: 0, of: teams.length, mates };

@@ -1,14 +1,9 @@
 import { sank } from '../bot/bot.ts';
-import type { Crew } from '../battle.ts';
+import type { Crew, Fought } from '../battle.ts';
 import { STEP } from '../fixed-step.ts';
 import { spilled } from '../heal-use.ts';
 import { credited, type Cause, type Sunk } from '../match.ts';
-import {
-  timeOf,
-  vesselOf,
-  type Fought,
-  type SimState,
-} from '../match-state.ts';
+import { timeOf, vesselOf, type SimState } from '../match-state.ts';
 
 function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.alive = null;

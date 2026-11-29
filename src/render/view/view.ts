@@ -84,9 +84,37 @@ export function chartNodes(A: Vec3Node, a1: Vec3Node, a2: Vec3Node) {
 
 const set = (u: UniformNode<'vec3'>, v: Vec3) => u.value.set(v[0], v[1], v[2]);
 
-export type View = ReturnType<typeof createView>;
+interface SkyFrame {
+  east: Vec3Node;
+  up: Vec3Node;
+  south: Vec3Node;
+  dip: FloatNode;
+}
 
-export function createView() {
+interface Rings {
+  geometry: BufferGeometry;
+  arc: FloatNode;
+  up: Vec3Node;
+  update(crest: number): number;
+}
+
+export interface View {
+  up(p: Vec3Node): Vec3Node;
+  altitude(p: Vec3Node): FloatNode;
+  place(u: Vec3Node, h: FloatNode | number): Vec3Node;
+  toSky(dir: Vec3Node): Vec3Node;
+  fromSky(d: Vec3Node, frame: SkyFrame): Vec3Node;
+  position: UniformNode<'vec3', Vector3>;
+  height: UniformNode<'float', number>;
+  under(dir: Vec3Node, meters: FloatNode, top: number): FloatNode;
+  local(p: Vec3Node): Vec2Node;
+  onEye(p: Vec3Node): Charted;
+  rings(first: number, growth: number, spokes: number): Rings;
+  eye: Readonly<Eye>;
+  update(camera: PerspectiveCamera, screen: number): void;
+}
+
+export function createView(): View {
   const position = uniform(new Vector3(0, R + 10, 0));
   const up0 = uniform(new Vector3(0, 1, 0));
   const east = uniform(new Vector3(1, 0, 0));
@@ -126,10 +154,7 @@ export function createView() {
     return vec3(flat.x.mul(cos(e)), sin(e), flat.y.mul(cos(e)));
   };
 
-  const fromSky = (
-    d: Vec3Node,
-    frame: { east: Vec3Node; up: Vec3Node; south: Vec3Node; dip: FloatNode }
-  ): Vec3Node => {
+  const fromSky = (d: Vec3Node, frame: SkyFrame): Vec3Node => {
     const e = asin(clamp(d.y, -1, 1))
       .mul(frame.dip.mul(2 / Math.PI).add(1))
       .sub(frame.dip);
@@ -143,7 +168,7 @@ export function createView() {
 
   const eyeChart = chartNodes(up0, east, south);
 
-  function rings(first: number, growth: number, spokes: number) {
+  function rings(first: number, growth: number, spokes: number): Rings {
     const radii = [0];
     for (let r = first; ; r *= growth) {
       radii.push(Math.min(r, Math.PI * R));

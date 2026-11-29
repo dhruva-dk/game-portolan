@@ -42,7 +42,12 @@ interface Seen {
   readonly viewProjection: Matrix4;
 }
 
-export function createShafts(scene: TextureNode, depth: TextureNode) {
+export interface Shafts {
+  light(): Vec3Node;
+  update(eye: Seen, sunDirection: readonly number[], amount: number): void;
+}
+
+export function createShafts(scene: TextureNode, depth: TextureNode): Shafts {
   const sun = uniform(new Vector2(0.5, 0.5));
   const aspect = uniform(1);
   const strength = uniform(0);
@@ -114,5 +119,3 @@ export function createShafts(scene: TextureNode, depth: TextureNode) {
     },
   };
 }
-
-export type Shafts = ReturnType<typeof createShafts>;

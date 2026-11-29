@@ -131,7 +131,15 @@ function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
   };
 }
 
-export function createAudio(ground: (p: Vec3) => number) {
+export interface Audio {
+  update(hearing: Hearing, level: number, dt: number): void;
+  tap(screen: Screen): void;
+  sample(): void;
+  cue(cue: Cue): void;
+  level(v: number): void;
+}
+
+export function createAudio(ground: (p: Vec3) => number): Audio {
   const ctx = new AudioContext({ latencyHint: 'interactive' }),
     engine = createEngine(ctx, ground),
     rate = ctx.sampleRate;
@@ -187,5 +195,3 @@ export function createAudio(ground: (p: Vec3) => number) {
     },
   };
 }
-
-export type Audio = ReturnType<typeof createAudio>;

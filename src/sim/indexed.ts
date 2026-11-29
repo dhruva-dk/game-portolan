@@ -1,4 +1,9 @@
-export function indexed<T extends { id: number }>() {
+export interface Indexed<T> {
+  of(of: readonly T[]): ReadonlyMap<number, T>;
+  stale(): void;
+}
+
+export function indexed<T extends { id: number }>(): Indexed<T> {
   const byId = new Map<number, T>();
   let list: readonly T[] | null = null;
   return {

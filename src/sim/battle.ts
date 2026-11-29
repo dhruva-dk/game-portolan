@@ -163,6 +163,16 @@ function worked(
   return fired || gun.cool >= 0 ? gun : { ...gun, cool: 0 };
 }
 
+export interface Fought {
+  battle: Battle;
+  shots: Shot[];
+  strikes: Strike[];
+  hits: Hit[];
+  splashes: Splash[];
+  cues: Cue[];
+  sunk: number[];
+}
+
 export function stepBattle(
   b: Battle,
   fleet: readonly Vessel[],
@@ -171,15 +181,7 @@ export function stepBattle(
   dt: number,
   depth: Depth,
   rises?: readonly Rise[]
-): {
-  battle: Battle;
-  shots: Shot[];
-  strikes: Strike[];
-  hits: Hit[];
-  splashes: Splash[];
-  cues: Cue[];
-  sunk: number[];
-} {
+): Fought {
   const crews = new Map(b.crews.map((c) => [c.id, { ...c }]));
   const afloat = (id: number) => {
     const c = crews.get(id);

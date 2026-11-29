@@ -46,10 +46,22 @@ function numbers(s: Standing): number[] {
   return n;
 }
 
+export interface Tally {
+  readonly teams: readonly number[];
+  settle(
+    shots: readonly Shot[],
+    hits: readonly Hit[],
+    standing: () => Standing,
+    decides?: boolean
+  ): void;
+  made(): MatchResult | null;
+  result(s: Standing): MatchResult;
+}
+
 export function createTally(
   teams: readonly number[],
   closed: readonly number[]
-) {
+): Tally {
   const count = teams.length,
     sides = Math.max(-1, ...teams) + 1,
     closes = closed.at(-1) ?? Infinity,
@@ -140,5 +152,3 @@ export function createTally(
     result: (s: Standing): MatchResult => made ?? result(s),
   };
 }
-
-export type Tally = ReturnType<typeof createTally>;

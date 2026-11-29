@@ -1,4 +1,4 @@
-import { Vector3 } from 'three/webgpu';
+import { Vector3, type UniformNode } from 'three/webgpu';
 import {
   Break,
   If,
@@ -78,7 +78,24 @@ export const DIFFUSION = 0.75 * (1 - 0.85);
 const phase = (c: FloatNode, k: number): FloatNode =>
   mix(henyeyGreenstein(c, -0.3 * k), henyeyGreenstein(c, 0.8 * k), 0.7);
 
-export type CloudField = ReturnType<typeof createCloudField>;
+export interface CloudField {
+  inputs: {
+    coverage: { set(k: number): void };
+    drift: UniformNode<'vec3', Vector3>;
+    sunDir: UniformNode<'vec3', Vector3>;
+    eye: UniformNode<'vec3', Vector3>;
+  };
+  density(q: Vec3Node): FloatNode;
+  toAltitude(d: Vec3Node, a: number): FloatNode;
+  march(
+    d: Vec3Node,
+    maxSteps: number,
+    jitter: FloatNode,
+    distance: FloatNode,
+    detail: boolean
+  ): Vec4Node;
+  along(d: Vec3Node, steps: number): Vec4Node;
+}
 
 function cloudThreshold(k: number): { threshold: number; fieldShift: number } {
   const x = scalar.clamp(1 - k) * 10;
@@ -91,7 +108,10 @@ function cloudThreshold(k: number): { threshold: number; fieldShift: number } {
   };
 }
 
-export function createCloudField(tables: Tables, noise: CloudNoise) {
+export function createCloudField(
+  tables: Tables,
+  noise: CloudNoise
+): CloudField {
   const { haze, skyAmbientUp, skyRadiance, sunTransmittance } = tables;
   const threshold = uniform(0.4);
   const fieldShift = uniform(0);

@@ -311,7 +311,7 @@ export function findPath(
 
 export type Field = Float32Array;
 
-interface Building {
+export interface Building {
   readonly field: Field;
   build(work: number): boolean;
 }

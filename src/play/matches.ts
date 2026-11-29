@@ -2,27 +2,39 @@ import type { MatchSpawns, Waters } from '../sim/depths.ts';
 import {
   blendPose,
   createIdleMatch,
+  type Afloat,
   type Hands,
+  type LootField,
   type Match,
+  type MatchResult,
+  type Sinking,
   STEP,
   type Stepped,
+  type Storm,
 } from '../sim/engine.ts';
 import type { GunKind } from '../sim/gun-kinds.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
-import { type Crew, indexed, wearOf } from '../sim/read.ts';
+import { type Crew, indexed, type Vessel, wearOf } from '../sim/read.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
+import type {
+  BallDraw,
+  Blast,
+  Look,
+  Sea,
+  ShipDraw,
+} from '../render/snapshot.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import { hash } from '../math/random.ts';
 import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
+import type { Deed } from './deed.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
 import { held } from './territory-changes.ts';
 import { idleParts, cleared, sunkInto, type PlayParts } from './parts.ts';
 import { NOTHING_DONE, logged } from './deeds.ts';
-import { createStandings } from './standings.ts';
+import { createStandings, type Standings } from './standings.ts';
 import { drawWrecks, settled, wreckPose } from './wrecks.ts';
 import { drawTeammate, mateAt, redressed, rode } from './teammate.ts';
 import {
@@ -39,19 +51,64 @@ const later =
   (at, heading, reach, rail, time) =>
     sea(at, heading, reach, rail, time + by);
 
+export interface PlayState {
+  step(hands: Hands): Stepped;
+  time(): number;
+  clock(between: number): number;
+  storm(between: number): Storm;
+  drawn(between: number): readonly ShipDraw[];
+  poseOf(id: number, between: number): ShipPose | null;
+  after(id: number): ShipPose | null;
+  balls(between: number): readonly BallDraw[];
+  blasts(): readonly Blast[];
+  loot(): LootField;
+  born(id: number): number | undefined;
+  deeds(): readonly Deed[];
+  sea(between?: number): Sea | undefined;
+  share(id: number): number;
+  teamShare(id: number): number;
+  done(): boolean;
+  result(): MatchResult;
+  race(id: number): Race | null;
+  order(): number[];
+  teams(): readonly number[] | undefined;
+  marks(id: number): readonly Vessel[];
+  vessels(): readonly Vessel[];
+  vessel(id: number): Vessel | null;
+  crew(id: number): Crew;
+  mine(): Vessel | null;
+  alive(): readonly number[];
+  sinkings(): readonly Sinking[];
+  sinking(id: number): Sinking | null;
+  ships(): Afloat[];
+  start(
+    setup: MatchSetup,
+    look: (id: number) => Look,
+    dealt?: MatchSpawns
+  ): ShipPose;
+  sink(id: number, by: number | null): void;
+  anchor(start: { at: Vec3; bearing: number }): ShipPose;
+  placeMate(id: number, place: { at: Vec3; heading: Vec3 } | null): void;
+  wear(l: Livery): Livery;
+  worn(): Livery;
+  anchored(): boolean;
+  arm(kind: GunKind | null): void;
+  paint(look: Look): void;
+}
+
 export function createState(
   waters: Waters,
   start: { at: Vec3; bearing: number },
   idle: ShipValues,
   race: (setup: MatchSetup, waters: Waters) => Match
-) {
+): PlayState {
   let offset = 0;
   const shifted = (): Waters => ({ ...waters, sea: later(waters.sea, offset) });
   let match: Match = createIdleMatch(shifted(), start, idle);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
   let parts: PlayParts = idleParts();
-  let standings: ReturnType<typeof createStandings> | null = null;
+  let standings: Standings | null = null;
   const drawing = createDrawing();
 
   const clock = (between: number) => offset + view().clock(between);
@@ -85,7 +142,7 @@ export function createState(
     };
   };
 
-  const state = {
+  const state: PlayState = {
     step(hands: Hands): Stepped {
       match.step(hands);
       parts = {
@@ -272,5 +329,3 @@ export function createState(
   };
   return state;
 }
-
-export type PlayState = ReturnType<typeof createState>;

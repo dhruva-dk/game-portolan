@@ -1,6 +1,7 @@
 import { STEP } from '../fixed-step.ts';
 import { hopped, knocked, pose, ride } from '../ride.ts';
-import type { Met, SimState } from '../match-state.ts';
+import type { Met } from '../collision.ts';
+import type { SimState } from '../match-state.ts';
 
 export function ridePhase(
   s: SimState,

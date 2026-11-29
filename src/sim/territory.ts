@@ -61,7 +61,28 @@ type Logged = Change extends infer C
     : never
   : never;
 
-export function createTerritory(count: number, teams?: readonly number[]) {
+export interface Territory {
+  readonly owner: ReadCells;
+  readonly ships: number;
+  readonly sides: number;
+  begin(starts: readonly (Vec3 | null)[], time: number): void;
+  step(moves: readonly Move[], time: number, cap: Cap): Outcome;
+  sink(id: number, time: number): void;
+  ownerAt(p: Vec3): number;
+  teamAt(p: Vec3): number;
+  share(id: number): number;
+  teamShare(id: number): number;
+  holds(id: number): boolean;
+  inside(cap: Cap): number[];
+  changes(): readonly Change[];
+  last(): number;
+  hash(): string;
+}
+
+export function createTerritory(
+  count: number,
+  teams?: readonly number[]
+): Territory {
   const owner = new Uint8Array(CELLS);
   const sides = teams ? Math.max(-1, ...teams) + 1 : count;
   const when = new Int32Array(CELLS);
@@ -301,5 +322,3 @@ export function createTerritory(count: number, teams?: readonly number[]) {
     },
   };
 }
-
-export type Territory = ReturnType<typeof createTerritory>;

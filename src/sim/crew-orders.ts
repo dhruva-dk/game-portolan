@@ -8,7 +8,7 @@ import {
   type Sea,
   type Seen,
 } from './bot/bot.ts';
-import { building, type NavGrid } from './route.ts';
+import { building, type Building, type NavGrid } from './route.ts';
 import type { Vessel } from './collision.ts';
 import type { Holdings } from './bot/claim.ts';
 import type { Report } from './bot/hunt.ts';
@@ -41,7 +41,24 @@ const same = (a: Cap, b: Cap) =>
   a.center[1] === b.center[1] &&
   a.center[2] === b.center[2];
 
-export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
+export interface Ordered {
+  helms: Helm[];
+  orders: Order[];
+  asks: Map<number, Ask>;
+}
+
+export type Orders = (
+  fleet: readonly Vessel[],
+  crews: ReadonlyMap<number, Crew>,
+  manned: ReadonlyMap<number, Hand>,
+  player: { helm: Helm; gun: Order; ask: Ask },
+  now: SeaNow
+) => Ordered;
+
+export function createOrders(
+  depth: (p: Vec3) => number,
+  chart: NavGrid
+): Orders {
   const seenById = new Map<number, Own>(),
     seen: Own[] = [],
     others: Seen[] = [];
@@ -56,12 +73,8 @@ export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
     holdings: null,
     gunfire: [],
   };
-  const out = { helms, orders, asks };
-  let coming: {
-    cap: Cap;
-    heart: number;
-    found: ReturnType<typeof building>;
-  } | null = null;
+  const out: Ordered = { helms, orders, asks };
+  let coming: { cap: Cap; heart: number; found: Building } | null = null;
 
   const sight = (v: Vessel, c: Crew, team: number | undefined): Own => {
     let s = seenById.get(v.id);
