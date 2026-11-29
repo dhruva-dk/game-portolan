@@ -14,8 +14,21 @@ import type { Compute } from '../gpu.ts';
 import type { Look } from '../snapshot.ts';
 import type { Light } from '../sky/light.ts';
 import type { Eye } from '../view/view.ts';
-import { inFrame, type ShipPose } from '../../sim/pose.ts';
-import { length, scale, type Out3, type Vec3, XYZ } from '../../math/sphere.ts';
+import {
+  copyPose,
+  inFrame,
+  poseOut,
+  type PoseOut,
+  type ShipPose,
+} from '../../sim/pose.ts';
+import {
+  length,
+  put,
+  scale,
+  type Out3,
+  type Vec3,
+  XYZ,
+} from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
 import { PLACES, assignPlaces, type Place } from './places.ts';
 import { buildShip, type Packed } from './build.ts';
@@ -105,9 +118,9 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
   });
   const meshes = draws.flat().map((d) => d.mesh);
 
-  const poses: ShipPose[] = [],
+  const poses: PoseOut[] = [],
     looks: Look[] = [],
-    velocities: Vec3[] = [],
+    velocities: Out3[] = [],
     was: number[] = [];
   const floats: boolean[] = [],
     shown: boolean[] = [];
@@ -162,9 +175,9 @@ export function createFleet(light: Light, wind: Wind, capacity: number) {
       throw new Error(`fleet: ship ${i} past capacity ${capacity}`);
     floats[i] = afloat;
     shown[i] = true;
-    poses[i] = pose;
+    copyPose(pose, (poses[i] ??= poseOut()));
     looks[i] = look;
-    velocities[i] = velocity;
+    put((velocities[i] ??= [0, 0, 0]), velocity[0], velocity[1], velocity[2]);
     was[i] ??= -1;
     braces[i] ??= NaN;
     count = Math.max(count, i + 1);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { vec3 } from 'three/tsl';
 import type { Light } from '../../src/render/sky/light.ts';
 import type { Look } from '../../src/render/snapshot.ts';
-import type { ShipPose } from '../../src/sim/pose.ts';
+import { poseOut } from '../../src/sim/pose.ts';
 import { R, type Vec3 } from '../../src/math/sphere.ts';
 
 class Canvas {
@@ -38,11 +38,16 @@ const lookOf = (k: number): Look => ({
   pattern: 'plain',
   emblem: k,
 });
-const poseAt = (x: number): ShipPose => ({
-  position: [x, 0, R],
-  forward: [1, 0, 0],
-  up: [0, 0, 1],
-});
+const poseAt = (x: number) => {
+  const p = poseOut();
+  p.position[0] = x;
+  p.position[2] = R;
+  p.forward[0] = 1;
+  p.forward[2] = 0;
+  p.up[1] = 0;
+  p.up[2] = 1;
+  return p;
+};
 
 test('the fleet hands back each ship set that is shown and afloat, with its pose, its velocity and its look', () => {
   const fleet = createFleet(light, still, 4);
@@ -61,6 +66,25 @@ test('the fleet hands back each ship set that is shown and afloat, with its pose
     [
       [[1, 0, R], [1, 2, 3], [1, 0, 0], 1],
       [[3, 0, R], [0, 0, 0], [3, 0, 0], 3],
+    ]
+  );
+});
+
+test('the fleet keeps its own copy of what it was set: a draw reused after its frame does not move the ship it holds', () => {
+  const fleet = createFleet(light, still, 2);
+  const pose = poseAt(1),
+    velocity: [number, number, number] = [1, 2, 3];
+  fleet.set(0, pose, lookOf(1), { velocity });
+  pose.position[0] = 9;
+  pose.forward[1] = 9;
+  velocity[2] = 9;
+  const [held] = fleet.ships;
+  assert.deepEqual(
+    [[...held.pose.position], [...held.pose.forward], [...held.velocity]],
+    [
+      [1, 0, R],
+      [1, 0, 0],
+      [1, 2, 3],
     ]
   );
 });

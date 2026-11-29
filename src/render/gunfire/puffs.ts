@@ -579,7 +579,7 @@ export function createPuffs(light: Light, now: FloatNode) {
       for (let i = 0; i < n; i++) {
         const m = smoking[i];
         if (!m) continue;
-        const s = m.ship,
+        const s = ships[m.at],
           w = WORN[s.wear],
           big = Math.sqrt(Math.max(1, m.away / SMOKING.near)),
           low = CLOSE.rise + (1 - CLOSE.rise) * m.close,

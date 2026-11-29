@@ -51,7 +51,7 @@ test('the nearest SMOKING.most smoke, nearest first', () => {
   const p = plan(ships);
   assert.equal(p.length, SMOKING.most);
   assert.deepEqual(
-    p.map((m) => m.ship.id),
+    p.map((m) => ships[m.at].id),
     [11, 10, 9, 8, 7, 6, 5, 4]
   );
   for (let i = 1; i < p.length; i++)

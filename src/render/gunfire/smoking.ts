@@ -46,7 +46,7 @@ export const SMOKING = {
 export const CLOSE = { rate: 0.4, rise: 0.5, size: 0.7 } as const;
 
 export interface Smoker {
-  ship: ShipDraw;
+  at: number;
   away: number;
   wear: number;
   close: number;
@@ -76,7 +76,8 @@ export function smokers(
   out: Smoker[]
 ): number {
   let n = 0;
-  for (const s of ships) {
+  for (let k = 0; k < ships.length; k++) {
+    const s = ships[k];
     if (!s.afloat || !s.wear) continue;
     const p = s.pose.position,
       d = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
@@ -84,18 +85,18 @@ export function smokers(
     const full = n === SMOKING.most;
     let i = full ? n - 1 : n;
     if (full && d >= (out[i]?.away ?? 0)) continue;
-    const spare = out[i] ?? (out[i] = { ship: s, away: 0, wear: 0, close: 1 });
+    const spare = out[i] ?? (out[i] = { at: k, away: 0, wear: 0, close: 1 });
     for (; i > 0 && (out[i - 1]?.away ?? 0) > d; i--)
       out[i] = out[i - 1] ?? spare;
     out[i] = spare;
-    spare.ship = s;
+    spare.at = k;
     spare.away = d;
     if (!full) n++;
   }
   for (let i = 0; i < n; i++) {
     const m = out[i];
     if (!m) continue;
-    const s = m.ship,
+    const s = ships[m.at],
       far = Math.max(1, m.away / SMOKING.near),
       close = clamp(
         (m.away - SMOKING.close[0]) / (SMOKING.close[1] - SMOKING.close[0])
