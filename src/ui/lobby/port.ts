@@ -54,5 +54,6 @@ export type NewCareerPort = {
     emblem: number;
   }): void;
   close(): void;
+  roll(): string;
   scene: { wear(livery: Livery | null, emblem: number | null): void };
 };

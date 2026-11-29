@@ -1,8 +1,10 @@
+import { createFounding } from '../../src/app/founding.ts';
 import { createFrames } from '../../src/app/frames.ts';
 import { mooredGame } from '../../src/app/moored-game.ts';
 import { createSettings, deviceStore } from '../../src/app/settings-store.ts';
 import { RELEASE, createStage } from '../../src/app/stage.ts';
 import { createAudio } from '../../src/audio/audio.ts';
+import { rolled } from '../../src/planet/seeds.ts';
 import { loaded } from '../../src/render/load.ts';
 import { wait } from '../../src/ui/base/timers.ts';
 import { startTrace } from '../../src/ui/base/trace.ts';
@@ -44,7 +46,8 @@ async function run(plan: Plan) {
     plan.two,
     plan.hands === 'kept' ? settings.get : undefined
   );
-  plan.run({ stage, moored, audio, settings }, cover);
+  const founding = createFounding(() => rolled(Math.random));
+  plan.run({ stage, moored, audio, settings, founding }, cover);
 }
 
 const release: Setup = { ...RELEASE, hold: null, gun: 'cannon' },

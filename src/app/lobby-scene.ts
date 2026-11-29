@@ -157,6 +157,7 @@ export function runLobby(
     pricing,
     repaint,
     close: () => port.close(),
+    founding: services.founding,
     ...(o.founded && { founded: o.founded }),
   });
   const { present, redraw } = lobbyPresent({

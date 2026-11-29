@@ -1,18 +1,15 @@
 import { YOURS } from '../career/state.ts';
 import type { Edit, NegotiationView } from '../career/views/negotiation.ts';
-import { newCareerView } from '../career/views/new-career.ts';
 import { planetView } from '../career/views/planet.ts';
-import { rolled } from '../planet/seeds.ts';
-import { PLAIN, lookOf, teamLivery } from '../play/livery-look.ts';
+import { lookOf, teamLivery } from '../play/livery-look.ts';
 import type { Look } from '../render/snapshot.ts';
 import { fade } from '../ui/base/page.ts';
 import { play } from '../ui/base/sequence.ts';
 import { block } from '../ui/base/tap-gate.ts';
 import { MOTION } from '../ui/base/tokens.ts';
-import { createNewCareer } from '../ui/lobby/new-career.ts';
-import type { NewCareerPort } from '../ui/lobby/port.ts';
 import { rise } from '../ui/widgets/sheet.ts';
-import { begun, type Founded } from './launch.ts';
+import type { Founding } from './founding.ts';
+import type { Founded } from './launch.ts';
 import { signed, type Frame, type World } from './lobby-nav.ts';
 import type { LobbyScreens } from './lobby-screens.ts';
 
@@ -43,39 +40,13 @@ export function lobbyPresenters(
     pricing(person: number): (edit: Edit | null) => NegotiationView | null;
     repaint(look: Look, again?: boolean): void;
     close(): void;
+    founding: Founding;
     founded?(founded: Founded): void;
   }
 ): Record<Frame['screen'], Presenter> {
   const { team, deal, negotiation, ship, paint, sponsors, opponents, planet } =
     screens;
   const worn = () => lookOf(teamLivery(o.world().career.teams[YOURS]));
-  let founding: HTMLElement | null = null;
-
-  function foundingScreen(): HTMLElement {
-    const port: NewCareerPort = {
-      start(options) {
-        o.founded?.(begun(options));
-      },
-      close: o.close,
-      scene: {
-        wear(livery, emblem) {
-          o.repaint(
-            livery === null
-              ? { ...PLAIN, emblem: emblem ?? PLAIN.emblem }
-              : lookOf({ ...livery, emblem: emblem ?? undefined })
-          );
-        },
-      },
-    };
-    const screen = createNewCareer(port),
-      seed = rolled(Math.random);
-    screen.el.dataset.ui = 'new-career';
-    screen.show((form) =>
-      newCareerView(form, { rolled: seed, existing: true })
-    );
-    return screen.el;
-  }
-
   return {
     team: sheetStage(team.el, () => team.reset()),
     deal: { ...sheetStage(deal.el), enter: () => deal.open() },
@@ -141,15 +112,17 @@ export function lobbyPresenters(
       cover: (on) => (on ? screens.settings.close() : screens.settings.open()),
     },
     newCareer: {
-      el: () => founding,
+      el: () => o.founding.el,
       enter() {
-        founding = foundingScreen();
+        o.founding.open({
+          existing: true,
+          started: (founded) => o.founded?.(founded),
+          closed: o.close,
+          wear: o.repaint,
+        });
       },
       leave() {
-        const leaving = founding;
-        founding = null;
-        if (!leaving) return;
-        rise(leaving, false, false, () => leaving.remove());
+        rise(o.founding.el, false);
         o.repaint(worn());
       },
     },

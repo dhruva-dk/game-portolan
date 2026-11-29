@@ -1,12 +1,13 @@
 import { createAudio } from '../audio/audio.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
-import { seedOf } from '../planet/seeds.ts';
+import { rolled, seedOf } from '../planet/seeds.ts';
 import { loaded } from '../render/load.ts';
 import type { MatchSetup } from '../sim/setup.ts';
 import { wait } from '../ui/base/timers.ts';
 import { startTrace, trace } from '../ui/base/trace.ts';
 import { createLoading } from '../ui/widgets/loading.ts';
 import { careerSummary } from './career-trace.ts';
+import { createFounding } from './founding.ts';
 import { createFrames } from './frames.ts';
 import { launchOf, recordOf, type Founded } from './launch.ts';
 import { runLobby } from './lobby-scene.ts';
@@ -36,12 +37,16 @@ const queue = saveQueue(store, {
   },
 });
 
-let staged: ((setup: MatchSetup) => MatchSetup) | undefined;
-if (import.meta.env.MODE === 'demo') {
+async function stagedRace(): Promise<
+  ((setup: MatchSetup) => MatchSetup) | undefined
+> {
+  if (import.meta.env.MODE !== 'demo') return undefined;
   const { demoRace, stageDemo } = await import('./demo.ts');
   await stageDemo(store, sessionStorage);
-  staged = demoRace;
+  return demoRace;
 }
+
+const staged = await stagedRace();
 
 const launch = launchOf(await loadCareer(store));
 trace('life', `launch: ${launch.kind}`, {
@@ -61,7 +66,8 @@ const moored = await mooredGame(
 );
 const audio = createAudio(stage.world.planet.height);
 audio.level(settings.get().sound);
-const services: Services = { stage, moored, audio, settings };
+const founding = createFounding(() => rolled(Math.random));
+const services: Services = { stage, moored, audio, settings, founding };
 
 async function reload(saved: Promise<void>) {
   trace('life', 'reloading after the save settles');
@@ -71,7 +77,7 @@ async function reload(saved: Promise<void>) {
 
 const founded = (f: Founded) => void reload(queue.save(f.before, f.state));
 
-function sail(start: CareerState, lobbyGone: Promise<void> | null) {
+function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
   let state = start;
   return runRace(services, state, {
     lobbyGone,
@@ -104,13 +110,13 @@ if (launch.kind === 'new')
     closed: () => undefined,
   });
 else if (launch.kind === 'race') {
-  await sail(launch.state, null);
+  await runRaceFrom(launch.state, null);
   void stage.ready.then(() => loading.show(false));
 } else {
   const lobby = runLobby(services, launch.state, {
     queue,
     ready: () => loading.show(false),
     founded,
-    sailed: (state) => void sail(state, lobby.leave()),
+    sailed: (state) => void runRaceFrom(state, lobby.leave()),
   });
 }

@@ -222,6 +222,8 @@ const BUILT_ONCE = {
   'src/app/moored-game.ts': { mooredGame: ['src/app/main.ts'] },
   'src/audio/audio.ts': { createAudio: ['src/app/main.ts'] },
   'src/ui/widgets/loading.ts': { createLoading: ['src/app/main.ts'] },
+  'src/app/founding.ts': { createFounding: ['src/app/main.ts'] },
+  'src/ui/lobby/new-career.ts': { createNewCareer: ['src/app/founding.ts'] },
   'src/play/game.ts': { createGame: ['src/app/moored-game.ts'] },
   'src/ui/sea/input.ts': { createInput: ['src/app/moored-game.ts'] },
   'src/ui/base/clock.ts': { tick: ['src/app/frames.ts'] },
@@ -290,11 +292,7 @@ const OTHER_SOURCES = {
   },
   random: {
     why: 'Randomness is seeded or handed in by the root',
-    in: [
-      'src/app/lobby-presenters.ts',
-      'src/app/new-career-scene.ts',
-      'src/ui/lobby/new-career.ts',
-    ],
+    in: ['src/app/main.ts'],
   },
 };
 

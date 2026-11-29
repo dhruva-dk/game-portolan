@@ -2,7 +2,6 @@ import type {
   NewCareerForm,
   NewCareerView,
 } from '../../career/views/new-career.ts';
-import { rolled } from '../../planet/seeds.ts';
 import { pressable, ribbon, roundButton } from '../widgets/button.ts';
 import { field, type Field } from '../widgets/field.ts';
 import { MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
@@ -19,7 +18,7 @@ import { piece, screen } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { NewCareerPort } from './port.ts';
 import { whenStill } from '../base/still.ts';
-import { later } from '../base/timers.ts';
+import { cancel, later } from '../base/timers.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const SHEET = { w: 272, h: 440 } as const;
@@ -119,6 +118,7 @@ export function createNewCareer(port: NewCareerPort) {
     fields: { name: Field; seed: Field } | null = null,
     armed = false,
     leaving = false;
+  const landing = new Set<number>();
 
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
@@ -187,11 +187,13 @@ export function createNewCareer(port: NewCareerPort) {
     dieMark?.classList.remove('rolling');
     void dieMark?.getBoundingClientRect();
     dieMark?.classList.add('rolling');
-    const seed = rolled(Math.random);
-    later('roll lands', MOTION.roll.land, () => {
+    const seed = port.roll();
+    const id = later('roll lands', MOTION.roll.land, () => {
+      landing.delete(id);
       fields?.seed.set(seed, true);
       if (form) update({ ...form, seed });
     });
+    landing.add(id);
   }
 
   function start() {
@@ -266,26 +268,26 @@ export function createNewCareer(port: NewCareerPort) {
 
   return {
     el,
-    show(pricing: NewCareerPricing) {
+    open(pricing: NewCareerPricing) {
+      for (const id of landing) cancel(id, 'open');
+      landing.clear();
+      disarm();
+      leaving = false;
+      el.style.cssText = '';
       price = pricing;
-      const v = price(form);
-      const first = view === null;
+      const v = price(null);
       view = v;
       form = v.form;
-      if (first) {
-        build(v);
-        el.hidden = false;
-        body.style.transition = 'none';
-        body.style.transform = `translateX(${-RISE}px)`;
-        body.style.opacity = '0';
-        void body.offsetWidth;
-        body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
-        body.style.transform = '';
-        body.style.opacity = '1';
-        port.scene.wear(v.wearing, v.emblem);
-        return;
-      }
-      update(v.form);
+      build(v);
+      el.hidden = false;
+      body.style.transition = 'none';
+      body.style.transform = `translateX(${-RISE}px)`;
+      body.style.opacity = '0';
+      void body.offsetWidth;
+      body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
+      body.style.transform = '';
+      body.style.opacity = '1';
+      port.scene.wear(v.wearing, v.emblem);
     },
   };
 }
