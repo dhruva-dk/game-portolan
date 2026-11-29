@@ -105,9 +105,14 @@ export async function runRace(
   const guide = createGuide({ host: hud.host, mark: o.mark, linger: true });
   fade(hud.root, false, 0);
   hud.wingman(seatHolder(career, YOURS, 'driver')?.portrait ?? null);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) send({ type: 'Pause', tapped: false });
-  });
+  const taken = new AbortController();
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) send({ type: 'Pause', tapped: false });
+    },
+    { signal: taken.signal }
+  );
   const referee = createReferee(game);
   const after = createAfter({
     watch: () => send({ type: 'Watch' }),
@@ -167,6 +172,7 @@ export async function runRace(
         after.show(true);
         return;
       case 'finish': {
+        taken.abort();
         after.show(false);
         const result = game.result();
         loaded('race ended');
