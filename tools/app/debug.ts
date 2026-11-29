@@ -1,6 +1,3 @@
-import type { Anchor } from '../../src/planet/lattice.ts';
-import type { World } from '../../src/planet/world.ts';
-import type { FrameOptions } from '../../src/render/frame.ts';
 import { createFly } from './fly.ts';
 import { ashore } from '../../src/app/lobby.ts';
 import { founding } from '../../src/app/new-career.ts';
@@ -53,12 +50,9 @@ import { PLAYER } from '../../src/sim/match.ts';
 import { SETUP, type Rig } from '../../src/sim/engine.ts';
 import type { MatchSetup } from '../../src/sim/setup.ts';
 import { createStorm } from '../../src/sim/storm.ts';
-import {
-  RACE_SHIP,
-  RACE_STORM,
-  raceSetup,
-  teamLiveries,
-} from '../../src/app/race-setup.ts';
+import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
+import type { Setup as Release, Stage as Shown } from '../../src/app/stage.ts';
+import { RACE_STORM, raceSetup, teamLiveries } from './race-setup.ts';
 import type {
   ShipDraw,
   Snapshot,
@@ -66,7 +60,6 @@ import type {
 } from '../../src/render/snapshot.ts';
 import { bench } from './bench.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
-import type { Weather } from '../../src/planet/sky/weather.ts';
 import {
   R,
   add,
@@ -80,36 +73,12 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 
-export interface Setup {
-  seed: number;
-  name: string;
-  mean: Weather;
-  swing: Weather;
-  hours: number;
-  drawing: FrameOptions;
-  meter: boolean;
-  hold: number | null;
-  gun: GunKind;
-}
+export type Setup = Release & { hold: number | null; gun: GunKind };
 
 const kindOf = (name: string | null): GunKind =>
   KINDS.find((k) => k === name) ?? 'cannon';
 
-export interface Stage {
-  world: World;
-  name: string;
-  start: { at: Vec3; bearing: number };
-  canvas: HTMLElement;
-  anchors: readonly Anchor[];
-  ready: Promise<number>;
-  rig: Rig | null;
-  gun: GunKind;
-  stats(on: boolean): void;
-  draw(
-    next: (dt: number) => Snapshot | null,
-    drawn?: (canvas: HTMLCanvasElement) => void
-  ): Promise<void>;
-}
+export type Stage = Shown & { rig: Rig | null; gun: GunKind };
 
 export interface Played {
   game: Game;
@@ -203,7 +172,7 @@ async function kept(name: string) {
   const kind = SAVED.find((k) => k === name) ?? 'none',
     state = JSON.stringify(savedState(kind));
   await indexedStore().write({ [CAREER_KEY]: state, [BACKUP_KEY]: state });
-  location.replace(location.pathname);
+  location.replace('/');
 }
 
 export async function scenario(
@@ -803,7 +772,7 @@ function demoShips(
       heading: forward,
       look: lookOf(dealt(seed, i + 1, livery)),
       lashed:
-        way > 0 ? { course: null, throttle: way / RACE_SHIP.topSpeed } : null,
+        way > 0 ? { course: null, throttle: way / MOORED_SHIP.topSpeed } : null,
     });
   }
   return others;

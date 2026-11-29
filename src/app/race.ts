@@ -1,3 +1,4 @@
+import { budget } from './frames.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/lookup.ts';
@@ -26,7 +27,7 @@ import { createSettling } from '../ui/sea/fast-forward.ts';
 import { createStick } from '../ui/sea/stick.ts';
 import { clamp, lerp } from '../math/scalar.ts';
 import type { Crew } from './lobby.ts';
-import type { Stage } from '../../tools/app/debug.ts';
+import type { Stage } from './stage.ts';
 import { pausable, seaScreen, teamWon, type SeaPhase } from './race-phase.ts';
 import { deviceStore, keepSettings, keptSettings } from './settings-store.ts';
 import { edge, watch } from '../ui/base/trace.ts';
@@ -268,7 +269,7 @@ export async function voyage(
   onBeats(layer, (b) => audio.cue(b));
 
   const settle = (real: number): null => {
-    const dt = game.hasten(SETTLE.slice);
+    const dt = game.hasten(budget(SETTLE.slice));
     const end = referee.update(dt);
     const now = hudState();
     settling.update(now.storm, now.afloat);

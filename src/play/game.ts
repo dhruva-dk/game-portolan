@@ -353,10 +353,9 @@ export function createGame(
       part = PARTS.find((p) => p === to?.focus) ?? null;
       if (cut) reframe();
     },
-    hasten(ms: number): number {
-      const until = performance.now() + ms;
+    hasten(within: () => boolean): number {
       let steps = 0;
-      while (!state.done() && performance.now() < until) {
+      while (!state.done() && within()) {
         state.step({
           course: null,
           throttle: 0,

@@ -1,3 +1,4 @@
+import { budget } from '../../src/app/frames.ts';
 import { createAudio } from '../../src/audio/audio.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame } from '../../src/play/game.ts';
@@ -35,7 +36,8 @@ import {
   keepSettings,
   keptSettings,
 } from '../../src/app/settings-store.ts';
-import { RACE_SHIP, raceSetup } from '../../src/app/race-setup.ts';
+import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
+import { raceSetup } from './race-setup.ts';
 import { SETTLE } from '../../src/app/race.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 
@@ -44,7 +46,7 @@ export async function bench(s: Stage): Promise<Played> {
   console.info(`water sounded in ${ms.toFixed(0)} ms`);
   loaded('sounded');
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
-  const game = createGame(s.world, s.anchors, waters, s.start, RACE_SHIP);
+  const game = createGame(s.world, s.anchors, waters, s.start, MOORED_SHIP);
   const referee = createReferee(game);
   const device = deviceStore();
   let settings = keptSettings(device),
@@ -197,7 +199,7 @@ export async function bench(s: Stage): Promise<Played> {
   loaded('play');
 
   const settle = (real: number): Snapshot => {
-    const dt = game.hasten(SETTLE.slice);
+    const dt = game.hasten(budget(SETTLE.slice));
     const end = referee.update(dt);
     const now = hudState();
     settling.update(now.storm, now.afloat);

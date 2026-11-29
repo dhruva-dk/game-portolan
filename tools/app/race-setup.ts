@@ -1,33 +1,15 @@
-import { shipValues } from '../career/fit.ts';
-import type { Rig } from '../sim/engine.ts';
-import { evenSetup } from '../sim/even-setup.ts';
-import type { GunKind } from '../sim/gun-kinds.ts';
-import type { MatchSetup } from '../sim/setup.ts';
-import { rulesOf } from '../sim/rules.ts';
-import { createStorm } from '../sim/storm.ts';
-import type { World } from '../planet/world.ts';
-import { liveryAt, type Livery } from '../livery/livery.ts';
+import { EVEN_STAT, evenShip } from '../../src/../src/app/moored-ship.ts';
+import type { Rig } from '../../src/sim/engine.ts';
+import { evenSetup } from '../../src/sim/even-setup.ts';
+import type { GunKind } from '../../src/sim/gun-kinds.ts';
+import type { MatchSetup } from '../../src/sim/setup.ts';
+import { rulesOf } from '../../src/sim/rules.ts';
+import { createStorm } from '../../src/sim/storm.ts';
+import type { World } from '../../src/planet/world.ts';
+import { liveryAt, type Livery } from '../../src/livery/livery.ts';
 
-const LEVEL = 50,
-  STAT = 10,
+const STAT = EVEN_STAT,
   RATING = 3;
-
-const raceShip = (gun: GunKind) =>
-  shipValues(
-    {
-      sails: LEVEL,
-      rigging: LEVEL,
-      rudder: LEVEL,
-      hull: LEVEL,
-      keel: LEVEL,
-      mounts: LEVEL,
-      gun: LEVEL,
-    },
-    gun,
-    { shield: STAT, healSpeed: STAT, healAmount: STAT }
-  );
-
-export const RACE_SHIP = raceShip('cannon');
 
 export const RACE_STORM = rulesOf(RATING).storm;
 
@@ -52,7 +34,7 @@ export const raceSetup = (
     storm: RATING,
     heals: RATING,
     teams,
-    values: raceShip(gun),
+    values: evenShip(gun),
     stats: RACE_DRIVER,
     player: true,
   });

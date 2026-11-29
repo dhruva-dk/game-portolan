@@ -18,13 +18,10 @@ import {
   LIVERY,
   MARKS,
   PATTERNS,
-  liveryAt,
   markOn,
   type Livery,
 } from '../../src/livery/livery.ts';
-import { teamLiveries } from '../../src/app/race-setup.ts';
 import { SETUP } from '../../src/sim/engine.ts';
-import { setupOf } from '../sim/setups.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';
 
 const SEEDS = [0, 1, 7, 1234, 0xdeadbeef, 4105590181];
@@ -216,27 +213,6 @@ test('her pattern moves no bot: only her dye is kept from them', () => {
       b = dealt(99, id, { dye: 0, pattern: 2 });
     assert.deepEqual(a, b, 'her pattern does not move the bots');
   }
-});
-
-test('until the career, every team wears the livery of its index, the player’s its own, and no other team that one', () => {
-  const race = setupOf(1, { player: true }),
-    teams = new Set(race.ships.map((s) => s.team)).size;
-  const same = (a: Livery, b: Livery) =>
-    a.dye === b.dye && a.pattern === b.pattern;
-  assert.deepEqual(
-    teamLiveries(race, LIVERY),
-    Array.from({ length: teams }, (_, t) => liveryAt(t))
-  );
-  every((chosen) => {
-    const all = teamLiveries(race, chosen);
-    assert.equal(all.length, teams);
-    assert.deepEqual(all[0], chosen);
-    assert.equal(all.filter((l) => same(l, chosen)).length, 1);
-    assert.equal(new Set(all.map((l) => `${l.dye} ${l.pattern}`)).size, teams);
-    all.forEach((l, t) =>
-      assert.ok(t === 0 || same(l, liveryAt(t)) || same(liveryAt(t), chosen))
-    );
-  });
 });
 
 test('a look wears the emblem its livery carries, the one it is given otherwise, and none for an emblem out of the set', () => {

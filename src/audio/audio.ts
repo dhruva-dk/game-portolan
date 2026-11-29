@@ -86,15 +86,6 @@ function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
   };
 
   return {
-    fill(ms: number): boolean {
-      const end = performance.now() + ms;
-      while (queue.length && performance.now() < end) {
-        const { name, seed } = queue[0];
-        took(name, SOUNDS[name].make(ctx.sampleRate, seed));
-        queue.shift();
-      }
-      return queue.length === 0;
-    },
     asked(): Ask['takes'] {
       return queue.splice(0);
     },

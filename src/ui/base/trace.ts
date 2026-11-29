@@ -2,6 +2,8 @@
 // and screen bugs on a device. Nothing touches the DOM until startTrace(),
 // so the module is safe to import from node tests.
 
+import { after, drop, frame } from './clock.ts';
+
 export const TRACE = {
   most: 4000,
   key: 'portolan.trace',
@@ -18,8 +20,7 @@ const watchers = new Map<string, { read: () => unknown; often: boolean }>();
 const pending = new Map<number, string>();
 const edges = new Map<string, string>();
 const t0 = performance.now();
-let frame = 0,
-  mirror = false,
+let mirror = false,
   started = false,
   saving = 0,
   fired = 0;
@@ -39,14 +40,14 @@ export function compact(data: unknown): string {
 
 export function trace(channel: string, event: string, data?: unknown): void {
   const line =
-    `+${Math.round(performance.now() - t0)} f${frame} [${channel}] ${event}` +
+    `+${Math.round(performance.now() - t0)} f${frame()} [${channel}] ${event}` +
     (data === undefined ? '' : ` ${compact(data)}`);
   lines.push(line);
   if (lines.length > TRACE.most) lines.splice(0, lines.length - TRACE.most);
   if (mirror) console.info(line);
   if (channel === 'tap' && /^(fired|guarded|skipped|refused)/.test(event))
     fired++;
-  if (started && saving === 0) saving = window.setTimeout(save, TRACE.saveMs);
+  if (started && saving === 0) saving = after(TRACE.saveMs, save);
 }
 
 export const traced = (): readonly string[] => lines;
@@ -65,10 +66,6 @@ const hooks: Record<string, unknown> = {};
 
 export function expose(name: string, hook: (...args: never[]) => unknown) {
   hooks[name] = hook;
-}
-
-export function tick(): void {
-  frame++;
 }
 
 // A named reader of some state: `often` ones ride on every touch line,
@@ -90,11 +87,11 @@ function snapshot(often: boolean): Record<string, unknown> {
 }
 
 export function later(name: string, ms: number, act: () => void): number {
-  const id = window.setTimeout(() => {
+  const id = after(ms, () => {
     pending.delete(id);
     trace('timer', `fire ${name}`);
     act();
-  }, ms);
+  });
   pending.set(id, name);
   trace('timer', `set ${name}`, { ms: Math.round(ms) });
   return id;
@@ -102,7 +99,7 @@ export function later(name: string, ms: number, act: () => void): number {
 
 export function cancel(id: number | undefined, by?: string): void {
   if (id === undefined) return;
-  window.clearTimeout(id);
+  drop(id);
   const name = pending.get(id);
   if (name === undefined) return;
   pending.delete(id);
@@ -305,14 +302,14 @@ function touches() {
         }
         return;
       }
-      window.setTimeout(() => {
+      after(TRACE.deadMs, () => {
         if (fired !== p.fired) return;
         trace(
           'touch',
           `DEAD ${p.name}: pressed and lifted, nothing fired${detached ? '; DETACHED: it was removed during the press' : ''}`
         );
         audit('dead tap');
-      }, TRACE.deadMs);
+      });
     },
     true
   );
@@ -349,7 +346,7 @@ function load(): string[] {
 }
 
 function save() {
-  window.clearTimeout(saving);
+  drop(saving);
   saving = 0;
   try {
     localStorage.setItem(TRACE.key, JSON.stringify(lines));

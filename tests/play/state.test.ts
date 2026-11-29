@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, debugOf } from '../../src/play/state.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
-import { teamLiveries } from '../../src/app/race-setup.ts';
-import { COLORS, EMBLEMS, LIVERY } from '../../src/livery/livery.ts';
+import { COLORS, EMBLEMS, LIVERY, liveryAt } from '../../src/livery/livery.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { watersAt } from '../../src/sim/depths.ts';
@@ -67,7 +66,9 @@ test('its livery: worn at anchor at once; its ship in it at sea, every team in t
   );
   state.wear(chosen);
   assert.deepEqual(playerLook(), lookOf(chosen, 0), 'at anchor, in it at once');
-  const liveries = teamLiveries(race, state.worn());
+  const liveries = race.ships.map((_, t) =>
+    t === 0 ? state.worn() : liveryAt(t)
+  );
   state.start(race, liveries);
   const drawn = state.drawn(1);
   assert.equal(drawn.length, race.ships.length);

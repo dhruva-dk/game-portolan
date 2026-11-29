@@ -14,7 +14,7 @@ import { anchorage } from './lobby.ts';
 import { painter } from './repaint.ts';
 import { deviceStore, keptSettings } from './settings-store.ts';
 import { begun, type Founded } from './launch.ts';
-import type { Stage } from '../../tools/app/debug.ts';
+import type { Stage } from './stage.ts';
 
 const BESIDE: Framing = { center: [0.34, -0.04], size: 0.66 };
 export async function founding(

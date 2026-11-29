@@ -1,12 +1,11 @@
 import { createAudio } from '../audio/audio.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
-import type { Snapshot } from '../render/snapshot.ts';
 import type { MatchSetup } from '../sim/setup.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { createLoading } from '../ui/widgets/loading.ts';
 import { seedOf } from '../planet/seeds.ts';
 import { anchorage, ashore, type Crew } from './lobby.ts';
-import type { Setup, Stage } from '../../tools/app/debug.ts';
+import type { Setup, Stage } from './stage.ts';
 import { deviceStore, keptSettings } from './settings-store.ts';
 import { launchOf, recordOf, type Founded } from './launch.ts';
 import { founding } from './new-career.ts';
@@ -53,19 +52,6 @@ export async function home(
     name: launch.planet,
   });
 
-  let next: (dt: number) => Snapshot | null = () => null,
-    drawn: (canvas: HTMLCanvasElement) => void = () => undefined;
-  const steered: Stage = {
-    ...s,
-    async draw(given) {
-      next = given;
-    },
-  };
-  void s.draw(
-    (dt) => next(dt),
-    (canvas) => drawn(canvas)
-  );
-
   const reload = async (saved: Promise<void>) => {
     trace('life', 'reloading after the save settles');
     loading.show(true);
@@ -102,12 +88,11 @@ export async function home(
         void settle().then(() => reload(saved));
       },
     });
-    next = v.next;
-    drawn = v.drawn;
+    s.draw(v.next, v.drawn);
   };
 
   if (launch.kind === 'new') {
-    await founding(steered, null, {
+    await founding(s, null, {
       ready: () => loading.show(false),
       started: founded,
       closed: () => undefined,
@@ -125,7 +110,7 @@ export async function home(
     return;
   }
 
-  const shore = await ashore(steered, launch.state, {
+  const shore = await ashore(s, launch.state, {
     queue,
     ready: () => loading.show(false),
     founded,
