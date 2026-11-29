@@ -23,7 +23,7 @@ import { worldOf } from './world.ts';
 
 const ms = (n: number) => n.toFixed(3);
 
-function routes(): string {
+export function routes(): string {
   const { waters } = worldOf(),
     ch = waters.chart;
   const rand = random(17),
@@ -56,7 +56,7 @@ function routes(): string {
   return `a route across the land: ${ms(mean)} ms (the most ${ms(Math.max(...times))}), world made in ${worldOf().ms.toFixed(0)} ms`;
 }
 
-function territory(ships = 80, steps = 1800): string {
+export function territory(ships = 80, steps = 1800): string {
   const whole: Cap = { center: [0, 1, 0], radius: Math.PI };
   const rand = random(7),
     t = territoryOf(ships),
@@ -101,5 +101,7 @@ function territory(ships = 80, steps = 1800): string {
   return `territory, ${ships} ships for ${steps / 30} s: ${ms(total / steps)} ms a step, ${ms(worst)} at worst`;
 }
 
-console.log(routes());
-console.log(territory());
+if (import.meta.main) {
+  console.log(routes());
+  console.log(territory());
+}
