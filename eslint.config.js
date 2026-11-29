@@ -282,7 +282,6 @@ const MODULE_STATE_IN = [
   'src/render/ship/canvas.ts',
   'src/render/ship/motion.ts',
   'src/render/ship/mount.ts',
-  'src/sim/pose.ts',
   'src/ui/base/beats.ts',
   'src/ui/base/clock.ts',
   'src/ui/base/page.ts',
