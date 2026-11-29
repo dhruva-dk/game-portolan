@@ -24,15 +24,15 @@ import type { Hull } from '../planet/sea/swell.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import { hash } from '../math/random.ts';
 import { R, add, scale, type Vec3 } from '../math/sphere.ts';
-import { EMBLEMS, LIVERY, type Livery } from '../livery/livery.ts';
+import type { Livery } from '../livery/livery.ts';
 import type { Race } from './player.ts';
-import { lookOf, worn } from './livery-look.ts';
 import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
 import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
 import { createWrecks } from './wrecks.ts';
 import { createTeammate } from './teammate.ts';
+import { createDressing } from './dressing.ts';
 
 export interface Berth extends Mooring {
   look: Look;
@@ -53,17 +53,14 @@ export function createState(
   let match: Match = createMooring(shifted(), start, moored);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  const looks = new Map<number, Look>(),
-    colors: Vec3[] = [];
+  const dressing = createDressing();
   const wrecks = createWrecks();
   const log = createLog(PLAYER);
   const held = createHeld();
-  let livery: Livery = LIVERY,
-    anchored = true,
+  let anchored = true,
     generation = 0;
   let standings: ReturnType<typeof createStandings> | null = null;
   const teammate = createTeammate(waters.sea, moored.topSpeed);
-  let fitted: { kind: GunKind } | null = null;
   const drawing = createDrawing();
 
   const clock = (between: number) => offset + view().clock(between);
@@ -74,8 +71,7 @@ export function createState(
   };
 
   const cleared = (lobby: boolean) => {
-    looks.clear();
-    colors.length = 0;
+    dressing.clear();
     wrecks.clear();
     log.clear();
     generation++;
@@ -85,15 +81,10 @@ export function createState(
     standings = teams ? createStandings(teams) : null;
   };
 
-  const dress = (id: number, look: Look) => {
-    looks.set(id, look);
-    colors[id] = look.sail;
-  };
-
   const foundered = () => {
     for (const { id, by, at, pose } of view().founded()) {
       log.sank(id, by, at);
-      const look = looks.get(id);
+      const look = dressing.lookOf(id);
       if (look)
         wrecks.sank({
           id,
@@ -107,14 +98,7 @@ export function createState(
 
   const dressed = (setup: MatchSetup, liveries: readonly Livery[]) => {
     cleared(false);
-    for (const { id } of view().vessels())
-      dress(
-        id,
-        lookOf(
-          liveries[setup.ships[id].team] ?? LIVERY,
-          setup.ships[id].team % EMBLEMS
-        )
-      );
+    dressing.dressFleet(setup, liveries, view().vessels());
   };
 
   const state = {
@@ -143,12 +127,13 @@ export function createState(
       const v = view(),
         now = clock(between),
         crews = byId(v.crews()),
-        fleet = v.vessels();
+        fleet = v.vessels(),
+        fitted = dressing.fitted();
       let n = 0;
       for (let i = 0; i < fleet.length; i++) {
         const { id, ship, shove } = fleet[i],
           a = v.poses(id),
-          look = looks.get(id),
+          look = dressing.lookOf(id),
           c = crews.get(id);
         if (!a || !look) continue;
         const d = drawing.slot(n++, id, look, true);
@@ -188,7 +173,7 @@ export function createState(
     sea: (_between = 1): Sea | undefined => {
       const territory = view().territory();
       return territory
-        ? held(territory, generation, colors, offset)
+        ? held(territory, generation, dressing.colors(), offset)
         : undefined;
     },
     share: (id: number) => view().share(id),
@@ -222,7 +207,7 @@ export function createState(
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
       next((w) => createMooring(w, start, moored));
       cleared(true);
-      dress(PLAYER, lookOf(livery, 0));
+      dressing.dress(PLAYER, dressing.own());
       return view().after(PLAYER)!;
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
@@ -230,21 +215,21 @@ export function createState(
         teammate.clear();
         return;
       }
-      teammate.moor(id, berth, lookOf(livery, 0), clock(1));
+      teammate.moor(id, berth, dressing.own(), clock(1));
     },
     wear(l: Livery): Livery {
-      livery = worn(l);
+      const livery = dressing.wear(l);
       if (anchored && view().poses(PLAYER))
-        looks.set(PLAYER, lookOf(livery, 0));
-      teammate.dress(() => lookOf(livery, 0));
+        dressing.repaint(PLAYER, dressing.own());
+      teammate.dress(dressing.own);
       return livery;
     },
-    worn: (): Livery => livery,
+    worn: dressing.worn,
     arm(kind: GunKind | null) {
-      fitted = kind === null ? null : { kind };
+      dressing.arm(kind);
     },
     paint(look: Look) {
-      if (anchored && view().poses(PLAYER)) looks.set(PLAYER, look);
+      if (anchored && view().poses(PLAYER)) dressing.repaint(PLAYER, look);
       teammate.dress(() => look);
     },
   };
@@ -259,8 +244,8 @@ export function createState(
       if (rig) debugOfMatch(match).rig(rig);
       debugOfMatch(match).atSea(start, others);
       cleared(false);
-      dress(PLAYER, lookOf(livery, 0));
-      others.forEach((o, i) => dress(i + 1, o.look));
+      dressing.dress(PLAYER, dressing.own());
+      others.forEach((o, i) => dressing.dress(i + 1, o.look));
       return view().after(PLAYER)!;
     },
     rig(rig: Rig, setup: MatchSetup, liveries: readonly Livery[]): ShipPose {
