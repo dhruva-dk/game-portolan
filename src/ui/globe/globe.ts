@@ -67,6 +67,17 @@ const FARTHEST = 3.2,
 const FLY = 12,
   DRAG = 2.5;
 const MOST_LAT = 1.3;
+const ROOM = { margin: 8, slack: 1.03 } as const;
+const HAND = {
+  level: 0.2,
+  least: 0.004,
+  blend: 0.5,
+  pinch: 8,
+  still: 80,
+  wheel: 0.002,
+} as const;
+const TURN = { ahead: 60, from: 0.1, span: 0.75 } as const;
+const STORM_WARNS = 30;
 const latitude = (lat: number) => clamp(lat, -MOST_LAT, MOST_LAT);
 const reach = (d: number) => clamp(d, NEAREST, FARTHEST);
 const INKS = {
@@ -132,12 +143,12 @@ interface Layout {
 }
 
 function layoutFor(w: number, h: number, k: number, safe: Insets): Layout {
-  const roomH = h - 2 * Math.max(safe.top, safe.bottom) - 8,
-    roomW = w - 2 * Math.max(safe.left, safe.right) - 8;
+  const roomH = h - 2 * Math.max(safe.top, safe.bottom) - ROOM.margin,
+    roomW = w - 2 * Math.max(safe.left, safe.right) - ROOM.margin;
   const ph = Math.min(h * PANEL, roomH, roomW - 2 * SIDE * k),
     pw = Math.min(ph + 2 * SIDE * k, roomW);
   const r = ph * WINDOW,
-    f = (r * Math.sqrt(FARTHEST * FARTHEST - 1)) / 1.03;
+    f = (r * Math.sqrt(FARTHEST * FARTHEST - 1)) / ROOM.slack;
   return {
     w,
     h,
@@ -188,7 +199,7 @@ export function project(e: Sight, q: Vec3, out: Seen): Seen {
 }
 
 export const focal = (radius: number) =>
-  (radius * Math.sqrt(FARTHEST * FARTHEST - 1)) / 1.03;
+  (radius * Math.sqrt(FARTHEST * FARTHEST - 1)) / ROOM.slack;
 
 export const seenRadius = (sight: Sight) =>
   sight.f / Math.sqrt(sight.d * sight.d - 1);
@@ -239,8 +250,8 @@ export function flight(from: Eye, to: Eye, s: number): Eye {
     Math.exp(r)
   );
   const ahead = rotate([0, 0, -1], from.orientation),
-    target0 = add(from.position, ahead, 60),
-    look = smoother(clamp((s - 0.1) / 0.75)),
+    target0 = add(from.position, ahead, TURN.ahead),
+    look = smoother(clamp((s - TURN.from) / TURN.span)),
     target = scale(target0, 1 - look);
   const up = normalize(
     add(
@@ -285,7 +296,7 @@ export function createOrbit(
   const perRadian = () => o.f() / (d - 1);
   const carry = (dx: number, dy: number) => {
     const rp = perRadian(),
-      lon = -dx / (rp * Math.max(0.2, Math.cos(spin.lat))),
+      lon = -dx / (rp * Math.max(HAND.level, Math.cos(spin.lat))),
       lat = dy / rp;
     spin.lon += lon;
     spin.lat = latitude(spin.lat + lat);
@@ -307,15 +318,16 @@ export function createOrbit(
     if (tap && dragged(tap.x, tap.y, e.clientX, e.clientY)) tap = null;
     if (fingers.size === 1 && !tap) {
       const moved = carry(e.clientX - f.x, e.clientY - f.y),
-        s = Math.max(0.004, (eventTime(e) - f.t) / 1000);
-      spin.vLon = spin.vLon * 0.5 + (moved.lon / s) * 0.5;
-      spin.vLat = spin.vLat * 0.5 + (moved.lat / s) * 0.5;
+        s = Math.max(HAND.least, (eventTime(e) - f.t) / 1000);
+      spin.vLon = spin.vLon * (1 - HAND.blend) + (moved.lon / s) * HAND.blend;
+      spin.vLat = spin.vLat * (1 - HAND.blend) + (moved.lat / s) * HAND.blend;
     } else if (fingers.size === 2) {
       let other = f;
       for (const [k, q] of fingers) if (k !== e.pointerId) other = q;
       const d0 = Math.hypot(f.x - other.x, f.y - other.y),
         d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-      if (d0 > 8 && d1 > 8) want = reach(1 + ((want - 1) * d0) / d1);
+      if (d0 > HAND.pinch && d1 > HAND.pinch)
+        want = reach(1 + ((want - 1) * d0) / d1);
       carry((e.clientX - f.x) / 2, (e.clientY - f.y) / 2);
     }
     f.x = e.clientX;
@@ -326,7 +338,8 @@ export function createOrbit(
     const f = fingers.get(e.pointerId);
     if (!f) return;
     fingers.delete(e.pointerId);
-    if (eventTime(e) - f.t > 80 || fingers.size) spin.vLat = spin.vLon = 0;
+    if (eventTime(e) - f.t > HAND.still || fingers.size)
+      spin.vLat = spin.vLon = 0;
     if (tap && tap.id === e.pointerId && e.type === 'pointerup')
       o.tap?.(tap.x, tap.y);
     tap = null;
@@ -337,7 +350,7 @@ export function createOrbit(
     'wheel',
     (e) => {
       e.preventDefault();
-      want = reach(1 + (want - 1) * Math.exp(e.deltaY * 0.002));
+      want = reach(1 + (want - 1) * Math.exp(e.deltaY * HAND.wheel));
     },
     { passive: false }
   );
@@ -606,7 +619,7 @@ export function createGlobe(coasts: readonly Coast[]) {
     const key = `${state.afloat} ${clock(state.storm)} ${state.closing}`;
     if (key === read) return;
     read = key;
-    const closing = state.closing || state.storm < 30;
+    const closing = state.closing || state.storm < STORM_WARNS;
     afloat.innerHTML = svg(
       80,
       96,
