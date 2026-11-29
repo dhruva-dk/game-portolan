@@ -7,7 +7,7 @@ import {
   nameOf,
   trace,
   traced,
-} from '../../src/ui/base/trace.ts';
+} from '../../../src/ui/base/trace.ts';
 
 const last = () => traced().at(-1) ?? '';
 

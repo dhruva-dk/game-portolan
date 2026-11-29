@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BEATS, RULES, beatOf, coinTicks } from '../../src/ui/base/beats.ts';
-import { BEAT } from '../../src/ui/base/tokens.ts';
-import { eased } from '../../src/ui/base/count-up.ts';
+import { BEATS, RULES, beatOf, coinTicks } from '../../../src/ui/base/beats.ts';
+import { BEAT } from '../../../src/ui/base/tokens.ts';
+import { eased } from '../../../src/ui/base/count-up.ts';
 
 const nowhere = (tap: string): boolean => tap === '';
 const inResult = (tap: string): boolean => tap === 'result';

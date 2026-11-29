@@ -6,8 +6,8 @@ import {
   flung,
   resting,
   type Scroll,
-} from '../../src/ui/widgets/scroll.ts';
-import { MOTION } from '../../src/ui/base/tokens.ts';
+} from '../../../src/ui/widgets/scroll.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
 
 const FRAME = 16;
 const MOST = 1000;

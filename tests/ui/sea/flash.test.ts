@@ -6,7 +6,7 @@ import {
   capped,
   heartbeat,
   lowHull,
-} from '../../src/ui/sea/flash.ts';
+} from '../../../src/ui/sea/flash.ts';
 
 test('flashes: no more than BIG strong ones a second; the heartbeat from 30% of its hull, quicker the lower', () => {
   assert.equal(capped(0.28, BIG - 1), 0.28);

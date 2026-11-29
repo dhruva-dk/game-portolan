@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createChanged } from '../../src/ui/base/changed.ts';
-import { GLYPHS, stormMark } from '../../src/ui/draw/glyphs.ts';
-import { RING, glow, sectorOf } from '../../src/ui/sea/hits.ts';
+import { createChanged } from '../../../src/ui/base/changed.ts';
+import { GLYPHS, stormMark } from '../../../src/ui/draw/glyphs.ts';
+import { RING, glow, sectorOf } from '../../../src/ui/sea/hits.ts';
 
 test('a blow on it lights the sector of the ring toward its dealer: eight, ahead first, clockwise', () => {
   const step = Math.PI / 4,

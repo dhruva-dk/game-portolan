@@ -1,19 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { ROOT, boxesTable, codeIn, foldersIn, importsOf } from './tree.ts';
+import { boxesTable, codeIn, foldersIn, importsOf } from './tree.ts';
 
-const TOPS = readdirSync(join(ROOT, 'src'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name);
+const TABLE = boxesTable();
+const NAMES = Object.keys(TABLE);
 
-const topOf = (box: string) => box.split('/')[0];
+function boxAt(path: string): string | null {
+  const [, top, sub] = path.split('/');
+  const box = top === 'ui' ? `ui/${sub}` : top;
+  return NAMES.includes(box) ? box : null;
+}
 
 function lowerThan(): Map<string, Set<string>> {
-  const out = new Map(TOPS.map((t) => [t, new Set([t])]));
-  for (const [box, row] of Object.entries(boxesTable()))
-    for (const to of Object.keys(row)) out.get(topOf(box))?.add(topOf(to));
+  const out = new Map(
+    NAMES.map((box) => [box, new Set([box, ...Object.keys(TABLE[box])])])
+  );
   for (let grew = true; grew; ) {
     grew = false;
     for (const beneath of out.values())
@@ -24,13 +25,24 @@ function lowerThan(): Map<string, Set<string>> {
   return out;
 }
 
-test('every folder under tests and tools names a box, or is the repository checks', () => {
-  const named = (folder: string) => {
-    const [root, top] = folder.split('/');
-    return TOPS.includes(top) || (root === 'tests' && top === 'repo');
-  };
+test('every folder under tests and tools names a box, a ui folder holding them, or the repository checks', () => {
+  const named = (folder: string) =>
+    boxAt(folder) !== null ||
+    folder === 'tests/repo' ||
+    folder === 'tests/ui' ||
+    folder === 'tools/ui';
   assert.deepEqual(
     [...foldersIn('tests'), ...foldersIn('tools')].filter((f) => !named(f)),
+    []
+  );
+});
+
+test('no file sits in a ui folder of tests or tools outside the box it serves', () => {
+  assert.deepEqual(
+    codeIn('tests', 'tools').filter((f) => {
+      const parts = f.split('/');
+      return parts[1] === 'ui' && parts.length === 3;
+    }),
     []
   );
 });
@@ -39,14 +51,13 @@ test("a box's tests reach only that box and the boxes beneath it, in src, in too
   const lower = lowerThan(),
     wrong: string[] = [];
   for (const file of codeIn('tests')) {
-    const top = file.split('/')[1];
-    const may = lower.get(top);
+    const box = boxAt(file);
+    const may = box ? lower.get(box) : undefined;
     if (!may) continue;
     for (const target of importsOf(file)) {
-      const [root, to] = target.split('/');
-      if (!['src', 'tests', 'tools'].includes(root) || !TOPS.includes(to))
-        continue;
-      if (!may.has(to)) wrong.push(`${file} -> ${target}`);
+      if (!['src', 'tests', 'tools'].includes(target.split('/')[0])) continue;
+      const to = boxAt(target);
+      if (to && !may.has(to)) wrong.push(`${file} -> ${target}`);
     }
   }
   assert.deepEqual(wrong, []);

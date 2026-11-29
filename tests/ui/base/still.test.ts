@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { interrupt, whenStill } from '../../src/ui/base/still.ts';
+import { interrupt, whenStill } from '../../../src/ui/base/still.ts';
 
 type Fake = {
   playState: AnimationPlayState;

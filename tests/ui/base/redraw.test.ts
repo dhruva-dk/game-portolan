@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRegions } from '../../src/ui/base/redraw.ts';
+import { createRegions } from '../../../src/ui/base/redraw.ts';
 
 const host = () => ({}) as Element;
 

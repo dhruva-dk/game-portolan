@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRE_DRAG, fireDrag, aimed } from '../../src/ui/sea/aim.ts';
+import { FIRE_DRAG, fireDrag, aimed } from '../../../src/ui/sea/aim.ts';
 
 test('a finger held still on Fire moves no aim, however long it rests within the slop', () => {
   const drag = fireDrag();

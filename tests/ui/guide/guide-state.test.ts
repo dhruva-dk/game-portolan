@@ -9,8 +9,8 @@ import {
   type GuideState,
   type Line,
   type Look,
-} from '../../src/ui/guide/guide-state.ts';
-import { MOTION } from '../../src/ui/base/tokens.ts';
+} from '../../../src/ui/guide/guide-state.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
 
 const { chain, linger } = MOTION.guide;
 

@@ -6,7 +6,7 @@ import {
   openGate,
   guarded,
   landed,
-} from '../../src/ui/base/tap-gate.ts';
+} from '../../../src/ui/base/tap-gate.ts';
 
 const at = (name: string | null, x = 100, y = 100, el: unknown = name) => ({
   name,

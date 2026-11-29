@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLanding } from '../../src/ui/lobby/landing.ts';
-import { resetClock, tick } from '../../src/ui/base/clock.ts';
-import type { Count } from '../../src/ui/base/count-up.ts';
+import { createLanding } from '../../../src/ui/lobby/landing.ts';
+import { resetClock, tick } from '../../../src/ui/base/clock.ts';
+import type { Count } from '../../../src/ui/base/count-up.ts';
 
 class Motion {
   playState: 'running' | 'finished' | 'idle' = 'running';

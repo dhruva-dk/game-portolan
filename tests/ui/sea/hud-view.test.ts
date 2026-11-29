@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Race, Status } from '../../src/play/status.ts';
-import { vitalsOf } from '../../src/ui/sea/vitals.ts';
+import type { Race, Status } from '../../../src/play/status.ts';
+import { vitalsOf } from '../../../src/ui/sea/vitals.ts';
 import {
   seaShown,
   seaTenths,
   wingmanOf,
-} from '../../src/ui/sea/status-readings.ts';
+} from '../../../src/ui/sea/status-readings.ts';
 
 const status = (over: Partial<Status>): Status =>
   ({

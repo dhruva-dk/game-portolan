@@ -14,7 +14,7 @@ import {
   tick,
   timeFrom,
   waiting,
-} from '../../src/ui/base/clock.ts';
+} from '../../../src/ui/base/clock.ts';
 
 const noop = () => undefined;
 

@@ -5,9 +5,15 @@ import {
   tick,
   timeFrom,
   waiting,
-} from '../../src/ui/base/clock.ts';
-import { cancel, later, loop, tween, wait } from '../../src/ui/base/timers.ts';
-import { traced } from '../../src/ui/base/trace.ts';
+} from '../../../src/ui/base/clock.ts';
+import {
+  cancel,
+  later,
+  loop,
+  tween,
+  wait,
+} from '../../../src/ui/base/timers.ts';
+import { traced } from '../../../src/ui/base/trace.ts';
 
 test('a named timer fires on the tick that reaches it and says so in the trace', () => {
   resetClock();

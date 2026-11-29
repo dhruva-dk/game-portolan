@@ -11,7 +11,7 @@ import {
   valueAt,
   type Level,
   type Settings,
-} from '../../src/ui/widgets/settings.ts';
+} from '../../../src/ui/widgets/settings.ts';
 
 const LEVELS: Level[] = ['sound', 'music', 'sensitivity'];
 const near = (a: number, b: number) =>

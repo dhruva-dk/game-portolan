@@ -6,8 +6,8 @@ import {
   lookOf,
   portrait,
   standInPortrait,
-} from '../../src/ui/draw/gull.ts';
-import { INK } from '../../src/ui/draw/ink.ts';
+} from '../../../src/ui/draw/gull.ts';
+import { INK } from '../../../src/ui/draw/ink.ts';
 
 const SIZES = [28, 80];
 const SEEDS = 20_000;

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linearToHex } from '../../src/math/color.ts';
-import type { Sea } from '../../src/render/snapshot.ts';
-import { INK, dyeOn, percent } from '../../src/ui/draw/ink.ts';
+import { linearToHex } from '../../../src/math/color.ts';
+import type { Sea } from '../../../src/render/snapshot.ts';
+import { INK, dyeOn, percent } from '../../../src/ui/draw/ink.ts';
 
 test('the sea held, as a per cent: always to a tenth, never below none', () => {
   assert.equal(percent(0), '0.0%');

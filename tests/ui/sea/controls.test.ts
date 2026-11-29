@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUST_NOTCH, HEAL_SLOTS } from '../../src/play/status.ts';
-import { GUST_METER, HEAL } from '../../src/sim/tuning.ts';
+import { GUST_NOTCH, HEAL_SLOTS } from '../../../src/play/status.ts';
+import { GUST_METER, HEAL } from '../../../src/sim/tuning.ts';
 import {
   GUST,
   RARITY_INK,
@@ -17,8 +17,8 @@ import {
   slotBox,
   slotsWidth,
   type Box,
-} from '../../src/ui/sea/controls.ts';
-import { INK } from '../../src/ui/draw/ink.ts';
+} from '../../../src/ui/sea/controls.ts';
+import { INK } from '../../../src/ui/draw/ink.ts';
 
 const POINTS_PER_UNIT = 1.735,
   TOUCH = 44 / POINTS_PER_UNIT;
