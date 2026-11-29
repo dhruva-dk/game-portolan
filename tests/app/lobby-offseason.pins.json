@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "page 1 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 89fbd8cc002ad3a3",
+    "continued 0 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | f099db73ba4c1c51",
+    "continued 1 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 8bc59ac3f665e3e0",
+    "continued 2 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | 8bc59ac3f665e3e0",
+    "continued 3 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 29584abe94bd05ce",
+    "continued 4 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | 98353915475c4e7e",
+    "continued 5 | svg,div,paper | taps link-0,link-1,continue | said  | timers [] | left  | d0605e9ef041283c",
+    "continued 6 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | dc6fb24bed9f3c79",
+    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | dc6fb24bed9f3c79"
+  ]
+}

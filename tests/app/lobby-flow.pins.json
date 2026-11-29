@@ -1,0 +1,18 @@
+{
+  "result": [
+    "result | svg,div,result | taps result | said  | timers [] | left  | fda42bfb3d0e8abd"
+  ],
+  "steps": [
+    "step 0 by result | svg,div,result | taps result | said  | timers [] | left  | 36dc439210d529f6",
+    "step 1 by result | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | 31afb7870bf88f4f"
+  ],
+  "paper": [
+    "paper resting | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | 31afb7870bf88f4f",
+    "opened link-0 | svg,div,paper | taps close,card-driver,card-designer,card-mechanic | said  | timers [] | left  | 27570afd36dbd986",
+    "home | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | 6ac3c0c5ed2c1630"
+  ],
+  "lobby": [
+    "by continue",
+    "left 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 72b21fa535885d67"
+  ]
+}
