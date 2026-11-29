@@ -26,13 +26,7 @@ const shielded = (
 test('its shield starts empty and holds at most its most', () => {
   assert.equal(whole(EVEN_SHIP.hullPoints).shield, SHIELD.start);
   assert.equal(SHIELD.start, 0);
-  const r = regain(
-    [shielded(0, SHIELD.most - 0.01)],
-    [0],
-    { share: () => 1 },
-    WHOLE,
-    1
-  );
+  const r = regain([shielded(0, SHIELD.most - 0.01)], [0], () => 1, WHOLE, 1);
   assert.equal(r.crews[0].health.shield, SHIELD.most);
 });
 
@@ -66,7 +60,7 @@ test('every ship afloat regains by its own share and its own rate wherever it li
     ];
   const full = SHIELD.held / 4,
     shares = [full, full / 2, full, 0],
-    held = { share: (id: number) => shares[id] };
+    held = (id: number) => shares[id];
   const r = regain(crews, [0, 1, 2], held, QUARTER, dt);
   assert.ok(Math.abs(r.crews[0].health.shield - (40 + rate * dt)) < 1e-12);
   assert.ok(
@@ -96,7 +90,7 @@ test('its shield rate: the best-tended ship regains its shield faster than the w
   const after = (values: ShipValues, share: number) => {
     let crews: Crew[] = [shielded(0, 0, values)];
     for (let t = 0; t < 5; t += 1 / 30)
-      crews = regain(crews, [0], { share: () => share }, WHOLE, 1 / 30).crews;
+      crews = regain(crews, [0], () => share, WHOLE, 1 / 30).crews;
     return crews[0].health.shield;
   };
   assert.ok(after(TENDED, 0.5) > after(UNTENDED, 0.5));

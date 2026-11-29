@@ -3,10 +3,6 @@ import { SHIELD } from './tuning.ts';
 import { healed } from './health.ts';
 import type { Cap } from './storm.ts';
 
-interface Shares {
-  share(id: number): number;
-}
-
 export const calmShare = (share: number, cap: Cap) =>
   cap.radius >= Math.PI
     ? share
@@ -23,17 +19,14 @@ export interface Regained {
 export function regain(
   crews: readonly Crew[],
   afloat: readonly number[],
-  held: Shares,
+  share: (id: number) => number,
   cap: Cap,
   dt: number
 ): { crews: Crew[]; regained: Regained[] } {
   const regained: Regained[] = [];
   const after = crews.map((c) => {
     if (!afloat.includes(c.id)) return c;
-    const rate = regainRate(
-      calmShare(held.share(c.id), cap),
-      c.values.shieldRate
-    );
+    const rate = regainRate(calmShare(share(c.id), cap), c.values.shieldRate);
     if (rate <= 0) return c;
     const health = healed(c.health, rate * dt, 'shield');
     if (health === c.health) return c;

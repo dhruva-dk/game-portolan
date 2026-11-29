@@ -5,6 +5,7 @@ import { spilled } from '../heal-use.ts';
 import { credited, type Cause, type Sunk } from '../match.ts';
 import { timeOf, vesselOf, type SimState } from '../match-state.ts';
 import { stale } from '../indexed.ts';
+import { sinkTerritory } from '../territory.ts';
 
 function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.alive = null;
@@ -23,7 +24,7 @@ function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.sunkNow.push({ id, by, at: v.ship.at, pose: a.after });
   const victor = by === null ? undefined : s.manned.get(by);
   if (victor?.mind) victor.mind = sank(victor.mind);
-  s.territory?.sink(id, s.tick * STEP);
+  s.territory ? sinkTerritory(s.territory, id, s.tick * STEP) : undefined;
   s.manned.delete(id);
   s.fleet.splice(s.fleet.indexOf(v), 1);
   stale(s.vessels);

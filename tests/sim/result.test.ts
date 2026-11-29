@@ -15,6 +15,7 @@ import { EVEN_SHIP, setupOf, valuesAt } from './setups.ts';
 import { OPEN, sail, waters } from './small.ts';
 import { ballFrom } from '../../src/sim/shot.ts';
 import { R, along, bearingAt, scale } from '../../src/math/sphere.ts';
+import { inside } from '../../src/sim/territory.ts';
 
 interface Watched {
   setup: MatchSetup;
@@ -35,7 +36,7 @@ function watched(setup: MatchSetup): Watched {
     closed = closings(rulesOf(setup.storm).storm);
   const sampled: (readonly number[])[] = [],
     held: (readonly number[])[] = [],
-    holding = () => view.territory()!.inside(view.storm(1)),
+    holding = () => inside(view.territory()!, view.storm(1)),
     hit = new Map<number, { by: number; time: number }>(),
     storms: Watched['storms'] = [];
   let read = 0;

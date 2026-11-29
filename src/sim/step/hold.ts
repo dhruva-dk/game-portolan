@@ -2,6 +2,7 @@ import { STEP } from '../fixed-step.ts';
 import type { Storm } from '../storm.ts';
 import { regain } from '../territory-regain.ts';
 import { UNHELD, type Held, type SimState } from '../match-state.ts';
+import { shareOf, stepTerritory, teamShare } from '../territory.ts';
 
 export function holdPhase(s: SimState, storm: Storm): Held {
   const territory = s.territory;
@@ -18,11 +19,11 @@ export function holdPhase(s: SimState, storm: Storm): Held {
     ids[i] = v.id;
   }
   moves.length = ids.length = sailing.length;
-  const did = territory.step(moves, s.tick * STEP, storm);
+  const did = stepTerritory(territory, moves, s.tick * STEP, storm);
   const back = regain(
     s.battle.crews,
     ids,
-    s.teams ? s.pooled : territory,
+    (id) => (s.teams ? teamShare : shareOf)(territory, id),
     storm,
     STEP
   );

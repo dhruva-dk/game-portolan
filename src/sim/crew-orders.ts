@@ -10,7 +10,7 @@ import {
 } from './bot/bot.ts';
 import { building, type Building, type NavGrid } from './route.ts';
 import type { Vessel } from './collision.ts';
-import type { Holdings } from './bot/claim.ts';
+import type { Territory } from './territory.ts';
 import type { Report } from './bot/hunt.ts';
 import type { LootField } from './loot.ts';
 import { PLAYER } from './match.ts';
@@ -29,7 +29,7 @@ export interface Hand {
 interface SeaNow {
   storm: Storm;
   loot: LootField;
-  holdings: Holdings | null;
+  holdings: Territory | null;
   gunfire: readonly Report[];
 }
 

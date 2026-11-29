@@ -17,8 +17,10 @@ import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import {
   byIdOf,
+  changesOf,
   type Crew,
   indexed,
+  lastChange,
   type Vessel,
   wearOf,
 } from '../sim/read.ts';
@@ -230,7 +232,12 @@ export function createState(
       if (!territory) return undefined;
       const kept = held(
         parts.territorial,
-        territory,
+        {
+          owner: territory.owner,
+          ships: territory.ships,
+          changes: changesOf(territory),
+          last: lastChange(territory),
+        },
         parts.generation,
         parts.dressing.colors,
         offset

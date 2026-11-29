@@ -6,8 +6,8 @@ type Changes = Sea['changes'];
 interface Claims {
   readonly owner: Sea['owner'];
   readonly ships: number;
-  changes(): Changes;
-  last(): number;
+  readonly changes: Changes;
+  readonly last: number;
 }
 
 export interface Held {
@@ -27,9 +27,7 @@ export function held(
   colors: readonly Vec3[],
   offset = 0
 ): Held {
-  const raw = territory.changes(),
-    seq = territory.last(),
-    owner = territory.owner;
+  const { changes: raw, last: seq, owner } = territory;
   if (!was || was.sea.generation !== generation)
     return {
       raw,

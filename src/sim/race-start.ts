@@ -5,6 +5,7 @@ import type { ShipSpec } from './setup.ts';
 import { shipAt } from './ship.ts';
 import { assigned, spawnsFor, type Spawn } from './spawn.ts';
 import { type SimState } from './match-state.ts';
+import { beginTerritory } from './territory.ts';
 
 export function started(
   s: SimState,
@@ -24,8 +25,11 @@ export function started(
     ships,
     at.map((b) => ({ ship: shipAt(b.at, b.heading), fixedHelm: null }))
   );
-  s.territory?.begin(
-    at.map((b, id) => (s.manned.has(id) ? b.at : null)),
-    s.tick * STEP
-  );
+  s.territory
+    ? beginTerritory(
+        s.territory,
+        at.map((b, id) => (s.manned.has(id) ? b.at : null)),
+        s.tick * STEP
+      )
+    : undefined;
 }

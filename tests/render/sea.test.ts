@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTerritory, type Territory } from '../../src/sim/territory.ts';
+import {
+  territoryOf,
+  type Territory,
+  beginTerritory,
+  stepTerritory,
+  shareOf,
+  changesOf,
+} from '../../src/sim/territory.ts';
 import type { Sea } from '../../src/render/snapshot.ts';
 import { SLICES, createClaimed } from '../../src/render/water/claimed.ts';
 import { createCursor } from '../../src/render/water/cursor.ts';
@@ -52,7 +59,8 @@ const bite = (k: number): Vec3[] => {
 
 function sail(t: Territory, path: readonly Vec3[], time: number): number {
   for (let k = 1; k < path.length; k++)
-    t.step(
+    stepTerritory(
+      t,
       [{ id: 0, from: path[k - 1], to: path[k] }],
       (time += 1 / 30),
       WHOLE
@@ -63,9 +71,9 @@ function sail(t: Territory, path: readonly Vec3[], time: number): number {
 test("a new match's changes are read from its first: its loops closed are not taken for ones already read", () => {
   const home: Vec3 = [0, 1, 0],
     cursor = createCursor();
-  const first = createTerritory(1);
+  const first = territoryOf(1);
   let time = 0;
-  first.begin([home], time);
+  beginTerritory(first, [home], time);
   cursor.read(seaOf(first, 1));
   for (let k = 0; k < 12; k++) {
     time = sail(first, bite(k), time);
@@ -77,9 +85,9 @@ test("a new match's changes are read from its first: its loops closed are not ta
       `loop ${k} read`
     );
   }
-  assert.ok(first.changes().at(-1)!.seq > 10);
-  const second = createTerritory(1);
-  second.begin([home], 0);
+  assert.ok(changesOf(first).at(-1)!.seq > 10);
+  const second = territoryOf(1);
+  beginTerritory(second, [home], 0);
   assert.equal(cursor.read(seaOf(second, 2)).fresh, true);
   sail(second, bite(0), 0);
   const sea = seaOf(second, 2),
@@ -100,7 +108,7 @@ test("a new match's changes are read from its first: its loops closed are not ta
 
 test("a match's whole fleet painting is drawn in the frame it is read, every frame past the match's start, within its budget", () => {
   const ships = 80,
-    t = createTerritory(ships),
+    t = territoryOf(ships),
     claimed = createClaimed();
   const homes = Array.from({ length: ships }, (_, i): Vec3 => {
     const y = 1 - (2 * (i + 0.5)) / ships,
@@ -117,7 +125,7 @@ test("a match's whole fleet painting is drawn in the frame it is read, every fra
       )
     )
   );
-  t.begin(homes, 0);
+  beginTerritory(t, homes, 0);
   const at = homes.slice();
   let most = 0,
     behind = 0;
@@ -129,14 +137,14 @@ test("a match's whole fleet painting is drawn in the frame it is read, every fra
       return { id, from: p, to };
     });
     moves.forEach((m) => (at[m.id] = m.to));
-    t.step(moves, s / 30, WHOLE);
+    stepTerritory(t, moves, s / 30, WHOLE);
     claimed.follow(seaOf(t, 1));
     claimed.work(s / 30);
     most = Math.max(most, claimed.used());
     if (s > 45 && !claimed.idle()) behind++;
   }
   assert.ok(
-    t.changes().filter((c) => c.kind === 'paint').length > 1000,
+    changesOf(t).filter((c) => c.kind === 'paint').length > 1000,
     'the fleet painting'
   );
   assert.equal(behind, 0, 'frames that ended with strips left to draw');
@@ -215,7 +223,7 @@ test("the water's copy of the cells keeps up with the sea: loops, drains, the st
 
 test('a loop round half the planet is drawn over some frames, none over its budget', () => {
   const { territory: t, before, after, time } = halfLoop();
-  assert.ok(t.share(0) > 0.45, `it holds ${t.share(0)}`);
+  assert.ok(shareOf(t, 0) > 0.45, `it holds ${shareOf(t, 0)}`);
   const claimed = createClaimed();
   claimed.follow(before);
   claimed.follow(after);

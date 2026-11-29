@@ -11,6 +11,7 @@ import { type SimState } from '../../src/sim/match-state.ts';
 import { placed } from '../../src/sim/launch.ts';
 import { started } from '../../src/sim/race-start.ts';
 import { bearingAt, type Vec3 } from '../../src/math/sphere.ts';
+import { beginTerritory } from '../../src/sim/territory.ts';
 
 const HURT = { least: 1 } as const;
 
@@ -47,10 +48,13 @@ export function placeAtSea(
     })),
   ]);
   s.loose = true;
-  s.territory?.begin(
-    s.fleet.map((v) => v.ship.at),
-    s.tick * STEP
-  );
+  s.territory
+    ? beginTerritory(
+        s.territory,
+        s.fleet.map((v) => v.ship.at),
+        s.tick * STEP
+      )
+    : undefined;
 }
 
 export function rigged(s: SimState, { storm }: Rig): void {

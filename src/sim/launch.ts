@@ -10,7 +10,7 @@ import type { DriverStats, ShipSpec, ShipValues } from './setup.ts';
 import { shipAt, type Helm, type ShipState } from './ship.ts';
 import { tallyOf } from './tally.ts';
 import { teamsOf } from './teams.ts';
-import { createTerritory } from './territory.ts';
+import { territoryOf } from './territory.ts';
 import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './match-state.ts';
 import { bearingAt, type Vec3 } from '../math/sphere.ts';
 import { stale } from './indexed.ts';
@@ -86,7 +86,7 @@ function cleared(
     s.teams
   );
   s.territory = held
-    ? createTerritory(by?.length ?? Math.max(...ids) + 1, s.teams)
+    ? territoryOf(by?.length ?? Math.max(...ids) + 1, s.teams)
     : null;
   s.begun = s.tick;
   s.quiet = false;

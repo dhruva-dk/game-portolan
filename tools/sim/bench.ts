@@ -1,6 +1,11 @@
 import { stopwatch } from '../stopwatch.ts';
 import { findPath, openAt } from '../../src/sim/route.ts';
-import { createTerritory, type Move } from '../../src/sim/territory.ts';
+import {
+  territoryOf,
+  type Move,
+  beginTerritory,
+  stepTerritory,
+} from '../../src/sim/territory.ts';
 import type { Cap } from '../../src/sim/storm.ts';
 import { random } from '../../src/math/random.ts';
 import {
@@ -54,7 +59,7 @@ function routes(): string {
 function territory(ships = 80, steps = 1800): string {
   const whole: Cap = { center: [0, 1, 0], radius: Math.PI };
   const rand = random(7),
-    t = createTerritory(ships),
+    t = territoryOf(ships),
     stride = 12 / 30;
   const at: Vec3[] = [],
     heading: Vec3[] = [];
@@ -68,7 +73,7 @@ function territory(ships = 80, steps = 1800): string {
       normalize(cross(Math.abs(p[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1], p))
     );
   }
-  t.begin(at, 0);
+  beginTerritory(t, at, 0);
   const turn = new Float64Array(ships);
   let worst = 0,
     total = 0;
@@ -87,7 +92,7 @@ function territory(ships = 80, steps = 1800): string {
       return { id: i, from: p, to };
     });
     const t0 = stopwatch();
-    t.step(moves, k / 30, whole);
+    stepTerritory(t, moves, k / 30, whole);
     const took = t0.took();
     worst = Math.max(worst, took);
     total += took;

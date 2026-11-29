@@ -7,7 +7,7 @@ import { PLAYER } from './match.ts';
 import type { ShipPose } from './pose.ts';
 import type { Storm } from './storm.ts';
 import { finishing, type Standing } from './tally.ts';
-import type { Territory } from './territory.ts';
+import { inside, shareOf, teamShare, type Territory } from './territory.ts';
 import {
   aliveOf,
   clockOf,
@@ -32,9 +32,10 @@ export interface Afloat {
   afloat: boolean;
 }
 
-const shareOf = (s: SimState, id: number) => s.territory?.share(id) ?? 0;
-const teamShareOf = (s: SimState, id: number) =>
-  s.territory?.teamShare(id) ?? 0;
+const heldShare = (s: SimState, id: number) =>
+  s.territory ? shareOf(s.territory, id) : 0;
+const teamHeld = (s: SimState, id: number) =>
+  s.territory ? teamShare(s.territory, id) : 0;
 
 export const standingOf = (s: SimState): Standing => ({
   seconds: timeOf(s),
@@ -43,9 +44,9 @@ export const standingOf = (s: SimState): Standing => ({
   crews: s.battle.crews,
   sunk: s.sinkings,
   loot: s.lootField.pieces.length,
-  share: (id: number) => shareOf(s, id),
-  teamShare: (id: number) => teamShareOf(s, id),
-  shares: () => s.territory?.inside(stormAt(s, timeOf(s))) ?? [],
+  share: (id: number) => heldShare(s, id),
+  teamShare: (id: number) => teamHeld(s, id),
+  shares: () => (s.territory ? inside(s.territory, stormAt(s, timeOf(s))) : []),
 });
 
 export interface MatchView {
@@ -99,15 +100,15 @@ export function viewOf(s: SimState): MatchView {
     loot: (): LootField => s.lootField,
     born: (id: number): number | undefined => s.born.get(id),
     territory: (): Territory | null => s.territory,
-    share: (id: number) => shareOf(s, id),
+    share: (id: number) => heldShare(s, id),
     sunkNow: (): readonly SunkNow[] => s.sunkNow,
     happened: (): Happened | null => s.happened,
     last: (): Stepped => s.last,
     seed: (): number => s.course.seed,
     standing: () => standingOf(s),
-    teamShare: (id: number) => teamShareOf(s, id),
+    teamShare: (id: number) => teamHeld(s, id),
     order: (): number[] =>
-      finishing(aliveOf(s), s.sinkings, (id: number) => teamShareOf(s, id)),
+      finishing(aliveOf(s), s.sinkings, (id: number) => teamHeld(s, id)),
     teams: (): readonly number[] | undefined => s.teams,
     marks: (id: number): readonly Vessel[] => marksOf(s.battle, id, s.fleet),
     vessels: (): readonly Vessel[] => s.fleet,

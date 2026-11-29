@@ -13,16 +13,18 @@ const paint = (seq: number, time: number): Sea['changes'][number] => ({
 });
 
 function territory(owner = new Int32Array(4)) {
-  let changes: Sea['changes'] = [];
-  return {
+  const none: Sea['changes'] = [];
+  const t = {
     owner,
     ships: 2,
-    changes: () => changes,
-    last: () => changes.at(-1)?.seq ?? 0,
+    changes: none,
+    last: 0,
     log(c: Sea['changes'][number]) {
-      changes = [...changes, c];
+      t.changes = [...t.changes, c];
+      t.last = c.seq;
     },
   };
+  return t;
 }
 
 const colors: Vec3[] = [
@@ -57,7 +59,7 @@ test('the sea held: its changes put on by the offset, the same sea while nothing
   assert.equal(anew.sea.generation, 4);
   assert.equal(
     anew.sea.changes,
-    t.changes(),
+    t.changes,
     'no offset, the changes as they are'
   );
   assert.deepEqual(anew.sea.colors, colors.slice(1, 3));

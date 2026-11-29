@@ -1,7 +1,12 @@
 import {
-  createTerritory,
+  territoryOf,
   type Move,
   type Territory,
+  beginTerritory,
+  stepTerritory,
+  sinkTerritory,
+  changesOf,
+  lastChange,
 } from '../../src/sim/territory.ts';
 import type { Cap } from '../../src/sim/storm.ts';
 import type { Sea } from '../../src/render/snapshot.ts';
@@ -21,8 +26,8 @@ export const WHOLE: Cap = { center: [0, 1, 0], radius: Math.PI };
 export const seaOf = (t: Territory, generation: number): Sea => ({
   generation,
   owner: t.owner,
-  seq: t.last(),
-  changes: t.changes(),
+  seq: lastChange(t),
+  changes: changesOf(t),
   colors: [],
 });
 
@@ -50,8 +55,8 @@ export function match(
         )
       )
   );
-  const t = createTerritory(ships);
-  t.begin(homes, 0);
+  const t = territoryOf(ships);
+  beginTerritory(t, homes, 0);
   const at = homes.slice(),
     plans: Vec3[][] = homes.map(() => []),
     sunk = new Set<number>();
@@ -80,12 +85,12 @@ export function match(
     }
     const radius =
       time < 40 ? Math.PI : Math.max(60, 400 - (time - 40) * 12) / R;
-    t.step(moves, time, { center, radius });
+    stepTerritory(t, moves, time, { center, radius });
     if (draw() < 0.0015 && sunk.size < ships - 2) {
       const id = Math.floor(draw() * ships);
       if (!sunk.has(id)) {
         sunk.add(id);
-        t.sink(id, time);
+        sinkTerritory(t, id, time);
       }
     }
     frame(seaOf(t, generation), time);
@@ -108,15 +113,20 @@ export function halfLoop() {
       )
     );
   });
-  const t = createTerritory(1);
-  t.begin([path[0]], 0);
+  const t = territoryOf(1);
+  beginTerritory(t, [path[0]], 0);
   let time = 0;
   for (
     let k = 1;
-    k < path.length && !t.changes().some((c) => c.kind === 'claim');
+    k < path.length && !changesOf(t).some((c) => c.kind === 'claim');
     k++
   ) {
-    t.step([{ id: 0, from: path[k - 1], to: path[k] }], (time = k / 30), WHOLE);
+    stepTerritory(
+      t,
+      [{ id: 0, from: path[k - 1], to: path[k] }],
+      (time = k / 30),
+      WHOLE
+    );
   }
   const after = seaOf(t, 1),
     loop = after.changes.at(-1)!,

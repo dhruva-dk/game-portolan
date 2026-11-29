@@ -133,7 +133,6 @@ export interface SimState {
   alive: number[] | null;
   readonly specOf: Map<number, ShipValues>;
   readonly scratch: Scratch;
-  readonly pooled: { share: (id: number) => number };
 }
 
 export function simStateOf(waters: Waters, first: Course): SimState {
@@ -184,7 +183,6 @@ export function simStateOf(waters: Waters, first: Course): SimState {
       ids: [],
       blown: new Set(),
     },
-    pooled: { share: (id: number) => s.territory?.teamShare(id) ?? 0 },
   };
   return s;
 }

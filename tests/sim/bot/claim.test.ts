@@ -8,9 +8,13 @@ import { shipAt, type Helm } from '../../../src/sim/ship.ts';
 import type { Storm } from '../../../src/sim/storm.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import {
-  createTerritory,
+  territoryOf,
   type Outcome,
   type Territory,
+  beginTerritory,
+  stepTerritory,
+  ownerAt,
+  shareOf,
 } from '../../../src/sim/territory.ts';
 import { along, bearingAt, distance } from '../../../src/math/sphere.ts';
 import { fromLatLon } from '../../../tools/math/lat-lon.ts';
@@ -74,7 +78,8 @@ function voyage(
         fleet.map(() => EVEN_SHIP)
       ).fleet;
     fleet = fleet.map((v, i) => ({ ...v, ...moved[i] }));
-    const did = t.step(
+    const did = stepTerritory(
+      t,
       fleet.map((v, i) => ({ id: v.id, from: from[i], to: v.ship.at })),
       (o.since ?? 0) + n * STEP,
       WHOLE
@@ -86,9 +91,9 @@ function voyage(
 
 test('a bot sails out of its water on a loop and back into it, and takes the water it closes', () => {
   const seed = 1,
-    t = createTerritory(1);
-  t.begin([start], 0);
-  const home = t.share(0);
+    t = territoryOf(1);
+  beginTerritory(t, [start], 0);
+  const home = shareOf(t, 0);
   let out = 0,
     closed = 0,
     back = 0;
@@ -97,7 +102,7 @@ test('a bot sails out of its water on a loop and back into it, and takes the wat
     each: (fleet, _, did) => {
       out = Math.max(out, distance(fleet[0].ship.at, start));
       closed += did.claimed.filter((k) => k.id === 0).length;
-      if (did.claimed.length) back += +(t.ownerAt(fleet[0].ship.at) === 0);
+      if (did.claimed.length) back += +(ownerAt(t, fleet[0].ship.at) === 0);
     },
   });
   assert.ok(out > 50, `the farthest out ${out.toFixed(0)} m`);
@@ -105,5 +110,8 @@ test('a bot sails out of its water on a loop and back into it, and takes the wat
     closed >= 1 && back === closed,
     `${closed} loops closed, ${back} of them back in its water`
   );
-  assert.ok(t.share(0) > 2 * home, `its share ${t.share(0)} from ${home}`);
+  assert.ok(
+    shareOf(t, 0) > 2 * home,
+    `its share ${shareOf(t, 0)} from ${home}`
+  );
 });

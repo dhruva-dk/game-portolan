@@ -28,7 +28,15 @@ import type { Depth } from '../../src/sim/grounding.ts';
 import { shipAt, turned } from '../../src/sim/ship.ts';
 import { ballFrom, type Ball } from '../../src/sim/shot.ts';
 import type { Cap } from '../../src/sim/storm.ts';
-import { createTerritory } from '../../src/sim/territory.ts';
+import {
+  territoryOf,
+  beginTerritory,
+  stepTerritory,
+  ownerAt,
+  teamAt,
+  shareOf,
+  teamShare,
+} from '../../src/sim/territory.ts';
 import {
   R,
   add,
@@ -244,7 +252,7 @@ test('a bot never takes a mate for its foe, nor notes it in its log; a ship of a
 });
 
 const CALM: Cap = { center: [0, 1, 0], radius: Math.PI };
-type Sea = ReturnType<typeof createTerritory>;
+type Sea = ReturnType<typeof territoryOf>;
 function sail(t: Sea, id: number, ...points: Vec3[]) {
   const claimed: number[] = [];
   for (let k = 1; k < points.length; k++) {
@@ -254,7 +262,7 @@ function sail(t: Sea, id: number, ...points: Vec3[]) {
     let from = a;
     for (let i = 1; i <= n; i++) {
       const to = normalize(add(scale(a, 1 - i / n), b, i / n));
-      for (const c of t.step([{ id, from, to }], 0, CALM).claimed)
+      for (const c of stepTerritory(t, [{ id, from, to }], 0, CALM).claimed)
         claimed.push(c.meters);
       from = to;
     }
@@ -264,34 +272,34 @@ function sail(t: Sea, id: number, ...points: Vec3[]) {
 
 test("a mate crossing its water takes none of it; another team's strip does", () => {
   for (const teams of [[0, 0], undefined]) {
-    const t = createTerritory(2, teams);
-    t.begin([at(0, 0), at(70, 0)], 0);
-    const theirs = t.share(1);
+    const t = territoryOf(2, teams);
+    beginTerritory(t, [at(0, 0), at(70, 0)], 0);
+    const theirs = shareOf(t, 1);
     sail(t, 0, at(0, 0), at(140, 0));
     if (teams) {
-      assert.equal(t.ownerAt(at(70, 0)), 1, "its mate's patch is its mate's");
-      assert.equal(t.share(1), theirs, 'all of it');
-      assert.equal(t.ownerAt(at(125, 0)), 0, 'beyond it, it paints its own');
-      assert.equal(t.teamAt(at(70, 0)), 0);
-      assert.equal(t.teamAt(at(125, 0)), 0);
-      assert.equal(t.teamAt(at(0, 300)), -1, 'open sea is no team’s');
-      assert.equal(t.teamShare(0), t.share(0) + t.share(1));
-      assert.equal(t.teamShare(1), t.teamShare(0));
+      assert.equal(ownerAt(t, at(70, 0)), 1, "its mate's patch is its mate's");
+      assert.equal(shareOf(t, 1), theirs, 'all of it');
+      assert.equal(ownerAt(t, at(125, 0)), 0, 'beyond it, it paints its own');
+      assert.equal(teamAt(t, at(70, 0)), 0);
+      assert.equal(teamAt(t, at(125, 0)), 0);
+      assert.equal(teamAt(t, at(0, 300)), -1, 'open sea is no team’s');
+      assert.equal(teamShare(t, 0), shareOf(t, 0) + shareOf(t, 1));
+      assert.equal(teamShare(t, 1), teamShare(t, 0));
     } else {
-      assert.equal(t.ownerAt(at(70, 0)), 0);
-      assert.ok(t.share(1) < theirs);
-      assert.equal(t.teamAt(at(70, 0)), 0, 'with no teams, it is its own');
-      assert.equal(t.teamShare(0), t.share(0));
+      assert.equal(ownerAt(t, at(70, 0)), 0);
+      assert.ok(shareOf(t, 1) < theirs);
+      assert.equal(teamAt(t, at(70, 0)), 0, 'with no teams, it is its own');
+      assert.equal(teamShare(t, 0), shareOf(t, 0));
     }
   }
 });
 
 test("its strip coming against its mate's water closes its loop, fenced by its team's water; the mate's stays its own", () => {
   for (const teams of [[0, 0], undefined]) {
-    const t = createTerritory(2, teams);
-    t.begin([at(0, -100), at(0, 0)], 0);
+    const t = territoryOf(2, teams);
+    beginTerritory(t, [at(0, -100), at(0, 0)], 0);
     sail(t, 1, at(0, 0), at(160, 0));
-    const strip = t.share(1);
+    const strip = shareOf(t, 1);
     const claimed = sail(
       t,
       0,
@@ -306,13 +314,13 @@ test("its strip coming against its mate's water closes its loop, fenced by its t
         claimed[0] > 0.5 * 140 * 60 && claimed[0] < 140 * 60,
         `it took ${claimed[0].toFixed(0)} m²`
       );
-      assert.equal(t.ownerAt(at(70, 30)), 0, 'what it fences off is its own');
-      assert.equal(t.ownerAt(at(70, 0)), 1, "its mate's strip is its mate's");
-      assert.equal(t.share(1), strip);
+      assert.equal(ownerAt(t, at(70, 30)), 0, 'what it fences off is its own');
+      assert.equal(ownerAt(t, at(70, 0)), 1, "its mate's strip is its mate's");
+      assert.equal(shareOf(t, 1), strip);
     } else {
       assert.deepEqual(claimed, [], 'with no teams, no loop');
-      assert.equal(t.ownerAt(at(70, 30)), -1);
-      assert.ok(t.share(1) < strip, 'and its strip cut the other’s');
+      assert.equal(ownerAt(t, at(70, 30)), -1);
+      assert.ok(shareOf(t, 1) < strip, 'and its strip cut the other’s');
     }
   }
 });

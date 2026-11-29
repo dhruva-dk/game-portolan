@@ -16,7 +16,8 @@ import type { Cap, Storm } from '../storm.ts';
 import type { Temper } from './temper.ts';
 import type { Crew } from '../battle.ts';
 import type { Loot } from '../loot.ts';
-import type { ClaimMemory, Holdings } from './claim.ts';
+import type { ClaimMemory } from './claim.ts';
+import type { Territory } from '../territory.ts';
 import type { ChoiceMemory } from './bot.ts';
 import type { MoodMemory } from './fight.ts';
 import type { SteerMemory } from './steer.ts';
@@ -47,7 +48,7 @@ export interface Sea {
   chart?: NavGrid | null;
   storm?: Storm | null;
   loot?: readonly Loot[];
-  holdings?: Holdings | null;
+  holdings?: Territory | null;
   gunfire?: readonly Report[];
   calm?: Calm | null;
 }

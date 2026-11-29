@@ -4,13 +4,9 @@ import { clearAt } from '../route.ts';
 import { toEdge } from '../storm.ts';
 import { ramp, utility } from './utility.ts';
 import { between, mate, open, rotate, type Ctx } from './context.ts';
+import { ownerAt } from '../territory.ts';
 
 const PROBES = 8;
-
-export interface Holdings {
-  ownerAt(p: Vec3): number;
-  teamAt(p: Vec3): number;
-}
 
 export interface ClaimMemory {
   bite: Vec3[] | null;
@@ -63,7 +59,7 @@ function plan(c: Ctx, p: Vec3): Vec3[] | null {
     let edge = c.b.claiming.probe;
     while (
       edge < c.b.claiming.edgeMost &&
-      h.ownerAt(along(p, dir, edge).p) === c.own.id
+      ownerAt(h, along(p, dir, edge).p) === c.own.id
     )
       edge += c.b.claiming.probe;
     if (edge >= c.b.claiming.edgeMost) continue;
@@ -122,8 +118,8 @@ function circle(c: Ctx): Vec3 {
     const way = rotate(p, f, side * a),
       q = along(p, way, c.b.claiming.round).p;
     if (
-      h.ownerAt(q) === c.own.id &&
-      h.ownerAt(along(p, way, c.b.claiming.round + c.b.claiming.past).p) ===
+      ownerAt(h, q) === c.own.id &&
+      ownerAt(h, along(p, way, c.b.claiming.round + c.b.claiming.past).p) ===
         c.own.id &&
       open(c, q)
     )
