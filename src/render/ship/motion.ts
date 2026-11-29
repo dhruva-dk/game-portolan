@@ -1,19 +1,14 @@
 import {
   copyPose,
   inFrame,
-  port,
   poseOut,
   type PoseOut,
   type ShipPose,
 } from '../../sim/pose.ts';
 import {
-  add,
-  cross,
   distance,
   length,
-  normalize,
   put,
-  scale,
   type Out3,
   type Vec3,
 } from '../../math/sphere.ts';
@@ -59,20 +54,8 @@ export const motionOut = (): Motion => ({
   spinning: [0, 0, 0],
 });
 
-const capped = (v: Vec3, most: number): Vec3 => {
-  const l = length(v);
-  return l > most ? scale(v, most / l, d) : v;
-};
-const ease = (from: Vec3, to: Vec3, dt: number, out: Out3): Vec3 =>
-  add(from, add(to, from, -1, e), 1 - Math.exp(-dt / EASE), out);
-
-const d: Out3 = [0, 0, 0],
-  e: Out3 = [0, 0, 0],
-  turned: Out3 = [0, 0, 0],
-  pa: Out3 = [0, 0, 0],
-  pb: Out3 = [0, 0, 0];
-const velocity: Out3 = [0, 0, 0],
-  spin: Out3 = [0, 0, 0];
+const eased = (from: number, to: number, k: number): number =>
+  from + (to + from * -1) * k;
 
 export function moved(
   was: Motion | null,
@@ -90,43 +73,90 @@ export function moved(
     return out;
   }
   const a = was.pose,
-    b = pose;
-  ease(
-    was.velocity,
-    scale(add(b.position, a.position, -1, d), 1 / dt, d),
-    dt,
-    velocity
+    b = pose,
+    k = 1 - Math.exp(-dt / EASE),
+    r = 1 / dt;
+  const wv = was.velocity,
+    vx = eased(wv[0], (b.position[0] + a.position[0] * -1) * r, k),
+    vy = eased(wv[1], (b.position[1] + a.position[1] * -1) * r, k),
+    vz = eased(wv[2], (b.position[2] + a.position[2] * -1) * r, k);
+  let gx = (vx + wv[0] * -1) * r,
+    gy = (vy + wv[1] * -1) * r,
+    gz = (vz + wv[2] * -1) * r;
+  const lg = Math.sqrt(gx * gx + gy * gy + gz * gz);
+  if (lg > MOST_ACCEL) {
+    const c = MOST_ACCEL / lg;
+    gx = gx * c;
+    gy = gy * c;
+    gz = gz * c;
+  }
+  const wa = was.accel;
+  put(out.accel, eased(wa[0], gx, k), eased(wa[1], gy, k), eased(wa[2], gz, k));
+  const [af0, af1, af2] = a.forward,
+    [bf0, bf1, bf2] = b.forward,
+    [au0, au1, au2] = a.up,
+    [bu0, bu1, bu2] = b.up;
+  const pa0 = au1 * af2 - au2 * af1,
+    pa1 = au2 * af0 - au0 * af2,
+    pa2 = au0 * af1 - au1 * af0,
+    pb0 = bu1 * bf2 - bu2 * bf1,
+    pb1 = bu2 * bf0 - bu0 * bf2,
+    pb2 = bu0 * bf1 - bu1 * bf0;
+  const h = 1 / (2 * dt);
+  const tx =
+      (af1 * bf2 -
+        af2 * bf1 +
+        (au1 * bu2 - au2 * bu1) +
+        (pa1 * pb2 - pa2 * pb1)) *
+      h,
+    ty =
+      (af2 * bf0 -
+        af0 * bf2 +
+        (au2 * bu0 - au0 * bu2) +
+        (pa2 * pb0 - pa0 * pb2)) *
+      h,
+    tz =
+      (af0 * bf1 -
+        af1 * bf0 +
+        (au0 * bu1 - au1 * bu0) +
+        (pa0 * pb1 - pa1 * pb0)) *
+      h;
+  const ws = was.spin,
+    sx = eased(ws[0], tx, k),
+    sy = eased(ws[1], ty, k),
+    sz = eased(ws[2], tz, k);
+  let nx = (sx + ws[0] * -1) * r,
+    ny = (sy + ws[1] * -1) * r,
+    nz = (sz + ws[2] * -1) * r;
+  const ln = Math.sqrt(nx * nx + ny * ny + nz * nz);
+  if (ln > MOST_SPINNING) {
+    const c = MOST_SPINNING / ln;
+    nx = nx * c;
+    ny = ny * c;
+    nz = nz * c;
+  }
+  const wn = was.spinning;
+  put(
+    out.spinning,
+    eased(wn[0], nx, k),
+    eased(wn[1], ny, k),
+    eased(wn[2], nz, k)
   );
-  ease(
-    was.accel,
-    capped(scale(add(velocity, was.velocity, -1, d), 1 / dt, d), MOST_ACCEL),
-    dt,
-    out.accel
-  );
-  add(cross(a.forward, b.forward, turned), cross(a.up, b.up, d), 1, turned);
-  add(turned, cross(port(a, pa), port(b, pb), d), 1, turned);
-  ease(was.spin, scale(turned, 1 / (2 * dt), turned), dt, spin);
-  ease(
-    was.spinning,
-    capped(scale(add(spin, was.spin, -1, d), 1 / dt, d), MOST_SPINNING),
-    dt,
-    out.spinning
-  );
-  put(out.velocity, velocity[0], velocity[1], velocity[2]);
-  put(out.spin, spin[0], spin[1], spin[2]);
+  put(out.velocity, vx, vy, vz);
+  put(out.spin, sx, sy, sz);
   copyPose(pose, out.pose);
   return out;
 }
 
-const weight: Out3 = [0, 0, 0];
-
 export function feeling(m: Motion, out?: FeelingOut): Feeling {
-  add(
-    scale(normalize(m.pose.position, weight), -G, weight),
-    m.accel,
-    -1,
-    weight
-  );
+  const [px, py, pz] = m.pose.position,
+    l = 1 / Math.sqrt(px * px + py * py + pz * pz),
+    g = m.accel;
+  const weight: Vec3 = [
+    px * l * -G + g[0] * -1,
+    py * l * -G + g[1] * -1,
+    pz * l * -G + g[2] * -1,
+  ];
   const w = inFrame(m.pose, weight, out?.weight),
     s = inFrame(m.pose, m.spin, out?.spin);
   const spinning = inFrame(m.pose, m.spinning, out?.spinning);
@@ -149,12 +179,14 @@ export function filling(
 ): Vec3 {
   const a = (brace / BRACED) * QUARTER,
     most = Math.hypot(length(wind), FILLS * speed);
-  const gained = add(
-    put(sailing, most * Math.sin(a), 0, most * Math.cos(a)),
-    wind,
-    -STIR,
-    sailing
+  const gx = most * Math.sin(a) + wind[0] * -STIR,
+    gy = 0 + wind[1] * -STIR,
+    gz = most * Math.cos(a) + wind[2] * -STIR,
+    u = underWay(speed);
+  return put(
+    out,
+    wind[0] * STIR + gx * u,
+    wind[1] * STIR + gy * u,
+    wind[2] * STIR + gz * u
   );
-  return add(scale(wind, STIR, out), gained, underWay(speed), out);
 }
-const sailing: Out3 = [0, 0, 0];

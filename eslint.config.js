@@ -274,7 +274,6 @@ const MODULE_STATE_IN = [
   'src/planet/land/terrain-grid.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',
-  'src/render/ship/motion.ts',
   'src/render/ship/mount.ts',
   'src/ui/base/beats.ts',
   'src/ui/base/clock.ts',
