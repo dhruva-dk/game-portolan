@@ -1,5 +1,6 @@
 import { distance, toward, type Vec3 } from '../../math/sphere.ts';
-import { course, downField, type Route } from '../route.ts';
+import { course, type Route } from '../route.ts';
+import { downField } from '../distance-field.ts';
 import { toEdge } from '../storm.ts';
 import type { Ctx } from './context.ts';
 import type { Mark, Pace } from './ram.ts';

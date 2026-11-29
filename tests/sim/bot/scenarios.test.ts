@@ -11,14 +11,9 @@ import {
 } from '../../../src/sim/bot/bot.ts';
 import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
-import {
-  build,
-  building,
-  navGridOf,
-  downField,
-  findPath,
-  openAt,
-} from '../../../src/sim/route.ts';
+import { build, building, downField } from '../../../src/sim/distance-field.ts';
+import { navGridOf, openAt } from '../../../src/sim/nav-grid.ts';
+import { findPath } from '../../../src/sim/path-search.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import {

@@ -8,7 +8,8 @@ import {
   type Sea,
   type Seen,
 } from './bot/bot.ts';
-import { build, building, type Building, type NavGrid } from './route.ts';
+import { build, building, type Building } from './distance-field.ts';
+import { type NavGrid } from './nav-grid.ts';
 import type { Vessel } from './collision.ts';
 import type { Territory } from './territory.ts';
 import type { Report } from './bot/hunt.ts';

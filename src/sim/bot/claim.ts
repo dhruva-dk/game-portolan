@@ -1,6 +1,6 @@
 import { CLAIM_PLAN } from './tuning.ts';
 import { distance, along, toward, type Vec3 } from '../../math/sphere.ts';
-import { clearAt } from '../route.ts';
+import { clearAt } from '../nav-grid.ts';
 import { toEdge } from '../storm.ts';
 import { ramp, utility } from './utility.ts';
 import { between, mate, open, rotate, type Ctx } from './context.ts';

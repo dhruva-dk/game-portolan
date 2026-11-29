@@ -20,7 +20,7 @@ import type { Sunk } from './match.ts';
 import type { ShipPose } from './pose.ts';
 import type { Ride } from './ride.ts';
 import type { ShipSpec, ShipValues, MatchSetup } from './setup.ts';
-import type { NavGrid } from './route.ts';
+import type { NavGrid } from './nav-grid.ts';
 import type { SpawnPoints } from './spawn.ts';
 import { calm, type Storm } from './storm.ts';
 import type { Tally } from './tally.ts';

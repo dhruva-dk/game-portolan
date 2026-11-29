@@ -1,7 +1,7 @@
-import { measureDepths, type NavGrid } from './route.ts';
+import { measureDepths, type NavGrid } from './nav-grid.ts';
 import { spawnPoints, type SpawnPoints, type Spawn } from './spawn.ts';
 import type { Depth } from './grounding.ts';
-export { navGridFrom } from './route.ts';
+export { navGridFrom } from './nav-grid.ts';
 export { spawnsFor, type Spawn, type SpawnPoints } from './spawn.ts';
 import type { Planet, Rise } from '../planet/land/planet.ts';
 import type { Vec3 } from '../math/sphere.ts';

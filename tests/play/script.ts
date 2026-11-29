@@ -4,7 +4,7 @@ import { CASCADES } from '../../src/planet/sea/cascades.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
 import { MEAN, SWING } from '../../src/planet/sky/weather.ts';
 import { SEED, createWorld } from '../../src/planet/world.ts';
-import { navGridFrom } from '../../src/sim/route.ts';
+import { navGridFrom } from '../../src/sim/nav-grid.ts';
 import { measureWaters } from '../../src/sim/depths.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import type { Vec3 } from '../../src/math/sphere.ts';

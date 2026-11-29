@@ -1,5 +1,5 @@
 import { R, along, distance, toward, type Vec3 } from '../../math/sphere.ts';
-import { downTo, fieldAt } from '../route.ts';
+import { downTo, fieldAt } from '../distance-field.ts';
 import { toEdge, type Cap, type Storm } from '../storm.ts';
 import { ramp } from './utility.ts';
 import { open, rotate, type Ctx } from './context.ts';

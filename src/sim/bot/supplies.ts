@@ -10,7 +10,7 @@ import { toEdge } from '../storm.ts';
 import { ramp, utility } from './utility.ts';
 import type { Ctx } from './context.ts';
 import { underFire } from './perceive.ts';
-import { clearAt } from '../route.ts';
+import { clearAt } from '../nav-grid.ts';
 
 export function healSlot(c: Crew): number {
   if (!useful(c.health)) return -1;

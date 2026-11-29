@@ -7,11 +7,11 @@ import { STEP } from '../../src/sim/fixed-step.ts';
 import {
   cellCenter,
   navGridOf,
-  course,
-  findPath,
   openAt,
   type NavGrid,
-} from '../../src/sim/route.ts';
+} from '../../src/sim/nav-grid.ts';
+import { course } from '../../src/sim/route.ts';
+import { findPath } from '../../src/sim/path-search.ts';
 import { ROUTE } from '../../src/sim/tuning.ts';
 import { clearance, type Depth } from '../../src/sim/grounding.ts';
 import { shipAt } from '../../src/sim/ship.ts';

@@ -1,5 +1,5 @@
 import { flat, type Hull } from '../../src/planet/sea/swell.ts';
-import { navGridFrom } from '../../src/sim/route.ts';
+import { navGridFrom } from '../../src/sim/nav-grid.ts';
 import {
   measureWaters,
   watersFrom,

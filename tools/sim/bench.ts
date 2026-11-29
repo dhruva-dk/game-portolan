@@ -1,5 +1,6 @@
 import { stopwatch } from '../stopwatch.ts';
-import { findPath, openAt, type NavGrid } from '../../src/sim/route.ts';
+import { findPath } from '../../src/sim/path-search.ts';
+import { openAt, type NavGrid } from '../../src/sim/nav-grid.ts';
 import {
   territoryOf,
   type Move,

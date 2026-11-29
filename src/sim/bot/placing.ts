@@ -7,7 +7,8 @@ import {
   WAYS_AROUND,
 } from '../../math/sphere.ts';
 import { shunned } from './sightings.ts';
-import { fieldAt, openAt } from '../route.ts';
+import { fieldAt } from '../distance-field.ts';
+import { openAt } from '../nav-grid.ts';
 import { toEdge, type Cap } from '../storm.ts';
 import { open, rotate, unitHash, type Ctx } from './context.ts';
 
