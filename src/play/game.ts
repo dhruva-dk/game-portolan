@@ -40,7 +40,7 @@ import {
   touched,
   unanswering,
   viewed,
-  wornAs,
+  withDebugDamage,
   type DebugDamage,
   type GameState,
   type View,
@@ -214,8 +214,9 @@ export function createGame(
       storm.radius = st.radius;
       storm.closing = st.closing && g.view.end !== 'won';
       drawn.ships = state.drawn(g.between);
-      const worn = g.worn;
-      if (worn) for (const d of drawn.ships) if (d.afloat) d.wear = worn.wear;
+      const damage = g.debugDamage;
+      if (damage)
+        for (const d of drawn.ships) if (d.afloat) d.wear = damage.wear;
       drawn.balls = state.balls(g.between);
       drawn.blasts = state.blasts();
       drawn.sea = state.sea(g.between);
@@ -292,7 +293,7 @@ export function createGame(
       strew: debugOf(state).strew,
       hurt: debugOf(state).hurt,
       wear(w: DebugDamage | null) {
-        g = wornAs(g, w);
+        g = withDebugDamage(g, w);
       },
     },
   };

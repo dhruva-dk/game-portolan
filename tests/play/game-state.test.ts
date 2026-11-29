@@ -17,7 +17,7 @@ import {
   touched,
   unanswering,
   viewed,
-  wornAs,
+  withDebugDamage,
 } from '../../src/play/game-state.ts';
 import { IDLE, type Thumbs } from '../../src/play/player.ts';
 import { UNPRESSED, stopped } from '../../src/play/orders.ts';
@@ -114,5 +114,5 @@ test('a new ending starts its shot from naught; the same ending keeps its time; 
   g = viewed(endedBy(g, 1.5), { ...end, watch: 3 });
   assert.equal(g.ended, 1.5);
   assert.equal(g.view.watch, 3);
-  assert.deepEqual(wornAs(g, { wear: 2 }).worn, { wear: 2 });
+  assert.deepEqual(withDebugDamage(g, { wear: 2 }).debugDamage, { wear: 2 });
 });
