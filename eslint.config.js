@@ -525,7 +525,6 @@ const CAPTURED_LEFT = [
   'src/app/frame-meter.ts',
   'src/app/lobby-scene.ts',
   'src/app/main.ts',
-  'src/app/race-guide-facts.ts',
   'src/app/race-scene.ts',
   'src/app/stage.ts',
 ];

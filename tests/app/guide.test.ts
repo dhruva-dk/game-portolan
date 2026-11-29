@@ -30,6 +30,9 @@ import { type Moment } from '../../src/play/deed.ts';
 import {
   GUIDE_AT_SEA,
   createSeaFacts,
+  factsAtSea,
+  seenAtSea,
+  unseen,
   type Around,
 } from '../../src/app/race-guide-facts.ts';
 
@@ -292,4 +295,27 @@ test('water lost only counts as the storm eating it once the storm closes', () =
       'sea.wiped'
     )
   );
+});
+
+test('what was seen at sea is kept from frame to frame: moments are heard once, nothing is kept before the hands go live but the last sea, and a frame that changes nothing keeps the same value', () => {
+  const before = seenAtSea(unseen, {
+    type: 'Heard',
+    now: calm({ sea: 0.3, moments: [took(PLAYER_SHIP)] }),
+    around: { ...sailing, live: false },
+  });
+  assert.deepEqual([before.took, before.since, before.sea], [false, null, 0.3]);
+  const live = seenAtSea(before, {
+    type: 'Heard',
+    now: calm({ moments: [took(PLAYER_SHIP)] }),
+    around: { ...sailing, clock: 12 },
+  });
+  assert.deepEqual([live.took, live.since], [true, 12]);
+  const again = seenAtSea(live, {
+    type: 'Heard',
+    now: calm({ sea: 0 }),
+    around: { ...sailing, clock: 13 },
+  });
+  assert.deepEqual(again, live);
+  assert.equal(seenAtSea(again, { type: 'Frame', at: 1 }), again);
+  assert.equal(factsAtSea(again, calm(), { ...sailing, clock: 20 }).time, 8);
 });
