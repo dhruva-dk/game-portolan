@@ -35,3 +35,17 @@ export const GLOW: Record<Rarity, number> = {
   legendary: 4,
 };
 export const BEAMS = 1;
+export const ROCK_RATE = 1.3;
+export const HALO_RING = {
+  size: 1.6,
+  pulse: 3,
+  swing: 0.15,
+  over: 0.12,
+} as const;
+export const BEAM_RIPPLE = {
+  bands: 40,
+  rate: 6,
+  depth: 0.25,
+  floor: 0.75,
+} as const;
+export const BEAM_NEAR = [10, 55] as const;

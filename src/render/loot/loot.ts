@@ -41,6 +41,10 @@ import type { Eye } from '../view/view.ts';
 import { additive } from '../gpu.ts';
 import { tangentFrame, type Vec3Node } from '../tsl.ts';
 import {
+  BEAM_NEAR,
+  BEAM_RIPPLE,
+  HALO_RING,
+  ROCK_RATE,
   PIECES,
   BEAM,
   SHAPE,
@@ -169,7 +173,7 @@ export function createLoot(light: Light) {
   const a = now.mul(SPIN).add(id);
   const ahead = e1.mul(cos(a)).add(e2.mul(sin(a))),
     side = cross(up, ahead);
-  const rock = sin(now.mul(1.3).add(seed)).mul(ROCK),
+  const rock = sin(now.mul(ROCK_RATE).add(seed)).mul(ROCK),
     cr = cos(rock),
     sr = sin(rock);
   const lift = up.mul(cr).add(ahead.mul(sr)),
@@ -248,9 +252,11 @@ export function createLoot(light: Light) {
     .add(e1.mul(local.x.mul(wide)))
     .add(e2.mul(local.z.mul(wide)))
     .add(up.mul(local.y.mul(tall)));
-  const halo = float(1.6).add(sin(now.mul(3).add(id)).mul(0.15));
+  const halo = float(HALO_RING.size).add(
+    sin(now.mul(HALO_RING.pulse).add(id)).mul(HALO_RING.swing)
+  );
   const ringAt = at.xyz
-    .add(up.mul(0.12))
+    .add(up.mul(HALO_RING.over))
     .add(e1.mul(local.x.mul(halo)))
     .add(e2.mul(local.z.mul(halo)));
   const beamShown = select(far.lessThan(BEAM), float(1), float(0)),
@@ -274,14 +280,14 @@ export function createLoot(light: Light) {
       )
     )
   );
-  const near = varying(smoothstep(10, 55, far));
+  const near = varying(smoothstep(BEAM_NEAR[0], BEAM_NEAR[1], far));
   bm.colorNode = Fn(() => {
     const lit = light.level(base);
     const column = pow(float(1).sub(v), 2.2)
       .mul(
-        sin(v.mul(40).sub(now.mul(6)))
-          .mul(0.25)
-          .add(0.75)
+        sin(v.mul(BEAM_RIPPLE.bands).sub(now.mul(BEAM_RIPPLE.rate)))
+          .mul(BEAM_RIPPLE.depth)
+          .add(BEAM_RIPPLE.floor)
       )
       .mul(core.mul(core))
       .mul(near);
