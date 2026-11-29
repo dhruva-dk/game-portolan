@@ -1,7 +1,7 @@
 import type { ShipPose } from '../sim/pose.ts';
 import type { Vec3 } from '../math/sphere.ts';
 import { NO_LOG, sankNoted, unblasted, type Log } from './deeds.ts';
-import { UNDRESSED, undressed, type Dressing } from './dressing.ts';
+import { bare, undressed, type Dressing } from './dressing.ts';
 import type { Teammate } from './teammate.ts';
 import type { Held } from './territory-changes.ts';
 import { NO_WRECKS, sank, type Wrecks } from './wrecks.ts';
@@ -16,15 +16,15 @@ export interface PlayParts {
   readonly generation: number;
 }
 
-export const IDLE_PARTS: PlayParts = {
-  dressing: UNDRESSED,
+export const idleParts = (): PlayParts => ({
+  dressing: bare(),
   wrecks: NO_WRECKS,
   log: NO_LOG,
   territorial: null,
   teammate: null,
   anchored: true,
   generation: 0,
-};
+});
 
 export const cleared = (p: PlayParts, lobby: boolean): PlayParts => ({
   ...p,

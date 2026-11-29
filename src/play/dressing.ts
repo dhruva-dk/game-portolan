@@ -12,12 +12,12 @@ export interface Dressing {
   readonly fitted: { readonly kind: GunKind } | null;
 }
 
-export const UNDRESSED: Dressing = {
+export const bare = (): Dressing => ({
   looks: new Map(),
   colors: [],
   livery: LIVERY,
   fitted: null,
-};
+});
 
 export const undressed = (d: Dressing): Dressing => ({
   ...d,

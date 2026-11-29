@@ -20,7 +20,7 @@ import type { Livery } from '../livery/livery.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
 import { held } from './territory-changes.ts';
-import { IDLE_PARTS, cleared, sunkInto, type PlayParts } from './parts.ts';
+import { idleParts, cleared, sunkInto, type PlayParts } from './parts.ts';
 import { NOTHING_DONE, logged } from './deeds.ts';
 import { createStandings } from './standings.ts';
 import { drawWrecks, settled, wreckPose } from './wrecks.ts';
@@ -50,7 +50,7 @@ export function createState(
   let match: Match = createIdleMatch(shifted(), start, idle);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  let parts: PlayParts = IDLE_PARTS;
+  let parts: PlayParts = idleParts();
   let standings: ReturnType<typeof createStandings> | null = null;
   const drawing = createDrawing();
 
