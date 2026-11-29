@@ -6,7 +6,7 @@ import type {
   WorkshopStrip,
 } from '../../career/views/paper.ts';
 import { pressable, ribbon } from '../widgets/button.ts';
-import { uncleFace } from '../widgets/speech-bubble.ts';
+import { guideFace } from '../widgets/speech-bubble.ts';
 import { gullHead } from '../draw/gull.ts';
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import {
@@ -54,7 +54,7 @@ const SPECIAL = { size: 50, line: 56, room: 500 } as const;
 const STRIP = { h: 84, glyph: 30, bar: 7 } as const;
 const CONTINUE = { gap: 24, w: 176, ring: 7.5, size: TYPE.ribbon - 2 } as const;
 const HIT = 26;
-const UNCLE_PEEK = { size: 84, out: 26, turn: 8 } as const;
+const GUIDE_PEEK = { size: 84, out: 26, turn: 8 } as const;
 
 const INNER = PAGE.w - 2 * PAGE.pad;
 const BODY = { w: PAGE.w + 24, h: PAGE.h + CONTINUE.gap + 34 } as const;
@@ -172,7 +172,7 @@ function set(
             lead = s.text.length - s.text.trimStart().length,
             skip = lead > 0 ? measured(' ', o.size, { weight: o.weight }) : 0;
           return (
-            `<g class="link" data-link="${id}" data-uncle="link">` +
+            `<g class="link" data-link="${id}" data-guide="link">` +
             `<rect x="${r2(left + s.x)}" y="${r2(cy - HIT / 2)}" width="${r2(s.w)}" height="${HIT}" fill="transparent"/>` +
             text +
             `<path class="under" d="M${r2(left + s.x + skip)} ${r2(under)}H${r2(left + s.x + s.w)}" stroke="${INK.iron}" stroke-width="1.2" stroke-linecap="round"/>` +
@@ -372,7 +372,7 @@ function raceEdition(v: PaperView, links: Links) {
     });
     if (shop) {
       const top = stories.length === 0 ? y : at;
-      s += `<g class="printed" style="--i:${i++}"><g data-uncle="workshop">${strip(shop, x, top, colW)}</g>`;
+      s += `<g class="printed" style="--i:${i++}"><g data-guide="workshop">${strip(shop, x, top, colW)}</g>`;
       const after = top + STRIP.h + COLUMN.after,
         rows = Math.floor((bottom - after) / COLUMN.grey);
       s += greyed(x, after, colW, Math.min(rows, 9), c + 5) + '</g>';
@@ -410,10 +410,10 @@ function specialEdition(v: PaperView, links: Links) {
 }
 
 function survivor() {
-  const size = UNCLE_PEEK.size;
+  const size = GUIDE_PEEK.size;
   return (
-    `<g class="said" transform="translate(${PAGE.w - size + UNCLE_PEEK.out} ${PAGE.h - size + UNCLE_PEEK.out}) rotate(${UNCLE_PEEK.turn} ${size / 2} ${size / 2})">` +
-    `<g class="sitter peek">${uncleFace(0, 0, size)}</g></g>`
+    `<g class="said" transform="translate(${PAGE.w - size + GUIDE_PEEK.out} ${PAGE.h - size + GUIDE_PEEK.out}) rotate(${GUIDE_PEEK.turn} ${size / 2} ${size / 2})">` +
+    `<g class="sitter peek">${guideFace(0, 0, size)}</g></g>`
   );
 }
 

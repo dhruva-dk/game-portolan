@@ -12,7 +12,7 @@ import {
   roughRect,
   slip,
 } from '../draw/ink.ts';
-import { portrait, uncle } from '../draw/gull.ts';
+import { portrait, standInPortrait } from '../draw/gull.ts';
 import { ROLE, STAT, least, type StatName } from '../draw/stat-names.ts';
 import { STATS, rangeBar } from '../draw/rangebar.ts';
 import { roseReach, roseShape, statRose } from '../draw/rose.ts';
@@ -24,7 +24,7 @@ export type Span = { lo: number; hi: number };
 type CardRole = 'driver' | 'designer' | 'mechanic' | 'owner';
 
 type CardFace = {
-  who: 'person' | 'uncle';
+  who: 'person' | 'standIn';
   person: number | null;
   name: string;
   portrait: number | null;
@@ -75,7 +75,9 @@ export function framed(
     at(
       x,
       y,
-      face.portrait === null ? uncle(size) : portrait(face.portrait, size)
+      face.portrait === null
+        ? standInPortrait(size)
+        : portrait(face.portrait, size)
     )
   );
 }
@@ -272,7 +274,7 @@ function header(face: CardFace, w: number, pinned: boolean) {
         anchor: 'start',
         weight: 600,
       });
-  return s + `<g data-uncle="stars">${starRow(w / 2, 94, face.stars)}</g>`;
+  return s + `<g data-guide="stars">${starRow(w / 2, 94, face.stars)}</g>`;
 }
 
 const roseTop = 94 + least('star') / 2 + SPACE.hair;

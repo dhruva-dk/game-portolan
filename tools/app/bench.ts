@@ -4,7 +4,7 @@ import { createGame } from '../../src/play/game.ts';
 import { IDLE, type End } from '../../src/play/player.ts';
 import { lineOf, type Line } from '../../src/career/guide.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
-import { createUncle } from '../../src/ui/guide/guide.ts';
+import { createGuide } from '../../src/ui/guide/guide.ts';
 import { createReferee } from '../../src/play/referee.ts';
 import { watersOf } from '../../src/play/depths-client.ts';
 import { loaded } from '../../src/render/load.ts';
@@ -81,7 +81,7 @@ export async function bench(s: Stage): Promise<Played> {
   );
   const hudState = (): HudState =>
     Object.assign(status, game.status(view.w, view.h), game.kit(), {
-      bubble: uncle.showing,
+      bubble: guide.showing,
     });
   const map = () => globe.show(hudState());
   const seaFacts = createSeaFacts();
@@ -102,7 +102,7 @@ export async function bench(s: Stage): Promise<Played> {
       pauseMatch();
     },
   });
-  const uncle = createUncle({
+  const guide = createGuide({
     host: hud.host,
     mark(key) {
       seen = [...seen, key];
@@ -153,7 +153,7 @@ export async function bench(s: Stage): Promise<Played> {
       replay() {
         paused = false;
         released = performance.now();
-        uncle.replay();
+        guide.replay();
       },
       forfeit() {
         paused = false;
@@ -270,7 +270,7 @@ export async function bench(s: Stage): Promise<Played> {
       if (end) ended(end);
       const scene = game.snapshot();
       if (phase !== 'over') {
-        uncle.hear('sea', said, seen, hud.anchor);
+        guide.hear('sea', said, seen, hud.anchor);
         hud.update(hudState(), scene.sea, scene.own, globe.open);
         globe.update(status);
       }

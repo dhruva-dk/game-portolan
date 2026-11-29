@@ -55,7 +55,7 @@ function scoutTab(on: boolean) {
   const said = measured('Scouting', TYPE.word, { weight: 600 }),
     w = PAD / 2 + TAB.glass + SPACE.hair + said + PAD;
   return (
-    `<g id="scout" data-uncle="scout">${slip(x, tabTop, w, TAB.h + TAB.join, { rule: false })}` +
+    `<g id="scout" data-guide="scout">${slip(x, tabTop, w, TAB.h + TAB.join, { rule: false })}` +
     spyglass(gx, cy, TAB.glass) +
     word(gx + TAB.glass / 2 + SPACE.hair, cy, 'Scouting', TYPE.word, {
       anchor: 'start',
@@ -107,7 +107,7 @@ function candidates(
     w,
     h,
     svg:
-      `<g class="arrive" style="animation-delay:${early}ms"><g id="deal-${role}" data-uncle="deal">` +
+      `<g class="arrive" style="animation-delay:${early}ms"><g id="deal-${role}" data-guide="deal">` +
       slip(0, 0, w, h) +
       word(mid, wordY, 'Candidates', TYPE.small, { weight: 600 }) +
       fan +
@@ -138,7 +138,7 @@ function actions(seat: SeatView, at: Actions) {
     glyph('coin', ax + coin / 2, cy + line, coin) +
     figure(ax + amount, cy + line, cost, size, { anchor: 'end', weight: 600 });
   return (
-    `<g id="renew" data-uncle="renew"${seat.renew.faint ? ` opacity="${FAINT + 0.1}"` : ''}>` +
+    `<g id="renew" data-guide="renew"${seat.renew.faint ? ` opacity="${FAINT + 0.1}"` : ''}>` +
     slip(at.x, y, renewW, h) +
     word(at.x + renewW / 2, cy, 'Renew', label, { weight: 600 }) +
     '</g>' +
@@ -152,7 +152,7 @@ export function createTeam(port: LobbyPort) {
   const body = piece(el, 'bottom center', false, true);
   body.style.width = `${SHEET.w}px`;
   body.style.height = `${SHEET.h}px`;
-  body.dataset.uncle = 'seats';
+  body.dataset.guide = 'seats';
   const ground = placed(body, 0, 0, SHEET.w, SHEET.h);
   ground.append(
     svgNode(SHEET.w, SHEET.h, sheet(0, 0, SHEET.w, SHEET.h, { seed: 29 }))

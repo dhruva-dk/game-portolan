@@ -17,7 +17,7 @@ import {
 import { SCOUTING } from '../tuning.ts';
 import type { GunKind } from '../../sim/gun-kinds.ts';
 import type { Livery } from '../../livery/livery.ts';
-import { exactCard, uncleCard, type CardView } from './card.ts';
+import { exactCard, standInCard, type CardView } from './card.ts';
 import {
   action,
   candidateCard,
@@ -153,7 +153,7 @@ function yourCard(state: CareerState, seat: SheetSeat): SheetCard {
   if (seat === 'owner') return { ...bare(seat), helm: true };
   const holder = seatHolder(state, YOURS, seat);
   if (holder !== null) return { ...bare(seat), card: exactCard(holder) };
-  return { ...bare(seat), card: seat === 'driver' ? uncleCard() : null };
+  return { ...bare(seat), card: seat === 'driver' ? standInCard() : null };
 }
 
 function rivalCard(

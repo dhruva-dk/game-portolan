@@ -264,5 +264,5 @@ test('your own row opens your team exactly, with no buttons and the helm for an 
       assert.ok(c.card.stats.every((s) => s.value.lo === s.value.hi));
     }
   }
-  assert.equal(teamSheetView(FRESH, YOURS).cards[1].card?.who, 'uncle');
+  assert.equal(teamSheetView(FRESH, YOURS).cards[1].card?.who, 'standIn');
 });

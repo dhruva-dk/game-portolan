@@ -5,7 +5,7 @@ import {
   SHADES,
   lookOf,
   portrait,
-  uncle,
+  standInPortrait,
 } from '../../src/ui/draw/gull.ts';
 import { INK } from '../../src/ui/draw/ink.ts';
 
@@ -72,8 +72,8 @@ test('a portrait shows its jacket and differs from every other look', () => {
 
 test("Uncle's portrait is fixed and no seed draws it", () => {
   for (const size of SIZES) {
-    assert.equal(uncle(size), uncle(size));
-    const his = uncle(size),
+    assert.equal(standInPortrait(size), standInPortrait(size));
+    const his = standInPortrait(size),
       looks = new Set<string>();
     for (let seed = 0; looks.size < JACKETS.length * SHADES.length; seed++) {
       const { jacket, shades } = lookOf(seed);
@@ -81,5 +81,6 @@ test("Uncle's portrait is fixed and no seed draws it", () => {
       assert.notEqual(portrait(seed, size), his);
     }
   }
-  for (const jacket of JACKETS) assert.ok(!uncle(80).includes(jacket));
+  for (const jacket of JACKETS)
+    assert.ok(!standInPortrait(80).includes(jacket));
 });

@@ -7,7 +7,7 @@ import type {
 } from '../../career/views/ship.ts';
 import { pressable, roundButton } from '../widgets/button.ts';
 import { grouped } from '../base/number-text.ts';
-import { portrait, uncle } from '../draw/gull.ts';
+import { portrait, standInPortrait } from '../draw/gull.ts';
 import { FAINT, MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import {
   GILT,
@@ -69,7 +69,7 @@ function tile(seed: number | null, cx: number, cy: number, size: number) {
   const s = size + 4;
   return (
     slip(cx - s / 2, cy - s / 2, s, s, { rule: false, flat: true }) +
-    `<g transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)})">${seed === null ? uncle(size) : portrait(seed, size)}</g>`
+    `<g transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)})">${seed === null ? standInPortrait(size) : portrait(seed, size)}</g>`
   );
 }
 
@@ -104,13 +104,13 @@ function levelBar(
       `<g id="${id}-ghost"><rect ${fill(ghost)} fill="${WASH.ochre}" opacity=".35"/>` +
       `<rect ${fill(ghost)} fill="url(#h-open)" opacity=".55"/>` +
       ((inner * (ghost - value)) / most >= PALE
-        ? `<rect ${span(value, ghost)} fill="none" data-uncle="ghost"/>`
+        ? `<rect ${span(value, ghost)} fill="none" data-guide="ghost"/>`
         : '') +
       '</g>';
   s += `<rect id="${id}" class="bar level" x="${r2(x + inset)}" y="${r2(top + inset)}" width="${r2(inner)}" height="${r2(h - 2 * inset)}" fill="${WASH.ochre}" opacity=".9" style="transform:scaleX(${r2(value / most)})"/>`;
   if (loss !== undefined && loss < value)
     s +=
-      `<g id="${id}-loss" data-uncle="downgrade"><rect ${span(loss, value)} fill="${WASH.vermilion}" opacity=".4"/>` +
+      `<g id="${id}-loss" data-guide="downgrade"><rect ${span(loss, value)} fill="${WASH.vermilion}" opacity=".4"/>` +
       `<rect ${span(loss, value)} fill="url(#h-loss)"/></g>`;
   for (let i = 1; i < 4; i++)
     s += `<path d="M${r2(x + (w * i) / 4)} ${r2(top)}v${r2(h * 0.35)}" stroke="${INK.iron}" stroke-width=".6" opacity=".5"/>`;
@@ -157,7 +157,7 @@ function buildFace(b: BuildView, y: number, h: number) {
       fill: b.down ? INK.rubric : INK.iron,
     });
   return (
-    `<g${b.fit ? ' data-uncle="refit"' : ''}>${slip(x, y, w, h, b.faint ? {} : { fill: GILT })}</g>` +
+    `<g${b.fit ? ' data-guide="refit"' : ''}>${slip(x, y, w, h, b.faint ? {} : { fill: GILT })}</g>` +
     (b.faint ? `<g opacity="${FAINT + 0.1}">${body}</g>` : body) +
     (b.why === 'funds'
       ? glyph('cross', cx + coin / 2, cy, coin + 3, { ink: 'rubric' })
@@ -208,7 +208,7 @@ export function createShip(port: LobbyPort) {
   next.style.marginRight = `calc(${SIDE.w + SPACE.gap}px * var(--k))`;
   const stops = piece(el, 'bottom center', false, true);
   stops.style.marginLeft = scene;
-  stops.dataset.uncle = 'stops';
+  stops.dataset.guide = 'stops';
   const paint = piece(el, 'top left', false, true);
   const burst = document.createElement('div');
   burst.className = 'mark';
@@ -324,14 +324,14 @@ export function createShip(port: LobbyPort) {
   function head(v: ShipView) {
     const mark = STAT[v.line];
     return (
-      `<g data-uncle="head-${v.line}">` +
+      `<g data-guide="head-${v.line}">` +
       glyph(mark.glyph, PAD + HEAD.glyph / 2, HEAD.y, HEAD.glyph) +
       word(PAD + HEAD.glyph + SPACE.gap, HEAD.y, mark.word, TYPE.name + 1, {
         anchor: 'start',
         weight: 600,
       }) +
       '</g>' +
-      `<g id="design-figure" data-uncle="design">${figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, { anchor: 'end', weight: 700 })}</g>` +
+      `<g id="design-figure" data-guide="design">${figure(SIDE.w - PAD, HEAD.y + 1, grouped(v.design, 1), HEAD.size, { anchor: 'end', weight: 700 })}</g>` +
       levelBar('design-bar', PAD, HEAD.bar, INNER, HEAD.barH, {
         value: v.design,
         most: v.scale.most,
@@ -358,8 +358,8 @@ export function createShip(port: LobbyPort) {
       cx = kindX(i, n),
       picked = k.kind === v.pick;
     return (
-      `<g id="kind-${i}"${still ? ' data-uncle="still"' : ''}><rect x="${r2(cx - cw / 2)}" y="${KINDS.y - KINDS.h / 2 + 8}" width="${r2(cw)}" height="${KINDS.h}" fill="transparent"/><g class="face">` +
-      `<g data-uncle="gun-${k.kind}">${glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph)}</g>` +
+      `<g id="kind-${i}"${still ? ' data-guide="still"' : ''}><rect x="${r2(cx - cw / 2)}" y="${KINDS.y - KINDS.h / 2 + 8}" width="${r2(cw)}" height="${KINDS.h}" fill="transparent"/><g class="face">` +
+      `<g data-guide="gun-${k.kind}">${glyph(kindGlyph(k.kind), cx, KINDS.y, KINDS.glyph)}</g>` +
       figure(cx, KINDS.level, grouped(k.design, 1), TYPE.small + 1, {
         weight: picked ? 700 : 600,
         fill: picked ? INK.iron : INK.sepia,
@@ -376,12 +376,12 @@ export function createShip(port: LobbyPort) {
       still = kinds.findIndex((k) => k.kind !== v.pick);
     return (
       `<path d="M${PAD} ${HEAD.bar + 12}H${SIDE.w - PAD}" stroke="${INK.iron}" stroke-width=".5" opacity=".45"/>` +
-      '<g data-uncle="kinds">' +
+      '<g data-guide="kinds">' +
       kinds
         .map((k, i) => kindCell(v, k, i, kinds.length, i === still))
         .join('') +
       '</g>' +
-      `<g id="kind-designer" data-uncle="pick" class="picked" style="${pickAt(v)}">` +
+      `<g id="kind-designer" data-guide="pick" class="picked" style="${pickAt(v)}">` +
       (v.designer === null
         ? outline(px, py, KINDS.portrait)
         : tile(v.designer, px, py, KINDS.portrait)) +
@@ -413,7 +413,7 @@ export function createShip(port: LobbyPort) {
         0,
         fits.findIndex((f) => f.kind === pick)
       );
-    let s = `<g data-uncle="fits"><rect x="${PAD + L.fitX}" y="${r2(fy - L.fitH / 2)}" width="${L.fitW * fits.length}" height="${L.fitH}" fill="none"/></g><g id="fit-mark-${row.slot}" class="picked" style="transform:translateX(${r2(index * L.fitW)}px)">${slip(PAD + L.fitX + 2, fy - L.fitH / 2, L.fitW - 4, L.fitH, { fill: GILT, bold: true, flat: true, rule: false })}</g>`;
+    let s = `<g data-guide="fits"><rect x="${PAD + L.fitX}" y="${r2(fy - L.fitH / 2)}" width="${L.fitW * fits.length}" height="${L.fitH}" fill="none"/></g><g id="fit-mark-${row.slot}" class="picked" style="transform:translateX(${r2(index * L.fitW)}px)">${slip(PAD + L.fitX + 2, fy - L.fitH / 2, L.fitW - 4, L.fitH, { fill: GILT, bold: true, flat: true, rule: false })}</g>`;
     fits.forEach((f, i) => {
       const cx = PAD + L.fitX + L.fitW * (i + 0.5);
       s +=
@@ -456,7 +456,7 @@ export function createShip(port: LobbyPort) {
       `<g id="fitted-${row.slot}">${figure(PAD + ROW.numeral, ly + 1, grouped(row.fitted, 1), TYPE.figure - 2, { anchor: 'end', weight: 600 })}</g>` +
       `<g id="bar-${row.slot}">${barArt(v, row)}</g>` +
       fitsArt(row, top) +
-      `<g id="build-${row.slot}" data-uncle="build"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
+      `<g id="build-${row.slot}" data-guide="build"><g class="face">${buildFace(effective(row), top + L.build, L.buildH)}</g></g>` +
       '</g>'
     );
   }
@@ -477,7 +477,7 @@ export function createShip(port: LobbyPort) {
       (v.designer === null
         ? outline(px, cy, FOCUS.portrait)
         : tile(v.designer, px, cy, FOCUS.portrait)) +
-      `<g id="focus-gain" data-uncle="gain">${figure(
+      `<g id="focus-gain" data-guide="gain">${figure(
         right - per - SPACE.hair,
         cy,
         `+${grouped(v.focus.gain, 1)}`,
@@ -508,7 +508,7 @@ export function createShip(port: LobbyPort) {
       head(v) +
       kindsRow(v) +
       `<path d="M${PAD + 20} ${split}H${SIDE.w - PAD - 20}" stroke="${INK.iron}" stroke-width=".5" opacity=".4"/>` +
-      `<g id="rows" data-uncle="rows">${v.rows.map((row) => rowArt(v, row)).join('')}</g>` +
+      `<g id="rows" data-guide="rows">${v.rows.map((row) => rowArt(v, row)).join('')}</g>` +
       `<g id="focus-box">${focusArt(v)}</g>`
     );
   }

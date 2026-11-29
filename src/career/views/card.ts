@@ -6,7 +6,7 @@ import {
   type Range,
   type Role,
 } from '../state.ts';
-import { STAND_IN, UNCLE } from '../tuning.ts';
+import { STAND_IN, STAND_IN_NAME } from '../tuning.ts';
 
 export type StatId =
   | 'gunnery'
@@ -39,7 +39,7 @@ export type Span = Range;
 type StatView = { stat: StatId; value: Span };
 
 export type CardView = {
-  who: 'person' | 'uncle';
+  who: 'person' | 'standIn';
   person: number | null;
   name: string;
   portrait: number | null;
@@ -71,12 +71,12 @@ export function exactCard(person: Person): CardView {
   };
 }
 
-export function uncleCard(): CardView {
+export function standInCard(): CardView {
   const values = DRIVER_STATS.map((stat) => STAND_IN[stat]);
   return {
-    who: 'uncle',
+    who: 'standIn',
     person: null,
-    name: UNCLE.name,
+    name: STAND_IN_NAME,
     portrait: null,
     role: 'driver',
     age: null,

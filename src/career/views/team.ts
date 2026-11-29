@@ -2,7 +2,7 @@ import { releaseCostOf } from '../hiring/cost.ts';
 import { personOf, seatHolder } from '../lookup.ts';
 import { ROLES, YOURS, type CareerState, type Role } from '../state.ts';
 import { CONTRACTS } from '../tuning.ts';
-import { exactCard, uncleCard, type CardView } from './card.ts';
+import { exactCard, standInCard, type CardView } from './card.ts';
 
 export type SeatView = {
   role: Role;
@@ -26,7 +26,7 @@ function seatOf(state: CareerState, role: Role): SeatView {
   if (holder === null)
     return {
       ...base,
-      card: role === 'driver' ? uncleCard() : null,
+      card: role === 'driver' ? standInCard() : null,
       renew: null,
       release: null,
     };

@@ -8,7 +8,7 @@ import {
   type Status,
 } from '../play/player.ts';
 
-export const UNCLE_AT_SEA = { near: 150 } as const;
+export const GUIDE_AT_SEA = { near: 150 } as const;
 
 export interface Around {
   live: boolean;
@@ -52,7 +52,7 @@ export function createSeaFacts() {
       wide ||= m.kind === 'fired' && ours(m) && now.reticle?.reach === false;
     }
     if (begun) {
-      near ||= around.rival !== null && around.rival <= UNCLE_AT_SEA.near;
+      near ||= around.rival !== null && around.rival <= GUIDE_AT_SEA.near;
       locked ||= !!now.gun?.locked;
       looped ||= now.sea > 0;
       healing ||= now.using !== null;

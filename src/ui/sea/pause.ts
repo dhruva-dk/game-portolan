@@ -9,7 +9,7 @@ import {
   paperDisc,
   svgNode,
 } from '../draw/ink.ts';
-import { uncleFace } from '../widgets/speech-bubble.ts';
+import { guideFace } from '../widgets/speech-bubble.ts';
 import { createSettingsSheet, type SettingsPort } from '../widgets/settings.ts';
 import { rise, sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
@@ -88,7 +88,7 @@ export function createPause(
       ) +
       '</g>' +
       forfeitFace(SPOTS[2]) +
-      `<g id="uncle">${uncleFace(FACE.x, FACE.y, FACE.size)}</g>`
+      `<g id="guide">${guideFace(FACE.x, FACE.y, FACE.size)}</g>`
   );
   card.append(art);
 
@@ -101,7 +101,7 @@ export function createPause(
 
   const forfeit = art.querySelector<SVGElement>('#forfeit'),
     pair = art.querySelector<SVGElement>('#pair'),
-    face = art.querySelector<SVGElement>('#uncle'),
+    face = art.querySelector<SVGElement>('#guide'),
     wide = art.querySelector<SVGElement>('#wide'),
     narrow = art.querySelector<SVGElement>('#narrow');
   const disarm = () => forfeit?.classList.remove('armed');
@@ -163,7 +163,7 @@ export function createPause(
     'settings'
   );
   twoTap(forfeit, () => close(() => act.forfeit()), 'forfeit');
-  pressable(face, () => close(() => act.replay()), 'uncle');
+  pressable(face, () => close(() => act.replay()), 'guide');
 
   return {
     get state() {

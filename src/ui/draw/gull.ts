@@ -30,7 +30,7 @@ export const SHADES = [
 type Shades = (typeof SHADES)[number];
 
 const MIRROR = '#3d4b5e';
-const UNCLE = {
+const STAND_IN_LOOK = {
   oilskin: '#d6ad3c',
   aged: '#efece3',
   whisker: '#d9d6cc',
@@ -168,13 +168,13 @@ export function portrait(seed: number, size: number) {
 function cap(pen: Pen) {
   const { line } = pen;
   return (
-    `<path d="M28 31C24 25 28 17 40 13C47 10.5 53 12.5 58 11C65 8 79 8 87 12.5C92 15 91.5 20 86.5 22.5L82 30C66 29 48 30 33 34.5Z" fill="${UNCLE.cap}" ${line}/>` +
-    `<path d="M33 34.5C48 30 66 29 82 30L83 36.5C66 35 48 36 34 40.5Z" fill="${UNCLE.band}" ${line}/>` +
+    `<path d="M28 31C24 25 28 17 40 13C47 10.5 53 12.5 58 11C65 8 79 8 87 12.5C92 15 91.5 20 86.5 22.5L82 30C66 29 48 30 33 34.5Z" fill="${STAND_IN_LOOK.cap}" ${line}/>` +
+    `<path d="M33 34.5C48 30 66 29 82 30L83 36.5C66 35 48 36 34 40.5Z" fill="${STAND_IN_LOOK.band}" ${line}/>` +
     `<path d="M80 30.5C88 31 96 34 101 39C95 41.5 87.5 40.5 82.5 37Z" fill="${PLUMAGE.lens}" ${line}/>` +
-    `<path d="M74 20.5C74 17.5 77 16 79.5 17C81.5 18 82 21 80.5 23C78.5 25 75 24 74 20.5Z" fill="${UNCLE.badge}" stroke="${INK.iron}" stroke-width="1.4"/>` +
+    `<path d="M74 20.5C74 17.5 77 16 79.5 17C81.5 18 82 21 80.5 23C78.5 25 75 24 74 20.5Z" fill="${STAND_IN_LOOK.badge}" stroke="${INK.iron}" stroke-width="1.4"/>` +
     (pen.fine
-      ? `<path d="M36 36.5C50 33 66 32 81 33" fill="none" stroke="${UNCLE.badge}" stroke-width="1.2" stroke-dasharray="2 1.6"/>` +
-        `<path d="M44 17 54 15.5 55 23 45 24.5Z" fill="${UNCLE.patch}" stroke="${INK.iron}" stroke-width="1"/>` +
+      ? `<path d="M36 36.5C50 33 66 32 81 33" fill="none" stroke="${STAND_IN_LOOK.badge}" stroke-width="1.2" stroke-dasharray="2 1.6"/>` +
+        `<path d="M44 17 54 15.5 55 23 45 24.5Z" fill="${STAND_IN_LOOK.patch}" stroke="${INK.iron}" stroke-width="1"/>` +
         `<path d="M45.5 18.5 47 18M46 21.5 47.5 21.2M52 16.5 53.5 16.3M52.5 21 54 20.8" stroke="${INK.iron}" stroke-width=".8"/>`
       : '')
   );
@@ -186,21 +186,21 @@ function face(pen: Pen) {
     `<g class="lid"><path d="M70.5 48C71.5 44.5 75.5 43 78.5 44.8C80.5 46.5 80 50.5 77.5 51.8C74.5 53 71 51.5 70.5 48Z" fill="${PLUMAGE.white}" ${line}/>` +
     `<circle cx="76" cy="48.5" r="2.5" fill="${PLUMAGE.lens}"/></g>` +
     `<path d="M70 46.8C73 44.8 77 44.3 80 46.2" fill="none" ${line}/>` +
-    `<path d="M60 43C63 37 72 35.5 79 38C82 39 85 40.5 85.5 43C83 44.5 80 42.5 76 42.5C71 42.5 66 43.5 62.5 45.5C60.5 46 59 45 60 43Z" fill="${UNCLE.whisker}" ${line}/>` +
-    `<path d="M80.5 55C75 56.5 71 61 70.5 68C74 67.5 77.5 65 80.5 62.5C83.5 66 88 68.5 92.5 68C92.5 61.5 88 56 80.5 55Z" fill="${UNCLE.whisker}" ${line}/>` +
+    `<path d="M60 43C63 37 72 35.5 79 38C82 39 85 40.5 85.5 43C83 44.5 80 42.5 76 42.5C71 42.5 66 43.5 62.5 45.5C60.5 46 59 45 60 43Z" fill="${STAND_IN_LOOK.whisker}" ${line}/>` +
+    `<path d="M80.5 55C75 56.5 71 61 70.5 68C74 67.5 77.5 65 80.5 62.5C83.5 66 88 68.5 92.5 68C92.5 61.5 88 56 80.5 55Z" fill="${STAND_IN_LOOK.whisker}" ${line}/>` +
     (pen.fine
       ? `<path d="M76 60 74 65M80.5 60V65M85 60.5 88 65.5M66 40.5 64 38.5M72 39 71 36.5" fill="none" stroke="${INK.iron}" stroke-width="1" stroke-linecap="round" opacity=".7"/>`
       : '')
   );
 }
 
-export function uncle(size: number) {
+export function standInPortrait(size: number) {
   const pen = penFor(size),
-    trim = trimOf(UNCLE.oilskin);
+    trim = trimOf(STAND_IN_LOOK.oilskin);
   return frame(
     size,
-    body(UNCLE.oilskin, trim, pen) +
-      head(pen, trim, UNCLE.aged) +
+    body(STAND_IN_LOOK.oilskin, trim, pen) +
+      head(pen, trim, STAND_IN_LOOK.aged) +
       face(pen) +
       cap(pen)
   );

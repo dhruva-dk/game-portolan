@@ -68,7 +68,7 @@ import { careerSummary, changedFields, commandOf } from './career-trace.ts';
 import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import { block } from '../ui/base/tap-gate.ts';
 import { named, nowhere, type Anchor } from '../ui/guide/bubble-host.ts';
-import { createUncle } from '../ui/guide/guide.ts';
+import { createGuide } from '../ui/guide/guide.ts';
 import {
   linesOf,
   type Facts,
@@ -240,7 +240,7 @@ export async function ashore(
       dispatch({ type: 'Close' });
     },
     enlarge: (card) => dispatch({ type: 'Enlarge', card }),
-    replay: () => uncle.replay(),
+    replay: () => guide.replay(),
     scene: {
       stop(index) {
         if (index === null) game.stage(null, true);
@@ -320,7 +320,7 @@ export async function ashore(
   said.style.cssText =
     'position:absolute;inset:0;pointer-events:none;z-index:3';
   uiLayer().append(said);
-  const uncle = createUncle({
+  const guide = createGuide({
     host: said,
     mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
   });
@@ -657,7 +657,7 @@ export async function ashore(
           break;
         }
       }
-    uncle.hear(
+    guide.hear(
       top?.screen ?? nav.flow?.screen ?? 'lobby',
       heard,
       career.seen,

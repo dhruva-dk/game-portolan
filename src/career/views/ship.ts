@@ -21,7 +21,7 @@ import { LEVEL_SPAN } from '../tuning.ts';
 export type Sailor =
   | { who: 'you' }
   | { who: 'driver'; portrait: number }
-  | { who: 'uncle' };
+  | { who: 'standIn' };
 
 type BuildWhy = 'same' | 'funds';
 
@@ -70,7 +70,7 @@ function sailorOf(state: CareerState, slot: 0 | 1): Sailor {
   if (slot === 0) return { who: 'you' };
   const driver = seatHolder(state, YOURS, 'driver');
   return driver === null
-    ? { who: 'uncle' }
+    ? { who: 'standIn' }
     : { who: 'driver', portrait: driver.portrait };
 }
 

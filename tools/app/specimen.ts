@@ -13,7 +13,7 @@ import {
   SHADES,
   lookOf,
   portrait,
-  uncle,
+  standInPortrait,
 } from '../../src/ui/draw/gull.ts';
 import { die, dyePot, laurel, spyglass } from '../../src/ui/draw/marks.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
@@ -160,9 +160,9 @@ function portraits() {
     );
   });
   s += figure(540, 222, 'Uncle', 9, { anchor: 'start' });
-  s += placed(uncle(CARD), 540, 230);
-  s += slip(540, 316, 34, 34) + placed(uncle(SMALL), 543, 319);
-  s += placed(uncle(SMALL), 590, 319);
+  s += placed(standInPortrait(CARD), 540, 230);
+  s += slip(540, 316, 34, 34) + placed(standInPortrait(SMALL), 543, 319);
+  s += placed(standInPortrait(SMALL), 590, 319);
   s += figure(480, 12, 'twelve seeds', 9, { anchor: 'start' });
   const draw = random(SEEDS);
   for (let i = 0; i < 12; i++) {
@@ -177,7 +177,11 @@ function portraits() {
     const x = 120 + i * 42;
     s +=
       slip(x, 416, 34, 34) +
-      placed(i === 4 ? uncle(SMALL) : portrait(i * 7 + 3, SMALL), x + 3, 419);
+      placed(
+        i === 4 ? standInPortrait(SMALL) : portrait(i * 7 + 3, SMALL),
+        x + 3,
+        419
+      );
   }
   return `<g transform="scale(${UNIT.toFixed(4)})">${s}</g>`;
 }

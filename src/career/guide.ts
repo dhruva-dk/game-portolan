@@ -63,7 +63,7 @@ export type Line = {
   closes: string | null;
 };
 
-export const UNCLE: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
+export const GUIDE_LINES: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   lobby: LOBBY,
   planet: PLANET,
   team: TEAM,
@@ -82,7 +82,7 @@ export const keyOf = (screen: Spoken, id: string): string => `${screen}.${id}`;
 
 export const SAID: ReadonlySet<string> = new Set(
   SPOKEN.flatMap((screen) =>
-    UNCLE[screen].map((line) => keyOf(screen, line.id))
+    GUIDE_LINES[screen].map((line) => keyOf(screen, line.id))
   )
 );
 
@@ -94,7 +94,7 @@ const said = <F>(screen: Spoken, line: Said<F>, facts: F): Line => ({
 });
 
 export function linesOf<S extends Spoken>(screen: S, facts: Facts[S]): Line[] {
-  const table: readonly Said<Facts[S]>[] = UNCLE[screen];
+  const table: readonly Said<Facts[S]>[] = GUIDE_LINES[screen];
   return table
     .filter((line) => line.if?.(facts) ?? true)
     .map((line) => said(screen, line, facts));
@@ -105,7 +105,7 @@ export function lineOf<S extends Spoken>(
   id: string,
   facts: Facts[S]
 ): Line | null {
-  const table: readonly Said<Facts[S]>[] = UNCLE[screen];
+  const table: readonly Said<Facts[S]>[] = GUIDE_LINES[screen];
   const line = table.find((one) => one.id === id);
   return line ? said(screen, line, facts) : null;
 }

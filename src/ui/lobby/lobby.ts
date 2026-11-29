@@ -3,7 +3,7 @@ import {
   type LobbyButton,
   type LobbyView,
 } from '../../career/views/lobby.ts';
-import { uncleFace } from '../widgets/speech-bubble.ts';
+import { guideFace } from '../widgets/speech-bubble.ts';
 import {
   bound,
   closeButton,
@@ -182,7 +182,7 @@ function standingSlip(view: LobbyView): Slip {
       figure(cx, line + 0.5, place, place >= 10 ? 15 : 17, { weight: 700 }) +
       (moved === 0
         ? ''
-        : `<g data-uncle="moved" transform="rotate(${up ? -90 : 90} ${r2(ax)} ${line})">${glyph('arrow', ax, line, arrow, { ink: up ? undefined : 'rubric' })}</g>` +
+        : `<g data-guide="moved" transform="rotate(${up ? -90 : 90} ${r2(ax)} ${line})">${glyph('arrow', ax, line, arrow, { ink: up ? undefined : 'rubric' })}</g>` +
           figure(ax + arrow / 2 + 1, line, places, TYPE.name + 2, {
             anchor: 'start',
             weight: 600,
@@ -200,7 +200,7 @@ function raceSlip(view: LobbyView): Slip {
       w,
       svg:
         slip(0, 0, w, SIZE.slip) +
-        `<g data-uncle="winter">${glyph('winter', w / 2, line, g + 2)}</g>`,
+        `<g data-guide="winter">${glyph('winter', w / 2, line, g + 2)}</g>`,
     };
   }
   const text = `${view.race.race}/${view.race.of}`;
@@ -265,10 +265,10 @@ export function createLobby(port: LobbyPort) {
       const w =
         face + gap + slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
       let x = face + gap,
-        s = `<g id="uncle">${uncleFace(0, 0, face)}</g>`;
+        s = `<g id="guide">${guideFace(0, 0, face)}</g>`;
       const ids = ['money', 'standing', 'race'];
       slips.forEach((one, i) => {
-        s += `<g id="${ids[i]}" data-uncle="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
+        s += `<g id="${ids[i]}" data-guide="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
         x += one.w + gap;
       });
       const cx = w - disc - 2,
@@ -283,7 +283,7 @@ export function createLobby(port: LobbyPort) {
       if (red && !wasRed)
         svg.querySelector('#money > g')?.classList.add('debt-in');
       wasRed = red;
-      bound(svg, 'uncle', () => port.replay(), 'uncle');
+      bound(svg, 'guide', () => port.replay(), 'guide');
       bound(svg, 'standing', () => port.open('opponents'), 'standing');
       if (covered) bound(svg, 'close', () => port.close(), 'close');
       else bound(svg, 'settings', () => port.open('settings'), 'settings');

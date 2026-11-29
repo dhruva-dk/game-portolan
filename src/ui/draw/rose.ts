@@ -123,7 +123,7 @@ export function statRose(
     s += `<path d="${shape(o.compare)}" fill="none" stroke="${INK.blue}" stroke-width="1.6" stroke-linejoin="round"/>`;
   points.forEach((p, i) => {
     const { gx, gy, ny } = tipAt(angle(i), R, o.glyph);
-    s += `<g data-uncle="stat-${p.glyph}">${glyph(p.glyph, cx + gx, cy + gy, o.glyph)}</g>`;
+    s += `<g data-guide="stat-${p.glyph}">${glyph(p.glyph, cx + gx, cy + gy, o.glyph)}</g>`;
     if (o.numerals) {
       const lo = Math.round(p.lo),
         hi = Math.round(p.hi);

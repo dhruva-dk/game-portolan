@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rehearsed } from '../../src/career/staged.ts';
 import {
   SAID,
-  UNCLE,
+  GUIDE_LINES,
   keyOf,
   linesOf,
   SPOKEN,
@@ -33,7 +33,7 @@ import {
   type Status,
 } from '../../src/play/player.ts';
 import {
-  UNCLE_AT_SEA,
+  GUIDE_AT_SEA,
   createSeaFacts,
   type Around,
 } from '../../src/app/race-guide-facts.ts';
@@ -92,12 +92,12 @@ const due = (facts: ReturnType<ReturnType<typeof createSeaFacts>>): string[] =>
 
 test('every line has its own key, a place to point at and words to say', () => {
   const keys = SPOKEN.flatMap((screen) =>
-    UNCLE[screen].map((line) => keyOf(screen, line.id))
+    GUIDE_LINES[screen].map((line) => keyOf(screen, line.id))
   );
   assert.equal(new Set(keys).size, keys.length);
   assert.deepEqual([...SAID], keys);
   for (const screen of SPOKEN)
-    for (const line of UNCLE[screen]) {
+    for (const line of GUIDE_LINES[screen]) {
       assert.ok(line.at.length > 0, line.id);
       assert.ok(line.says.length > 0, line.id);
     }
@@ -118,7 +118,7 @@ const NUMBERS = [
 ];
 
 const says = (screen: Spoken, id: string) =>
-  UNCLE[screen].find((line) => line.id === id)?.says ?? '';
+  GUIDE_LINES[screen].find((line) => line.id === id)?.says ?? '';
 
 test('every figure uncle quotes is the one the rules use', () => {
   const quoted: [Spoken, string, string][] = [
@@ -174,7 +174,7 @@ test('lines come in the order of the table, with only those whose condition hold
   const later = linesOf('lobby', lobbyView(rehearsed('uncle', 3)));
   const order = (keys: string[]) =>
     keys.map((key) =>
-      UNCLE.lobby.findIndex((l) => keyOf('lobby', l.id) === key)
+      GUIDE_LINES.lobby.findIndex((l) => keyOf('lobby', l.id) === key)
     );
   for (const lines of [fresh, later]) {
     const at = order(lines.map((line) => line.key));
@@ -200,7 +200,7 @@ test('at sea steer is due once the ship has arrived and the hands are live', () 
 test('fire is due once a rival has come near, and stays due after it leaves', () => {
   const facts = createSeaFacts();
   assert.ok(!due(facts(calm(), sailing)).includes('sea.fire'));
-  const near = { ...sailing, rival: UNCLE_AT_SEA.near - 1 };
+  const near = { ...sailing, rival: GUIDE_AT_SEA.near - 1 };
   assert.ok(due(facts(calm(), near)).includes('sea.fire'));
   assert.ok(due(facts(calm(), sailing)).includes('sea.fire'));
 });

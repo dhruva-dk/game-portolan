@@ -1,4 +1,4 @@
-import { uncleFace } from './speech-bubble.ts';
+import { guideFace } from './speech-bubble.ts';
 import { pressable, ribbon, twoTap, twoTapFace } from './button.ts';
 import { MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { WASH, glyph, slip, svgNode } from '../draw/ink.ts';
@@ -200,7 +200,7 @@ function rowFace(row: SettingsRow, cy: number) {
           top,
           w,
           S.seed,
-          uncleFace(S.control + w / 2 - S.face / 2, cy - S.face / 2, S.face)
+          guideFace(S.control + w / 2 - S.face / 2, cy - S.face / 2, S.face)
         )
       );
     }

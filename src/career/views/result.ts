@@ -85,7 +85,7 @@ const sailorOf = (report: RaceReport, slot: number): Sailor =>
   slot === 0
     ? { who: 'you' }
     : report.driver === null
-      ? { who: 'uncle' }
+      ? { who: 'standIn' }
       : { who: 'driver', portrait: report.driver };
 
 function fateOf(state: CareerState, ship: ShipReport): Fate {

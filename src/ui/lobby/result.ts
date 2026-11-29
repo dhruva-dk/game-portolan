@@ -8,7 +8,7 @@ import type {
 import { coinTicks, createBeats, type Beat } from '../base/beats.ts';
 import { emblemAt, liveryColors } from '../draw/emblem.ts';
 import { grouped } from '../base/number-text.ts';
-import { portrait, uncle } from '../draw/gull.ts';
+import { portrait, standInPortrait } from '../draw/gull.ts';
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { GILT, INK, figure, glyph, r2, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
@@ -99,7 +99,7 @@ function sailor(ship: ResultShip, cx: number, cy: number) {
   const face =
     ship.sailor.who === 'driver'
       ? portrait(ship.sailor.portrait, size)
-      : uncle(size);
+      : standInPortrait(size);
   return `<g transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)})">${face}</g>`;
 }
 
@@ -166,7 +166,7 @@ function shipRow(
   s += sailor(ship, ROWS.sailor, cy);
   s += laurel(ROWS.wreath, cy + 1, ROWS.wreathR);
   s +=
-    `<g class="stamped"${i === 0 ? ' data-uncle="place"' : ''} style="${delay(t.placeAt[i] + place.ms)}">` +
+    `<g class="stamped"${i === 0 ? ' data-guide="place"' : ''} style="${delay(t.placeAt[i] + place.ms)}">` +
     figure(ROWS.wreath, cy + 0.5, ship.place, ship.place >= 10 ? 19 : 23, {
       weight: 700,
     }).replace('<text', `<text id="place-${i}"`) +
@@ -271,7 +271,7 @@ function points(v: ResultView, t: ReturnType<typeof raceTimes>) {
   return (
     `<g class="ring-out" style="${delay(at)}"><circle cx="${POINTS.cx}" cy="${POINTS.burst}" r="${POINTS.size * 0.55}" fill="none" stroke="${INK.gold}" stroke-width="2.4"/></g>` +
     `<g class="burst-in" style="${delay(at)}">${glyph('starburst', POINTS.cx, POINTS.burst, POINTS.size, { ink: 'gold' })}</g>` +
-    `<g class="stamp-in" data-uncle="points" style="${delay(at + MOTION.ranked.burst.ms * 0.4)}">${figure(POINTS.cx, POINTS.figure, `+${grouped(v.points)}`, TYPE.figure + 11, { weight: 700, fill: v.points > 0 ? INK.iron : INK.sepia })}</g>`
+    `<g class="stamp-in" data-guide="points" style="${delay(at + MOTION.ranked.burst.ms * 0.4)}">${figure(POINTS.cx, POINTS.figure, `+${grouped(v.points)}`, TYPE.figure + 11, { weight: 700, fill: v.points > 0 ? INK.iron : INK.sepia })}</g>`
   );
 }
 
@@ -367,7 +367,7 @@ function ledgerArt(v: MoneyView): Timed {
     const cy = LEDGER.top + LEDGER.row * (i + 0.5),
       negative = r.amount < 0;
     art +=
-      `<g class="inked-row" data-uncle="money-${r.mark.kind}" style="${delay(t.rowAt[i])}">` +
+      `<g class="inked-row" data-guide="money-${r.mark.kind}" style="${delay(t.rowAt[i])}">` +
       markArt(r.mark, cy) +
       figure(LEDGER.amount, cy + 0.5, '0', TYPE.figure, {
         anchor: 'end',
@@ -380,7 +380,7 @@ function ledgerArt(v: MoneyView): Timed {
         : '') +
       '</g>';
     if (r.mark.kind === 'sponsor')
-      art += `<g class="sealed-in" data-uncle="${r.mark.met ? 'met' : 'missed'}" style="${delay(t.countAt[i] + row.count)}">${glyph(r.mark.met ? 'tick' : 'cross', LEDGER.seal, cy, 22, { ink: r.mark.met ? 'green' : 'rubric' })}</g>`;
+      art += `<g class="sealed-in" data-guide="${r.mark.met ? 'met' : 'missed'}" style="${delay(t.countAt[i] + row.count)}">${glyph(r.mark.met ? 'tick' : 'cross', LEDGER.seal, cy, 22, { ink: r.mark.met ? 'green' : 'rubric' })}</g>`;
   });
   const ruleY = LEDGER.top + LEDGER.row * v.rows.length + FOOT.rule,
     totalY = ruleY + FOOT.total * 0.62,

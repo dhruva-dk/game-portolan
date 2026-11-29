@@ -67,7 +67,7 @@ test('a new career: seven stops, every level at 5, Build faint with a tick, Uncl
   assert.deepEqual(view.scale, { least: 0, most: 100 });
   assert.deepEqual(
     view.rows.map((r) => r.sailor.who),
-    ['you', 'uncle']
+    ['you', 'standIn']
   );
   for (const row of view.rows) {
     assert.equal(row.fitted, 5);
@@ -272,7 +272,7 @@ test('the second ship is sailed by your driver once one is seated', () => {
   assert.deepEqual(
     view.rows[1].sailor,
     driver === null
-      ? { who: 'uncle' }
+      ? { who: 'standIn' }
       : { who: 'driver', portrait: driver.portrait }
   );
   assert.ok(driver);

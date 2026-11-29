@@ -10,7 +10,7 @@ import { personOf, seatHolder } from '../lookup.ts';
 import { YOURS, type CareerState, type Person, type Role } from '../state.ts';
 import { SCOUTING } from '../tuning.ts';
 import type { Livery } from '../../livery/livery.ts';
-import { STAT_IDS, exactCard, uncleCard, type CardView } from './card.ts';
+import { STAT_IDS, exactCard, standInCard, type CardView } from './card.ts';
 
 export type Why = 'held' | 'funds' | 'locked';
 
@@ -105,7 +105,7 @@ function candidateOf(
 export function holderOf(state: CareerState, role: Role): CardView | null {
   const holder = seatHolder(state, YOURS, role);
   if (holder !== null) return exactCard(holder);
-  return role === 'driver' ? uncleCard() : null;
+  return role === 'driver' ? standInCard() : null;
 }
 
 export function dealView(state: CareerState, role: Role): DealView {

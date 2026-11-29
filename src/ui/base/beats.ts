@@ -42,8 +42,8 @@ export const RULES: Readonly<Record<string, Rule>> = {
   crowned: { beat: 'laurel', at: 0.35 },
   frost: { beat: 'frost', at: 0.3 },
   'debt-stamp': { beat: 'debt', at: 0.6 },
-  'uncle-in': { beat: 'unroll' },
-  'uncle-out': { beat: 'furl' },
+  'guide-in': { beat: 'unroll' },
+  'guide-out': { beat: 'furl' },
 };
 
 export function beatOf(

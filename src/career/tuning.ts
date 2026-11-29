@@ -203,4 +203,4 @@ export const STAND_IN_RESULT = {
   sea: 0.8,
 };
 
-export const UNCLE = { name: 'Uncle' };
+export const STAND_IN_NAME = 'Uncle';

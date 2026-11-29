@@ -100,27 +100,27 @@ const STYLE = `
 .ui .pop { transform-box: fill-box; transform-origin: center;
   animation: pop ${MOTION.pop.ms}ms ${MOTION.pop.ease} both; }
 @keyframes pop { from { transform: scale(0); opacity: 0 } }
-@keyframes uncle-in { from { transform: translateY(${MOTION.uncle.bob}px) scale(0); opacity: 0 }
-  55% { transform: translateY(-${MOTION.uncle.bob}px) scale(${MOTION.uncle.swell}); opacity: 1 }
-  80% { transform: translateY(${MOTION.uncle.bob * 0.3}px) scale(.98) } }
-@keyframes uncle-out { to { transform: translateY(${MOTION.uncle.bob}px) scale(0); opacity: 0 } }
-@keyframes uncle-unroll { from { transform: scaleX(0); opacity: 0 } 30% { opacity: 1 } }
-@keyframes uncle-furl { to { transform: scaleX(0); opacity: 0 } }
-@keyframes uncle-words { from { opacity: 0 } }
-@keyframes uncle-blink { 0%, 94%, 100% { transform: none } 96.5% { transform: scaleY(${MOTION.uncle.shut}) } }
-@keyframes uncle-tilt { 0%, 72%, 100% { transform: none } 78%, 90% { transform: rotate(${MOTION.uncle.turn}deg) } }
+@keyframes guide-in { from { transform: translateY(${MOTION.guide.bob}px) scale(0); opacity: 0 }
+  55% { transform: translateY(-${MOTION.guide.bob}px) scale(${MOTION.guide.swell}); opacity: 1 }
+  80% { transform: translateY(${MOTION.guide.bob * 0.3}px) scale(.98) } }
+@keyframes guide-out { to { transform: translateY(${MOTION.guide.bob}px) scale(0); opacity: 0 } }
+@keyframes guide-unroll { from { transform: scaleX(0); opacity: 0 } 30% { opacity: 1 } }
+@keyframes guide-furl { to { transform: scaleX(0); opacity: 0 } }
+@keyframes guide-words { from { opacity: 0 } }
+@keyframes guide-blink { 0%, 94%, 100% { transform: none } 96.5% { transform: scaleY(${MOTION.guide.shut}) } }
+@keyframes guide-tilt { 0%, 72%, 100% { transform: none } 78%, 90% { transform: rotate(${MOTION.guide.turn}deg) } }
 .ui .said .sitter { transform-box: fill-box; transform-origin: 50% 100%;
-  animation: uncle-in ${MOTION.uncle.ms}ms ${MOTION.uncle.ease} both; }
+  animation: guide-in ${MOTION.guide.ms}ms ${MOTION.guide.ease} both; }
 .ui .said .scroll { transform-box: fill-box; transform-origin: 0 50%;
-  animation: uncle-unroll ${MOTION.uncle.unroll}ms ${MOTION.sheet.ease} ${MOTION.uncle.after}ms both; }
+  animation: guide-unroll ${MOTION.guide.unroll}ms ${MOTION.sheet.ease} ${MOTION.guide.after}ms both; }
 .ui .said.right .scroll { transform-origin: 100% 50%; }
-.ui .said .words { animation: uncle-words ${MOTION.uncle.words}ms ease ${MOTION.uncle.after + MOTION.uncle.unroll * 0.6}ms both; }
+.ui .said .words { animation: guide-words ${MOTION.guide.words}ms ease ${MOTION.guide.after + MOTION.guide.unroll * 0.6}ms both; }
 .ui .said .lid { transform-box: fill-box; transform-origin: center;
-  animation: uncle-blink ${MOTION.uncle.blink}ms linear ${MOTION.uncle.ms}ms infinite; }
+  animation: guide-blink ${MOTION.guide.blink}ms linear ${MOTION.guide.ms}ms infinite; }
 .ui .said .tilt { transform-box: fill-box; transform-origin: 50% 90%;
-  animation: uncle-tilt ${MOTION.uncle.tilt}ms ease-in-out ${MOTION.uncle.ms * 3}ms infinite; }
-.ui .folding .said .scroll { animation: uncle-furl ${MOTION.uncle.fold}ms ${MOTION.sheet.leaveEase} both; }
-.ui .folding .said .sitter { animation: uncle-out ${MOTION.uncle.away}ms ${MOTION.sheet.leaveEase} ${MOTION.uncle.fold * 0.6}ms both; }
+  animation: guide-tilt ${MOTION.guide.tilt}ms ease-in-out ${MOTION.guide.ms * 3}ms infinite; }
+.ui .folding .said .scroll { animation: guide-furl ${MOTION.guide.fold}ms ${MOTION.sheet.leaveEase} both; }
+.ui .folding .said .sitter { animation: guide-out ${MOTION.guide.away}ms ${MOTION.sheet.leaveEase} ${MOTION.guide.fold * 0.6}ms both; }
 .ui .folding { pointer-events: none !important; }
 .ui .said.settled .sitter, .ui .said.settled .scroll, .ui .said.settled .words { animation: none; }
 .ui .two .sure, .ui .two .unsure { transform-box: fill-box; transform-origin: center;
@@ -276,7 +276,7 @@ const STYLE = `
 .ui .stamp-in.slam { animation-name: slam; animation-duration: ${MOTION.stamp.ms * 1.4}ms; }
 @keyframes slam { from { transform: scale(${MOTION.repossessed.stamp}) rotate(-7deg); opacity: 0 } 55% { transform: scale(.95); opacity: 1 } 75% { transform: scale(1.02) } }
 .ui .said .sitter.peek { animation-delay: ${MOTION.repossessed.ms + MOTION.repossessed.peek}ms; }
-.ui .said .peek .lid, .ui .said .peek .tilt { animation-delay: ${MOTION.repossessed.ms + MOTION.repossessed.peek + MOTION.uncle.ms}ms; }
+.ui .said .peek .lid, .ui .said .peek .tilt { animation-delay: ${MOTION.repossessed.ms + MOTION.repossessed.peek + MOTION.guide.ms}ms; }
 @keyframes debt-stamp { from { transform: scale(${MOTION.debt.from}) rotate(${MOTION.debt.turn}deg); opacity: 0 } 60% { transform: scale(.94) rotate(1deg); opacity: 1 } }
 @keyframes debt-throb { 0%, 100% { filter: none } 14% { filter: drop-shadow(0 0 ${MOTION.debt.glow}px ${INK.rubric}) } 38% { filter: none }
   52% { filter: drop-shadow(0 0 ${MOTION.debt.glow / 2}px ${INK.rubric}) } 70% { filter: none } }

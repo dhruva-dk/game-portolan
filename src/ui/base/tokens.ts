@@ -65,7 +65,7 @@ export const MOTION = {
   roll: { ms: 520, ease: POP, hop: 9, turn: 400, land: 300, letter: 34 },
   repaint: { ms: 700, lift: 0.22 },
   wake: { ms: 360, ease: POP, swell: 1.08 },
-  uncle: {
+  guide: {
     ms: 440,
     ease: POP,
     bob: 5,

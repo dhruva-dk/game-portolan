@@ -106,7 +106,7 @@ function planetSlip(v: PlanetView, inking: boolean) {
       slip(1, 1, w, SLIP.h) +
       label(SPACE.pad, ny, v.name, nameSize, { anchor: 'start' }) +
       `<path d="M${SPACE.pad} ${ny + 14}H${w - SPACE.pad}" stroke="${INK.iron}" stroke-width=".6" opacity=".45"/>` +
-      '<g data-uncle="storm">' +
+      '<g data-guide="storm">' +
       ratingRow(
         sx,
         sy,
@@ -117,7 +117,7 @@ function planetSlip(v: PlanetView, inking: boolean) {
         0,
         inking
       ) +
-      '</g><g data-uncle="heals">' +
+      '</g><g data-guide="heals">' +
       ratingRow(
         sx,
         hy,
@@ -144,7 +144,7 @@ export function createPlanet(port: LobbyPort) {
   const card = piece(el, 'top left', false, true);
   const pin = (name: string) => {
     const at = document.createElement('div');
-    at.dataset.uncle = name;
+    at.dataset.guide = name;
     at.style.cssText = `position:absolute;width:${PIN}px;height:${PIN}px;translate:-50% -50%;pointer-events:none`;
     at.hidden = true;
     el.append(at);

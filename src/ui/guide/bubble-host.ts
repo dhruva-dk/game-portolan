@@ -29,7 +29,7 @@ export const named =
   (root: ParentNode): Anchor =>
   (at) => {
     const all = root.querySelectorAll(
-      `[data-tap="${at}"], [data-uncle="${at}"]`
+      `[data-tap="${at}"], [data-guide="${at}"]`
     );
     for (let i = 0; i < all.length; i++) {
       const el = all[i];
@@ -156,7 +156,7 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
 
   const fold = () => {
     const going = said;
-    if (up) trace('uncle', `folds ${up.key}`);
+    if (up) trace('guide', `folds ${up.key}`);
     if (beside) unlit(beside.el);
     said = null;
     up = null;
@@ -165,16 +165,16 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     if (!going) return;
     going.classList.add('folding');
     going.addEventListener('animationend', (e) => {
-      if (e.animationName === 'uncle-out') going.remove();
+      if (e.animationName === 'guide-out') going.remove();
     });
     window.setTimeout(
       () => going.remove(),
-      SPOKEN.late * (MOTION.uncle.fold + MOTION.uncle.away)
+      SPOKEN.late * (MOTION.guide.fold + MOTION.guide.away)
     );
   };
 
   const open = (next: Saying, by: Beside) => {
-    trace('uncle', `says ${next.key}`);
+    trace('guide', `says ${next.key}`);
     up = next;
     beside = by;
     const el = document.createElement('div');

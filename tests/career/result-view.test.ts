@@ -95,7 +95,7 @@ test('the first race of a career is left unread and shows you and Uncle', () => 
     report = reportOf(FIRST);
   assert.deepEqual(
     v.ships.map((ship) => ship.sailor),
-    [{ who: 'you' }, { who: 'uncle' }]
+    [{ who: 'you' }, { who: 'standIn' }]
   );
   assert.deepEqual(
     v.ships.map((ship) => ship.place),

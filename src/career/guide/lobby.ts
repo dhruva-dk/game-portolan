@@ -7,7 +7,7 @@ const raced = (v: LobbyView, n: number) => (v.race?.race ?? 0) > n;
 export const LOBBY: readonly Said<LobbyView>[] = [
   {
     id: 'opening',
-    at: 'uncle',
+    at: 'guide',
     says: "I'm Uncle. I'll show you the ropes for three races.",
   },
   {

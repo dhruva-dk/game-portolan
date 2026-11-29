@@ -10,7 +10,7 @@ export type Line = {
   closes: string | null;
 };
 
-export function createUncle(o: {
+export function createGuide(o: {
   host: HTMLElement;
   mark(key: string): void;
   linger?: boolean;
@@ -29,11 +29,11 @@ export function createUncle(o: {
 
   const soon = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(tick, MOTION.uncle.chain);
+    timer = window.setTimeout(tick, MOTION.guide.chain);
   };
 
   const after = () => {
-    rest = now() + MOTION.uncle.chain;
+    rest = now() + MOTION.guide.chain;
     soon();
   };
 
@@ -73,7 +73,7 @@ export function createUncle(o: {
     const by = anchor(up.at),
       key = up.key;
     if (by === null || !lines.some((line) => line.key === key)) hush();
-    else if (o.linger && now() - since >= MOTION.uncle.linger) close(true);
+    else if (o.linger && now() - since >= MOTION.guide.linger) close(true);
     else said.say(up, by);
   }
 
@@ -104,7 +104,7 @@ export function createUncle(o: {
       at: Anchor
     ) {
       if (on !== screen) {
-        trace('uncle', `hears ${on}`);
+        trace('guide', `hears ${on}`);
         screen = on;
         replayed = 0;
         if (up) {
@@ -133,5 +133,3 @@ export function createUncle(o: {
     },
   };
 }
-
-export type Uncle = ReturnType<typeof createUncle>;

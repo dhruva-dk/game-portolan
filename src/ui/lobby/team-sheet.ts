@@ -281,7 +281,7 @@ export function createTeamSheet(
         const svg = svgNode(
           SMALL.w,
           SMALL.h,
-          `<g id="small-${c.seat}"${c.helm ? ' data-uncle="owner"' : ''}>${small(c, i)}</g>`
+          `<g id="small-${c.seat}"${c.helm ? ' data-guide="owner"' : ''}>${small(c, i)}</g>`
         );
         host.replaceChildren(svg);
         if (enlargeable(c))
@@ -322,7 +322,7 @@ export function createTeamSheet(
     );
     const lines = placed(node, 0, 0, SIDE.w, SIDE.h);
     lines.append(
-      svgNode(SIDE.w, SIDE.h, `<g data-uncle="columns">${ships(v)}</g>`)
+      svgNode(SIDE.w, SIDE.h, `<g data-guide="columns">${ships(v)}</g>`)
     );
     const smalls = v.cards.map((_, i) => {
       const at = smallAt(i);

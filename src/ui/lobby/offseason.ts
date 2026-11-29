@@ -426,7 +426,7 @@ export function createOffseason(port: LobbyPort) {
     const svg = svgNode(
       p.w,
       h,
-      `<g data-uncle="${at}">${p.art}</g>` +
+      `<g data-guide="${at}">${p.art}</g>` +
         continueFace(p.w / 2, p.h + CONTINUE.gap)
     );
     next.append(svg);

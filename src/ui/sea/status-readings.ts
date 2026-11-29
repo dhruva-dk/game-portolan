@@ -3,7 +3,7 @@ import { clamp } from '../../math/scalar.ts';
 import { pressable } from '../widgets/button.ts';
 import { clock } from '../base/time-text.ts';
 import { stormMark } from '../draw/glyphs.ts';
-import { portrait, uncle } from '../draw/gull.ts';
+import { portrait, standInPortrait } from '../draw/gull.ts';
 import { MOTION } from '../base/tokens.ts';
 import {
   INK,
@@ -92,7 +92,7 @@ export function createReadings(
       ? `<g id="r-wing">${slip(wx, 2, R.wing, h)}` +
         `<clipPath id="r-wing-clip"><circle cx="${fx}" cy="${cy}" r="${r}"/></clipPath>` +
         `<g id="r-wing-face" class="face"><circle cx="${fx}" cy="${cy}" r="${r}" fill="${WASH.sea}"/>` +
-        `<g clip-path="url(#r-wing-clip)"><g transform="translate(${fx - size / 2} ${cy - size / 2 + 1})">${face.portrait === null ? uncle(size) : portrait(face.portrait, size)}</g></g>` +
+        `<g clip-path="url(#r-wing-clip)"><g transform="translate(${fx - size / 2} ${cy - size / 2 + 1})">${face.portrait === null ? standInPortrait(size) : portrait(face.portrait, size)}</g></g>` +
         `<circle cx="${fx}" cy="${cy}" r="${r}" fill="none" stroke="${INK.iron}" stroke-width="1.2"/></g>` +
         `<rect x="${bar.x}" y="${cy - 4.5}" width="${bar.w}" height="9" fill="${PAPER}" stroke="${INK.iron}" stroke-width=".9"/>` +
         `<rect id="r-wing-fill" class="wing-fill" x="${bar.x + 1.5}" y="${cy - 3}" width="${bar.w - 3}" height="6" fill="${WASH.umber}" opacity=".88"/>` +

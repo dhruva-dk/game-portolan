@@ -136,7 +136,7 @@ test('the race slip shows the next race, and nothing but winter at the stop', ()
 
 test('Uncle sits in the empty driver seat with the stand-in stats and no age, wage or contract', () => {
   const driver = seat(FRESH, 'driver');
-  assert.equal(driver.card?.who, 'uncle');
+  assert.equal(driver.card?.who, 'standIn');
   assert.equal(driver.card?.age, null);
   assert.equal(driver.card?.wage, null);
   assert.equal(driver.card?.racesLeft, null);
@@ -230,7 +230,7 @@ test('Release empties the seat, and an empty driver seat brings Uncle back', () 
     person: person.id,
   });
   const after = seat(released, role);
-  if (role === 'driver') assert.equal(after.card?.who, 'uncle');
+  if (role === 'driver') assert.equal(after.card?.who, 'standIn');
   else assert.equal(after.card, null);
 });
 
@@ -411,7 +411,7 @@ test('the holder is the seat holder, Uncle in an empty driver seat, or no one', 
     });
     const after = dealView(released, role).holder;
     if (role === 'driver') {
-      assert.equal(after?.who, 'uncle');
+      assert.equal(after?.who, 'standIn');
       assert.deepEqual(
         after?.stats.map((s) => s.value.lo),
         teamView(released).seats[0].card?.stats.map((s) => s.value.lo)

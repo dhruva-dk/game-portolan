@@ -27,7 +27,7 @@ export const TEAM: readonly Said<TeamView>[] = [
     id: 'uncleSeat',
     at: 'card-driver',
     says: "That's me sailing our second ship. Replace me when you can.",
-    if: (v) => seat(v, 'driver')?.card?.who === 'uncle',
+    if: (v) => seat(v, 'driver')?.card?.who === 'standIn',
   },
   {
     id: 'candidates',

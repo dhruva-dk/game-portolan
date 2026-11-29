@@ -341,7 +341,7 @@ export function createNegotiation(port: LobbyPort) {
     let s = '';
     for (const { key, word: said, row } of STEPPED)
       s +=
-        `<g data-uncle="${key}">` +
+        `<g data-guide="${key}">` +
         word(0, rowY(row), said, TYPE.word, { anchor: 'start', weight: 600 }) +
         stepperFace(
           key,
@@ -352,7 +352,7 @@ export function createNegotiation(port: LobbyPort) {
         ) +
         '</g>';
     s +=
-      '<g data-uncle="seasons">' +
+      '<g data-guide="seasons">' +
       word(0, rowY(1), 'Seasons', TYPE.word, { anchor: 'start', weight: 600 }) +
       pickerFace(
         'seasons',
@@ -365,7 +365,7 @@ export function createNegotiation(port: LobbyPort) {
       '</g>';
     s += `<g id="cost">${costRow(v)}</g>`;
     s += barFrame(v);
-    s += `<g id="answer"></g><g id="attempts" data-uncle="attempts"></g>`;
+    s += `<g id="answer"></g><g id="attempts" data-guide="attempts"></g>`;
     s += `<g id="offer"><g class="face">${offerFace(v)}</g></g>`;
     svg = svgNode(W, H, s);
     area.replaceChildren(svg);

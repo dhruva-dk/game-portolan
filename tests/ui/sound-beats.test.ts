@@ -28,8 +28,8 @@ test('each motion with a landing asks for its one beat', () => {
   assert.equal(asked('crowned', ['crowned']), 'laurel');
   assert.equal(asked('frost', ['frost']), 'frost');
   assert.equal(asked('debt-stamp', ['debt-in']), 'debt');
-  assert.equal(asked('uncle-in', ['sitter']), 'unroll');
-  assert.equal(asked('uncle-out', ['sitter']), 'furl');
+  assert.equal(asked('guide-in', ['sitter']), 'unroll');
+  assert.equal(asked('guide-out', ['sitter']), 'furl');
   for (const quiet of [
     'pop',
     'leaf',
@@ -37,8 +37,8 @@ test('each motion with a landing asks for its one beat', () => {
     'thrown',
     'heavy',
     'slam',
-    'uncle-words',
-    'uncle-blink',
+    'guide-words',
+    'guide-blink',
     'beckon',
     'debt-throb',
   ])
