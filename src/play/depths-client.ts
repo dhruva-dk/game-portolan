@@ -5,11 +5,8 @@ import {
   type WaterCharts,
 } from '../sim/depths.ts';
 import type { Land } from '../planet/land/land.ts';
+import type { Sounded, Sounding } from './depths-answer.ts';
 import type { Vec3 } from '../math/sphere.ts';
-
-type Sounded =
-  | { open: Uint8Array; clear: Uint8Array; berths: Float64Array }
-  | { match: number; spawns: Float64Array };
 
 export type Berther = (match: number, count: number) => Promise<MatchBerths>;
 
@@ -28,7 +25,8 @@ export function watersOf(
     if (known) return known;
     const berthed = new Promise<MatchBerths>((resolve) => {
       asked.set(match, (spawns) => resolve({ match, spawns }));
-      worker.postMessage({ match, count });
+      const ask: Sounding = { match, count };
+      worker.postMessage(ask);
     });
     berths.set(key, berthed);
     return berthed;
@@ -54,6 +52,7 @@ export function watersOf(
       });
     };
     worker.onerror = (e) => reject(new Error(e.message));
-    worker.postMessage({ seed, land });
+    const ask: Sounding = { seed, land };
+    worker.postMessage(ask);
   });
 }
