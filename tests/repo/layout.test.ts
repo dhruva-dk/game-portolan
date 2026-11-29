@@ -10,8 +10,6 @@ const TOPS = readdirSync(join(ROOT, 'src'), { withFileTypes: true })
 
 const topOf = (box: string) => box.split('/')[0];
 
-const STILL_CROSSING = ['tests/sim/setups.ts -> src/career/fit.ts'];
-
 function lowerThan(): Map<string, Set<string>> {
   const out = new Map(TOPS.map((t) => [t, new Set([t])]));
   for (const [box, row] of Object.entries(boxesTable()))
@@ -44,13 +42,5 @@ test("a box's tests reach only that box and the boxes beneath it, in src, in too
       if (!may.has(to)) wrong.push(`${file} -> ${target}`);
     }
   }
-  assert.deepEqual(
-    wrong.filter((w) => !STILL_CROSSING.includes(w)),
-    []
-  );
-  assert.deepEqual(
-    STILL_CROSSING.filter((w) => !wrong.includes(w)),
-    [],
-    'a crossing no longer made leaves STILL_CROSSING'
-  );
+  assert.deepEqual(wrong, []);
 });

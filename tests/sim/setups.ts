@@ -1,4 +1,3 @@
-import { shipValues } from '../../src/career/fit.ts';
 import { crewOf } from '../../src/sim/battle.ts';
 import { botAt, type Bot, type Own, type Seen } from '../../src/sim/bot/bot.ts';
 import { DEFAULT_BRAIN, type Brain } from '../../src/sim/bot/tuning.ts';
@@ -15,24 +14,50 @@ const LEVEL = 50,
   STAT = 10,
   RATING = 3;
 
+const SPAN = {
+  topSpeed: [20, 45],
+  gather: [0.9, 2.0],
+  turnRate: [0.45, 0.8],
+  hullPoints: [80, 200],
+  spreadFactor: [1.3, 0.6],
+  reloadFactor: [1.2, 0.6],
+  damageFactor: [0.6, 4.6],
+  assistCone: [0.06, 0.1],
+  gustCapacity: [3, 8],
+} as const;
+
+const TENDING = {
+  shieldRate: [2, 0.2],
+  healTime: [2.2, -0.07],
+  healFactor: [0.9, 0.03],
+} as const;
+
 export const valuesAt = (
   level: number,
   gun: GunKind = 'cannon',
   mechanic = STAT
-): ShipValues =>
-  shipValues(
-    {
-      sails: level,
-      rigging: level,
-      rudder: level,
-      hull: level,
-      keel: level,
-      mounts: level,
-      gun: level,
-    },
+): ShipValues => {
+  const f = level / 100,
+    at = ([least, most]: readonly [number, number]) =>
+      least * (1 - f) + most * f,
+    tended = ([base, perPoint]: readonly [number, number]) =>
+      base + perPoint * mechanic;
+  return {
+    topSpeed: at(SPAN.topSpeed),
+    gather: at(SPAN.gather),
+    turnRate: at(SPAN.turnRate),
+    hullPoints: at(SPAN.hullPoints),
+    spreadFactor: at(SPAN.spreadFactor),
+    reloadFactor: at(SPAN.reloadFactor),
     gun,
-    { shield: mechanic, healSpeed: mechanic, healAmount: mechanic }
-  );
+    damageFactor: at(SPAN.damageFactor),
+    assistCone: at(SPAN.assistCone),
+    gustCapacity: at(SPAN.gustCapacity),
+    shieldRate: tended(TENDING.shieldRate),
+    healTime: tended(TENDING.healTime),
+    healFactor: tended(TENDING.healFactor),
+  };
+};
 
 export const EVEN_SHIP: ShipValues = valuesAt(LEVEL);
 export const WORST = valuesAt(0),
