@@ -162,12 +162,12 @@ export function createWater(
       charts.each(up, (c) => {
         let d: Vec3Node = vec3(0),
           h: FloatNode = float(0);
-        CASCADES.forEach((L, k) => {
+        for (const [k, L] of CASCADES.entries()) {
           const lod = log2(max(cell.div(L / SIZE), 1));
           const r = texture(waves.displacement[k], c.q.div(L)).level(lod).xyz;
           d = d.add(r.mul(k < LONG ? long : short));
           h = h.add(r.y);
-        });
+        }
         moved.addAssign(
           c.e1.mul(d.x).add(c.e2.mul(d.z)).add(up.mul(d.y)).mul(c.w)
         );
@@ -226,7 +226,7 @@ export function createWater(
           let s2: Vec2Node = vec2(0),
             v: FloatNode = float(0),
             h: FloatNode = float(0);
-          CASCADES.forEach((L, k) => {
+          for (const [k, L] of CASCADES.entries()) {
             const s = read(waves.slopes[k], float(1 / L)),
               m = scale(k);
             s2 = s2.add(s.xy.mul(m));
@@ -238,7 +238,7 @@ export function createWater(
             if (k < LONG) {
               h = h.add(read(waves.displacement[k], float(1 / L)).y.mul(m));
             }
-          });
+          }
           slope.addAssign(
             c.e1.mul(s2.x).add(c.e2.mul(s2.y)).mul(c.w).add(c.dw.mul(h))
           );

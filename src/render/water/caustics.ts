@@ -60,7 +60,7 @@ export function createCaustics(
           }
           const entry = c.q.add(vec2(dot(across, c.e1), dot(across, c.e2)));
           let h: Vec3Node = vec3(0);
-          CURVED.forEach((k, i) => {
+          for (const [i, k] of CURVED.entries()) {
             const L = CASCADES[k];
             const lod = log2(max(width.div(L / SIZE), 1));
             h = h.add(
@@ -68,7 +68,7 @@ export function createCaustics(
                 .level(lod)
                 .xyz.mul(k < LONG ? long : short)
             );
-          });
+          }
           const a = dot(c.e1, E1),
             b = dot(c.e2, E1),
             e = dot(c.e1, E2),

@@ -440,8 +440,9 @@ function stern(acc: Acc): void {
       y1 = rails[i + 1];
     acc.with({ kind: KIND.dark }, () => {
       for (let k = 1; k < n; k++) {
+        const across = k / n;
         const x = (y: number) =>
-          lerp(-(halfAt(0, y) - 0.06), halfAt(0, y) - 0.06, k / n);
+          lerp(-(halfAt(0, y) - 0.06), halfAt(0, y) - 0.06, across);
         beam(
           acc,
           V(x(y0), y0, zT(y0) - 0.03),

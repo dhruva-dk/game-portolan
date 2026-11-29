@@ -41,14 +41,13 @@ export function createFoam(waves: Waves) {
     footprint: FloatNode
   ): { foam: FloatNode; air: FloatNode } => {
     let whitecap: FloatNode = float(0);
-    CASCADES.slice(0, FOAMING).forEach((L, k) => {
+    for (const [k, L] of CASCADES.slice(0, FOAMING).entries())
       whitecap = whitecap.add(
         texture(waves.displacement[k], c.q.div(L)).grad(
           c.dx.div(L),
           c.dy.div(L)
         ).w
       );
-    });
     const cover = saturate(whitecap.add(other));
     const swash = smoothstep(0, EDGE, thickness).mul(
       smoothstep(LINE, LINE * LINE_SOFT, thickness)

@@ -353,10 +353,8 @@ export function createWake(view: View, sky: Sky, capacity: number) {
   patchGeometry.setAttribute('mark', patchMark.attribute);
   const patchIndex = new Uint16Array(capacity * QUAD_INDEXES);
   for (let i = 0; i < capacity; i++)
-    patchIndex.set(
-      QUAD_TRIANGLES.map((k) => k + QUAD_CORNERS * i),
-      i * QUAD_INDEXES
-    );
+    for (const [n, k] of QUAD_TRIANGLES.entries())
+      patchIndex[i * QUAD_INDEXES + n] = k + QUAD_CORNERS * i;
   patchGeometry.setIndex(new BufferAttribute(patchIndex, 1));
   const patches = new Mesh(
     patchGeometry,
@@ -431,7 +429,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
       position.set(p.position, base * XYZ);
       part.set(p.part, base * XYZW);
       dark.fill(d, base, base + p.vertices);
-      p.index.forEach((i) => index.push(i + base));
+      for (const i of p.index) index.push(i + base);
       base += p.vertices;
     }
     shadowGeometry.setAttribute('position', new BufferAttribute(position, XYZ));

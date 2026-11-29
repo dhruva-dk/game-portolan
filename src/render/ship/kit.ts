@@ -61,10 +61,10 @@ export class Acc {
   quad(a: number, b: number, c: number, d: number): void {
     this.i.push(a, b, c, a, c, d);
   }
-  with(
+  with<T>(
     brush: Partial<Pick<Acc, 'kind' | 'ao' | 'pivot' | 'swing'>>,
-    draw: () => void
-  ): void {
+    draw: () => T
+  ): T {
     const old = {
       kind: this.kind,
       ao: this.ao,
@@ -72,8 +72,9 @@ export class Acc {
       swing: this.swing,
     };
     Object.assign(this, brush);
-    draw();
+    const drawn = draw();
     Object.assign(this, old);
+    return drawn;
   }
 }
 
@@ -122,21 +123,19 @@ export function sheet(
     })
   );
   const good = (n: Vector3) => n.lengthSq() > 0.5;
-  nrm.forEach((row, i) =>
-    row.forEach((n, j) => {
-      if (good(n)) return;
+  for (const [i, row] of nrm.entries())
+    for (const [j, n] of row.entries()) {
+      if (good(n)) continue;
       let best = Infinity;
-      nrm.forEach((r, ii) =>
-        r.forEach((m, jj) => {
+      for (const [ii, r] of nrm.entries())
+        for (const [jj, m] of r.entries()) {
           const d = Math.abs(ii - i) + Math.abs(jj - j);
           if (good(m) && d < best) {
             best = d;
             n.copy(m);
           }
-        })
-      );
-    })
-  );
+        }
+    }
   const flip = facing ? nrm[nr >> 1][nc >> 1].dot(facing) < 0 : false;
   const base = acc.count;
   for (let i = 0; i < nr; i++)

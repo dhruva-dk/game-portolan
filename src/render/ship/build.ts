@@ -52,6 +52,11 @@ const unorm = (v: number) => clamp(Math.round(v * UNORM8), 0, UNORM8);
 const snorm16 = (v: number) =>
   clamp(Math.round(v * SNORM16), -SNORM16, SNORM16);
 
+const gridOf = (grids: readonly SailGrid[], i: number): number =>
+  grids.findIndex(
+    (g) => i >= g.first && i < g.first + (g.columns + 1) * (g.rows + 1)
+  );
+
 function pack(
   acc: Acc,
   w: 'ao' | 'radius' | 'grid',
@@ -74,10 +79,7 @@ function pack(
         ? snorm(acc.a[a + 1])
         : w === 'radius'
           ? snorm((acc.a[a + 5] * SCALE) / RADIUS_UNIT)
-          : grids.findIndex(
-              (g) =>
-                i >= g.first && i < g.first + (g.columns + 1) * (g.rows + 1)
-            );
+          : gridOf(grids, i);
     part[i * 4] = acc.a[a];
     part[i * 4 + 1] = acc.a[a + 2];
     part[i * 4 + 2] = unorm(acc.a[a + 3]);

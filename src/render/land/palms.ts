@@ -104,6 +104,30 @@ const LEAFLET_TIP_SAG = 0.3;
 const LEAFLET_NARROWING = 0.8;
 const SHAPE_SALT = 11;
 
+interface Fronds {
+  readonly at: number[];
+  readonly normal: number[];
+  readonly aged: number[];
+}
+
+function tri(
+  fronds: Fronds,
+  a: Vector3,
+  b: Vector3,
+  d: Vector3,
+  lift: Vector3,
+  age: number,
+  shade: number
+): void {
+  const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize();
+  if (n.dot(lift) < 0) n.negate();
+  for (const p of [a, b, d]) {
+    fronds.at.push(p.x, p.y, p.z);
+    fronds.normal.push(n.x, n.y, n.z);
+    fronds.aged.push(age, shade);
+  }
+}
+
 function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const {
     along: ALONG,
@@ -196,26 +220,8 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
         index.push(a, b, d, b, e, d);
       }
   }
-  const cp: number[] = [],
-    cn: number[] = [],
-    ca: number[] = [];
+  const fronds: Fronds = { at: [], normal: [], aged: [] };
   const world = new Vector3(0, 1, 0);
-  const tri = (
-    a: Vector3,
-    b: Vector3,
-    d: Vector3,
-    lift: Vector3,
-    age: number,
-    shade: number
-  ) => {
-    const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize();
-    if (n.dot(lift) < 0) n.negate();
-    for (const p of [a, b, d]) {
-      cp.push(p.x, p.y, p.z);
-      cn.push(n.x, n.y, n.z);
-      ca.push(age, shade);
-    }
-  };
   for (let i = 0; i < FRONDS; i++) {
     const rand = random(seed * FROND_SALT + i + 1);
     const azimuth = i * GOLDEN_ANGLE + rand() * AZIMUTH_SPREAD;
@@ -254,8 +260,8 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
         b = spine[k].clone().sub(side);
       const d = spine[k + 1].clone().add(side),
         e = spine[k + 1].clone().sub(side);
-      tri(a, b, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
-      tri(b, e, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
+      tri(fronds, a, b, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
+      tri(fronds, b, e, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
     }
     if (LEAFLETS === 0) {
       const m = spine[RACHIS >> 1],
@@ -270,8 +276,8 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
           .addScaledVector(lift, -sag),
         r = m.clone().addScaledVector(side, -reach).addScaledVector(lift, -sag);
       const s = shadeOf(FAR_SHADE);
-      tri(spine[0], r, spine[RACHIS], lift, age, s);
-      tri(spine[0], spine[RACHIS], l, lift, age, s);
+      tri(fronds, spine[0], r, spine[RACHIS], lift, age, s);
+      tri(fronds, spine[0], spine[RACHIS], l, lift, age, s);
     }
     for (let l = 0; l < LEAFLETS; l++) {
       const u = LEAFLET_FROM + (LEAFLET_SPAN * (l + 0.5)) / LEAFLETS,
@@ -311,18 +317,24 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
         const foot = at.clone().sub(across),
           midL = mid.clone().sub(narrow),
           midR = mid.clone().add(narrow);
-        tri(foot, at.clone().add(across), midR, lift, age, s);
-        tri(foot, midR, midL, lift, age, s);
-        tri(midL, midR, tip, lift, age, s);
+        tri(fronds, foot, at.clone().add(across), midR, lift, age, s);
+        tri(fronds, foot, midR, midL, lift, age, s);
+        tri(fronds, midL, midR, tip, lift, age, s);
       }
     }
   }
   const trunks = pos.length / XYZ,
-    leaves = cp.length / XYZ;
+    leaves = fronds.at.length / XYZ;
   const none = (n: number): number[] => new Array<number>(n).fill(0);
   const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(pos.concat(cp), XYZ));
-  g.setAttribute('normal', new Float32BufferAttribute(nrm.concat(cn), XYZ));
+  g.setAttribute(
+    'position',
+    new Float32BufferAttribute(pos.concat(fronds.at), XYZ)
+  );
+  g.setAttribute(
+    'normal',
+    new Float32BufferAttribute(nrm.concat(fronds.normal), XYZ)
+  );
   g.setAttribute(
     'uv',
     new Float32BufferAttribute(uvs.concat(none(2 * leaves)), 2)
@@ -333,7 +345,7 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   );
   g.setAttribute(
     'leaf',
-    new Float32BufferAttribute(none(2 * trunks).concat(ca), 2)
+    new Float32BufferAttribute(none(2 * trunks).concat(fronds.aged), 2)
   );
   g.setAttribute(
     'crown',

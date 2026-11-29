@@ -36,6 +36,16 @@ const {
 
 export type Sand = (p: Vec3Node, n: Vec3Node) => Vec3Node;
 
+interface Toned {
+  readonly lit: Vec3Node;
+  readonly shadow: Vec3Node;
+}
+
+const laid = (tone: Toned, t: Tones, share: FloatNode): Toned => ({
+  lit: mix(tone.lit, vec3(...t.lit), share),
+  shadow: mix(tone.shadow, vec3(...t.shadow), share),
+});
+
 export function createSand(
   view: View,
   ground: Ground,
@@ -48,37 +58,49 @@ export function createSand(
       cover = ground.cover(p);
     const mottle = cover.z.sub(0.5);
     const level = height.add(mottle.mul(RAGGED));
-    let lit: Vec3Node = vec3(...SEABED_SAND.lit),
-      shadow: Vec3Node = vec3(...SEABED_SAND.shadow);
-    const lay = (t: Tones, share: FloatNode) => {
-      lit = mix(lit, vec3(...t.lit), share);
-      shadow = mix(shadow, vec3(...t.shadow), share);
+    let tone: Toned = {
+      lit: vec3(...SEABED_SAND.lit),
+      shadow: vec3(...SEABED_SAND.shadow),
     };
-    lay(SEABED_STONE, cut(cover.y.add(mottle.mul(MOTTLE_RUBBLE)), RUBBLE));
-    lay(
+    tone = laid(
+      tone,
+      SEABED_STONE,
+      cut(cover.y.add(mottle.mul(MOTTLE_RUBBLE)), RUBBLE)
+    );
+    tone = laid(
+      tone,
       SEABED_WEED,
       cut(cover.x.add(cover.w.sub(0.5).mul(WEED_SPREAD)), GRASS)
     );
     const strewed = strewn(p, height, cover);
-    lay(SEABED_STONE, strewed.x);
-    lay(SEABED_WEED, strewed.y);
-    lay(SAND_SHORE, cut(level, SHORE));
-    lay(SAND, cut(level, BEACH));
-    lay(SAND_DRY, cut(level, DRY));
-    lay(
+    tone = laid(tone, SEABED_STONE, strewed.x);
+    tone = laid(tone, SEABED_WEED, strewed.y);
+    tone = laid(tone, SAND_SHORE, cut(level, SHORE));
+    tone = laid(tone, SAND, cut(level, BEACH));
+    tone = laid(tone, SAND_DRY, cut(level, DRY));
+    tone = laid(
+      tone,
       SAND_LOAM,
       cut(cover.x.add(cover.w.sub(0.5).mul(LOAM_SPREAD)), LOAM_AT).mul(
         cut(level, DRY)
       )
     );
-    lay(SAND_DUNE, cut(level.add(mottle.mul(RAGGED * DUNE_RAGGED)), dune));
+    tone = laid(
+      tone,
+      SAND_DUNE,
+      cut(level.add(mottle.mul(RAGGED * DUNE_RAGGED)), dune)
+    );
     const cliff = cut(float(1).sub(dot(n, view.up(p))), 1 - BARE);
     const tops = cut(cover.y.add(mottle.mul(MOTTLE_RUBBLE)), RUBBLE).mul(
       cut(level, DRY)
     );
     const bare = max(cliff, tops).mul(cut(height, SHORE));
-    lay(ROCK, bare);
-    lay(STRATUM, bare.mul(cut(fract(level.div(STRATA)), 1 - STRATUM_SHARE)));
-    return light.toon(p, n, lit, shadow);
+    tone = laid(tone, ROCK, bare);
+    tone = laid(
+      tone,
+      STRATUM,
+      bare.mul(cut(fract(level.div(STRATA)), 1 - STRATUM_SHARE))
+    );
+    return light.toon(p, n, tone.lit, tone.shadow);
   };
 }

@@ -144,52 +144,56 @@ function grid(
 }
 
 export function buildSails(cloth: Acc, D: Detail): SailGrid[] {
-  const grids: SailGrid[] = [];
-  cloth.with({ kind: CLOTH.square, swing: 1 }, () => {
-    for (const Y of YARDS)
+  const squares = cloth.with({ kind: CLOTH.square, swing: 1 }, () =>
+    YARDS.map((Y) =>
       cloth.with({ pivot: PIVOT[Y.mast] }, () => {
         const top = Y.y > MASTS[Y.mast].top,
           r = MASTS[Y.mast].r;
-        grids.push(
-          grid(
-            cloth,
-            `${Y.mast} ${top ? 'topsail' : 'course'}`,
-            D.square[0],
-            D.square[1],
-            (u, v) => squareAt(Y, u, v),
-            V(0, 0, 1),
-            top ? { z: topmastZ(Y.mast), r: r * 0.55 } : { z: mastZ(Y.mast), r }
-          )
+        return grid(
+          cloth,
+          `${Y.mast} ${top ? 'topsail' : 'course'}`,
+          D.square[0],
+          D.square[1],
+          (u, v) => squareAt(Y, u, v),
+          V(0, 0, 1),
+          top ? { z: topmastZ(Y.mast), r: r * 0.55 } : { z: mastZ(Y.mast), r }
         );
-      });
-  });
-  cloth.with({ kind: CLOTH.lateen }, () =>
-    grids.push(
-      grid(
-        cloth,
-        'mizzen lateen',
-        D.lateen[0],
-        D.lateen[1],
-        lateenAt,
-        V(1, 0, 0),
-        { z: mastZ('mizzen'), r: MASTS.mizzen.r }
-      )
+      })
     )
   );
-  if (D.pennant)
-    cloth.with({ kind: CLOTH.pennant }, () => {
-      for (const name of MAST_NAMES) {
-        const root = truck(name).add(V(0, 0.05, 0));
-        const at = (t: number, j: number): SailPoint => ({
-          flat: root
-            .clone()
-            .add(V(0, -PENNANT.width * (1 - t) * j, -PENNANT.length * t)),
-          belly: 0,
-        });
-        grids.push(
-          grid(cloth, `${name} pennant`, D.pennant, 1, at, V(1, 0, 0), null)
-        );
-      }
-    });
-  return grids;
+  const lateen = cloth.with({ kind: CLOTH.lateen }, () =>
+    grid(
+      cloth,
+      'mizzen lateen',
+      D.lateen[0],
+      D.lateen[1],
+      lateenAt,
+      V(1, 0, 0),
+      { z: mastZ('mizzen'), r: MASTS.mizzen.r }
+    )
+  );
+  const pennant = D.pennant;
+  const pennants = pennant
+    ? cloth.with({ kind: CLOTH.pennant }, () =>
+        MAST_NAMES.map((name) => {
+          const root = truck(name).add(V(0, 0.05, 0));
+          const at = (t: number, j: number): SailPoint => ({
+            flat: root
+              .clone()
+              .add(V(0, -PENNANT.width * (1 - t) * j, -PENNANT.length * t)),
+            belly: 0,
+          });
+          return grid(
+            cloth,
+            `${name} pennant`,
+            pennant,
+            1,
+            at,
+            V(1, 0, 0),
+            null
+          );
+        })
+      )
+    : [];
+  return [...squares, lateen, ...pennants];
 }

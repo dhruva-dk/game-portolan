@@ -57,7 +57,7 @@ function patchGeometry(): InstancedBufferGeometry {
   for (let k = P; k > 0; k--) edge.push([0, k]);
   const first = positions.length / XYZ;
   for (const [i, j] of edge) positions.push(i / P, j / P, 1);
-  edge.forEach(([i, j], k) => {
+  for (const [k, [i, j]] of edge.entries()) {
     const next = (k + 1) % edge.length,
       [i2, j2] = edge[next];
     const a = at(i, j),
@@ -65,7 +65,7 @@ function patchGeometry(): InstancedBufferGeometry {
       c = first + k,
       d = first + next;
     index.push(a, c, b, b, c, d, a, b, c, b, d, c);
-  });
+  }
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, XYZ));
   geometry.setIndex(index);
