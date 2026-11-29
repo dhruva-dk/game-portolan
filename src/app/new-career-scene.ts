@@ -45,6 +45,7 @@ export function runNewCareer(
     );
   });
   mooredLoop(services, {
+    layer: uiLayer(),
     screen: () => 'lobby',
     tapped: () => true,
     cued: () => true,

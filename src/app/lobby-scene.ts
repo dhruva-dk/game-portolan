@@ -309,6 +309,7 @@ export function runLobby(
       return o.ready().then(() => lobby.arrive());
     });
   mooredLoop(services, {
+    layer: uiLayer(),
     screen: () =>
       topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby',
     tapped: () => !gone,

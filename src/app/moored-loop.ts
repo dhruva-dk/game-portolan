@@ -2,13 +2,14 @@ import type { Hearing } from '../audio/listen.ts';
 import type { Screen } from '../play/player.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { onBeats } from '../ui/base/beats.ts';
-import { uiLayer, view } from '../ui/base/page.ts';
+import { view } from '../ui/base/page.ts';
 import { onPressed } from '../ui/base/touch.ts';
 import type { Services } from './services.ts';
 
 export function mooredLoop(
   { stage, moored: { game, input }, audio, settings }: Services,
   o: {
+    layer: HTMLElement;
     screen(): Screen;
     tapped(): boolean;
     cued(): boolean;
@@ -22,10 +23,10 @@ export function mooredLoop(
     screen: o.screen(),
     map: false,
   };
-  onPressed(uiLayer(), () => {
+  onPressed(o.layer, () => {
     if (o.tapped()) audio.tap(hearing.screen);
   });
-  onBeats(uiLayer(), (b) => {
+  onBeats(o.layer, (b) => {
     if (o.cued()) audio.cue(b);
   });
   stage.draw((dt) => {
