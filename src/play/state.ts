@@ -20,41 +20,19 @@ import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
-import { held, type Held } from './territory-changes.ts';
-import {
-  NOTHING_DONE,
-  NO_LOG,
-  logged,
-  sankNoted,
-  unblasted,
-  type Log,
-} from './deeds.ts';
+import { held } from './territory-changes.ts';
+import { MOORED, cleared, sunkInto, type PlayParts } from './parts.ts';
+import { NOTHING_DONE, logged } from './deeds.ts';
 import { createStandings } from './standings.ts';
+import { drawWrecks, settled, wreckPose } from './wrecks.ts';
+import { drawTeammate, mateAt, redressed, rode } from './teammate.ts';
 import {
-  NO_WRECKS,
-  drawWrecks,
-  sank,
-  settled,
-  wreckPose,
-  type Wrecks,
-} from './wrecks.ts';
-import {
-  drawTeammate,
-  mateAt,
-  redressed,
-  rode,
-  type Teammate,
-} from './teammate.ts';
-import {
-  UNDRESSED,
   armed,
   dressed,
   fleetDressed,
   ownLook,
   repainted,
-  undressed,
   wearing,
-  type Dressing,
 } from './dressing.ts';
 
 const later =
@@ -72,14 +50,8 @@ export function createState(
   let match: Match = createMooring(shifted(), start, moored);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  let dressing: Dressing = UNDRESSED;
-  let wrecks: Wrecks = NO_WRECKS;
-  let log: Log = NO_LOG;
-  let territorial: Held | null = null;
-  let anchored = true,
-    generation = 0;
+  let parts: PlayParts = MOORED;
   let standings: ReturnType<typeof createStandings> | null = null;
-  let teammate: Teammate | null = null;
   const drawing = createDrawing();
 
   const clock = (between: number) => offset + view().clock(between);
@@ -89,55 +61,54 @@ export function createState(
     match = make(shifted());
   };
 
-  const cleared = (lobby: boolean) => {
-    dressing = undressed(dressing);
-    wrecks = NO_WRECKS;
-    log = unblasted(log);
-    generation++;
-    anchored = lobby;
-    teammate = null;
+  const clearedFor = (lobby: boolean) => {
+    parts = cleared(parts, lobby);
     const teams = view().teams();
     standings = teams ? createStandings(teams) : null;
   };
 
   const markSunk = () => {
-    for (const { id, by, at, pose } of view().sunkNow()) {
-      log = sankNoted(log, id, by, at);
-      const look = dressing.looks.get(id);
-      if (look)
-        wrecks = sank(wrecks, {
-          id,
-          look,
-          pose,
-          time: clock(1),
-          side: hash(view().seed(), id) & 1 ? 1 : -1,
-        });
-    }
+    for (const sunk of view().sunkNow())
+      parts = sunkInto(
+        parts,
+        sunk,
+        clock(1),
+        hash(view().seed(), sunk.id) & 1 ? 1 : -1
+      );
   };
 
   const outfitted = (setup: MatchSetup, liveries: readonly Livery[]) => {
-    cleared(false);
-    dressing = fleetDressed(dressing, setup, liveries, view().vessels());
+    clearedFor(false);
+    parts = {
+      ...parts,
+      dressing: fleetDressed(parts.dressing, setup, liveries, view().vessels()),
+    };
   };
 
   const state = {
     step(hands: Hands): Stepped {
       match.step(hands);
-      teammate = rode(teammate, waters.sea, moored.topSpeed, clock(1));
+      parts = {
+        ...parts,
+        teammate: rode(parts.teammate, waters.sea, moored.topSpeed, clock(1)),
+      };
       const v = view();
       markSunk();
-      wrecks = settled(wrecks, clock(0));
+      parts = { ...parts, wrecks: settled(parts.wrecks, clock(0)) };
       const last = v.happened();
       if (last)
-        log = logged(
-          log,
-          PLAYER,
-          last.fought,
-          last.wants,
-          last.kept,
-          v.mine()?.ship.at ?? null,
-          clock(1)
-        );
+        parts = {
+          ...parts,
+          log: logged(
+            parts.log,
+            PLAYER,
+            last.fought,
+            last.wants,
+            last.kept,
+            v.mine()?.ship.at ?? null,
+            clock(1)
+          ),
+        };
       return v.last();
     },
 
@@ -149,12 +120,12 @@ export function createState(
         now = clock(between),
         crews = byId(v.crews()),
         fleet = v.vessels(),
-        fitted = dressing.fitted;
+        fitted = parts.dressing.fitted;
       let n = 0;
       for (let i = 0; i < fleet.length; i++) {
         const { id, ship, shove } = fleet[i],
           a = v.poses(id),
-          look = dressing.looks.get(id),
+          look = parts.dressing.looks.get(id),
           c = crews.get(id);
         if (!a || !look) continue;
         const d = drawing.slot(n++, id, look, true);
@@ -163,15 +134,15 @@ export function createState(
         if (c)
           d.gun = drawing.armed(
             d,
-            anchored && id === PLAYER && fitted ? fitted : c.gun,
+            parts.anchored && id === PLAYER && fitted ? fitted : c.gun,
             v.aim(id) ?? ship.heading
           );
         if (c) d.wear = wearOf(c.health);
       }
-      n = drawWrecks(wrecks, now, n, (k, id, look) =>
+      n = drawWrecks(parts.wrecks, now, n, (k, id, look) =>
         drawing.slot(k, id, look, false)
       );
-      n = drawTeammate(teammate, n, between, (k, id, look) =>
+      n = drawTeammate(parts.teammate, n, between, (k, id, look) =>
         drawing.slot(k, id, look, true)
       );
       return drawing.ships(n);
@@ -179,29 +150,30 @@ export function createState(
     poseOf(id: number, between: number): ShipPose | null {
       const a = view().poses(id);
       if (a) return blendPose(a.before, a.after, between);
-      return wreckPose(wrecks, id, clock(between));
+      return wreckPose(parts.wrecks, id, clock(between));
     },
     after: (id: number) => view().after(id),
     balls: (between: number): readonly BallDraw[] =>
       drawing.balls(view().balls(), (between - 1) * STEP),
-    blasts: () => log.blasts,
+    blasts: () => parts.log.blasts,
     loot: () => view().loot(),
     born: (id: number): number | undefined => {
       const t = view().born(id);
       return t === undefined ? undefined : t + offset;
     },
-    deeds: () => log.deeds,
+    deeds: () => parts.log.deeds,
     sea: (_between = 1): Sea | undefined => {
       const territory = view().territory();
       if (!territory) return undefined;
-      territorial = held(
-        territorial,
+      const kept = held(
+        parts.territorial,
         territory,
-        generation,
-        dressing.colors,
+        parts.generation,
+        parts.dressing.colors,
         offset
       );
-      return territorial.sea;
+      if (kept !== parts.territorial) parts = { ...parts, territorial: kept };
+      return kept.sea;
     },
     share: (id: number) => view().share(id),
     teamShare: (id: number) => view().teamShare(id),
@@ -241,60 +213,81 @@ export function createState(
     ): ShipPose {
       next((w) => createMatch(setup, w));
       place(match, start);
-      cleared(false);
-      dressing = dressed(dressing, PLAYER, ownLook(dressing));
-      looks.forEach((look, i) => (dressing = dressed(dressing, i + 1, look)));
+      clearedFor(false);
+      parts = {
+        ...parts,
+        dressing: dressed(parts.dressing, PLAYER, ownLook(parts.dressing)),
+      };
+      looks.forEach(
+        (look, i) =>
+          (parts = { ...parts, dressing: dressed(parts.dressing, i + 1, look) })
+      );
       return view().after(PLAYER)!;
     },
     sink(id: number, by: number | null) {
       if (!view().poses(id)) return;
       match.sink(id, by);
       markSunk();
-      log = logged(
-        log,
-        PLAYER,
-        NOTHING_DONE,
-        NOTHING_DONE,
-        NOTHING_DONE,
-        null,
-        clock(1)
-      );
+      parts = {
+        ...parts,
+        log: logged(
+          parts.log,
+          PLAYER,
+          NOTHING_DONE,
+          NOTHING_DONE,
+          NOTHING_DONE,
+          null,
+          clock(1)
+        ),
+      };
     },
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
       next((w) => createMooring(w, start, moored));
-      cleared(true);
-      dressing = dressed(dressing, PLAYER, ownLook(dressing));
+      clearedFor(true);
+      parts = {
+        ...parts,
+        dressing: dressed(parts.dressing, PLAYER, ownLook(parts.dressing)),
+      };
       return view().after(PLAYER)!;
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
-      if (!anchored || !berth) {
-        teammate = null;
+      if (!parts.anchored || !berth) {
+        parts = { ...parts, teammate: null };
         return;
       }
-      teammate = mateAt(
-        id,
-        berth,
-        ownLook(dressing),
-        clock(1),
-        waters.sea,
-        moored.topSpeed
-      );
+      parts = {
+        ...parts,
+        teammate: mateAt(
+          id,
+          berth,
+          ownLook(parts.dressing),
+          clock(1),
+          waters.sea,
+          moored.topSpeed
+        ),
+      };
     },
     wear(l: Livery): Livery {
-      dressing = wearing(dressing, l);
-      if (anchored && view().poses(PLAYER))
-        dressing = repainted(dressing, PLAYER, ownLook(dressing));
-      teammate = redressed(teammate, ownLook(dressing));
-      return dressing.livery;
+      parts = { ...parts, dressing: wearing(parts.dressing, l) };
+      if (parts.anchored && view().poses(PLAYER))
+        parts = {
+          ...parts,
+          dressing: repainted(parts.dressing, PLAYER, ownLook(parts.dressing)),
+        };
+      parts = {
+        ...parts,
+        teammate: redressed(parts.teammate, ownLook(parts.dressing)),
+      };
+      return parts.dressing.livery;
     },
-    worn: () => dressing.livery,
+    worn: () => parts.dressing.livery,
     arm(kind: GunKind | null) {
-      dressing = armed(dressing, kind);
+      parts = { ...parts, dressing: armed(parts.dressing, kind) };
     },
     paint(look: Look) {
-      if (anchored && view().poses(PLAYER))
-        dressing = repainted(dressing, PLAYER, look);
-      teammate = redressed(teammate, look);
+      if (parts.anchored && view().poses(PLAYER))
+        parts = { ...parts, dressing: repainted(parts.dressing, PLAYER, look) };
+      parts = { ...parts, teammate: redressed(parts.teammate, look) };
     },
   };
   return state;
