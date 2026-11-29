@@ -1,4 +1,5 @@
 import type { Bus } from './cues.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 
 export const MIXER: {
   readonly ceiling: number;
@@ -141,3 +142,62 @@ export const BED_OUT = {
 } as const;
 
 export const NOISE = { seconds: 6 } as const;
+
+export interface Heard {
+  takes: number;
+  level: number;
+  priority: number;
+  reach: number;
+}
+
+export const REPORTS_HEARD: Record<GunKind, Heard> = {
+  cannon: { takes: 3, level: -1, priority: 8, reach: 1400 },
+  scatter: { takes: 3, level: -1, priority: 8, reach: 1100 },
+  repeater: { takes: 5, level: -7, priority: 7, reach: 900 },
+  harpoon: { takes: 2, level: -3, priority: 8, reach: 900 },
+  mortar: { takes: 2, level: 0, priority: 8, reach: 1600 },
+};
+
+export const HEARD = {
+  ready: { takes: 2, level: -12, priority: 6, reach: 0 },
+  wind: { takes: 2, level: -10, priority: 6, reach: 160 },
+  reload: { takes: 2, level: -13, priority: 5, reach: 0 },
+  select: { takes: 2, level: -14, priority: 3, reach: 0 },
+  whistle: { takes: 3, level: -12, priority: 6, reach: 60 },
+  splash: { takes: 3, level: -8, priority: 4, reach: 700 },
+  thud: { takes: 2, level: -9, priority: 4, reach: 700 },
+  strike: { takes: 3, level: -5, priority: 6, reach: 900 },
+  hurt: { takes: 2, level: -3, priority: 9, reach: 0 },
+  ring: { takes: 2, level: -4, priority: 8, reach: 0 },
+  shatter: { takes: 1, level: -5, priority: 9, reach: 0 },
+  sink: { takes: 2, level: -4, priority: 7, reach: 1400 },
+  gust: { takes: 2, level: -7, priority: 6, reach: 0 },
+  took: { takes: 2, level: -5, priority: 6, reach: 0 },
+  mendHull: { takes: 1, level: -6, priority: 6, reach: 0 },
+  claim: { takes: 1, level: -6, priority: 7, reach: 0 },
+  closing: { takes: 1, level: -10, priority: 5, reach: 0 },
+  thunder: { takes: 1, level: -6, priority: 7, reach: 0 },
+  tap: { takes: 2, level: -16, priority: 5, reach: 0 },
+  open: { takes: 1, level: -16, priority: 5, reach: 0 },
+  close: { takes: 1, level: -12, priority: 5, reach: 0 },
+  launch: { takes: 1, level: -7, priority: 9, reach: 0 },
+  lost: { takes: 1, level: -6, priority: 9, reach: 0 },
+  salute: { takes: 1, level: -5, priority: 9, reach: 0 },
+  stamp: { takes: 2, level: -17, priority: 4, reach: 0 },
+  row: { takes: 2, level: -19, priority: 4, reach: 0 },
+  coin: { takes: 3, level: -22, priority: 4, reach: 0 },
+  standing: { takes: 1, level: -20, priority: 4, reach: 0 },
+  landed: { takes: 2, level: -15, priority: 4, reach: 0 },
+  tossed: { takes: 2, level: -18, priority: 4, reach: 0 },
+  slam: { takes: 1, level: -15.5, priority: 4, reach: 0 },
+  seal: { takes: 1, level: -17, priority: 4, reach: 0 },
+  built: { takes: 1, level: -15, priority: 4, reach: 0 },
+  painted: { takes: 1, level: -17, priority: 4, reach: 0 },
+  knock: { takes: 2, level: -17.5, priority: 4, reach: 0 },
+  unroll: { takes: 2, level: -19, priority: 4, reach: 0 },
+  furl: { takes: 2, level: -19, priority: 4, reach: 0 },
+  laurel: { takes: 1, level: -18, priority: 4, reach: 0 },
+  card: { takes: 2, level: -17, priority: 4, reach: 0 },
+  frost: { takes: 1, level: -22, priority: 4, reach: 0 },
+  debt: { takes: 1, level: -16.5, priority: 4, reach: 0 },
+} as const satisfies Record<string, Heard>;

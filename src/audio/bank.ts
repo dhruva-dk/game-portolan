@@ -1,3 +1,4 @@
+import { HEARD, REPORTS_HEARD, type Heard } from './tuning.ts';
 import type { Samples } from './dsp.ts';
 import {
   GUNS,
@@ -45,97 +46,63 @@ import {
   unroll,
 } from './sounds/ui.ts';
 
-interface Sound {
+interface Sound extends Heard {
   make: (rate: number, seed: number) => Samples;
-  takes: number;
-  level: number;
-  priority: number;
-  reach: number;
 }
 
 const REPORTS: Record<GunKind, Sound> = {
-  cannon: {
-    make: report(GUNS.cannon),
-    takes: 3,
-    level: -1,
-    priority: 8,
-    reach: 1400,
-  },
-  scatter: {
-    make: report(GUNS.scatter),
-    takes: 3,
-    level: -1,
-    priority: 8,
-    reach: 1100,
-  },
-  repeater: {
-    make: report(GUNS.repeater),
-    takes: 5,
-    level: -7,
-    priority: 7,
-    reach: 900,
-  },
-  harpoon: {
-    make: report(GUNS.harpoon),
-    takes: 2,
-    level: -3,
-    priority: 8,
-    reach: 900,
-  },
-  mortar: {
-    make: report(GUNS.mortar),
-    takes: 2,
-    level: 0,
-    priority: 8,
-    reach: 1600,
-  },
+  cannon: { make: report(GUNS.cannon), ...REPORTS_HEARD.cannon },
+  scatter: { make: report(GUNS.scatter), ...REPORTS_HEARD.scatter },
+  repeater: { make: report(GUNS.repeater), ...REPORTS_HEARD.repeater },
+  harpoon: { make: report(GUNS.harpoon), ...REPORTS_HEARD.harpoon },
+  mortar: { make: report(GUNS.mortar), ...REPORTS_HEARD.mortar },
 };
 
 const SOUND = {
-  ready: { make: ready, takes: 2, level: -12, priority: 6, reach: 0 },
-  wind: { make: wind, takes: 2, level: -10, priority: 6, reach: 160 },
-  reload: { make: reload, takes: 2, level: -13, priority: 5, reach: 0 },
-  select: { make: select, takes: 2, level: -14, priority: 3, reach: 0 },
-  whistle: { make: whistle, takes: 3, level: -12, priority: 6, reach: 60 },
-  splash: { make: splash, takes: 3, level: -8, priority: 4, reach: 700 },
-  thud: { make: thud, takes: 2, level: -9, priority: 4, reach: 700 },
-  strike: { make: strike, takes: 3, level: -5, priority: 6, reach: 900 },
-  hurt: { make: hurt, takes: 2, level: -3, priority: 9, reach: 0 },
-  ring: { make: ring, takes: 2, level: -4, priority: 8, reach: 0 },
-  shatter: { make: shatter, takes: 1, level: -5, priority: 9, reach: 0 },
-  sink: { make: sink, takes: 2, level: -4, priority: 7, reach: 1400 },
-  gust: { make: gust, takes: 2, level: -7, priority: 6, reach: 0 },
-  took: { make: took, takes: 2, level: -5, priority: 6, reach: 0 },
-  mendHull: { make: mendHull, takes: 1, level: -6, priority: 6, reach: 0 },
-  claim: { make: claim, takes: 1, level: -6, priority: 7, reach: 0 },
-  closing: { make: closing, takes: 1, level: -10, priority: 5, reach: 0 },
-  thunder: { make: thunder, takes: 1, level: -6, priority: 7, reach: 0 },
-  tap: { make: tap, takes: 2, level: -16, priority: 5, reach: 0 },
-  open: { make: open, takes: 1, level: -16, priority: 5, reach: 0 },
-  close: { make: close, takes: 1, level: -12, priority: 5, reach: 0 },
-  launch: { make: launch, takes: 1, level: -7, priority: 9, reach: 0 },
-  lost: { make: lost, takes: 1, level: -6, priority: 9, reach: 0 },
-  salute: { make: salute, takes: 1, level: -5, priority: 9, reach: 0 },
-  stamp: { make: stamp, takes: 2, level: -17, priority: 4, reach: 0 },
-  row: { make: row, takes: 2, level: -19, priority: 4, reach: 0 },
-  coin: { make: coin, takes: 3, level: -22, priority: 4, reach: 0 },
-  standing: { make: standing, takes: 1, level: -20, priority: 4, reach: 0 },
-  landed: { make: landed, takes: 2, level: -15, priority: 4, reach: 0 },
-  tossed: { make: tossed, takes: 2, level: -18, priority: 4, reach: 0 },
-  slam: { make: slam, takes: 1, level: -15.5, priority: 4, reach: 0 },
-  seal: { make: seal, takes: 1, level: -17, priority: 4, reach: 0 },
-  built: { make: built, takes: 1, level: -15, priority: 4, reach: 0 },
-  painted: { make: painted, takes: 1, level: -17, priority: 4, reach: 0 },
-  knock: { make: knock, takes: 2, level: -17.5, priority: 4, reach: 0 },
-  unroll: { make: unroll, takes: 2, level: -19, priority: 4, reach: 0 },
-  furl: { make: furl, takes: 2, level: -19, priority: 4, reach: 0 },
-  laurel: { make: laurel, takes: 1, level: -18, priority: 4, reach: 0 },
-  card: { make: card, takes: 2, level: -17, priority: 4, reach: 0 },
-  frost: { make: frost, takes: 1, level: -22, priority: 4, reach: 0 },
-  debt: { make: debt, takes: 1, level: -16.5, priority: 4, reach: 0 },
-} as const satisfies Record<string, Sound>;
+  ready: { make: ready, ...HEARD.ready },
+  wind: { make: wind, ...HEARD.wind },
+  reload: { make: reload, ...HEARD.reload },
+  select: { make: select, ...HEARD.select },
+  whistle: { make: whistle, ...HEARD.whistle },
+  splash: { make: splash, ...HEARD.splash },
+  thud: { make: thud, ...HEARD.thud },
+  strike: { make: strike, ...HEARD.strike },
+  hurt: { make: hurt, ...HEARD.hurt },
+  ring: { make: ring, ...HEARD.ring },
+  shatter: { make: shatter, ...HEARD.shatter },
+  sink: { make: sink, ...HEARD.sink },
+  gust: { make: gust, ...HEARD.gust },
+  took: { make: took, ...HEARD.took },
+  mendHull: { make: mendHull, ...HEARD.mendHull },
+  claim: { make: claim, ...HEARD.claim },
+  closing: { make: closing, ...HEARD.closing },
+  thunder: { make: thunder, ...HEARD.thunder },
+  tap: { make: tap, ...HEARD.tap },
+  open: { make: open, ...HEARD.open },
+  close: { make: close, ...HEARD.close },
+  launch: { make: launch, ...HEARD.launch },
+  lost: { make: lost, ...HEARD.lost },
+  salute: { make: salute, ...HEARD.salute },
+  stamp: { make: stamp, ...HEARD.stamp },
+  row: { make: row, ...HEARD.row },
+  coin: { make: coin, ...HEARD.coin },
+  standing: { make: standing, ...HEARD.standing },
+  landed: { make: landed, ...HEARD.landed },
+  tossed: { make: tossed, ...HEARD.tossed },
+  slam: { make: slam, ...HEARD.slam },
+  seal: { make: seal, ...HEARD.seal },
+  built: { make: built, ...HEARD.built },
+  painted: { make: painted, ...HEARD.painted },
+  knock: { make: knock, ...HEARD.knock },
+  unroll: { make: unroll, ...HEARD.unroll },
+  furl: { make: furl, ...HEARD.furl },
+  laurel: { make: laurel, ...HEARD.laurel },
+  card: { make: card, ...HEARD.card },
+  frost: { make: frost, ...HEARD.frost },
+  debt: { make: debt, ...HEARD.debt },
+} satisfies Record<keyof typeof HEARD, Sound>;
 
-export type SoundName = GunKind | keyof typeof SOUND;
+export type SoundName = GunKind | keyof typeof HEARD;
 
 export const SOUNDS: Record<SoundName, Sound> = { ...REPORTS, ...SOUND };
 
