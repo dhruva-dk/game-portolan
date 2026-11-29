@@ -171,7 +171,6 @@ export function createDeal(port: LobbyPort) {
 
   return {
     el,
-    // Draws the deal, with the card of person `want` enlarged or none.
     show(v: DealView, want: number | null) {
       const before = view?.role === v.role ? view : null;
       const shown = showing;

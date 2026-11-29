@@ -1,7 +1,3 @@
-// A ring of what the UI did and why, kept across reloads, for finding touch
-// and screen bugs on a device. Nothing touches the DOM until startTrace(),
-// so the module is safe to import from node tests.
-
 import { after, drop, frame } from './clock.ts';
 
 export const TRACE = {
@@ -51,8 +47,6 @@ export function trace(channel: string, event: string, data?: unknown): void {
 
 export const traced = (): readonly string[] => lines;
 
-// Logs only when the value differs from the last one logged under the key,
-// so per-frame state can be watched without a line every frame.
 export function edge(key: string, value: unknown, data?: unknown): void {
   const now = compact(value),
     was = edges.get(key);
@@ -67,8 +61,6 @@ export function expose(name: string, hook: (...args: never[]) => unknown) {
   hooks[name] = hook;
 }
 
-// A named reader of some state: `often` ones ride on every touch line,
-// the rest only on audits.
 export function watch(name: string, read: () => unknown, often = false) {
   watchers.set(name, { read, often });
 }
@@ -88,8 +80,6 @@ function snapshot(often: boolean): Record<string, unknown> {
 const isElement = (target: unknown): target is Element =>
   typeof Element !== 'undefined' && target instanceof Element;
 
-// "team@deal-driver": the screen, then the tap target; else tag#id.class.
-// With `own`, an element that is neither also names itself: "deal/div.piece.bottom".
 export function nameOf(target: unknown, own = false): string {
   if (!isElement(target))
     return target === null || target === undefined ? 'none' : 'window';
@@ -153,8 +143,6 @@ const targetsAt = (x: number, y: number) =>
     );
   });
 
-// What is shown, what catches the whole screen, what is switched off, and
-// which visible tap targets something else covers.
 function audit(reason: string): void {
   if (typeof document === 'undefined') return;
   const layer = document.querySelector('.ui');
@@ -350,7 +338,6 @@ async function copy(text: string, area?: HTMLTextAreaElement) {
 
 let book: HTMLDivElement | null = null;
 
-// The log on the device: a three-finger tap opens it over everything.
 function open() {
   if (book) return;
   trace('life', 'log opened');

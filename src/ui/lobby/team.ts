@@ -201,8 +201,6 @@ export function createTeam(port: LobbyPort) {
     region(fans[i], tab, () => drawTab(i, seat, was, tab));
   }
 
-  // The scout's tab over a card: it glides over from the card it left, or
-  // pops back onto the card it was handed back to.
   function drawTab(i: number, seat: SeatView, was: number, tab: string) {
     const left = seat.scouting && was >= 0 && was !== i,
       handed = !seat.scouting && was === i,
@@ -316,7 +314,6 @@ export function createTeam(port: LobbyPort) {
 
   return {
     el,
-    // Draws the team, with the card `want` enlarged or none.
     show(v: TeamView, want: Role | null) {
       const was = view?.seats.findIndex((seat) => seat.scouting) ?? -1;
       const sat = view?.seats.map((seat) => seat.card?.person ?? null) ?? null;

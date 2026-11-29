@@ -25,14 +25,12 @@ const worldOf = (career: CareerState): World => ({
   nav: startNav(career),
 });
 
-// A lobby one race in: an empty team and a deal for the driver's seat.
 const FIRST = rehearsed('test', 1);
 const DRIVER = FIRST.teams[0].deals.driver?.candidates[0] ?? -1;
 const SECOND = FIRST.teams[0].deals.driver?.candidates[1] ?? -1;
 
 const screens = (w: World) => w.nav.stack.map((f) => f.screen);
 
-// Steps a world through events, asserting it stays sound after each one.
 function run(world: World, events: readonly NavEvent[]) {
   let last: Outcome = { world, refused: null, applied: [], said: '' };
   for (const event of events) {
@@ -50,7 +48,6 @@ const open = (screen: ScreenName, argument = {}): NavEvent => ({
 const CLOSE: NavEvent = { type: 'Close' };
 const send = (command: Command): NavEvent => ({ type: 'Send', command });
 
-// Terms the person answers the way asked: the least wage that gets it.
 function termsFor(
   career: CareerState,
   person: number,
@@ -557,8 +554,6 @@ test('a team sheet keeps only what the career still shows', () => {
   assert.equal(fit(sound), sound);
 });
 
-// A seeded run of random events against several careers: after every one the
-// world is sound, a refusal changes nothing, and the X always leads home.
 function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -654,7 +649,6 @@ function randomEvent(w: World, pick: () => number): NavEvent {
   return send(one(commands));
 }
 
-// Close until nothing is open, or fail.
 function home(world: World) {
   let w = world;
   for (let i = 0; i < 12; i++) {

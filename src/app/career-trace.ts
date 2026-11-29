@@ -1,7 +1,6 @@
 import type { Command } from '../career/commands.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 
-// Your team's part of the career, small enough to log after every command.
 export function careerSummary(state: CareerState) {
   const team = state.teams[YOURS];
   return {
@@ -28,7 +27,6 @@ export function careerSummary(state: CareerState) {
   };
 }
 
-// Which fields a command replaced: the career's own, and your team's as "you.*".
 export function changedFields(before: CareerState, after: CareerState) {
   const differ = (a: object, b: object, prefix: string) => {
     const was = new Map(Object.entries(a));
@@ -42,7 +40,6 @@ export function changedFields(before: CareerState, after: CareerState) {
   ];
 }
 
-// A command without the race result it may carry, which is too big to log.
 export const commandOf = (command: Command) =>
   command.type === 'RecordRace'
     ? { type: command.type, forfeited: command.forfeited ?? false }

@@ -28,14 +28,12 @@ export type ScreenArgument = {
   page?: number;
 };
 
-// A command the lobby will not send while a screen waits on an earlier one.
 export type Refusal = Reason;
 
 export type LobbyPort = {
   send(command: Command): Refusal | null;
   open(screen: ScreenName, argument?: ScreenArgument): void;
   close(): void;
-  // Enlarges a card on the top screen: a seat's on the team, a person's on a deal.
   enlarge(card: Role | number | null): void;
   stop(index: number): void;
   replay(): void;

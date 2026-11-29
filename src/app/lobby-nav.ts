@@ -13,11 +13,6 @@ import { moneyView, resultView } from '../career/views/result.ts';
 import { teamView } from '../career/views/team.ts';
 import type { Refusal, ScreenArgument, ScreenName } from '../ui/lobby/port.ts';
 
-// What the lobby shows, as one value. The career holds the facts; `stack`
-// holds the screens open over the lobby, the top one last, each with the
-// little state that is its own; `flow` is the run of pages after a race,
-// which shows instead of the lobby. Nothing else decides what is on screen.
-
 export type Sheet = { team: number; enlarged: number | null };
 
 export type Frame =
@@ -87,7 +82,6 @@ export const topOf = (nav: Nav): Frame | null => nav.stack.at(-1) ?? null;
 
 export type Framing = 'lifted' | 'beside' | 'ship' | null;
 
-// Where the camera sits: set by the highest frame that has a say.
 export function framing(nav: Nav): Framing {
   for (let i = nav.stack.length - 1; i >= 0; i--) {
     switch (nav.stack[i].screen) {
@@ -108,13 +102,11 @@ export function framing(nav: Nav): Framing {
 export const signed = (career: CareerState, person: number) =>
   negotiationView(career, person)?.answer === 'signed';
 
-// The person on a seat's card (null for the owner's), or undefined with no card.
 const cardOn = (career: CareerState, role: Role) => {
   const card = teamView(career).seats.find((s) => s.role === role)?.card;
   return card ? card.person : undefined;
 };
 
-// A team card stays enlarged only while it shows the same person.
 const stillShown = (career: CareerState, f: Frame) =>
   f.screen !== 'team' ||
   f.enlarged === null ||
@@ -150,7 +142,6 @@ function valid(career: CareerState, f: Frame): boolean {
   }
 }
 
-// The frames the career still supports, each trimmed to what it can show.
 export function fit(world: World): World {
   const { career, nav } = world;
   const kept: Frame[] = [];
@@ -181,7 +172,6 @@ export function fit(world: World): World {
   return same ? world : { career, nav: { ...nav, stack: kept, flow } };
 }
 
-// Every rule a world breaks; empty when it is sound.
 export function check(world: World): string[] {
   const { nav } = world,
     broken: string[] = [];
@@ -216,7 +206,6 @@ const push = (world: World, frame: Frame): World =>
 const pop = (world: World): World =>
   withNav(world, { stack: world.nav.stack.slice(0, -1) });
 
-// The top frame with its enlarged card put back, or null with none enlarged.
 function shrunk(top: Frame): Frame | null {
   if (top.screen === 'team' && top.enlarged !== null)
     return { ...top, enlarged: null, holder: null };
@@ -419,8 +408,6 @@ function enlargeSheet(world: World, sheet: Sheet, card: Role | number | null) {
   );
 }
 
-// The one place the lobby's state changes. Pure: the same world and event
-// always give the same outcome, whatever the time.
 export function navigate(world: World, event: NavEvent): Outcome {
   const outcome = step(world, event);
   const fitted = fit(outcome.world);
