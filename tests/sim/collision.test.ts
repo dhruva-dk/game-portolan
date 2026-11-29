@@ -412,7 +412,7 @@ test('three driving into one another stay clear of each other, and settle', () =
 const coast = along(center, frameAt(center).north, 120).p;
 const seaward = frameAt(coast).east;
 const offshore = (p: Vec3) => R * Math.asin(dot(normalize(p), seaward));
-const shoal: Depth = (p) => Math.min(20, -6 + offshore(p) / 4);
+const shelving: Depth = (p) => Math.min(20, -6 + offshore(p) / 4);
 const DRY = 4 * (6 + SHIP.draft);
 
 test('pressed against the shore by another, it is neither set aground nor pushed through the other', () => {
@@ -430,12 +430,12 @@ test('pressed against the shore by another, it is neither set aground nor pushed
       [afloat(1, a), afloat(2, b)],
       holding(1, 0),
       30,
-      shoal,
+      shelving,
       (f) => {
         least = Math.min(least, leastOf(f).apart);
         grounded = Math.min(
           grounded,
-          ...f.map((v) => clearance(v.ship.at, v.ship.heading, shoal).least)
+          ...f.map((v) => clearance(v.ship.at, v.ship.heading, shelving).least)
         );
         for (const v of f)
           fastest = Math.max(fastest, v.ship.speed + length(v.shove));

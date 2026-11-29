@@ -91,8 +91,8 @@ test('a repaint costs 1,000', () => {
 });
 
 test('a repaint changes the livery, the emblem and the balance, and nothing else', () => {
-  const ashore: Phase[] = ['lobby', 'offseason'];
-  for (const phase of ashore) {
+  const betweenRaces: Phase[] = ['lobby', 'offseason'];
+  for (const phase of betweenRaces) {
     const state = deepFreeze(structuredClone(at(phase)));
     const before = structuredClone(state);
     const next = accepted(apply(state, repaint(YOURS, FREE, 7)));

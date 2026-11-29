@@ -100,14 +100,14 @@ test("looked for only near the land's rises, a sight meets what it met looking a
     }
   };
   for (let k = 0; k < 600; k++) {
-    const ashore = k % 3 === 0,
-      off = ashore ? offshore() : null;
+    const nearLand = k % 3 === 0,
+      off = nearLand ? offshore() : null;
     const base = off ? off.base : anywhere();
     const a = off ? off.back + 0.6 * (draw() - 0.5) : draw() * 2 * Math.PI,
       ahead = bearingAt(base, a);
     const s = {
-      from: scale(base, R + (ashore ? 2 + 6 * draw() : 3 + 37 * draw())),
-      dir: normalize(add(ahead, base, -(ashore ? 0.02 : 0.15) * draw())),
+      from: scale(base, R + (nearLand ? 2 + 6 * draw() : 3 + 37 * draw())),
+      dir: normalize(add(ahead, base, -(nearLand ? 0.02 : 0.15) * draw())),
     };
     reads = 0;
     const whole = meets(s, depth);

@@ -234,7 +234,7 @@ test('it comes round onto a course without swinging past it', () => {
 const coast = along(start, north, 120).p;
 const seaward = frameAt(coast).east;
 const offshore = (p: Vec3) => R * Math.asin(dot(normalize(p), seaward));
-const shoal: Depth = (p) => Math.min(20, -6 + offshore(p) / 4);
+const shelving: Depth = (p) => Math.min(20, -6 + offshore(p) / 4);
 const DRY = 4 * (6 + SHIP.draft);
 
 test('it never sails into water shallower than its draft, at any angle, and slides along the shore', () => {
@@ -245,8 +245,8 @@ test('it never sails into water shallower than its draft, at any angle, and slid
     let least = Infinity;
     const helm = () => ({ course, throttle: 1 });
     const sail = (s: ShipState, seconds: number) =>
-      run(s, helm, seconds, shoal, (s) => {
-        least = Math.min(least, clearance(s.at, s.heading, shoal).least);
+      run(s, helm, seconds, shelving, (s) => {
+        least = Math.min(least, clearance(s.at, s.heading, shelving).least);
       });
     const a = sail(s0, 30),
       b = sail(a, 30);
@@ -265,20 +265,20 @@ test('it never sails into water shallower than its draft, at any angle, and slid
 test('set down in the shallows, it can work its way out to deep water', () => {
   const from = along(coast, seaward, DRY - 6).p;
   const s0 = shipAt(from, frameAt(from).north);
-  let last = clearance(s0.at, s0.heading, shoal).least;
+  let last = clearance(s0.at, s0.heading, shelving).least;
   assert.ok(last < 0);
   const s = run(
     s0,
     () => ({ course: seaward, throttle: 1 }),
     30,
-    shoal,
+    shelving,
     (s) => {
-      const c = clearance(s.at, s.heading, shoal).least;
+      const c = clearance(s.at, s.heading, shelving).least;
       assert.ok(c >= Math.min(last, 0) - 1e-9);
       last = c;
     }
   );
-  assert.ok(clearance(s.at, s.heading, shoal).least > 5);
+  assert.ok(clearance(s.at, s.heading, shelving).least > 5);
 });
 
 const underHull = (s: ShipState, depth: Depth) => {
@@ -308,7 +308,7 @@ test('coming about close along the shore, its stern swings clear of it, not onto
         shipAt(from, frameAt(from).north),
         () => ({ course: frameAt(from).north, throttle: 1 }),
         5,
-        shoal
+        shelving
       );
       const course = turned(s, -away * deg);
       let least = Infinity;
@@ -316,9 +316,9 @@ test('coming about close along the shore, its stern swings clear of it, not onto
         s,
         () => ({ course, throttle: 1 }),
         20,
-        shoal,
+        shelving,
         (s) => {
-          least = Math.min(least, underHull(s, shoal));
+          least = Math.min(least, underHull(s, shelving));
         }
       );
       assert.ok(
@@ -340,9 +340,9 @@ test('however it meets the shore, steered away it gets off it, its whole hull cl
       const course = turned(s0, side * angle * deg);
       let least = Infinity;
       const watch = (s: ShipState) => {
-        least = Math.min(least, underHull(s, shoal));
+        least = Math.min(least, underHull(s, shelving));
       };
-      const a = run(s0, () => ({ course, throttle: 1 }), 40, shoal, watch);
+      const a = run(s0, () => ({ course, throttle: 1 }), 40, shelving, watch);
       assert.ok(
         offshore(a.at) - DRY < 16,
         `${angle}° ${side}: it reached the shore`
@@ -351,7 +351,7 @@ test('however it meets the shore, steered away it gets off it, its whole hull cl
         a,
         () => ({ course: seaward, throttle: 1 }),
         40,
-        shoal,
+        shelving,
         watch
       );
       assert.ok(least >= -1e-6, `${angle}° ${side}: ${least} m under its hull`);

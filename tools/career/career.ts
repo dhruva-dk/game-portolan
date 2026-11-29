@@ -267,16 +267,16 @@ export function runCareer(
   let repossessions = 0,
     rivals = 0;
   const acted: Acted = { hired: [], built: [], signed: [] };
-  const ashore = (command: Command): void => {
+  const act = (command: Command): void => {
     const before = state;
     state = accepted(yourTurn(state, run), command);
     acted.built = including(acted.built, builders(before, state));
   };
   for (let n = 0; n < run.races; n++) {
     if (state.phase === 'offseason')
-      ashore({ type: 'FinishOffseason', team: YOURS });
+      act({ type: 'FinishOffseason', team: YOURS });
     const began = performance.now();
-    ashore({ type: 'StartRace', team: YOURS });
+    act({ type: 'StartRace', team: YOURS });
     const setup = matchSetup(state, { hands: run.you });
     const result = run.standin ? standInResult(setup) : sailed(setup);
     state = accepted(state, { type: 'RecordRace', team: YOURS, result });

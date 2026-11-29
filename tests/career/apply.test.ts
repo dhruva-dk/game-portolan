@@ -194,26 +194,26 @@ const send = (state: CareerState, command: unknown): Applied =>
 const reasonOf = (applied: Applied): Reason | null =>
   applied.ok ? null : applied.reason;
 
-const ASHORE = ['lobby', 'offseason'];
+const BETWEEN_RACES = ['lobby', 'offseason'];
 const TABLE: Record<CommandType, readonly string[]> = {
   StartRace: ['lobby'],
   RecordRace: ['racing'],
   FinishOffseason: ['offseason'],
-  MarkRead: ASHORE,
+  MarkRead: BETWEEN_RACES,
   MarkSeen: ['lobby', 'racing', 'offseason'],
-  ForgetSeen: ASHORE,
-  SetFocus: ASHORE,
-  Build: ASHORE,
-  FitGun: ASHORE,
-  PickGun: ASHORE,
-  Repaint: ASHORE,
-  SetScoutSeat: ASHORE,
-  BuyReport: ASHORE,
-  Approach: ASHORE,
-  Offer: ASHORE,
-  AcceptCounter: ASHORE,
-  Release: ASHORE,
-  SignSponsor: ASHORE,
+  ForgetSeen: BETWEEN_RACES,
+  SetFocus: BETWEEN_RACES,
+  Build: BETWEEN_RACES,
+  FitGun: BETWEEN_RACES,
+  PickGun: BETWEEN_RACES,
+  Repaint: BETWEEN_RACES,
+  SetScoutSeat: BETWEEN_RACES,
+  BuyReport: BETWEEN_RACES,
+  Approach: BETWEEN_RACES,
+  Offer: BETWEEN_RACES,
+  AcceptCounter: BETWEEN_RACES,
+  Release: BETWEEN_RACES,
+  SignSponsor: BETWEEN_RACES,
 };
 const FIRST_FIVE: readonly CommandType[] = [
   'StartRace',
