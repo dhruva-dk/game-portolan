@@ -1,44 +1,55 @@
-import type { Territory } from '../sim/read.ts';
 import type { Sea } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
 type Changes = Sea['changes'];
 
-export function createHeld() {
-  let kept: Sea | null = null,
-    raw: Changes | null = null,
-    shifted: Changes = [];
+interface Claims {
+  readonly owner: Sea['owner'];
+  readonly ships: number;
+  changes(): Changes;
+  last(): number;
+}
 
-  const timed = (changes: Changes, offset: number) => {
-    if (changes !== raw) {
-      raw = changes;
-      shifted =
-        offset === 0
-          ? changes
-          : changes.map((c) => ({ ...c, time: c.time + offset }));
-    }
-    return shifted;
-  };
+export interface Held {
+  readonly sea: Readonly<Sea>;
+  readonly raw: Changes;
+}
 
-  return (
-    territory: Territory,
-    generation: number,
-    colors: readonly Vec3[],
-    offset = 0
-  ): Sea => {
-    if (kept?.generation !== generation) {
-      raw = null;
-      kept = {
+const timed = (changes: Changes, offset: number): Changes =>
+  offset === 0
+    ? changes
+    : changes.map((c) => ({ ...c, time: c.time + offset }));
+
+export function held(
+  was: Held | null,
+  territory: Claims,
+  generation: number,
+  colors: readonly Vec3[],
+  offset = 0
+): Held {
+  const raw = territory.changes(),
+    seq = territory.last(),
+    owner = territory.owner;
+  if (!was || was.sea.generation !== generation)
+    return {
+      raw,
+      sea: {
         generation,
-        owner: territory.owner,
-        seq: 0,
-        changes: timed(territory.changes(), offset),
+        owner,
+        seq,
+        changes: timed(raw, offset),
         colors: colors.slice(0, territory.ships),
-      };
-    }
-    kept.owner = territory.owner;
-    kept.seq = territory.last();
-    kept.changes = timed(territory.changes(), offset);
-    return kept;
+      },
+    };
+  if (raw === was.raw && seq === was.sea.seq && owner === was.sea.owner)
+    return was;
+  return {
+    raw,
+    sea: {
+      ...was.sea,
+      owner,
+      seq,
+      changes: raw === was.raw ? was.sea.changes : timed(raw, offset),
+    },
   };
 }

@@ -20,7 +20,7 @@ import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
-import { createHeld } from './territory-changes.ts';
+import { held, type Held } from './territory-changes.ts';
 import {
   NOTHING_DONE,
   NO_LOG,
@@ -75,7 +75,7 @@ export function createState(
   let dressing: Dressing = UNDRESSED;
   let wrecks: Wrecks = NO_WRECKS;
   let log: Log = NO_LOG;
-  const held = createHeld();
+  let territorial: Held | null = null;
   let anchored = true,
     generation = 0;
   let standings: ReturnType<typeof createStandings> | null = null;
@@ -193,9 +193,15 @@ export function createState(
     deeds: () => log.deeds,
     sea: (_between = 1): Sea | undefined => {
       const territory = view().territory();
-      return territory
-        ? held(territory, generation, dressing.colors, offset)
-        : undefined;
+      if (!territory) return undefined;
+      territorial = held(
+        territorial,
+        territory,
+        generation,
+        dressing.colors,
+        offset
+      );
+      return territorial.sea;
     },
     share: (id: number) => view().share(id),
     teamShare: (id: number) => view().teamShare(id),
