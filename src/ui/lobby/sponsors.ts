@@ -23,7 +23,7 @@ import {
 } from '../draw/pennant.ts';
 import { seal } from '../draw/seal.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { createRegions } from '../base/redraw.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { piece, placed, screen, show as reveal, reflow } from '../base/page.ts';
 import { measured, label } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
@@ -199,10 +199,162 @@ function idle() {
   return glyph('hourglass', SHEET.w / 2, y, size, { opacity: FAINT });
 }
 
-type Flight = { sponsor: number; from: number; slot: number };
+type Flight = {
+  readonly sponsor: number;
+  readonly from: number;
+  readonly slot: number;
+};
 
-export function createSponsors(calls: LobbyCalls) {
-  const regions = createRegions();
+type Answer =
+  | {
+      readonly to: 'refuse offer' | 'refuse slot' | 'sway slot';
+      readonly i: number;
+    }
+  | { readonly to: 'beckon' };
+
+export interface Sponsoring {
+  readonly view: SponsorsView | null;
+  readonly before: readonly number[];
+  readonly lifted: number | null;
+  readonly flight: Flight | null;
+  readonly flown: Flight | null;
+  readonly slots: readonly string[];
+  readonly offers: readonly string[];
+  readonly shows: number;
+  readonly opening: boolean;
+  readonly stirs: number;
+  readonly bare: boolean;
+  readonly answer: Answer | null;
+  readonly asked: { readonly offer: number; readonly slot: number } | null;
+}
+
+export type SponsorsEvent =
+  | { readonly type: 'Show'; readonly view: SponsorsView }
+  | { readonly type: 'Open' }
+  | { readonly type: 'Reset' }
+  | { readonly type: 'Offer'; readonly i: number }
+  | { readonly type: 'Slot'; readonly i: number }
+  | { readonly type: 'Refused'; readonly slot: number };
+
+const EMPTY = ['', '', ''] as const;
+
+export const unsponsored: Sponsoring = {
+  view: null,
+  before: [],
+  lifted: null,
+  flight: null,
+  flown: null,
+  slots: EMPTY,
+  offers: EMPTY,
+  shows: 0,
+  opening: false,
+  stirs: 0,
+  bare: true,
+  answer: null,
+  asked: null,
+};
+
+const slotKey = (card: SponsorCard | null) =>
+  card ? `${card.sponsor}:${card.racesLeft}` : 'empty';
+
+function sponsorsShown(s: Sponsoring, v: SponsorsView): Sponsoring {
+  const flight = s.flight,
+    fresh = v.slots.findIndex(
+      (card, i) =>
+        !!card && flight?.slot === i && flight.sponsor === card.sponsor
+    );
+  const lifted =
+    s.lifted !== null && !v.offers.some((o) => o.sponsor === s.lifted)
+      ? null
+      : s.lifted;
+  return {
+    ...s,
+    view: v,
+    before: s.view?.offers.map((o) => o.sponsor) ?? [],
+    lifted,
+    flight: fresh >= 0 ? null : flight,
+    flown: fresh >= 0 ? flight : null,
+    slots: v.slots.map(slotKey),
+    offers: EMPTY.map((_, i) => {
+      const card = v.offers[i];
+      return card ? JSON.stringify(card) : '';
+    }),
+    shows: s.shows + 1,
+    opening: s.view === null,
+    stirs: s.stirs + 1,
+    bare: v.offers.length === 0,
+  };
+}
+
+function slotTapped(s: Sponsoring, i: number): Sponsoring {
+  const v = s.view;
+  if (!v) return s;
+  const lifted = s.lifted,
+    offer =
+      lifted === null ? -1 : v.offers.findIndex((o) => o.sponsor === lifted);
+  if (v.slots[i] !== null)
+    return {
+      ...s,
+      answer: { to: offer >= 0 ? 'refuse slot' : 'sway slot', i },
+    };
+  if (offer < 0)
+    return {
+      ...s,
+      answer:
+        v.offers.length === 0 ? { to: 'refuse slot', i } : { to: 'beckon' },
+    };
+  return {
+    ...s,
+    flight: { sponsor: v.offers[offer].sponsor, from: offer, slot: i },
+    lifted: null,
+    asked: { offer, slot: i },
+  };
+}
+
+export function sponsored(
+  s: Sponsoring,
+  e: SponsorsEvent | Clocked
+): Sponsoring {
+  switch (e.type) {
+    case 'Show':
+      return sponsorsShown(s, e.view);
+    case 'Open':
+      return { ...s, lifted: null, flight: null, slots: EMPTY, view: null };
+    case 'Reset':
+      return { ...s, lifted: null, flight: null };
+    case 'Offer': {
+      const card = s.view?.offers[e.i];
+      if (!card) return s;
+      if (!card.signable)
+        return { ...s, answer: { to: 'refuse offer', i: e.i } };
+      return {
+        ...s,
+        lifted: s.lifted === card.sponsor ? null : card.sponsor,
+        stirs: s.stirs + 1,
+      };
+    }
+    case 'Slot':
+      return slotTapped(s, e.i);
+    case 'Refused':
+      return {
+        ...s,
+        flight: null,
+        answer: { to: 'refuse slot', i: e.slot },
+        stirs: s.stirs + 1,
+      };
+    default:
+      return s;
+  }
+}
+
+export interface Sponsors {
+  readonly el: HTMLElement;
+  open(): void;
+  show(v: SponsorsView): void;
+  reset(): void;
+}
+
+export function createSponsors(calls: LobbyCalls): Sponsors {
   const el = screen();
   const body = piece(el, 'bottom center', false, true);
   body.style.width = `${SHEET.w}px`;
@@ -226,11 +378,6 @@ export function createSponsors(calls: LobbyCalls) {
   const slots = [0, 1, 2].map((i) => hang(i, ROW.slots, 1));
   const offers = [0, 1, 2].map((i) => hang(i, ROW.offers, SMALL));
 
-  let view: SponsorsView | null = null,
-    lifted: number | null = null,
-    flight: Flight | null = null,
-    drawn: string[] = ['', '', ''];
-
   const restart = (node: HTMLElement, ...names: string[]) => {
     node.classList.remove(...names);
     reflow(node);
@@ -246,29 +393,29 @@ export function createSponsors(calls: LobbyCalls) {
     restart(node, 'swing');
   }
 
-  function waiting() {
+  function waiting(view: SponsorsView | null, lifted: number | null) {
     const open = (view?.open.length ?? 0) > 0;
-    offers.forEach(({ at }, i) => {
+    for (const [i, { at }] of offers.entries()) {
       const card = view?.offers[i];
       const breezy = !!card && card.signable && lifted !== card.sponsor;
       at.classList.toggle('breeze', breezy);
       at.classList.toggle('lifted', !!card && lifted === card.sponsor);
-    });
-    slots.forEach(({ at }, i) =>
+    }
+    for (const [i, { at }] of slots.entries())
       at.classList.toggle(
         'inviting',
         open && lifted !== null && view?.slots[i] === null
-      )
-    );
+      );
   }
 
-  function drawSlot(i: number, card: SponsorCard | null, opening: boolean) {
+  function drawSlot(
+    i: number,
+    card: SponsorCard | null,
+    flown: Flight | null,
+    opening: boolean
+  ) {
     const { at, inner } = slots[i];
-    const fresh =
-      !!card && flight?.slot === i && flight.sponsor === card.sponsor;
-    const key = card ? `${card.sponsor}:${card.racesLeft}` : 'empty';
-    if (key === drawn[i] && !fresh) return;
-    drawn[i] = key;
+    const fresh = !!card && flown?.slot === i;
     inner.replaceChildren(
       svgNode(
         RIGGED.w,
@@ -277,8 +424,8 @@ export function createSponsors(calls: LobbyCalls) {
       )
     );
     at.dataset.tap = `slot-${i}`;
-    if (fresh && flight && card) {
-      const from = flight.from;
+    if (fresh && flown && card) {
+      const from = flown.from;
       const dx = columnX(from) - columnX(i),
         dy = ROW.offers - ROW.slots;
       at.style.setProperty('--fx', `${r2(dx)}px`);
@@ -295,18 +442,18 @@ export function createSponsors(calls: LobbyCalls) {
         },
         { once: true }
       );
-      flight = null;
     } else if (opening) swing(at, i, i * MOTION.sway.stagger);
   }
 
   function drawOffer(
     i: number,
     card: OfferCard | null,
+    drew: boolean,
     was: number,
     opening: boolean
   ) {
     const { at, inner } = offers[i];
-    const drew = regions.draw(inner, card ? JSON.stringify(card) : '', () =>
+    if (drew)
       inner.replaceChildren(
         ...(card
           ? [
@@ -317,8 +464,7 @@ export function createSponsors(calls: LobbyCalls) {
               ),
             ]
           : [])
-      )
-    );
+      );
     reveal(at, card !== null);
     if (!card || (!drew && !opening)) return;
     if (was >= 0 && was !== i) {
@@ -328,85 +474,61 @@ export function createSponsors(calls: LobbyCalls) {
       swing(at, i, (opening ? 3 + i : i) * MOTION.sway.stagger, 0.7);
   }
 
-  function tapOffer(i: number) {
-    const card = view?.offers[i];
-    if (!card) return;
-    if (!card.signable) {
-      restart(offers[i].at, 'refuse');
-      return;
-    }
-    lifted = lifted === card.sponsor ? null : card.sponsor;
-    waiting();
+  function answer(a: Answer, v: SponsorsView | null) {
+    if (a.to === 'refuse offer') restart(offers[a.i].at, 'refuse');
+    else if (a.to === 'refuse slot') restart(slots[a.i].at, 'refuse');
+    else if (a.to === 'sway slot') swing(slots[a.i].at, a.i, 0, 0.6);
+    else
+      for (const [k, { at }] of offers.entries())
+        if (k < (v?.offers.length ?? 0))
+          swing(at, k, k * MOTION.sway.stagger, 1.2);
   }
 
-  function tapSlot(i: number) {
-    if (!view) return;
-    const held = view.slots[i];
-    const offer =
-      lifted === null ? -1 : view.offers.findIndex((o) => o.sponsor === lifted);
-    if (held !== null) {
-      if (offer >= 0) restart(slots[i].at, 'refuse');
-      else swing(slots[i].at, i, 0, 0.6);
-      return;
+  const draw = (was: Sponsoring, s: Sponsoring) => {
+    const v = s.view;
+    if (s.shows !== was.shows && v) {
+      for (const [i, card] of v.slots.entries())
+        if (s.slots[i] !== was.slots[i] || s.flown?.slot === i)
+          drawSlot(i, card, s.flown, s.opening);
+      for (const i of [0, 1, 2]) {
+        const card = v.offers[i] ?? null;
+        drawOffer(
+          i,
+          card,
+          s.offers[i] !== was.offers[i],
+          card ? s.before.indexOf(card.sponsor) : -1,
+          s.opening
+        );
+      }
     }
-    if (offer < 0) {
-      if (view.offers.length === 0) restart(slots[i].at, 'refuse');
-      else
-        offers.forEach(({ at }, k) => {
-          if (k < view!.offers.length)
-            swing(at, k, k * MOTION.sway.stagger, 1.2);
-        });
-      return;
+    if (s.answer !== was.answer && s.answer) answer(s.answer, v);
+    if (s.stirs !== was.stirs) waiting(v, s.lifted);
+    if (s.bare !== was.bare) {
+      quiet.hidden = !s.bare;
+      if (s.bare && !s.opening) restart(quiet, 'arrive');
     }
-    flight = { sponsor: view.offers[offer].sponsor, from: offer, slot: i };
-    lifted = null;
-    const refused = calls.send({
-      type: 'SignSponsor',
-      team: 0,
-      offer,
-      slot: i,
-    });
-    if (refused !== null) {
-      flight = null;
-      restart(slots[i].at, 'refuse');
-      waiting();
+    if (s.asked !== was.asked && s.asked) {
+      const refused = calls.send({
+        type: 'SignSponsor',
+        team: 0,
+        offer: s.asked.offer,
+        slot: s.asked.slot,
+      });
+      if (refused !== null) held.send({ type: 'Refused', slot: s.asked.slot });
     }
-  }
+  };
 
-  slots.forEach(({ at }, i) => pressable(at, () => tapSlot(i), `slot-${i}`));
-  offers.forEach(({ at }, i) => pressable(at, () => tapOffer(i), `offer-${i}`));
+  const held = hold<Sponsoring, SponsorsEvent>(unsponsored, sponsored, draw);
 
-  function show(v: SponsorsView, opening = false) {
-    const before = view?.offers.map((o) => o.sponsor) ?? [];
-    view = v;
-    if (lifted !== null && !v.offers.some((o) => o.sponsor === lifted))
-      lifted = null;
-    v.slots.forEach((card, i) => drawSlot(i, card, opening));
-    [0, 1, 2].forEach((i) => {
-      const card = v.offers[i] ?? null;
-      drawOffer(i, card, card ? before.indexOf(card.sponsor) : -1, opening);
-    });
-    waiting();
-    if (quiet.hidden !== v.offers.length > 0) {
-      quiet.hidden = v.offers.length > 0;
-      if (!quiet.hidden && !opening) restart(quiet, 'arrive');
-    }
-  }
+  for (const [i, { at }] of slots.entries())
+    pressable(at, () => held.send({ type: 'Slot', i }), `slot-${i}`);
+  for (const [i, { at }] of offers.entries())
+    pressable(at, () => held.send({ type: 'Offer', i }), `offer-${i}`);
 
   return {
     el,
-    open() {
-      lifted = null;
-      flight = null;
-      drawn = ['', '', ''];
-      view = null;
-    },
-    show(v: SponsorsView) {
-      show(v, view === null);
-    },
-    reset() {
-      lifted = null;
-      flight = null;
-    },
+    open: () => held.send({ type: 'Open' }),
+    show: (view) => held.send({ type: 'Show', view }),
+    reset: () => held.send({ type: 'Reset' }),
   };
 }

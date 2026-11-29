@@ -546,7 +546,6 @@ const CAPTURED_LEFT = [
   'src/ui/lobby/planet-orb.ts',
   'src/ui/lobby/planet.ts',
   'src/ui/lobby/ship.ts',
-  'src/ui/lobby/sponsors.ts',
   'src/ui/lobby/team.ts',
   'src/ui/widgets/veil.ts',
 ];

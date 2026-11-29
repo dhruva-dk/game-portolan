@@ -18,6 +18,8 @@ import type { OpponentsView } from '../../../src/career/views/opponents.ts';
 import { painted, unpainted } from '../../../src/ui/lobby/paint.ts';
 import { dealt, undealt } from '../../../src/ui/lobby/deal.ts';
 import type { DealView } from '../../../src/career/views/deal.ts';
+import { sponsored, unsponsored } from '../../../src/ui/lobby/sponsors.ts';
+import type { SponsorsView } from '../../../src/career/views/sponsors.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
@@ -253,4 +255,61 @@ test('a deal deals on open, keeps an enlarged card, grows and shrinks by the wan
     [reopened.instant, reopened.view, reopened.hand, reopened.dealing],
     [true, null, '', true]
   );
+});
+
+test('sponsors lift a signable offer, refuse a faint one, sign it into an empty slot, fly it there once shown and take back a refusal', () => {
+  const offer = (sponsor: number, signable = true) => ({ sponsor, signable });
+  const view = (slots: unknown[], offers: unknown[]) =>
+    ({ slots, offers, open: [0] }) as unknown as SponsorsView;
+  const shown = sponsored(unsponsored, {
+    type: 'Show',
+    view: view(
+      [null, { sponsor: 9, racesLeft: 2 }],
+      [offer(4), offer(5, false)]
+    ),
+  });
+  assert.deepEqual(
+    [shown.opening, shown.bare, shown.slots],
+    [true, false, ['empty', '9:2']]
+  );
+  assert.deepEqual(sponsored(shown, { type: 'Offer', i: 1 }).answer, {
+    to: 'refuse offer',
+    i: 1,
+  });
+  assert.deepEqual(sponsored(shown, { type: 'Slot', i: 0 }).answer, {
+    to: 'beckon',
+  });
+  const lifted = sponsored(shown, { type: 'Offer', i: 0 });
+  assert.equal(lifted.lifted, 4);
+  assert.equal(sponsored(lifted, { type: 'Offer', i: 0 }).lifted, null);
+  assert.deepEqual(sponsored(lifted, { type: 'Slot', i: 1 }).answer, {
+    to: 'refuse slot',
+    i: 1,
+  });
+  const signing = sponsored(lifted, { type: 'Slot', i: 0 });
+  assert.deepEqual(
+    [signing.lifted, signing.flight, signing.asked],
+    [null, { sponsor: 4, from: 0, slot: 0 }, { offer: 0, slot: 0 }]
+  );
+  const signed = sponsored(signing, {
+    type: 'Show',
+    view: view(
+      [
+        { sponsor: 4, racesLeft: 3 },
+        { sponsor: 9, racesLeft: 2 },
+      ],
+      [offer(5, false)]
+    ),
+  });
+  assert.deepEqual(
+    [signed.flight, signed.flown?.slot, signed.opening, signed.before],
+    [null, 0, false, [4, 5]]
+  );
+  const refused = sponsored(signing, { type: 'Refused', slot: 0 });
+  assert.deepEqual(
+    [refused.flight, refused.answer],
+    [null, { to: 'refuse slot', i: 0 }]
+  );
+  const opened = sponsored(signed, { type: 'Open' });
+  assert.deepEqual([opened.view, opened.slots], [null, ['', '', '']]);
 });
