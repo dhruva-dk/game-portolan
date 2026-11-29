@@ -9,7 +9,7 @@ import {
   type Berth,
 } from '../../src/render/ship/berths.ts';
 import { buildShip } from '../../src/render/ship/build.ts';
-import { cutCanvas, lashed } from '../../src/render/ship/canvas.ts';
+import { cutCanvas, pinned } from '../../src/render/ship/canvas.ts';
 import { CLOTH } from '../../src/render/ship/kit.ts';
 import {
   BRACED,
@@ -62,7 +62,7 @@ test('each sail is lashed along its yard and at its clews, a pennant at its truc
       for (let i = 0; i <= g.columns; i++) {
         assert.equal(
           free(i, j),
-          lashed(g.kind, i, j, g.columns, g.rows) ? 0 : 1,
+          pinned(g.kind, i, j, g.columns, g.rows) ? 0 : 1,
           `${g.name} (${i}, ${j})`
         );
       }

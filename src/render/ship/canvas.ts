@@ -12,7 +12,7 @@ interface Canvas {
   mast: Float32Array;
 }
 
-export function lashed(
+export function pinned(
   kind: number,
   i: number,
   j: number,
@@ -60,7 +60,7 @@ export function cutCanvas(): Canvas {
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const k = g.first + j * row + i;
-        rest.set([...at(k), lashed(g.kind, i, j, nu, nv) ? 0 : 1], k * 4);
+        rest.set([...at(k), pinned(g.kind, i, j, nu, nv) ? 0 : 1], k * 4);
         grid.set([g.first, nu, nv, g.kind], k * 4);
         cell.set([i, j, -1, 0], k * 4);
         mast.set(standing, k * 4);
