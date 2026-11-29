@@ -3,7 +3,7 @@ import { STEP } from '../../src/sim/fixed-step.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
 import { hurtShip, shoot } from '../play/debug.ts';
-import { bench } from './bench.ts';
+import { bench, seaParts } from './bench.ts';
 import { demoShips } from './demo-ships.ts';
 import { room } from './fly-over.ts';
 import { asked, damage, number, params, safeArea } from './params.ts';
@@ -11,6 +11,7 @@ import type { Plan } from './plan.ts';
 import {
   downOne,
   kit,
+  placeSea,
   sinkMate,
   sinkPlayerShip,
   stageSea,
@@ -23,15 +24,19 @@ export function sea(setup: Plan['setup']): Plan {
     setup,
     async run(at, cover) {
       const s = at.stage;
-      const p = await bench(at);
+      const parts = await seaParts(s);
+      if (params.has('livery')) parts.state.wear(asked);
+      const others = demoShips(
+        s.start.at,
+        room() - 1,
+        s.world.seed,
+        parts.state.worn()
+      );
+      placeSea(parts, others, s);
+      const p = bench(at, parts);
       void s.ready.then(() => cover.show(false));
       safeArea(uiLayer());
-      if (params.has('livery')) p.game.wear(asked);
-      stageSea(
-        p,
-        demoShips(s.start.at, room() - 1, s.world.seed, p.game.worn()),
-        s
-      );
+      stageSea(p, others, s);
       if (params.has('left')) p.hand(params.get('left') !== '0');
       if (params.has('wingman')) p.wingman(number('wingman', 0) || null);
       const said = params.get('bubble');
@@ -66,16 +71,16 @@ export function sea(setup: Plan['setup']): Plan {
       ];
       const ends = [
         ...(params.has('sink')
-          ? [{ at: number('sink', 0), act: () => sinkPlayerShip(p.game) }]
+          ? [{ at: number('sink', 0), act: () => sinkPlayerShip(p) }]
           : []),
         ...(params.has('win')
-          ? [{ at: number('win', 0), act: () => winPlayerShip(p.game) }]
+          ? [{ at: number('win', 0), act: () => winPlayerShip(p) }]
           : []),
         ...(params.has('down')
-          ? [{ at: number('down', 0), act: () => downOne(p.game) }]
+          ? [{ at: number('down', 0), act: () => downOne(p) }]
           : []),
         ...(params.get('kit')
-          ? [{ at: number('kit', 0), act: () => kit(p.game) }]
+          ? [{ at: number('kit', 0), act: () => kit(p) }]
           : []),
         ...(params.has('paused')
           ? [{ at: number('paused', 0), act: () => p.pause() }]
@@ -89,19 +94,19 @@ export function sea(setup: Plan['setup']): Plan {
             ? [
                 {
                   at: at || 0,
-                  act: () => shoot(p.game.match(), who || PLAYER, damage),
+                  act: () => shoot(p.held.match(), who || PLAYER, damage),
                 },
               ]
             : [];
         }),
         ...(params.has('mate')
-          ? [{ at: number('mate', 0), act: () => sinkMate(p.game) }]
+          ? [{ at: number('mate', 0), act: () => sinkMate(p) }]
           : []),
         ...(hurt > 0
           ? [
               {
                 at: hurtAt || 0,
-                act: () => hurtShip(p.game.match(), hurtWho || PLAYER, hurt),
+                act: () => hurtShip(p.held.match(), hurtWho || PLAYER, hurt),
               },
             ]
           : []),

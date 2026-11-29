@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState } from '../../src/play/state.ts';
-import { atSea } from '../../tools/play/debug.ts';
+import { atSea, heldState } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { COLORS, EMBLEMS, LIVERY, liveryAt } from '../../src/livery/livery.ts';
 import { STILL } from '../../src/sim/controls.ts';
@@ -33,11 +33,9 @@ const deadly =
           damage: 1e6,
         };
 
-function loop(
-  at: number,
-  state = createState(waters, start, EVEN_SHIP, createMatch)
-) {
-  atSea(state, race, [], { storm: deadly(at) });
+function loop(at: number, held = heldState(waters, start, EVEN_SHIP)) {
+  const { state } = held;
+  atSea(held, race, [], { storm: deadly(at) });
   const legs: [number, number][] = [
     [180, 5],
     [90, 4],
@@ -55,9 +53,9 @@ function loop(
     const time = state.time(),
       did = state.step({ ...STILL, course: course(k), throttle: 1 });
     if (did.held?.claimed.some((c) => c.id === PLAYER) || !state.mine())
-      return { closed: time, did, state };
+      return { closed: time, did, state, held };
   }
-  return { closed: null, did: null, state };
+  return { closed: null, did: null, state, held };
 }
 
 test('its livery: worn at anchor at once; its ship in it at sea, every team in the livery and emblem of its index round it, its water its dye', () => {
@@ -136,7 +134,7 @@ test("a second match on the same state starts clean: its sea as a new state's, i
     was.changes.some((c) => c.kind === 'paint' && c.ship === PLAYER),
     "its strip painted at the first match's end"
   );
-  const second = loop(Infinity, first.state);
+  const second = loop(Infinity, first.held);
   assert.equal(
     second.closed,
     alone.closed,

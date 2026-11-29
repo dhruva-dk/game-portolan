@@ -21,8 +21,7 @@ import {
   noise,
 } from '../../src/play/camera-shake.ts';
 import { createStops, stopFor } from '../../src/play/hit-stops.ts';
-import { createState } from '../../src/play/state.ts';
-import { atSea } from '../../tools/play/debug.ts';
+import { atSea, heldState } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { watersAt } from '../../src/sim/depths.ts';
@@ -38,7 +37,6 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
-import { createMatch } from '../../src/sim/engine.ts';
 
 const at: Vec3 = [0, 0, 1];
 const none: Done = {
@@ -230,11 +228,12 @@ test('the log: a sinking noted is told at the next keeping, numbered on from the
 test('the match records its deeds: a ship sunk is told once, with a sink blast to draw', () => {
   const planet = planetOf(SEED, landOf(SEED)),
     start = planet.start;
-  const state = createState(watersAt(planet), start, EVEN_SHIP, createMatch);
+  const held = heldState(watersAt(planet), start, EVEN_SHIP),
+    { state } = held;
   const before = state.deeds().at(-1)?.seq ?? 0;
   const there = normalize([start.at[0] + 0.05, start.at[1], start.at[2]]);
   atSea(
-    state,
+    held,
     setupOf(1, { perTeam: 1, player: true }),
     [
       {

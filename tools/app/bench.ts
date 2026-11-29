@@ -1,6 +1,6 @@
 import { settleSlice } from '../../src/app/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
-import { createGame, mooredAt, type Game } from '../../src/play/game.ts';
+import { createGame, type Game } from '../../src/play/game.ts';
 import { IDLE } from '../../src/play/thumbs.ts';
 import { lineOf, type Line } from '../../src/career/guide.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
@@ -9,7 +9,6 @@ import { createReferee } from '../../src/play/referee.ts';
 import { watersOf } from '../../src/play/depths-client.ts';
 import { loaded } from '../../src/render/load.ts';
 import type { Snapshot } from '../../src/render/snapshot.ts';
-import type { MatchSetup } from '../../src/sim/setup.ts';
 import { shoresOf } from '../../src/ui/globe/coasts.ts';
 import { createGlobe } from '../../src/ui/globe/globe.ts';
 import { MOTION } from '../../src/ui/base/tokens.ts';
@@ -37,13 +36,18 @@ import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
 import { settingsCalls } from '../../src/app/settings-calls.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 import type { Sea } from './plan.ts';
-import { raceSetup } from './race-setup.ts';
-import { worn, type DebugDamage } from '../play/debug.ts';
+import {
+  heldParts,
+  worn,
+  type DebugDamage,
+  type Held,
+  type HeldParts,
+} from '../play/debug.ts';
 
 export interface Played {
   game: Game;
+  held: Held;
   referee: ReturnType<typeof createReferee>;
-  race: MatchSetup;
   go(to: 'match' | 'sunk' | 'spectate' | 'over'): void;
   map(): void;
   pause(): void;
@@ -55,24 +59,21 @@ export interface Played {
   wear(damage: DebugDamage | null): void;
 }
 
-export async function bench({
-  stage: s,
-  audio,
-  settings,
-}: Sea): Promise<Played> {
+export async function seaParts(s: Sea['stage']): Promise<HeldParts> {
   const measuring = performance.now();
   const { waters } = await watersOf(s.world.seed, s.world.land);
   console.info(
     `water sounded in ${(performance.now() - measuring).toFixed(0)} ms`
   );
   loaded('sounded');
-  const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
-  const game = createGame(
-    s.world,
-    mooredAt(s.world, s.anchors, waters, s.start, IDLE_SHIP),
-    s.start,
-    IDLE_SHIP
-  );
+  return heldParts(s.world, s.anchors, waters, s.start, IDLE_SHIP);
+}
+
+export function bench(
+  { stage: s, audio, settings }: Sea,
+  parts: HeldParts
+): Played {
+  const game = createGame(s.world, parts, s.start, IDLE_SHIP);
   const referee = createReferee(game);
   let forced: boolean | null = null,
     left: boolean | null = null,
@@ -219,8 +220,8 @@ export async function bench({
 
   return {
     game,
+    held: parts,
     referee,
-    race,
     map,
     pause: () => send({ type: 'Pause', tapped: false }),
     hand: (on: boolean) => (forced = on),
@@ -278,6 +279,8 @@ export async function bench({
       edge('sea.phase', state.phase);
       edge('sea.watched', referee.watched());
       edge('sea.map', globe.open);
+      if (game.steering() && (hands.stick || hands.look.held))
+        parts.steer(null);
       game.step(dt, hands);
       const end = referee.update(dt);
       if (end) send({ type: 'Ended', end });

@@ -1,9 +1,23 @@
 import { R, scale, type Vec3 } from '../../src/math/sphere.ts';
+import type { Anchor } from '../../src/planet/lattice.ts';
+import { createSwell } from '../../src/planet/sea/swell.ts';
+import type { World } from '../../src/planet/world.ts';
+import type { createGame } from '../../src/play/game.ts';
+import { lookOf } from '../../src/play/livery-look.ts';
+import { createState, type PlayState } from '../../src/play/state.ts';
 import type { Look, Snapshot } from '../../src/render/snapshot.ts';
-import type { Match } from '../../src/sim/engine.ts';
+import {
+  watersFrom,
+  type WaterCharts,
+  type Waters,
+} from '../../src/sim/depths.ts';
 import type { Rarity } from '../../src/sim/gun-kinds.ts';
-import type { MatchSetup } from '../../src/sim/setup.ts';
+import { PLAYER } from '../../src/sim/match.ts';
+import type { ShipPose } from '../../src/sim/pose.ts';
+import type { MatchSetup, ShipValues } from '../../src/sim/setup.ts';
 import { ballFrom } from '../../src/sim/shot.ts';
+import type { Helm, ShipState } from '../../src/sim/ship.ts';
+import { RIDE } from '../../src/sim/tuning.ts';
 import {
   hurt,
   placeAtSea,
@@ -13,6 +27,7 @@ import {
   type Mooring,
   type Rig,
 } from '../sim/debug.ts';
+import { heldMatch, type HeldMatch } from '../sim/held.ts';
 
 export interface Berth extends Mooring {
   look: Look;
@@ -22,41 +37,88 @@ export interface DebugDamage {
   wear: 0 | 1 | 2;
 }
 
-interface Placing<T> {
-  startPlaced(
-    setup: MatchSetup,
-    place: (m: Match, from: { at: Vec3; bearing: number }) => void,
-    looks: readonly Look[]
-  ): T;
+export type HeldParts = Held & Parameters<typeof createGame>[1];
+
+export interface Held {
+  readonly state: PlayState;
+  readonly start: { at: Vec3; bearing: number };
+  match(): HeldMatch;
+  next(stage: (m: HeldMatch) => void): void;
+  steer(helm: ((s: ShipState) => Helm) | null): void;
 }
 
-export const atSea = <T>(
-  on: Placing<T>,
+export function heldState(
+  waters: Waters,
+  start: { at: Vec3; bearing: number },
+  moored: ShipValues
+): Held {
+  let made: HeldMatch | null = null,
+    staged: ((m: HeldMatch) => void) | null = null;
+  const state = createState(waters, start, moored, (setup, w) => {
+    const m = heldMatch(setup, w);
+    staged?.(m);
+    staged = null;
+    made = m;
+    return m;
+  });
+  return {
+    state,
+    start,
+    match() {
+      if (!made) throw new Error('no race has been made yet');
+      return made;
+    },
+    next(stage) {
+      staged = stage;
+    },
+    steer(helm) {
+      if (made) made.helm = helm;
+    },
+  };
+}
+
+export function heldParts(
+  world: World,
+  anchors: readonly Anchor[],
+  charts: WaterCharts,
+  start: { at: Vec3; bearing: number },
+  moored: ShipValues
+): HeldParts {
+  const sea = createSwell(anchors, world.planet.height, world.climate.seaWind, {
+    shortest: RIDE.shortest,
+  });
+  const held = heldState(
+    watersFrom(world.planet, charts, sea.hull),
+    start,
+    moored
+  );
+  held.state.anchor(start);
+  return { ...held, sea };
+}
+
+export function atSea(
+  held: Held,
   setup: MatchSetup,
   others: readonly Berth[],
   rig?: Rig
-): T =>
-  on.startPlaced(
-    setup,
-    (m, start) => {
-      if (rig) rigged(m.state, rig);
-      placeAtSea(m.state, start, others);
-    },
-    others.map((o) => o.look)
+): ShipPose {
+  held.next((m) => {
+    if (rig) rigged(m.state, rig);
+    placeAtSea(m.state, held.start, others);
+  });
+  const own = lookOf(held.state.worn(), 0);
+  return held.state.start(setup, (id) =>
+    id === PLAYER ? own : others[id - 1].look
   );
+}
 
-export const rigOf =
-  (rig: Rig) =>
-  (m: Match): void =>
-    rigged(m.state, rig);
-
-export const strew = (m: Match, at: Vec3, heals: readonly Rarity[]): void =>
+export const strew = (m: HeldMatch, at: Vec3, heals: readonly Rarity[]): void =>
   strewn(m.state, at, heals);
 
-export const hurtShip = (m: Match, id: number, points: number): void =>
+export const hurtShip = (m: HeldMatch, id: number, points: number): void =>
   hurt(m.state, id, points);
 
-export function shoot(m: Match, id: number, damage: number): void {
+export function shoot(m: HeldMatch, id: number, damage: number): void {
   const on = m.view.vessel(id)?.ship.at,
     sides = m.view.teams(),
     by = m.view
