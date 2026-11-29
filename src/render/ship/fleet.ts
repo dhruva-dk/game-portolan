@@ -31,7 +31,7 @@ import {
   moved,
   type FeelingOut,
 } from './motion.ts';
-import { trim } from '../../sim/trim.ts';
+import { trim } from '../../sim/read.ts';
 import { MIDDLE, RADIUS, FULL } from './tuning.ts';
 
 const PATTERNS: Record<Look['pattern'], number> = {

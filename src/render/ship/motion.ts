@@ -18,7 +18,7 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 import { clamp } from '../../math/scalar.ts';
-import { BRACED, trim, underWay } from '../../sim/trim.ts';
+import { BRACED, trim, underWay } from '../../sim/read.ts';
 import {
   EASE,
   MOST_ACCEL,

@@ -37,7 +37,7 @@ const BOXES = {
       'sky/wind.ts',
       'world.ts',
     ],
-    sim: ['gun-kinds.ts', 'pose.ts', 'read.ts', 'trim.ts'],
+    sim: ['gun-kinds.ts', 'pose.ts', 'read.ts'],
   },
   play: {
     math: ['color.ts', 'random.ts', 'scalar.ts', 'sphere.ts', 'turn.ts'],
@@ -60,7 +60,6 @@ const BOXES = {
       'pose.ts',
       'read.ts',
       'setup.ts',
-      'trim.ts',
       'tuning.ts',
     ],
     render: ['snapshot.ts'],

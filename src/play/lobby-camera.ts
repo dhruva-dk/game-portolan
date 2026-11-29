@@ -9,7 +9,7 @@ import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import { clamp, wrapAngle } from '../math/scalar.ts';
 import { inFrame, port } from '../sim/pose.ts';
-import { trim } from '../sim/trim.ts';
+import { trim } from '../sim/read.ts';
 import {
   add,
   along,
