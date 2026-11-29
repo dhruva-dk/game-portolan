@@ -235,6 +235,14 @@ const TIMERS = [
   'requestAnimationFrame',
   'cancelAnimationFrame',
   'requestIdleCallback',
+  'cancelIdleCallback',
+  'MessageChannel',
+  'scheduler',
+];
+
+const FRAME_CALLBACKS = [
+  'requestVideoFrameCallback',
+  'cancelVideoFrameCallback',
 ];
 
 const NO_WALL_TIME = {
@@ -242,13 +250,19 @@ const NO_WALL_TIME = {
     name,
     message: `Time comes from the one clock (ui/base/clock.ts); wall time is read only in ${WALL_TIME_IN.join(', ')}`,
   })),
-  properties: ['window', 'self', 'globalThis'].flatMap((object) =>
-    [...TIMERS, 'performance'].map((property) => ({
-      object,
+  properties: [
+    ...['window', 'self', 'globalThis'].flatMap((object) =>
+      [...TIMERS, 'performance', 'Date'].map((property) => ({
+        object,
+        property,
+        message: 'Time comes from the one clock (ui/base/clock.ts)',
+      }))
+    ),
+    ...FRAME_CALLBACKS.map((property) => ({
       property,
       message: 'Time comes from the one clock (ui/base/clock.ts)',
-    }))
-  ),
+    })),
+  ],
 };
 
 const MODULE_STATE_IN = [
