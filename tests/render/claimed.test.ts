@@ -9,6 +9,9 @@ import {
   wrapped,
 } from '../../src/planet/cells.ts';
 import { SIDE, createClaimed } from '../../src/render/water/claimed.ts';
+import type { Sea } from '../../src/render/snapshot.ts';
+import { random } from '../../src/math/random.ts';
+import { halfLoop, match } from './seas.ts';
 
 const TILE = SIDE * SIDE;
 const slotOf = (c: number) =>
@@ -36,4 +39,52 @@ test('a loaded sea copies each edge cell into the apron of the face beside it', 
       }
   assert.equal(checked, 6 * (N + 2) * 4);
   assert.ok(new Set(claimed.gpuCells).size > 1);
+});
+
+test("the water's copy, frame by frame to the bit: what each frame sends, its slices, a match painted and closed, frames missed, a half-planet loop and the lobby", () => {
+  let h = 0x811c9dc5;
+  const word = (n: number) => (h = Math.imul(h ^ (n >>> 0), 0x01000193) >>> 0);
+  const f32 = new Float32Array(1),
+    u32 = new Uint32Array(f32.buffer);
+  const claimed = createClaimed(),
+    draw = random(29);
+  const frame = (sea: Sea | undefined, time: number) => {
+    word(claimed.follow(sea) ? 1 : 0);
+    const ranges = claimed.work(time);
+    word(claimed.used());
+    word(claimed.idle() ? 1 : 0);
+    for (const [start, end] of ranges) {
+      word(start);
+      word(end);
+      for (let s = start; s < end; s++) {
+        word(claimed.gpuCells[s]);
+        f32[0] = claimed.gpuReveal[s];
+        word(u32[0]);
+      }
+    }
+  };
+  let wait = 0,
+    clock = 0,
+    last: Sea | undefined;
+  match(203, 1, 1500, (sea, time) => {
+    last = sea;
+    clock = time;
+    if (wait-- > 0) return;
+    wait = draw() < 0.01 ? 40 : draw() < 0.5 ? 1 : 0;
+    frame(sea, time);
+  });
+  for (let f = 0; f < 200 && !claimed.idle(); f++) frame(last, clock + f / 60);
+  const { before, after, time } = halfLoop();
+  frame({ ...before, generation: 2 }, time);
+  frame({ ...after, generation: 2 }, time);
+  for (let f = 1; f < 200 && !claimed.idle(); f++)
+    frame({ ...after, generation: 2 }, time + f / 60);
+  frame(undefined, time + 4);
+  for (let f = 0; f < 200 && !claimed.idle(); f++)
+    frame(undefined, time + 4 + f / 60);
+  for (let c = 0; c < CELLS; c++) {
+    word(claimed.ownerOf(c));
+    word(claimed.shareAt(c));
+  }
+  assert.equal(h.toString(16).padStart(8, '0'), '43aad0a5');
 });
