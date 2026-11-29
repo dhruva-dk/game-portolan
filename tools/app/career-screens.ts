@@ -45,7 +45,7 @@ export const CAREER_SCREENS = [
 
 export const FIXED_PLANET = 'portolan';
 
-type Founding = NonNullable<Parameters<typeof rehearsed>[3]>;
+type Chosen = NonNullable<Parameters<typeof rehearsed>[3]>;
 type Haggle = Parameters<typeof haggled>[2][number];
 
 const HAGGLES: readonly Haggle[] = ['refuse', 'counter', 'sign'];
@@ -84,7 +84,7 @@ function talkedTo(career: CareerState, role: Role) {
   return { person, renewal, state: haggled(known, person, plan) };
 }
 
-function chosen(): Founding {
+function chosen(): Chosen {
   const name = params.get('name'),
     dye = params.get('dye'),
     pattern = params.get('pattern'),
