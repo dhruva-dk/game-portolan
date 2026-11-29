@@ -25,7 +25,7 @@ import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
 import { createState, type PlayState } from './state.ts';
 import { teamLook } from './dressing.ts';
-import { createKit } from './kit.ts';
+import { kitOf } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
 import { leaderOf, nearestRival, raceOf } from './others.ts';
 import { UNPRESSED, handsOf, helmOf, stopped } from './orders.ts';
@@ -94,7 +94,6 @@ export function createGame(
   const shake = createShake(),
     stops = createStops();
 
-  const kitOf = createKit();
   const lootOf = createLootDraw({ rise: sea.at, born: state.born });
   const statusOf = createStatusReport(
     state,
