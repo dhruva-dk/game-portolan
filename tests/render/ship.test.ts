@@ -47,6 +47,58 @@ test('the galleon builds the same at every level, every time', () => {
   }
 });
 
+const FIELDS = [
+  'bytesPerVertex',
+  'index',
+  'normal',
+  'part',
+  'position',
+  'triangles',
+  'uv',
+  'vertices',
+] as const;
+
+function shipBits(): string {
+  let h = 0x811c9dc5;
+  const word = (n: number) => {
+    for (let k = 0; k < 4; k++)
+      h = Math.imul(h ^ ((n >>> (8 * k)) & 255), 0x01000193) >>> 0;
+  };
+  const f64 = new Float64Array(1),
+    u32 = new Uint32Array(f64.buffer);
+  const num = (x: number) => {
+    f64[0] = x;
+    word(u32[0]);
+    word(u32[1]);
+  };
+  const bytes = (a: ArrayBufferView) => {
+    if (a.byteOffset % 4 === 0 && a.byteLength % 4 === 0) {
+      const w = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
+      for (const x of w) h = Math.imul(h ^ x, 0x01000193) >>> 0;
+    } else {
+      const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      for (const x of b) h = Math.imul(h ^ x, 0x01000193) >>> 0;
+    }
+    word(a.byteLength);
+  };
+  ships.forEach((ship, k) => {
+    for (const [, p] of parts(k))
+      for (const key of FIELDS) {
+        for (let i = 0; i < key.length; i++) word(key.charCodeAt(i));
+        word(key.length);
+        const v = p[key];
+        if (ArrayBuffer.isView(v)) bytes(v);
+        else if (typeof v === 'number') num(v);
+      }
+    num(ship.triangles);
+  });
+  return h.toString(16).padStart(8, '0');
+}
+
+test('every level of the galleon packs the same bytes into its body, cloth and rope buffers', () => {
+  assert.equal(shipBits(), '7e6c9168');
+});
+
 test('each level keeps to its triangle budget, and each is lighter than the one before', () => {
   ships.forEach((s, k) => {
     assert.ok(
