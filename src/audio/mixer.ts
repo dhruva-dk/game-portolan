@@ -3,7 +3,7 @@ import { clamp } from '../math/scalar.ts';
 import { db } from './dsp.ts';
 import type { Bus } from './tuning.ts';
 import type { Heard } from './space.ts';
-import { claim, clear, pool, type Pool } from './voices.ts';
+import { claim, pool, type Pool } from './voices.ts';
 
 const FLOOR_HZ = 40;
 const FLOOR_Q = 0.6;
@@ -160,12 +160,4 @@ export function mixerDuck(m: Mixer, at: number): void {
     g.gain.setTargetAtTime(depth, at, DUCK_IN);
     g.gain.setTargetAtTime(1, at + DUCK_HOLD, DUCK_OUT);
   }
-}
-
-export function mixerHush(m: Mixer, at: number): void {
-  for (const s of m.slots) {
-    s.src?.stop(at);
-    s.src = null;
-  }
-  clear(m.voices);
 }

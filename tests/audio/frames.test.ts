@@ -8,13 +8,7 @@ import {
   engineTook,
   engineUpdate,
 } from '../../src/audio/audio.ts';
-import {
-  createMixer,
-  mixerHush,
-  mixerLevel,
-  mixerPlay,
-} from '../../src/audio/mixer.ts';
-import { close, heard } from '../../src/audio/space.ts';
+import { mixerLevel } from '../../src/audio/mixer.ts';
 import { DEEDS, type Happening } from '../../src/audio/cues.ts';
 import { listened, listeningOf, type Hearing } from '../../src/audio/listen.ts';
 import type { Moment } from '../../src/play/deed.ts';
@@ -25,7 +19,6 @@ import type {
   Snapshot,
 } from '../../src/render/snapshot.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
-import { MIXER } from '../../src/audio/tuning.ts';
 import { R, normalize, scale, type Vec3 } from '../../src/math/sphere.ts';
 
 const log: string[] = [];
@@ -308,27 +301,4 @@ test('the engine frame by frame: the takes it asks for, the deeds and calls it p
     if (f % 41 === 0) mixerLevel(engine.mixer, f / 200, at);
   }
   assert.equal(hash(log), '893cddec');
-});
-
-test('a hush stops every voice at once and frees them all, so the next sound takes the first', () => {
-  log.length = 0;
-  const ctx = fakeContext();
-  const m = createMixer(ctx as unknown as BaseAudioContext);
-  const buffer = ctx.createBuffer(1, 800, ctx.sampleRate);
-  const h = close(heard());
-  const sound = () =>
-    mixerPlay(m, buffer as unknown as AudioBuffer, 'ui', h, 1, 1, 0, 0);
-  for (let i = 0; i < MIXER.voices; i++) assert.ok(sound());
-  assert.ok(m.slots.every((s) => s.src !== null));
-  log.length = 0;
-  mixerHush(m, 0.05);
-  assert.equal(log.length, MIXER.voices);
-  assert.equal(new Set(log).size, MIXER.voices);
-  assert.ok(log.every((line) => line.endsWith(' stop 0.05')));
-  assert.ok(m.slots.every((s) => s.src === null));
-  assert.ok(sound());
-  assert.deepEqual(
-    m.slots.map((s) => s.src !== null),
-    m.slots.map((_, i) => i === 0)
-  );
 });

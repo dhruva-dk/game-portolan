@@ -36,9 +36,3 @@ export function claim(
   p.priority[slot] = priority;
   return slot;
 }
-
-export function clear(p: Pool) {
-  p.begins.fill(0);
-  p.ends.fill(0);
-  p.priority.fill(0);
-}
