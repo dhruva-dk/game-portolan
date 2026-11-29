@@ -85,8 +85,15 @@ const LOW_HULL = {
   beat: [0.12, 0.28],
   reach: [0.42, 0.6],
   dub: 0.15,
+  pulse: 0.12,
+  lag: 0.18,
+  rise: 2,
   fade: 9,
+  gone: 0.001,
 } as const;
+
+const HELD_AT_MOST = 0.9;
+const RIM = { attack: 0.03, aim: 55 } as const;
 
 export const capped = (alpha: number, recent: number) =>
   alpha > SAFE && recent >= BIG ? SAFE : alpha;
@@ -94,8 +101,10 @@ export const capped = (alpha: number, recent: number) =>
 export function heartbeat(t: number, bpm: number, dub: number): number {
   const p = ((t * bpm) / 60) % 1,
     pulse = (x: number) =>
-      x >= 0 && x < 0.12 ? Math.sin((x / 0.12) * Math.PI) : 0;
-  return Math.max(pulse(p), pulse(p - 0.18) * dub);
+      x >= 0 && x < LOW_HULL.pulse
+        ? Math.sin((x / LOW_HULL.pulse) * Math.PI)
+        : 0;
+  return Math.max(pulse(p), pulse(p - LOW_HULL.lag) * dub);
 }
 
 export function lowHull(share: number): { k: number; bpm: number } {
@@ -136,7 +145,10 @@ export function createFlash(parent: HTMLElement) {
       el.animate(
         [
           { opacity: alpha },
-          { opacity: alpha, offset: Math.min(0.9, (hold * 1000) / all) },
+          {
+            opacity: alpha,
+            offset: Math.min(HELD_AT_MOST, (hold * 1000) / all),
+          },
           { opacity: 0 },
         ],
         { duration: all, easing: 'ease-out' }
@@ -144,11 +156,11 @@ export function createFlash(parent: HTMLElement) {
     },
     vignette(v: Vignette, strength = 1, bearing?: number) {
       const aimed = v.aimed && bearing !== undefined;
-      const cx = aimed ? 50 + Math.sin(bearing) * 55 : 50,
-        cy = aimed ? 50 - Math.cos(bearing) * 55 : 50;
+      const cx = aimed ? 50 + Math.sin(bearing) * RIM.aim : 50,
+        cy = aimed ? 50 - Math.cos(bearing) * RIM.aim : 50;
       const inner = Math.round((1 - v.reach) * 100);
       rim.style.background = `radial-gradient(ellipse at ${cx.toFixed(0)}% ${cy.toFixed(0)}%, transparent ${inner}%, ${v.color} 135%)`;
-      const attack = (v.attack ?? 0.03) * 1000,
+      const attack = (v.attack ?? RIM.attack) * 1000,
         hold = (v.hold ?? 0) * 1000,
         all = attack + hold + v.decay * 1000;
       const a = Math.min(1, v.alpha * strength);
@@ -166,9 +178,9 @@ export function createFlash(parent: HTMLElement) {
       const { k, bpm } = lowHull(shown ? share : 1);
       low =
         k > low
-          ? Math.min(k, low + dt * 2)
+          ? Math.min(k, low + dt * LOW_HULL.rise)
           : Math.max(k, low - dt / LOW_HULL.fade);
-      if (low <= 0.001) {
+      if (low <= LOW_HULL.gone) {
         if (heart.style.opacity !== '0') heart.style.opacity = '0';
         return;
       }
