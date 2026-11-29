@@ -187,10 +187,10 @@ export function designerAt(v: ShipView) {
 
 export function stopRow(v: ShipView) {
   let s = '';
-  v.stops.forEach((stop, i) => {
+  for (const [i, stop] of v.stops.entries()) {
     const cx = stopX(i);
     s += `<g id="stop-${i}"><g class="face">${roundButton(cx, STOP_Y, STOPS.r, glyph(STAT[stop.line].glyph, cx, STOP_Y, STOPS.glyph))}</g></g>`;
-  });
+  }
   s += `<g id="stop-ring" class="picked" style="transform:translateX(${r2(v.stop * STOPS.step)}px)"><circle cx="${r2(stopX(0))}" cy="${STOP_Y}" r="${STOPS.r + 2.5}" fill="none" stroke="${INK.gold}" stroke-width="3.2"/><circle cx="${r2(stopX(0))}" cy="${STOP_Y}" r="${STOPS.r + 4.8}" fill="none" stroke="${INK.iron}" stroke-width=".9"/></g>`;
   if (v.designer !== null)
     s += `<g id="stop-designer" class="picked" style="${designerAt(v)}">${tile(v.designer, stopX(0) + STOPS.r * 0.72, STOP_Y - STOPS.r - 1, STOPS.portrait)}</g>`;

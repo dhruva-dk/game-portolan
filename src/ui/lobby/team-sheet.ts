@@ -97,16 +97,16 @@ function header(v: TeamSheetView, closable: boolean) {
 function ships(v: TeamSheetView) {
   let s = '';
   const lines = v.ships[0]?.lines ?? [];
-  lines.forEach((row, i) => {
+  for (const [i, row] of lines.entries()) {
     const cy = SHIP.top + LINE * (i + 0.5);
     s += glyph(STAT[row.line].glyph, PAD + LINE / 2, cy, LINE);
     if (i > 0)
       s += `<path d="M${PAD} ${r2(SHIP.top + LINE * i)}H${SIDE.w - PAD}" stroke="${INK.iron}" stroke-width=".4" opacity=".14"/>`;
-  });
-  v.ships.forEach((ship, slot) => {
+  }
+  for (const [slot, ship] of v.ships.entries()) {
     const col = columnX(slot),
       bw = col.w - SHIP.gun - 4;
-    ship.lines.forEach((row, i) => {
+    for (const [i, row] of ship.lines.entries()) {
       const cy = SHIP.top + LINE * (i + 0.5);
       s +=
         `<g class="drawn" style="--d:${(slot * 7 + i) * MOTION.drawn.stagger}ms">` +
@@ -125,8 +125,8 @@ function ships(v: TeamSheetView) {
           cy,
           SHIP.gun
         );
-    });
-  });
+    }
+  }
   return s;
 }
 

@@ -181,20 +181,20 @@ export function liveryFace(id: string, w: number, c: LiveryChoices) {
       to = cell(kind, w, chosenOf(c, kind));
     s += `<g id="${id}-${kind}-mark" class="picked" style="transform:${at({ x: to.x - first.x, y: to.y - first.y })}">${underlay(kind, w)}</g>`;
   }
-  DYES.forEach((_, i) => {
+  for (const i of DYES.keys()) {
     const { x, y, w: cw, h } = cell('dye', w, i),
       mid = centerOf('dye', w, i);
     s +=
       `<g id="${id}-dye-${i}" opacity="${faintness(c.dyes[i])}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(cw)}" height="${h}" fill="transparent"/>` +
       `<g class="face">${daub(mid.x, mid.y, dyeHex(i)[0], i * 7 + 3)}</g></g>`;
-  });
-  PATTERNS.forEach((_, i) => {
+  }
+  for (const i of PATTERNS.keys()) {
     const { x, y, w: cw, h } = cell('pattern', w, i),
       mid = centerOf('pattern', w, i);
     s +=
       `<g id="${id}-pattern-${i}" opacity="${faintness(c.patterns[i])}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(cw)}" height="${h}" fill="transparent"/>` +
       `<g class="face dyed">${sailSwatch(mid.x, mid.y, 'var(--dye)', 'var(--mark)', i, 0.95, c.emblem, `${id}-band-${i}`)}</g></g>`;
-  });
+  }
   for (let i = 0; i < EMBLEMS; i++) {
     const { x, y, w: cw, h } = cell('emblem', w, i),
       mid = centerOf('emblem', w, i);
@@ -245,7 +245,7 @@ export function bindLivery(
   pick: (kind: LiveryPick, index: number) => boolean | void
 ) {
   for (const kind of KINDS)
-    for (let i = 0; i < countOf(kind); i++) {
+    for (const i of Array.from({ length: countOf(kind) }).keys()) {
       const el = svg.querySelector<SVGElement>(`#${id}-${kind}-${i}`);
       pressable(
         el,

@@ -121,20 +121,22 @@ export function statRose(
     }
   if (o.compare)
     s += `<path d="${shape(o.compare)}" fill="none" stroke="${INK.blue}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  points.forEach((p, i) => {
+  const tips = points.map((p, i) => {
     const { gx, gy, ny } = tipAt(angle(i), R, o.glyph);
-    s += `<g data-guide="stat-${p.glyph}">${glyph(p.glyph, cx + gx, cy + gy, o.glyph)}</g>`;
-    if (o.numerals) {
-      const lo = Math.round(p.lo),
-        hi = Math.round(p.hi);
-      s += figure(
+    const tip = `<g data-guide="stat-${p.glyph}">${glyph(p.glyph, cx + gx, cy + gy, o.glyph)}</g>`;
+    if (!o.numerals) return tip;
+    const lo = Math.round(p.lo),
+      hi = Math.round(p.hi);
+    return (
+      tip +
+      figure(
         cx + gx,
         cy + ny,
         lo === hi ? `${lo}` : `${lo}–${hi}`,
         o.glyph * TIP.numeral,
         { weight: 600, fill: p.ink }
-      );
-    }
+      )
+    );
   });
-  return s;
+  return s + tips.join('');
 }

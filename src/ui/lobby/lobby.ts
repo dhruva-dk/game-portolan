@@ -269,10 +269,10 @@ export function createLobby(calls: LobbyCalls) {
       let x = face + gap,
         s = `<g id="guide">${guideFace(0, 0, face)}</g>`;
       const ids = ['money', 'standing', 'race'];
-      slips.forEach((one, i) => {
+      for (const [i, one] of slips.entries()) {
         s += `<g id="${ids[i]}" data-guide="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
         x += one.w + gap;
-      });
+      }
       const cx = w - disc - 2,
         cy = disc;
       s += covered
@@ -295,20 +295,20 @@ export function createLobby(calls: LobbyCalls) {
   function drawButtons() {
     const r = BUTTON.r,
       top = 26;
-    let s = '';
-    LOBBY_BUTTONS.forEach((id, i) => {
+    const s = LOBBY_BUTTONS.map((id, i) => {
       const cx = r + 4 + i * BUTTON.step,
         cy = top + r;
       const look = BUTTONS[id];
-      s +=
+      return (
         `<g id="b-${id}">` +
         roundButton(cx, cy, r, look.mark(cx, cy)) +
         word(cx, cy + r + BUTTON.word, look.word, TYPE.word, {
           weight: 600,
           halo: 'rgba(247,238,219,.92)',
         }) +
-        '</g>';
-    });
+        '</g>'
+      );
+    }).join('');
     const w = BUTTON.step * LOBBY_BUTTONS.length,
       h = top + 2 * r + BUTTON.word + 14;
     regions.draw(row, s, () => {

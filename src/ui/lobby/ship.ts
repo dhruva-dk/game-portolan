@@ -174,7 +174,7 @@ export function createShip(calls: LobbyCalls) {
         fits.findIndex((f) => f.kind === pick)
       );
     let s = `<g data-guide="fits"><rect x="${PAD + L.fitX}" y="${r2(fy - L.fitH / 2)}" width="${L.fitW * fits.length}" height="${L.fitH}" fill="none"/></g><g id="fit-mark-${row.slot}" class="picked" style="transform:translateX(${r2(index * L.fitW)}px)">${slip(PAD + L.fitX + 2, fy - L.fitH / 2, L.fitW - 4, L.fitH, { fill: GILT, bold: true, flat: true, rule: false })}</g>`;
-    fits.forEach((f, i) => {
+    for (const [i, f] of fits.entries()) {
       const cx = PAD + L.fitX + L.fitW * (i + 0.5);
       s +=
         `<g id="fit-${row.slot}-${i}"><rect x="${r2(cx - L.fitW / 2)}" y="${r2(fy - L.fitH / 2 - 5)}" width="${L.fitW}" height="${L.fitH + 10}" fill="transparent"/><g class="face">` +
@@ -183,7 +183,7 @@ export function createShip(calls: LobbyCalls) {
           ? `<circle cx="${r2(cx)}" cy="${fy}" r="13.5" fill="none" stroke="${INK.iron}" stroke-width="1.4"/>`
           : '') +
         '</g></g>';
-    });
+    }
     return s;
   }
 

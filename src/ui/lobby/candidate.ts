@@ -80,7 +80,7 @@ export function actionRow(a: Acting, tag: string, box: Box) {
     cy = box.y + box.h / 2;
   let x = box.x,
     s = '';
-  acts.forEach(({ act, word: said }, i) => {
+  for (const [i, { act, word: said }] of acts.entries()) {
     const w = widths[i] + free / acts.length,
       mid = x + w / 2,
       priced = act === 'negotiate' ? null : a[act],
@@ -96,7 +96,7 @@ export function actionRow(a: Acting, tag: string, box: Box) {
       cost.mark +
       '</g></g>';
     x += w + SPACE.hair;
-  });
+  }
   return s;
 }
 

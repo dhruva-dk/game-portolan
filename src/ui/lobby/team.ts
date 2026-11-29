@@ -92,7 +92,7 @@ function candidates(
     early = after + at * stagger,
     late = early + MOTION.fan.after;
   let fan = '';
-  [...portraits].reverse().forEach((seed, back) => {
+  for (const [back, seed] of [...portraits].reverse().entries()) {
     const off = n - 1 - back - (n - 1) / 2,
       cx = mid + off * spread,
       cy = fanY + Math.abs(off) * 2,
@@ -102,7 +102,7 @@ function candidates(
       `<g class="fan" style="--r:${-turn}deg;--x:${r2(-off * spread)}px;animation-delay:${late}ms">` +
       slip(cx - card / 2, cy - card / 2, card, card, { rule: false }) +
       `<g transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)})">${portrait(seed, size)}</g></g></g>`;
-  });
+  }
   return {
     w,
     h,
@@ -241,12 +241,12 @@ export function createTeam(calls: LobbyCalls) {
     let x = 0,
       h = 0,
       body = '';
-    waiting.forEach((seat, i) => {
+    for (const [i, seat] of waiting.entries()) {
       const one = candidates(seat.role, seat.deal, i, waiting.length);
       body += `<g transform="translate(${x} 0)">${one.svg}</g>`;
       x += one.w + SPACE.gap;
       h = Math.max(h, one.h);
-    });
+    }
     const svg = svgNode(Math.max(1, x - SPACE.gap), Math.max(1, h), body);
     deals.replaceChildren(svg);
     deals.hidden = waiting.length === 0;

@@ -301,7 +301,7 @@ function peopleArt(v: PeopleView): Page {
   let art = '',
     ends = 0;
   const counts: Count[] = [];
-  v.seats.forEach((face, k) => {
+  for (const [k, face] of v.seats.entries()) {
     const x = k * (SEASON.w + PEOPLE.gap),
       dealAt = s.deal.after + k * s.deal.stagger,
       turn = (k - 1) * s.deal.turn,
@@ -311,7 +311,7 @@ function peopleArt(v: PeopleView): Page {
     if (face.kind === 'empty') {
       art += dealt(empty);
       ends = Math.max(ends, dealAt + s.deal.ms);
-      return;
+      continue;
     }
     const card = seasonCard(face, k, dealAt + s.deal.ms);
     counts.push(...card.counts);
@@ -321,7 +321,7 @@ function peopleArt(v: PeopleView): Page {
         ? `${empty}<g class="aside" style="${delay(card.t.asideAt)}">${card.art}</g>`
         : card.art
     );
-  });
+  }
   return { art, counts, ends, w: PEOPLE_W, h: SEASON.h };
 }
 
@@ -357,18 +357,18 @@ function winterArt(v: WinterView): Page {
   let art = sheet(0, 0, W.w, W.h, { seed: W.seed });
   art += `<g class="frost" style="${delay(f.glyph.after)}">${glyph('winter', W.w / 2, W.glyph, least('winter') + 18, { ink: 'blue' })}</g>`;
   const head = least('role.designer');
-  HEADS.forEach((g, c) => {
+  for (const [c, g] of HEADS.entries()) {
     const cx = W.first + c * W.col + W.bar / 2;
     art += `<g class="appear" style="${delay(f.line.after - 200)}">${glyph(g, cx, W.head, head)}</g>`;
-  });
+  }
   const counts: Count[] = [];
   let ends = 0;
-  v.lines.forEach((line, j) => {
+  for (const [j, line] of v.lines.entries()) {
     const cy = W.top + j * W.row + W.row / 2,
       at = f.line.after + j * f.line.stagger,
       drain = at + f.drain.after;
     let row = glyph(STAT[line.line].glyph, W.line, cy, least('part.sails'));
-    line.bars.forEach((bar, c) => {
+    for (const [c, bar] of line.bars.entries()) {
       const id = `w${j}-${c}`,
         fill = (n: number) => r2(((W.bar - 2) * Math.min(100, n)) / 100);
       row += winterBar(W.first + c * W.col, cy, bar, id);
@@ -378,10 +378,10 @@ function winterArt(v: WinterView): Page {
         ),
         counted(`${id}-n`, drain, f.drain.ms, bar.before, bar.after, String)
       );
-    });
+    }
     art += `<g class="dealt-row" style="${delay(at)}">${row}</g>`;
     ends = drain + f.drain.ms;
-  });
+  }
   return { art, counts, ends, w: W.w, h: W.h };
 }
 

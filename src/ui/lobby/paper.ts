@@ -66,7 +66,7 @@ type Lined = { segments: Segment[]; w: number };
 function words(runs: readonly Run[]): Fragment[][] {
   const out: Fragment[][] = [];
   let current: Fragment[] = [];
-  runs.forEach((run, i) => {
+  for (const [i, run] of runs.entries()) {
     const link = run.team === null ? null : i;
     for (const part of run.text.split(/(\s+)/)) {
       if (part === '') continue;
@@ -77,37 +77,37 @@ function words(runs: readonly Run[]): Fragment[][] {
       }
       current.push({ text: part, link });
     }
-  });
+  }
   if (current.length > 0) out.push(current);
   return out;
 }
 
 function segmented(line: Fragment[][], size: number, weight: number): Lined {
   const merged: Fragment[] = [];
-  line.forEach((w, wi) => {
-    w.forEach((f, fi) => {
+  for (const [wi, w] of line.entries()) {
+    for (const [fi, f] of w.entries()) {
       const last = merged.at(-1);
       const space = wi > 0 && fi === 0 ? ' ' : '';
       if (last && last.link === f.link) {
         last.text += space + f.text;
-        return;
+        continue;
       }
       if (space && last && last.link === null) {
         last.text += space;
         merged.push({ ...f });
-        return;
+        continue;
       }
       if (space) merged.push({ text: space, link: null });
       merged.push({ ...f });
-    });
-  });
+    }
+  }
+  const segments: Segment[] = [];
   let x = 0;
-  const segments = merged.map((f) => {
+  for (const f of merged) {
     const w = measured(f.text, size, { weight });
-    const s = { ...f, x, w };
+    segments.push({ ...f, x, w });
     x += w;
-    return s;
-  });
+  }
   return { segments, w: x };
 }
 
@@ -150,38 +150,38 @@ function set(
   }
 ) {
   const ids = new Map<number, number>();
-  return lines
-    .map((l, i) => {
-      const cy = o.y + o.line * (i + 0.5),
-        left = o.align === 'middle' ? o.x - l.w / 2 : o.x;
-      return l.segments
-        .map((s) => {
-          const text = label(left + s.x, cy, s.text, o.size, {
-            anchor: 'start',
-            weight: o.weight,
-          });
-          if (s.link === null) return text;
-          const run = o.runs[s.link];
-          let id = ids.get(s.link);
-          if (id === undefined) {
-            id = o.links.next++;
-            ids.set(s.link, id);
-            o.links.runs[id] = run;
-          }
-          const under = cy + o.size * 0.56,
-            lead = s.text.length - s.text.trimStart().length,
-            skip = lead > 0 ? measured(' ', o.size, { weight: o.weight }) : 0;
-          return (
-            `<g class="link" data-link="${id}" data-guide="link">` +
-            `<rect x="${r2(left + s.x)}" y="${r2(cy - HIT / 2)}" width="${r2(s.w)}" height="${HIT}" fill="transparent"/>` +
-            text +
-            `<path class="under" d="M${r2(left + s.x + skip)} ${r2(under)}H${r2(left + s.x + s.w)}" stroke="${INK.iron}" stroke-width="1.2" stroke-linecap="round"/>` +
-            '</g>'
-          );
-        })
-        .join('');
-    })
-    .join('');
+  let out = '';
+  for (const [i, l] of lines.entries()) {
+    const cy = o.y + o.line * (i + 0.5),
+      left = o.align === 'middle' ? o.x - l.w / 2 : o.x;
+    for (const s of l.segments) {
+      const text = label(left + s.x, cy, s.text, o.size, {
+        anchor: 'start',
+        weight: o.weight,
+      });
+      if (s.link === null) {
+        out += text;
+        continue;
+      }
+      const run = o.runs[s.link];
+      let id = ids.get(s.link);
+      if (id === undefined) {
+        id = o.links.next++;
+        ids.set(s.link, id);
+        o.links.runs[id] = run;
+      }
+      const under = cy + o.size * 0.56,
+        lead = s.text.length - s.text.trimStart().length,
+        skip = lead > 0 ? measured(' ', o.size, { weight: o.weight }) : 0;
+      out +=
+        `<g class="link" data-link="${id}" data-guide="link">` +
+        `<rect x="${r2(left + s.x)}" y="${r2(cy - HIT / 2)}" width="${r2(s.w)}" height="${HIT}" fill="transparent"/>` +
+        text +
+        `<path class="under" d="M${r2(left + s.x + skip)} ${r2(under)}H${r2(left + s.x + s.w)}" stroke="${INK.iron}" stroke-width="1.2" stroke-linecap="round"/>` +
+        '</g>';
+    }
+  }
+  return out;
 }
 
 function newsprint() {
@@ -336,7 +336,7 @@ function raceEdition(v: PaperView, links: Links) {
     open = v.workshop ? COLUMN.count - 1 : COLUMN.count,
     columns: PaperHeadline[][] = Array.from({ length: COLUMN.count }, () => []);
   rest.forEach((h, n) => columns[n % open].push(h));
-  columns.forEach((stories, c) => {
+  for (const [c, stories] of columns.entries()) {
     const x = PAGE.pad + c * (colW + COLUMN.gap);
     if (c > 0)
       s += `<path d="M${r2(x - COLUMN.gap / 2)} ${r2(y)}V${bottom}" stroke="${INK.iron}" stroke-width=".5" opacity=".6"/>`;
@@ -347,7 +347,7 @@ function raceEdition(v: PaperView, links: Links) {
       stories.length > 0
         ? (room - (shop ? STRIP.h + COLUMN.after : 0)) / stories.length
         : 0;
-    stories.forEach((story, k) => {
+    for (const [k, story] of stories.entries()) {
       const lines = wrapped(story.runs, COLUMN.size, 700, colW);
       const top = at;
       s +=
@@ -369,7 +369,7 @@ function raceEdition(v: PaperView, links: Links) {
       );
       s += greyed(x, at, colW, Math.min(rows, 6), c * 3 + k) + '</g>';
       at = top + share;
-    });
+    }
     if (shop) {
       const top = stories.length === 0 ? y : at;
       s += `<g class="printed" style="--i:${i++}"><g data-guide="workshop">${strip(shop, x, top, colW)}</g>`;
@@ -379,7 +379,7 @@ function raceEdition(v: PaperView, links: Links) {
     } else if (stories.length === 0) {
       s += `<g class="printed" style="--i:${i++}">${greyed(x, y, colW, Math.floor(room / COLUMN.grey), c)}</g>`;
     }
-  });
+  }
   return s;
 }
 

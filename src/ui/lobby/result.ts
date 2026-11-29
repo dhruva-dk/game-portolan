@@ -122,17 +122,17 @@ function raceTimes(v: ResultView) {
     (_, i) => dealt.after + dealt.ms + place.after + i * place.stagger
   );
   const placed = Math.max(...placeAt) + place.ms + place.stamp * 0.5;
-  let punchAt = placed + punch.after;
-  const punches = v.ships.map((ship) => {
-    const at = punchAt;
-    punchAt += ship.sinkings * punch.ms;
-    return at;
-  });
+  const ends = v.ships.reduce<number[]>(
+    (at, ship) => [...at, at[at.length - 1] + ship.sinkings * punch.ms],
+    [placed + punch.after]
+  );
+  const punches = ends.slice(0, -1),
+    punched = ends[ends.length - 1];
   const strikeAt = v.ships.map(
-    (_, i) => punchAt + strike.after + i * strike.stagger
+    (_, i) => punched + strike.after + i * strike.stagger
   );
   const shareAt =
-    punchAt + strike.after + v.ships.length * strike.stagger + share.after;
+    punched + strike.after + v.ships.length * strike.stagger + share.after;
   const podiumAt = [2, 1, 0].map(
     (_, i) => shareAt + share.ms * 0.5 + podium.after + i * podium.stagger
   );
@@ -230,9 +230,9 @@ function podium(v: ResultView, t: ReturnType<typeof raceTimes>) {
   const slots = [1, 0, 2];
   let blocks = '',
     names = '';
-  slots.forEach((rank) => {
+  for (const rank of slots) {
     const mark = v.podium[rank];
-    if (!mark) return;
+    if (!mark) continue;
     const cx =
         PODIUM.cx +
         (rank === 0 ? 0 : rank === 1 ? -1 : 1) * (PODIUM.w + PODIUM.gap),
@@ -255,7 +255,7 @@ function podium(v: ResultView, t: ReturnType<typeof raceTimes>) {
       teamEmblem(mark, cx, top - size / 2 - 3, size) +
       '</g>';
     names += `<g class="appear" style="${delay(at + MOTION.ranked.podium.ms * MOTION.ranked.podium.named)}">${label(cx, PODIUM.name, mark.name, squeezed(mark.name, PODIUM.w), { weight: mark.yours ? 700 : 600 })}</g>`;
-  });
+  }
   const left = PODIUM.cx - 1.5 * PODIUM.w - PODIUM.gap - 4,
     right = PODIUM.cx + 1.5 * PODIUM.w + PODIUM.gap + 4,
     tall = PODIUM.heights[0] + PODIUM.emblems[0] + 12;
@@ -280,7 +280,7 @@ function raceArt(v: ResultView): Timed {
   const t = raceTimes(v),
     { place, punch, share } = MOTION.ranked;
   let art = sheet(0, 0, RACE.w, RACE.h, { seed: 53 });
-  v.ships.forEach((ship, i) => (art += shipRow(ship, i, v.of, t)));
+  for (const [i, ship] of v.ships.entries()) art += shipRow(ship, i, v.of, t);
   art += lower(t) + podium(v, t) + points(v, t);
   const counts: Count[] = [
     ...v.ships.map((ship, i) =>
@@ -364,7 +364,7 @@ function ledgerArt(v: MoneyView): Timed {
     h = ledgerHeight(v),
     { row } = MOTION.ledger;
   let art = sheet(0, 0, LEDGER.w, h, { seed: 61 });
-  v.rows.forEach((r, i) => {
+  for (const [i, r] of v.rows.entries()) {
     const cy = LEDGER.top + LEDGER.row * (i + 0.5),
       negative = r.amount < 0;
     art +=
@@ -382,7 +382,7 @@ function ledgerArt(v: MoneyView): Timed {
       '</g>';
     if (r.mark.kind === 'sponsor')
       art += `<g class="sealed-in" data-guide="${r.mark.met ? 'met' : 'missed'}" style="${delay(t.countAt[i] + row.count)}">${glyph(r.mark.met ? 'tick' : 'cross', LEDGER.seal, cy, 22, { ink: r.mark.met ? 'green' : 'rubric' })}</g>`;
-  });
+  }
   const ruleY = LEDGER.top + LEDGER.row * v.rows.length + FOOT.rule,
     totalY = ruleY + FOOT.total * 0.62,
     balanceY = ruleY + FOOT.total + FOOT.line * 0.62,
