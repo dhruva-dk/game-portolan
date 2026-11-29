@@ -242,9 +242,6 @@ test("each kind's report is its own: unlike the others in length and in where it
     length: length(x),
     bright: bright(x),
   }));
-  console.log(
-    `# ${rows.map((r) => `${r.kind} ${r.length.toFixed(2)} s, ${(100 * r.bright).toFixed(0)}% bright`).join('; ')}`
-  );
   const by = Object.fromEntries(rows.map((r) => [r.kind, r]));
   assert.ok(by.repeater.length < 0.5 * by.cannon.length, 'the repeater short');
   assert.ok(by.mortar.length > by.cannon.length, 'the mortar longest');

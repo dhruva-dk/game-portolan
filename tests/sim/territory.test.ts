@@ -136,7 +136,6 @@ test('the cells: 6·N² of them, neighbors across every face edge returning, the
     assert.equal(wrapped(f, -1, 7), neighbor(f * N * N + 7 * N, 0));
     assert.equal(wrapped(f, 5, N), neighbor(f * N * N + (N - 1) * N + 5, 3));
   }
-  console.log(`cells: ${CELLS}, largest diagonal ${DIAGONAL.toFixed(2)} m`);
 });
 
 const CIRCLES: [string, number, Vec3][] = [
@@ -166,10 +165,6 @@ for (const [label, deg, pole] of CIRCLES) {
       2 * Math.PI * R * R * (1 - Math.cos(theta)) + patchOutsideCap(theta);
     const measured = t.share(0) * PLANET,
       err = measured - expected;
-    console.log(
-      `${label}: ${measured.toFixed(0)} m², expected ${expected.toFixed(0)} (error ${((100 * err) / expected).toFixed(3)}%),` +
-        ` allowed [${(-rim).toFixed(0)}, ${most.toFixed(0)}]`
-    );
     assert.ok(err >= -rim && err <= most, `error ${err.toFixed(0)} m²`);
   });
 }
@@ -319,9 +314,7 @@ function wander(seed: number, steps: number, ships = 80) {
   }
   t.begin(at, 0);
   const turn = new Float64Array(ships);
-  let worst = 0,
-    total = 0,
-    claims = 0;
+  let claims = 0;
   for (let k = 0; k < steps; k++) {
     const moves: Move[] = at.map((p, i) => {
       if (rand() < 1 / 60) turn[i] = (rand() * 2 - 1) * 0.42;
@@ -337,15 +330,11 @@ function wander(seed: number, steps: number, ships = 80) {
       heading[i] = normalize(add(h, to, -dot(h, to)));
       return { id: i, from: p, to };
     });
-    const t0 = performance.now();
     const o = t.step(moves, k / 30, WHOLE);
-    const ms = performance.now() - t0;
-    worst = Math.max(worst, ms);
-    total += ms;
     claims += o.claimed.length;
     moves.forEach((m, i) => (at[i] = m.to));
   }
-  return { t, worst, mean: total / steps, claims };
+  return { t, claims };
 }
 
 test('determinism: the same moves give the same grid, to the bit', () => {
@@ -357,10 +346,6 @@ test('determinism: the same moves give the same grid, to the bit', () => {
     b.t.changes().map((c) => [c.seq, c.kind])
   );
   assert.ok(a.claims > 0, `claims ${a.claims}`);
-  console.log(
-    `80 ships, 60 s: ${a.claims} loops closed;` +
-      ` a step ${a.mean.toFixed(3)} ms on average, ${a.worst.toFixed(2)} ms at worst`
-  );
 });
 
 test('the worst loop to close (half the planet) takes half the planet', () => {

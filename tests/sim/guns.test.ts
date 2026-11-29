@@ -99,14 +99,6 @@ function ttk(kind: GunKind, shield: number) {
 
 test('each gun sinks a ship at its best range in a band: 1–5 s against its hull, 2.5–10 s against hull and shield', () => {
   const rows = KINDS.map((k) => [k, ttk(k, 0), ttk(k, 100)] as const);
-  console.log(
-    rows
-      .map(
-        ([k, a, b]) =>
-          `${k.padEnd(9)} ${BEST[k]} m  100: ${a.toFixed(2)} s  100+100: ${b.toFixed(2)} s`
-      )
-      .join('\n')
-  );
   for (const [k, hull, both] of rows) {
     assert.ok(
       hull >= 0.9 && hull <= 5,

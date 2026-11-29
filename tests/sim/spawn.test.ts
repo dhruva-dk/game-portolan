@@ -89,9 +89,6 @@ test("the berths spread over all the open water: no two within a few ships' leng
   for (const n of [20, 50, FLEET_SIZE.most, 100]) {
     const least = closest(berths(water, 7, n, depth)),
       even = Math.sqrt((2 * 4 * Math.PI * R * R * open) / (Math.sqrt(3) * n));
-    console.log(
-      `# ${n} ships: ${least.toFixed(0)} m apart at least, of an even ${even.toFixed(0)}`
-    );
     assert.ok(
       least > 2.5 * SHIP.length,
       `${n} ships: two only ${least.toFixed(0)} m apart`

@@ -139,12 +139,7 @@ test("an armed bot holds off at its gun's range and shoots a steady ship, rather
       { course: null, throttle: 0.4 }
     );
     const later = r.ranges.slice(Math.round(10 / STEP));
-    const near = Math.min(...later),
-      far = Math.max(...later);
-    console.log(
-      `# seed ${seed}: ${r.fired.length} shots, ${r.strikes} hits,` +
-        ` range ${near.toFixed(0)}–${far.toFixed(0)} m, ${r.blows} rams`
-    );
+    const near = Math.min(...later);
     assert.equal(r.blows, 0, `${seed}: rammed`);
     assert.ok(near > 20, `${seed}: closed to ${near.toFixed(0)} m`);
     assert.ok(r.fired.length >= 6, `${seed}: ${r.fired.length} shots`);
@@ -210,9 +205,6 @@ test('early in a match a mild armed bot keeps out of a fight it would take up la
       );
     const early = fights(0),
       late = fights(7);
-    console.log(
-      `# seed ${seed}: ${early.fired.length} shots early, ${late.fired.length} late`
-    );
     assert.equal(early.fired.length, 0, `${seed}: fired early`);
     assert.ok(late.fired.length > 0, `${seed}: never fired late`);
   }
@@ -228,7 +220,6 @@ test('holding back, it still fires back at a ship close by that is shooting it',
       { storm: stormIn(0), fire: true, stats: MILD }
     );
     const back = r.fired.filter((f) => f.id === 0).length;
-    console.log(`# seed ${seed}: ${back} shots back`);
     assert.ok(back > 0, `${seed}: never fired back`);
   }
 });
@@ -260,8 +251,5 @@ test("a green bot's balls spread wider than a sharp one's, and hit less", () => 
   };
   const g = share(green),
     s = share(sharp);
-  console.log(
-    `# balls striking a steady ship 150 m off in 15 s: green ${(100 * g).toFixed(0)}%, sharp ${(100 * s).toFixed(0)}%`
-  );
   assert.ok(g < s - 0.15, `green ${g}, sharp ${s}`);
 });

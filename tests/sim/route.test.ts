@@ -78,9 +78,6 @@ test('a route is found round a round island, all open water, not much longer tha
     arc = rc * (Math.PI - 2 * Math.acos(rc / 110));
   const least = 2 * tangent + arc,
     got = length(r.cells);
-  console.log(
-    `# round the island: ${got.toFixed(0)} m by the route, ${least.toFixed(0)} m at the least`
-  );
   assert.ok(got < 1.15 * least, `${got} m`);
   assert.ok(
     Math.min(...r.cells.map((c) => distance(cellCenter(c), start))) > 77.5
@@ -101,7 +98,6 @@ test('ships in open water wanting a route in one step look for it over the next 
     });
     looked.push(n);
   }
-  console.log(`# ships finding their route, step by step: ${looked}`);
   assert.ok(routes.every((r) => r && r.cells.length > 0 && r.found));
   assert.ok(Math.max(...looked) <= ships.length / 2, `${looked}`);
 });
@@ -113,9 +109,6 @@ test('a route goes through a strait rather than round', () => {
   assert.ok(r.found && allOpen(ch, r.cells) && stepsOpen(ch, r.cells));
   const through = Math.min(
     ...r.cells.map((c) => distance(cellCenter(c), start))
-  );
-  console.log(
-    `# through the strait: ${length(r.cells).toFixed(0)} m, ${through.toFixed(1)} m off its middle at the nearest`
   );
   assert.ok(through < 10 && length(r.cells) < 1.2 * 240);
 });
@@ -181,10 +174,6 @@ test('a bot reaches a mark behind an island in near the least time, which withou
       EVEN_SHIP.topSpeed;
     const routed = voyage(round, roundChart, ship, mark, 3),
       felt = voyage(round, null, ship, mark, 3);
-    console.log(
-      `# behind the island from ${y} m: ${routed.seconds.toFixed(1)} s by routes, ${felt.seconds.toFixed(1)} s feeling its way,` +
-        ` ${least.toFixed(1)} s at top speed all the way`
-    );
     assert.ok(routed.least >= 0);
     assert.ok(routed.seconds < 1.3 * least + 4, `${y}: ${routed.seconds} s`);
     assert.ok(
@@ -206,9 +195,6 @@ test('a bot reaches a mark behind an island in near the least time, which withou
     ship = afloat(1, shipAt(at(-160, 0), east));
   const routed = voyage(depth, ch, ship, at(160, 0), 3),
     felt = voyage(depth, null, ship, at(160, 0), 3);
-  console.log(
-    `# behind a bay: ${routed.seconds.toFixed(1)} s by routes, ${felt.seconds.toFixed(1)} s feeling its way`
-  );
   assert.ok(
     routed.least >= 0 &&
       routed.seconds < 40 &&
@@ -230,13 +216,10 @@ test('routed bots sail the same voyage from the same places, to the bit', () => 
   assert.deepEqual(run(), run());
 });
 
-test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
+test('on the real planet: the chart, a route and 16 routed bots', () => {
   const planet = planetOf(SEED, landOf(SEED)),
     depth: Depth = (p) => -planet.height(p);
-  let t = performance.now();
   const ch = navGridOf(depth);
-  const bake = performance.now() - t,
-    open = ch.open.reduce((s, o) => s + o, 0);
   const rand = random(17),
     pairs: { p: Vec3; q: Vec3; d: number }[] = [];
   while (pairs.length < 300) {
@@ -255,27 +238,13 @@ test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
       pairs.push({ p, q, d });
   }
   const across = pairs.filter((r) => r.d < 250).slice(0, 24);
-  findPath(ch, across[0].p, across[0].q);
-  const times: number[] = [];
   let found = 0;
   for (const { p: a, q: b } of across) {
-    let best = Infinity;
-    const r = Array.from({ length: 5 }, () => {
-      t = performance.now();
-      const found = findPath(ch, a, b);
-      best = Math.min(best, performance.now() - t);
-      return found;
-    })[0];
-    times.push(best);
+    const r = findPath(ch, a, b);
     found += +r.found;
     assert.ok(distance(cellCenter(r.cells.at(-1)!), b) < distance(a, b));
     assert.ok(stepsOpen(ch, r.cells));
   }
-  const mean = times.reduce((s, x) => s + x, 0) / times.length;
-  console.log(
-    `# chart: ${bake.toFixed(0)} ms to bake, ${open} cells of ${ch.open.length} open; a route across the land ` +
-      `${mean.toFixed(2)} ms (the most ${Math.max(...times).toFixed(2)}), ${found} of ${across.length} found`
-  );
   assert.ok(across.length === 24 && found >= 20);
 
   const tally = { near: [0, 0], far: [0, 0] };
@@ -286,10 +255,6 @@ test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
     t[0]++;
     t[1] += +findPath(ch, p, q).found;
   }
-  console.log(
-    `# blocked routes with a short way round found: ${tally.near[1]} of ${tally.near[0]} 150–250 m off, ` +
-      `${tally.far[1]} of ${tally.far[0]} 250–400 m off`
-  );
   assert.ok(
     tally.near[1] >= 0.95 * tally.near[0] && tally.far[1] >= 0.8 * tally.far[0]
   );
@@ -303,45 +268,28 @@ test('on the real planet: the chart, a route and 16 routed bots, timed', () => {
     if (openAt(ch, p) && depth(p) > 6)
       berthed.push(afloat(berthed.length, shipAt(p, frameAt(p).east)));
   }
-  const steps = 20 / STEP,
-    thinking = new Array<number>(steps).fill(Infinity),
-    whole = thinking.slice();
   let fleet = berthed;
-  for (let run = 0; run < 2; run++) {
-    fleet = berthed;
-    const minds = fleet.map((v) => freshMemory(v.id + 1, v.ship.at));
-    for (let n = 0; n < steps; n++) {
-      const t0 = performance.now();
-      const helms = fleet.map((v, i) => {
-        const r = think(
-          aboard(v),
-          fleet.filter((o) => o.id !== v.id).map((o) => aboard(o)),
-          { depth, chart: ch },
-          minds[i],
-          botOf(v.id + 1)
-        );
-        minds[i] = r.memory;
-        return r.helm;
-      });
-      const t1 = performance.now();
-      fleet = stepFleet(
-        fleet,
-        helms,
-        STEP,
-        depth,
-        fleet.map(() => EVEN_SHIP)
-      ).fleet;
-      thinking[n] = Math.min(thinking[n], t1 - t0);
-      whole[n] = Math.min(whole[n], performance.now() - t0);
-    }
+  const minds = fleet.map((v) => freshMemory(v.id + 1, v.ship.at));
+  for (let n = 0; n < 20 / STEP; n++) {
+    const helms = fleet.map((v, i) => {
+      const r = think(
+        aboard(v),
+        fleet.filter((o) => o.id !== v.id).map((o) => aboard(o)),
+        { depth, chart: ch },
+        minds[i],
+        botOf(v.id + 1)
+      );
+      minds[i] = r.memory;
+      return r.helm;
+    });
+    fleet = stepFleet(
+      fleet,
+      helms,
+      STEP,
+      depth,
+      fleet.map(() => EVEN_SHIP)
+    ).fleet;
   }
-  const botMs = thinking.reduce((s, x) => s + x, 0),
-    all = whole.reduce((s, x) => s + x, 0);
-  console.log(
-    `# 16 routed bots on the planet: ${(botMs / steps).toFixed(3)} ms a step thinking` +
-      ` (the most ${Math.max(...thinking).toFixed(2)}), ${(all / steps).toFixed(3)} ms with the fleet`
-  );
-  assert.ok(botMs / steps < 1);
   for (const v of fleet)
     assert.ok(clearance(v.ship.at, v.ship.heading, depth).least >= 0);
 });

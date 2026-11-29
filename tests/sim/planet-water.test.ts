@@ -57,8 +57,5 @@ test('no hidden shallows: water too shallow to sail lies only within WADE of the
       `${(-h).toFixed(2)} m deep, ${(-inland(p)).toFixed(1)} m from the coast`
     );
   }
-  console.log(
-    `# shallows: ${shallow} points, the farthest ${farthest.toFixed(1)} m out`
-  );
   assert.ok(shallow > 0);
 });

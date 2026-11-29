@@ -102,9 +102,6 @@ test('the one place the bearing is undefined is on land, far in from the coast a
   assert.ok(distance(pole, planet.heart) < 1e-9);
   locate(pole, at);
   const inland = -between(land.shore, at);
-  console.log(
-    `# the sun's undefined point: ${inland.toFixed(0)} m in from the coast, ${planet.height(pole).toFixed(1)} m up`
-  );
   assert.ok(
     planet.height(pole) > 0 && inland > 40,
     `${planet.height(pole)} m up, ${inland} m in`

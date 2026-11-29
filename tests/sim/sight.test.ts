@@ -119,10 +119,6 @@ test("looked for only near the land's rises, a sight meets what it met looking a
     sights++;
     if (whole !== null && length(pointOn(s, whole)) - R > 0.01) met++;
   }
-  console.log(
-    `# a sight: ${(all / sights).toFixed(0)} heights read looking all along it, ${(fewer / sights).toFixed(1)} ` +
-      `near the rises; ${met} met land, ${none} read none`
-  );
   assert.ok(met > 50 && none > 5, `${met} met land, ${none} read no height`);
   assert.ok(
     fewer < all / 2.5,

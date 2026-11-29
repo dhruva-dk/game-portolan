@@ -141,9 +141,6 @@ test('bakeFaces: the nodes are height() at faceDir, and the faces agree along th
   assert.equal(counts.filter((c) => c === 3).length, 8);
   for (const v of byDirection.values())
     seam = Math.max(seam, Math.max(...v) - Math.min(...v));
-  console.log(
-    `# the faces part along their edges by ${seam.toExponential(1)} m at most`
-  );
   assert.ok(seam < SEAM, `${seam} m`);
 });
 

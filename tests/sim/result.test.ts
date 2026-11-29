@@ -189,10 +189,6 @@ const WATCHED = SMALL.map(watched);
 
 test('the result of small matches: places in their order, the samples, afloat at phase four, credit for the storm, seconds', () => {
   for (const w of WATCHED) sound(w);
-  const storms = WATCHED.flatMap((w) => w.storms);
-  console.log(
-    `# ${storms.length} storm sinkings, ${storms.filter((k) => k.credit !== null).length} credited; ${WATCHED.filter((w) => w.sampled.length >= MATCH_END.afloatAt).length} of ${WATCHED.length} matches to phase four`
-  );
 });
 
 test('the same setup gives the same result and hash; any field of the result changes the hash', () => {
@@ -329,7 +325,4 @@ test('a match always ends: where nobody can sink anybody, 180 s after the last p
 test('a full race of 80 ships: its result is sound', () => {
   const w = watched(setupOf(51));
   sound(w);
-  console.log(
-    `# ${w.result.seconds.toFixed(1)} s, ${w.storms.length} storm sinkings (${w.storms.filter((k) => k.credit !== null).length} credited), ${w.sampled.length} samples taken`
-  );
 });

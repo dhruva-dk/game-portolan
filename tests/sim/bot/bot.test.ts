@@ -151,9 +151,6 @@ test('a bot never grounds nor lies pinned on a shore over a long voyage round th
         last = s.at;
       }
     );
-    console.log(
-      `# seed ${seed}: ${pinned.toFixed(1)} s pinned, ${made.toFixed(0)} m made, least ${least.toFixed(2)} m under it`
-    );
     assert.ok(least >= 0, `${seed}: ${least} m under its keel`);
     assert.ok(pinned < 10, `${seed}: ${pinned.toFixed(1)} s pinned`);
     assert.ok(
@@ -241,9 +238,6 @@ test('a bot answering a ram takes less of it than a ship holding its course', ()
         sail([rammer, victim], [null, null], 20, deep, chase).blows
       );
     }
-  console.log(
-    `# ram damage taken: answering ${answered.toFixed(0)}, holding course ${holding.toFixed(0)}`
-  );
   assert.ok(
     holding > 0 && answered < 0.75 * holding,
     `answering ${answered.toFixed(0)}, holding ${holding.toFixed(0)}`
@@ -254,16 +248,11 @@ test('16 bots for five minutes keep clear of the shores', () => {
   const fleet = Array.from({ length: 16 }, (_, k) =>
     placed(k, k * 0.39, 30 + 12 * k, k * 1.3)
   );
-  const t0 = performance.now();
   const r = sail(
     fleet,
     fleet.map((_, k) => 100 + k),
     300,
     shores
-  );
-  const ms = (performance.now() - t0) / (300 / STEP);
-  console.log(
-    `# 16 bots: ${ms.toFixed(3)} ms a step (bots and fleet), ${r.blows.length} rams in 5 min`
   );
   for (const v of r.fleet)
     assert.ok(clearance(v.ship.at, v.ship.heading, shores).least >= 0);
@@ -325,10 +314,6 @@ test('a bot outside the next cap makes for it in time, and is never caught outsi
       stats
     );
     const inside = toEdge(r.fleet[0].ship.at, storm(100).next);
-    console.log(
-      `# seed ${seed} (Stormcraft ${stats.stormcraft}, Helm ${stats.helm}):` +
-        ` ${inside.toFixed(0)} m inside, never less than ${worst.toFixed(0)} m inside the closing cap`
-    );
     assert.ok(worst > 0, `${seed}: caught ${(-worst).toFixed(0)} m outside`);
     assert.ok(
       inside > 0,

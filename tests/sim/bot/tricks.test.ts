@@ -117,10 +117,6 @@ test('a bot leads its shots from Gunnery 8; below, every shot goes where its tar
   };
   const green = offsets(below('lead')),
     sharp = offsets(at('lead'));
-  const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
-  console.log(
-    `# shots off the target's place now, in radians: Gunnery ${below('lead')} ${green.length} shots, mean ${mean(green).toFixed(3)}; Gunnery ${at('lead')} ${sharp.length} shots, mean ${mean(sharp).toFixed(3)}`
-  );
   assert.ok(green.length > 0 && sharp.length > 0);
   for (const x of green) assert.ok(Math.abs(x) < 0.01, `${x}`);
   for (const x of sharp) assert.ok(x > 0.02, `${x}`);
@@ -156,9 +152,6 @@ test('a bot holding back returns fire beyond 90 m from Lookout 10, never below i
   };
   const deaf = back(below('returnFire')),
     keen = back(at('returnFire'));
-  console.log(
-    `# shots back, holding back, beyond 90 m: Lookout ${below('returnFire')} ${deaf}, Lookout ${at('returnFire')} ${keen}`
-  );
   assert.equal(deaf, 0);
   assert.ok(keen > 0);
 });
@@ -208,9 +201,6 @@ test('a bot under fire dodges on Gust from Helm 12, never below it', () => {
     );
   const stiff = dodges(below('dodge')),
     deft = dodges(at('dodge'));
-  console.log(
-    `# steps on Gust under fire: Helm ${below('dodge')} ${stiff}, Helm ${at('dodge')} ${deft}`
-  );
   assert.equal(stiff, 0);
   assert.ok(deft > 0);
 });
@@ -259,9 +249,6 @@ test('a bot outruns the storm on Gust from Stormcraft 10, never below it', () =>
     );
   const slow = runs(below('outrun')),
     canny = runs(at('outrun'));
-  console.log(
-    `# steps on Gust before the storm: Stormcraft ${below('outrun')} ${slow}, Stormcraft ${at('outrun')} ${canny}`
-  );
   assert.equal(slow, 0);
   assert.ok(canny > 0);
 });
@@ -287,9 +274,6 @@ test('a bot sets out on loops to claim sea from Territory 8; below, it never doe
   };
   const meek = claims(below('loops')),
     greedy = claims(at('loops'));
-  console.log(
-    `# steps claiming: Territory ${below('loops')} ${meek}, Territory ${at('loops')} ${greedy}`
-  );
   assert.equal(meek, 0);
   assert.ok(greedy > 0);
 });
@@ -341,9 +325,6 @@ test('a bot uses a heal while under fire from Nerve 12, never below it', () => {
   };
   const timid = heals(below('healUnderFire')),
     bold = heals(at('healUnderFire'));
-  console.log(
-    `# heals begun under fire: Nerve ${below('healUnderFire')} ${timid}, Nerve ${at('healUnderFire')} ${bold}`
-  );
   assert.equal(timid, 0);
   assert.ok(bold > 0);
 });

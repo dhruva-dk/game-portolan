@@ -44,7 +44,6 @@ test('Gunnery 20 lands a larger share of its shots than Gunnery 1', () => {
         landed += s.shotsLanded;
       }
     }
-    console.log(`# Gunnery ${level}: ${landed} of ${fired} shots land`);
     assert.ok(fired > 0, `Gunnery ${level} never fired`);
     return landed / fired;
   };
@@ -59,7 +58,6 @@ test('Nerve 20 fights more than Nerve 1: it fires more shots', () => {
       sail(crowded(smallSea(seed, () => stats, { storm: fighting })), 40)
     ).reduce((n, s) => n + s.shotsFired, 0)
   );
-  console.log(`# shots fired: Nerve 20 ${r.best}, Nerve 1 ${r.worst}`);
   assert.ok(r.best > r.worst, JSON.stringify(r));
 });
 
@@ -71,9 +69,6 @@ test('Territory 20 holds more sea than Territory 1', () => {
     );
     return fleet(m).reduce((n, _, id) => n + m.view.share(id), 0);
   });
-  console.log(
-    `# sea held: Territory 20 ${r.best.toFixed(4)}, Territory 1 ${r.worst.toFixed(4)}`
-  );
   assert.ok(r.best > r.worst, JSON.stringify(r));
 });
 
@@ -88,9 +83,6 @@ test('Lookout 20 notices ships from farther than Lookout 1: spread out, it is so
         15
       )
     ).reduce((n, s) => n + s.shotsFired, 0)
-  );
-  console.log(
-    `# shots fired in 15 s: Lookout 20 ${r.best}, Lookout 1 ${r.worst}`
   );
   assert.ok(r.best > r.worst, JSON.stringify(r));
 });
@@ -130,9 +122,6 @@ test('Stormcraft 20 takes less storm damage than Stormcraft 1', () => {
     );
     return taken;
   });
-  console.log(
-    `# storm damage: Stormcraft 20 ${r.best.toFixed(0)}, Stormcraft 1 ${r.worst.toFixed(0)}`
-  );
   assert.ok(r.best < r.worst, JSON.stringify(r));
 });
 
@@ -165,8 +154,5 @@ test('Helm 20 takes less from a ship that rams it than Helm 1', () => {
     }
     return taken;
   });
-  console.log(
-    `# ram damage taken: Helm 20 ${r.best.toFixed(0)}, Helm 1 ${r.worst.toFixed(0)}`
-  );
   assert.ok(r.worst > 0 && r.best < r.worst, JSON.stringify(r));
 });
