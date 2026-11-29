@@ -1,5 +1,6 @@
 import type { Screen } from '../play/status.ts';
-import type { Paused } from '../ui/sea/pause.ts';
+
+export type Paused = 'playing' | 'paused' | 'settings';
 
 export type SeaPhase = 'sailing' | 'sunk' | 'watching' | 'settling' | 'over';
 

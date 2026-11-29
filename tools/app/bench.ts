@@ -95,7 +95,9 @@ export function bench(
     s.world.coasts,
     s.world.land.stats.summit
   );
-  const globe = createGlobe(shores.coasts);
+  const globe = createGlobe(shores.coasts, {
+    closed: () => send({ type: 'CloseMap' }),
+  });
   let said: Line[] = [],
     seen: readonly string[] = [],
     state = startRace();
@@ -108,7 +110,7 @@ export function bench(
     Object.assign(status, game.status(viewport().w, viewport().h), game.kit(), {
       bubble: guide.showing,
     });
-  const map = () => globe.show(hudState());
+  const map = () => send({ type: 'Map' });
   const seaFacts = createSeaFacts();
   const hud = createHud(layer, shores, {
     heal: input.heal,
@@ -140,6 +142,8 @@ export function bench(
     resume: () => send({ type: 'Resume', at: now() }),
     replay: () => send({ type: 'Replay', at: now() }),
     forfeit: () => send({ type: 'Forfeit' }),
+    settings: () => send({ type: 'Settings' }),
+    back: () => send({ type: 'Back' }),
   });
 
   function act(f: RaceEffect) {
@@ -147,7 +151,22 @@ export function bench(
       case 'openPause':
         if (f.tapped) audio.cue('tap');
         input.fire(false);
-        pause.open({ forfeit: f.forfeit });
+        if (f.shows) pause.open({ forfeit: f.forfeit });
+        return;
+      case 'closePause':
+        pause.close();
+        return;
+      case 'showSettings':
+        pause.settings();
+        return;
+      case 'hideSettings':
+        pause.back();
+        return;
+      case 'showMap':
+        globe.show(hudState());
+        return;
+      case 'closeMap':
+        globe.close();
         return;
       case 'replayGuide':
         guide.replay();
@@ -194,9 +213,9 @@ export function bench(
   }
 
   const screenOf = () =>
-    seaScreen(state.phase, { offered: state.offered, paused: pause.state });
+    seaScreen(state.phase, { offered: state.offered, paused: state.sheet });
   onPressed(layer, () =>
-    audio.tap(pause.state === 'playing' ? screenOf() : 'settings')
+    audio.tap(state.sheet === 'playing' ? screenOf() : 'settings')
   );
   onBeats(layer, (b) => audio.cue(b));
   const hearing: Hearing = {
@@ -279,7 +298,7 @@ export function bench(
       edge('sea.paused', paused);
       edge('sea.phase', state.phase);
       edge('sea.watched', referee.watched());
-      edge('sea.map', globe.open);
+      edge('sea.map', state.map);
       if (game.steering() && (hands.stick || hands.look.held))
         parts.steer(null);
       game.step(dt, hands);
@@ -288,12 +307,12 @@ export function bench(
       const scene = worn(game.snapshot(), damage);
       if (!covered) {
         guide.hear('sea', said, seen, hud.anchor);
-        hud.update(hudState(), scene.sea, scene.own, globe.open);
+        hud.update(hudState(), scene.sea, scene.own, state.map);
         globe.update(status);
       }
       hearing.scene = scene;
       hearing.screen = screenOf();
-      hearing.map = globe.open;
+      hearing.map = state.map;
       const kept = settings.get();
       audio.update(hearing, kept.sound * lerp(MOTION.paused.duck, 1, k), real);
       const lefty = forced ?? kept.leftHanded;

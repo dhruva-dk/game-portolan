@@ -72,7 +72,9 @@ export async function runRace(
     s.world.coasts,
     s.world.land.stats.summit
   );
-  const globe = createGlobe(shores.coasts);
+  const globe = createGlobe(shores.coasts, {
+    closed: () => send({ type: 'CloseMap' }),
+  });
   const seaFacts = createSeaFacts();
   const hudState = (bubble: HudState['bubble']): HudState => ({
     ...game.status(viewport().w, viewport().h),
@@ -99,7 +101,7 @@ export async function runRace(
       if (down) guide.acted('fire');
     },
     aim: input.aim,
-    map: () => globe.show(hudState(status.bubble)),
+    map: () => send({ type: 'Map' }),
     pause: () => send({ type: 'Pause', tapped: true }),
   });
   const guide = createGuide({ host: hud.host, mark: o.mark, linger: true });
@@ -126,6 +128,8 @@ export async function runRace(
     resume: () => send({ type: 'Resume', at: now() }),
     replay: () => send({ type: 'Replay', at: now() }),
     forfeit: () => send({ type: 'Forfeit' }),
+    settings: () => send({ type: 'Settings' }),
+    back: () => send({ type: 'Back' }),
   });
   const veil = createVeil();
 
@@ -140,7 +144,22 @@ export async function runRace(
       case 'openPause':
         if (f.tapped) audio.cue('tap');
         input.fire(false);
-        pause.open({ forfeit: f.forfeit });
+        if (f.shows) pause.open({ forfeit: f.forfeit });
+        return;
+      case 'closePause':
+        pause.close();
+        return;
+      case 'showSettings':
+        pause.settings();
+        return;
+      case 'hideSettings':
+        pause.back();
+        return;
+      case 'showMap':
+        globe.show(hudState(status.bubble));
+        return;
+      case 'closeMap':
+        globe.close();
         return;
       case 'replayGuide':
         guide.replay();
@@ -207,7 +226,7 @@ export async function runRace(
       paused: race.paused,
       steering: game.steering(),
       bubble: status.bubble,
-      map: globe.open,
+      map: race.map,
     }),
     true
   );
@@ -218,9 +237,9 @@ export async function runRace(
     map: false,
   };
   const screenOf = () =>
-    seaScreen(race.phase, { offered: race.offered, paused: pause.state });
+    seaScreen(race.phase, { offered: race.offered, paused: race.sheet });
   onPressed(layer, () =>
-    audio.tap(pause.state === 'playing' ? screenOf() : 'settings')
+    audio.tap(race.sheet === 'playing' ? screenOf() : 'settings')
   );
   onBeats(layer, (b) => audio.cue(b));
 
@@ -252,7 +271,7 @@ export async function runRace(
     edge('sea.paused', paused);
     edge('sea.phase', race.phase);
     edge('sea.watched', referee.watched());
-    edge('sea.map', globe.open);
+    edge('sea.map', race.map);
     game.step(dt, hands);
     const end = referee.update(dt);
     if (end) send({ type: 'Ended', end });
@@ -269,9 +288,9 @@ export async function runRace(
     guide.hear('sea', linesOf('sea', facts), o.seen(), hud.anchor);
     status = { ...reading, bubble: guide.showing };
     edge('sea.bubble', status.bubble);
-    hud.update(status, scene.sea, scene.own, globe.open);
+    hud.update(status, scene.sea, scene.own, race.map);
     globe.update(status);
-    hearing = { scene, status, screen: screenOf(), map: globe.open };
+    hearing = { scene, status, screen: screenOf(), map: race.map };
     const kept = settings.get();
     audio.update(hearing, kept.sound * lerp(MOTION.paused.duck, 1, k), real);
     if (kept.leftHanded !== left) hud.hand((left = kept.leftHanded));

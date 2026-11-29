@@ -22,8 +22,6 @@ import { word, type Word } from '../draw/word.ts';
 const PAUSE = { w: 312, h: 156, r: 29, cy: 66, words: 118 } as const;
 const FACE = { x: -12, y: -12, size: 36 } as const;
 
-export type Paused = 'playing' | 'paused' | 'settings';
-
 const SPOTS = [62, 156, 250] as const;
 const NARROW = (SPOTS[2] - SPOTS[1]) / 2;
 
@@ -62,7 +60,13 @@ function centered(parent: HTMLElement, w: number, h: number) {
 
 export function createPause(
   calls: SettingsCalls,
-  act: { resume(): void; forfeit(): void; replay(): void }
+  act: {
+    resume(): void;
+    forfeit(): void;
+    replay(): void;
+    settings(): void;
+    back(): void;
+  }
 ) {
   const el = screen(true);
   const dim = document.createElement('div');
@@ -96,11 +100,9 @@ export function createPause(
   );
   card.append(art);
 
-  const settings = createSettingsSheet(calls, undefined, () => back());
+  const settings = createSettingsSheet(calls, undefined, () => act.back());
   const sheetPiece = centered(el, settings.w, settings.h);
   sheetPiece.append(settings.el);
-
-  let state: Paused = 'playing';
 
   const forfeit = art.querySelector<SVGElement>('#forfeit'),
     pair = art.querySelector<SVGElement>('#pair'),
@@ -110,8 +112,6 @@ export function createPause(
   const disarm = () => forfeit?.classList.remove('armed');
 
   function open(o: { forfeit: boolean }) {
-    if (state !== 'playing') return;
-    state = 'paused';
     interrupt(el);
     disarm();
     forfeit?.toggleAttribute('hidden', !o.forfeit);
@@ -125,9 +125,7 @@ export function createPause(
     rise(sheetPiece, false, true);
     rise(card, true);
   }
-  function close(then: () => void) {
-    if (state === 'playing') return;
-    state = 'playing';
+  function close() {
     disarm();
     rise(card, false);
     rise(sheetPiece, false);
@@ -139,40 +137,33 @@ export function createPause(
       },
       { subtree: true }
     );
-    then();
-  }
-  function back() {
-    if (state !== 'settings') return;
-    state = 'paused';
-    rise(sheetPiece, false);
-    rise(card, true);
   }
 
   pressable(
     art.querySelector<SVGElement>('#resume'),
-    () => close(() => act.resume()),
+    () => act.resume(),
     'resume'
   );
   pressable(
     art.querySelector<SVGElement>('#settings'),
-    () => {
-      if (state !== 'paused') return;
-      state = 'settings';
+    () => act.settings(),
+    'settings'
+  );
+  twoTap(forfeit, () => act.forfeit(), 'forfeit');
+  pressable(face, () => act.replay(), 'guide');
+
+  return {
+    open,
+    close,
+    settings() {
       disarm();
       settings.show();
       rise(card, false);
       rise(sheetPiece, true);
     },
-    'settings'
-  );
-  twoTap(forfeit, () => close(() => act.forfeit()), 'forfeit');
-  pressable(face, () => close(() => act.replay()), 'guide');
-
-  return {
-    get state() {
-      return state;
+    back() {
+      rise(sheetPiece, false);
+      rise(card, true);
     },
-    open,
-    resume: () => close(() => act.resume()),
   };
 }

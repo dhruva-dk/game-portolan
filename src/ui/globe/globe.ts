@@ -392,7 +392,7 @@ export function createOrbit(
   };
 }
 
-export function createGlobe(coasts: readonly Coast[]) {
+export function createGlobe(coasts: readonly Coast[], o: { closed(): void }) {
   const root = screen(true);
   root.style.zIndex = '2';
   root.style.touchAction = 'none';
@@ -436,7 +436,7 @@ export function createGlobe(coasts: readonly Coast[]) {
       `<path d="${saltire}" stroke="${INK.iron}" stroke-width="3.4" stroke-linecap="round"/>` +
       `<path d="${saltire}" stroke="${CUT}" stroke-width=".8" stroke-linecap="round"/>`
   );
-  onTap(shut, () => close());
+  onTap(shut, () => o.closed());
 
   let state: GlobeState | null = null,
     read = '';
@@ -648,7 +648,7 @@ export function createGlobe(coasts: readonly Coast[]) {
   const orbit = createOrbit(root, {
     f: () => L.f,
     tap: (x, y) => {
-      if (off(x, y)) close();
+      if (off(x, y)) o.closed();
     },
   });
   const perRadian = () => L.f / (orbit.d - 1);
@@ -661,9 +661,6 @@ export function createGlobe(coasts: readonly Coast[]) {
   }
 
   return {
-    get open() {
-      return state !== null;
-    },
     show(s: GlobeState) {
       state = s;
       orbit.reset(s.at);
