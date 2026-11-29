@@ -8,16 +8,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --mode ${PORTOLAN_MODE:-production}",
     "ios": "npm run build && node tools/ios/cli.ts && cap run ios",
-    "demo": "tsc --noEmit && vite build --mode demo && node tools/ios/cli.ts && cap run ios",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && eslint src tests tools && prettier --log-level warn --check src tests tools capacitor.config.ts eslint.config.js",
     "test": "npm run check && node --test tests/*.test.ts",
     "format": "prettier --log-level warn --write src tests tools capacitor.config.ts eslint.config.js",
-    "sim": "node tools/sim/cli.ts",
-    "browser": "node tools/browser.ts",
-    "flows": "node tools/flows.ts",
-    "sounds": "node tools/sounds.ts"
+    "sim": "node tools/sim/cli.ts"
   },
   "dependencies": {
     "@capacitor/core": "8.6.0",
@@ -26,7 +22,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",
-    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+    "@types/node": "26.6.6",
     "@types/three": "0.187.0",
     "@webgpu/types": "0.1.74",
     "eslint": "10.15.0",

@@ -11,9 +11,11 @@ Requires Node 22.18 or newer.
 ```sh
 npm install
 npm run build   # type-check and build the web app into dist/ (npm run ios runs this for you.)
-npm test        # type-check, lint, format check and 995 unit tests (about 1 min)
+npm test        # type-check, lint, format check and the unit tests (under a minute)
 npm run dev     # play in a browser with WebGPU: Chrome, Edge or Safari 26
+npm run sim -- match --seed 1   # run a race headless and print its figures and hash
 PORTOLAN_TEAM=<team id> npm run ios   # install on a connected iPad (iPadOS 26); needs Xcode
+PORTOLAN_MODE=demo PORTOLAN_TEAM=<team id> npm run ios   # the same, with a staged career and race for showing the game
 ```
 
 `ios/` is generated, not committed: `tools/ios/cli.ts` runs `cap add ios` when

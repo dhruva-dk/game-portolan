@@ -1,4 +1,3 @@
-import comments from '@eslint-community/eslint-plugin-eslint-comments';
 import tseslint from 'typescript-eslint';
 
 const EXTENSIONS = [
@@ -124,20 +123,13 @@ const LAYERS = [
 ];
 
 export default [
-  { ignores: ['dist/**', 'ios/**', 'node_modules/**', 'public/**'] },
+  { ignores: ['dist/**', 'ios/**', 'node_modules/**'] },
   {
     files: ['**/*.ts'],
     languageOptions: { parser: tseslint.parser },
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
-    plugins: {
-      '@typescript-eslint': tseslint.plugin,
-      'eslint-comments': comments,
-    },
+    linterOptions: { noInlineConfig: true },
+    plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
-      'eslint-comments/require-description': [
-        'error',
-        { ignore: ['eslint-enable'] },
-      ],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/ban-ts-comment': [
         'error',

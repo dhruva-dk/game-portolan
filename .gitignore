@@ -1,13 +1,8 @@
 node_modules
 dist/
 .DS_Store
-.vercel
 .env*
-out/
 captures/
 .claude/*
 !.claude/settings.json
-public/scans/
-public/tex/**/*.astc
-.cache/
 /ios/
