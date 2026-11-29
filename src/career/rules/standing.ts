@@ -86,13 +86,13 @@ export function lineLeader(
 ): number | null {
   let leader: number | null = null;
   let best = -Infinity;
-  teams.forEach((designing, team) => {
+  for (const [team, designing] of teams.entries()) {
     const level = designOf(designing, line);
     if (level > best) {
       best = level;
       leader = team;
     } else if (level === best) leader = null;
-  });
+  }
   return leader;
 }
 

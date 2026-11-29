@@ -220,9 +220,8 @@ function sponsor({ state, team }: Deciding): Command | null {
   const worth = (index: number): number =>
     offers[index].fee + POLICY.sponsorBonusWeight * offers[index].bonus;
   let chosen = 0;
-  offers.forEach((_, index) => {
+  for (const index of offers.keys())
     if (worth(index) > worth(chosen)) chosen = index;
-  });
   return { type: 'SignSponsor', team, offer: chosen, slot };
 }
 

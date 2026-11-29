@@ -203,9 +203,15 @@ function staffMember(
   };
 }
 
+interface Ids {
+  next: number;
+}
+
+const issued = (ids: Ids): number => ids.next++;
+
 export function newCareer(options: CareerOptions): CareerState {
   const { seed } = options;
-  let nextPersonId = 0;
+  const ids: Ids = { next: 0 };
   const people: Person[] = [];
   const teams: Team[] = [yourTeam(options)];
   for (let index = 1; index < LEAGUE.teams; index++) {
@@ -225,8 +231,8 @@ export function newCareer(options: CareerOptions): CareerState {
       index,
       'livery'
     );
-    const ownerId = nextPersonId++;
-    const seats = perRole(() => nextPersonId++);
+    const ownerId = issued(ids);
+    const seats = perRole(() => issued(ids));
     for (const role of ROLES)
       people.push(staffMember(seed, seats[role], role, index));
     teams.push(rivalTeam(seed, index, { name, livery, ownerId, seats }));
@@ -237,7 +243,7 @@ export function newCareer(options: CareerOptions): CareerState {
   };
   for (const role of ROLES)
     for (let n = 0; n < HEADCOUNT.freeAgentsPerRole; n++)
-      people.push(generatePerson(seed, nextPersonId++, role, origin));
+      people.push(generatePerson(seed, issued(ids), role, origin));
   const standing = teams.map((_, index) =>
     index === 0 ? LEAGUE.teams : index
   );
@@ -249,7 +255,7 @@ export function newCareer(options: CareerOptions): CareerState {
     unread: false,
     teams,
     people,
-    nextPersonId,
+    nextPersonId: ids.next,
     points: teams.map(() => 0),
     bestPlace: teams.map(() => STANDING.noRaceYet),
     previousStanding: standing,
