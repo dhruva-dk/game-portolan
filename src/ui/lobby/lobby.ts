@@ -22,8 +22,8 @@ import { label, measured, word, type Word } from '../draw/word.ts';
 import { createOrb } from './planet-orb.ts';
 import type { LobbyCalls, ScreenName } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
-import { createRegions } from '../base/redraw.ts';
-import { tween } from '../base/timers.ts';
+import { now } from '../base/clock.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 import { trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
@@ -220,8 +220,118 @@ function raceSlip(view: LobbyView): Slip {
   };
 }
 
-export function createLobby(calls: LobbyCalls) {
-  const regions = createRegions();
+const cornerKey = (v: LobbyView, covered: boolean) =>
+  JSON.stringify([v.money, v.standing, v.race, covered]);
+
+export interface Counting {
+  readonly from: number;
+  readonly to: number;
+  readonly start: number;
+  readonly t: number;
+}
+
+export interface Lobbied {
+  readonly view: LobbyView | null;
+  readonly shows: number;
+  readonly covered: boolean;
+  readonly shown: number;
+  readonly red: boolean;
+  readonly next: string;
+  readonly corner: string;
+  readonly sail: string;
+  readonly count: Counting | null;
+  readonly frames: boolean;
+  readonly layouts: number;
+  readonly arrivals: number;
+}
+
+export type LobbyEvent =
+  | { readonly type: 'Show'; readonly view: LobbyView; readonly at: number }
+  | { readonly type: 'Arrive' }
+  | { readonly type: 'Cover'; readonly on: boolean };
+
+export const unlobbied: Lobbied = {
+  view: null,
+  shows: 0,
+  covered: false,
+  shown: 0,
+  red: false,
+  next: '',
+  corner: '',
+  sail: '',
+  count: null,
+  frames: false,
+  layouts: 0,
+  arrivals: 0,
+};
+
+const cornered = (s: Lobbied, corner: string): Lobbied =>
+  corner === s.corner ? s : { ...s, corner, red: s.shown < 0 };
+
+function lobbyShown(s: Lobbied, v: LobbyView, at: number): Lobbied {
+  const first = s.view === null,
+    before = s.view?.money.balance ?? v.money.balance,
+    shown = first ? v.money.balance : s.shown;
+  const drawn = cornered(
+    {
+      ...s,
+      view: v,
+      shows: s.shows + 1,
+      shown,
+      next: nextSlip(v).svg,
+      sail: JSON.stringify(v.sail),
+      layouts: s.layouts + 1,
+    },
+    cornerKey(v, s.covered)
+  );
+  if (first || before === v.money.balance) return drawn;
+  return {
+    ...drawn,
+    count: { from: shown, to: v.money.balance, start: at, t: 0 },
+    frames: true,
+  };
+}
+
+function counted(s: Lobbied, at: number): Lobbied {
+  const c = s.count;
+  if (!c) return s;
+  const ms = MOTION.number.ms,
+    t = ms > 0 ? Math.min(1, (at - c.start) / ms) : 1,
+    k = 1 - (1 - t) ** 3;
+  return {
+    ...s,
+    count: { ...c, t },
+    shown: Math.round(c.from + (c.to - c.from) * k),
+    frames: t < 1,
+  };
+}
+
+export function lobbied(s: Lobbied, e: LobbyEvent | Clocked): Lobbied {
+  switch (e.type) {
+    case 'Show':
+      return lobbyShown(s, e.view, e.at);
+    case 'Arrive':
+      return s.shown >= 0 ? s : { ...s, arrivals: s.arrivals + 1 };
+    case 'Cover': {
+      if (e.on === s.covered) return s;
+      const covered = { ...s, covered: e.on, layouts: s.layouts + 1 };
+      return s.view ? cornered(covered, cornerKey(s.view, e.on)) : covered;
+    }
+    case 'Frame':
+      return counted(s, e.at);
+    default:
+      return s;
+  }
+}
+
+export interface Lobby {
+  readonly el: HTMLElement;
+  show(v: LobbyView): void;
+  arrive(): void;
+  cover(on: boolean): void;
+}
+
+export function createLobby(calls: LobbyCalls): Lobby {
   const el = screen();
   const next = piece(el, 'top left', false, true),
     corner = piece(el, 'top right', false, true),
@@ -243,53 +353,40 @@ export function createLobby(calls: LobbyCalls) {
   placeOrb();
   onResize(placeOrb);
 
-  let view: LobbyView | null = null,
-    covered = false,
-    shown = 0,
-    wasRed = false,
-    stopCount: () => void = () => undefined;
-
-  function drawNext(v: LobbyView) {
-    const n = nextSlip(v);
-    regions.draw(slipHost, n.svg, () => {
-      slipHost.replaceChildren(svgNode(n.w, n.h, n.svg));
-    });
-    orb.show(calls.chart(), calls.chart() === null);
-  }
-
-  function drawCorner(v: LobbyView) {
-    const key = JSON.stringify([v.money, v.standing, v.race, covered]);
-    regions.draw(corner, key, () => {
-      const slips = [moneySlip(v, shown), standingSlip(v), raceSlip(v)];
-      const gap = SPACE.gap,
-        disc = SIZE.disc - 2,
-        face = disc * 2;
-      const w =
-        face + gap + slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
-      let x = face + gap,
-        s = `<g id="guide">${guideFace(0, 0, face)}</g>`;
-      const ids = ['money', 'standing', 'race'];
-      for (const [i, one] of slips.entries()) {
-        s += `<g id="${ids[i]}" data-guide="${ids[i]}" transform="translate(${r2(x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`;
-        x += one.w + gap;
-      }
-      const cx = w - disc - 2,
-        cy = disc;
-      s += covered
+  function drawCorner(v: LobbyView, s: Lobbied, wasRed: boolean) {
+    const covered = s.covered;
+    const slips = [moneySlip(v, s.shown), standingSlip(v), raceSlip(v)];
+    const gap = SPACE.gap,
+      disc = SIZE.disc - 2,
+      face = disc * 2;
+    const w =
+      face + gap + slips.reduce((a, s) => a + s.w + gap, 0) + disc * 2 + 4;
+    const ids = ['money', 'standing', 'race'];
+    const laid = slips.reduce(
+      (at, one, i) => ({
+        x: at.x + one.w + gap,
+        svg:
+          at.svg +
+          `<g id="${ids[i]}" data-guide="${ids[i]}" transform="translate(${r2(at.x)} ${(disc * 2 - SIZE.slip) / 2})"><g>${one.svg}</g></g>`,
+      }),
+      { x: face + gap, svg: `<g id="guide">${guideFace(0, 0, face)}</g>` }
+    );
+    const cx = w - disc - 2,
+      cy = disc;
+    const art =
+      laid.svg +
+      (covered
         ? `<g id="close" class="pop">${closeButton(cx, cy, disc)}</g>`
-        : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`;
-      const svg = svgNode(w, disc * 2 + 24, s);
-      corner.replaceChildren(svg);
-      trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
-      const red = shown < 0;
-      if (red && !wasRed)
-        svg.querySelector('#money > g')?.classList.add('debt-in');
-      wasRed = red;
-      bound(svg, 'guide', () => calls.replay(), 'guide');
-      bound(svg, 'standing', () => calls.open('opponents'), 'standing');
-      if (covered) bound(svg, 'close', () => calls.close(), 'close');
-      else bound(svg, 'settings', () => calls.open('settings'), 'settings');
-    });
+        : `<g id="settings">${roundButton(cx, cy, disc, glyph('wheel', cx, cy, 30))}</g>`);
+    const svg = svgNode(w, disc * 2 + 24, art);
+    corner.replaceChildren(svg);
+    trace('draw', `lobby corner rebuilt (${covered ? 'close' : 'settings'})`);
+    if (s.red && !wasRed)
+      svg.querySelector('#money > g')?.classList.add('debt-in');
+    bound(svg, 'guide', () => calls.replay(), 'guide');
+    bound(svg, 'standing', () => calls.open('opponents'), 'standing');
+    if (covered) bound(svg, 'close', () => calls.close(), 'close');
+    else bound(svg, 'settings', () => calls.open('settings'), 'settings');
   }
 
   function drawButtons() {
@@ -311,14 +408,12 @@ export function createLobby(calls: LobbyCalls) {
     }).join('');
     const w = BUTTON.step * LOBBY_BUTTONS.length,
       h = top + 2 * r + BUTTON.word + 14;
-    regions.draw(row, s, () => {
-      const svg = svgNode(w, h, s);
-      row.replaceChildren(svg);
-      buttons.style.width = `${w}px`;
-      trace('draw', 'lobby buttons rebuilt');
-      for (const id of LOBBY_BUTTONS)
-        bound(svg, `b-${id}`, () => calls.open(BUTTONS[id].screen), id);
-    });
+    const svg = svgNode(w, h, s);
+    row.replaceChildren(svg);
+    buttons.style.width = `${w}px`;
+    trace('draw', 'lobby buttons rebuilt');
+    for (const id of LOBBY_BUTTONS)
+      bound(svg, `b-${id}`, () => calls.open(BUTTONS[id].screen), id);
   }
 
   function drawSail(v: LobbyView) {
@@ -341,65 +436,62 @@ export function createLobby(calls: LobbyCalls) {
         true
       ) +
       '</g>';
-    regions.draw(sail, s + JSON.stringify(v.sail), () => {
-      const svg = svgNode(w, h, s);
-      sail.replaceChildren(svg);
-      bound(svg, 'sail', () => {
-        for (const order of v.sail) calls.send(order);
-      });
+    const svg = svgNode(w, h, s);
+    sail.replaceChildren(svg);
+    bound(svg, 'sail', () => {
+      for (const order of v.sail) calls.send(order);
     });
   }
 
-  function count(to: number) {
-    stopCount();
-    const from = shown;
-    stopCount = tween(MOTION.number.ms, (t) => {
-      const k = 1 - (1 - t) ** 3;
-      shown = Math.round(from + (to - from) * k);
-      const text = corner.querySelector('#balance');
-      if (text) {
-        text.textContent = grouped(shown);
-        text.setAttribute('fill', shown < 0 ? INK.rubric : INK.iron);
+  function drawCount(shown: number, done: boolean) {
+    const text = corner.querySelector('#balance');
+    if (text) {
+      text.textContent = grouped(shown);
+      text.setAttribute('fill', shown < 0 ? INK.rubric : INK.iron);
+    }
+    if (done) trace('draw', 'money count done');
+  }
+
+  const draw = (was: Lobbied, s: Lobbied) => {
+    const v = s.view;
+    if (s.covered !== was.covered)
+      trace('screen', `lobby ${s.covered ? 'covered' : 'uncovered'}`);
+    if (v && s.shows !== was.shows) {
+      if (s.next !== was.next) {
+        const n = nextSlip(v);
+        slipHost.replaceChildren(svgNode(n.w, n.h, n.svg));
       }
-      if (t === 1) trace('draw', 'money count done');
-    });
-  }
-
-  function layout() {
-    if (!view) return;
-    rise(next, !covered);
-    rise(buttons, !covered);
-    rise(sail, !covered);
-  }
-
-  return {
-    el,
-    show(v: LobbyView) {
-      const first = view === null;
-      const before = view?.money.balance ?? v.money.balance;
-      view = v;
-      if (first) shown = v.money.balance;
-      drawNext(v);
-      drawCorner(v);
-      drawButtons();
-      drawSail(v);
-      if (!first && before !== v.money.balance) count(v.money.balance);
-      layout();
-      if (first) el.hidden = false;
-    },
-    arrive() {
+      orb.show(calls.chart(), calls.chart() === null);
+    }
+    if (v && s.corner !== was.corner) drawCorner(v, s, was.red);
+    if (v && s.shows !== was.shows) {
+      if (was.shows === 0) drawButtons();
+      if (s.sail !== was.sail) drawSail(v);
+    }
+    const c = s.count;
+    if (c && c !== was.count && c.start === was.count?.start)
+      drawCount(s.shown, c.t === 1);
+    if (s.layouts !== was.layouts && v) {
+      rise(next, !s.covered);
+      rise(buttons, !s.covered);
+      rise(sail, !s.covered);
+    }
+    if (s.shows === 1 && was.shows === 0) el.hidden = false;
+    if (s.arrivals !== was.arrivals) {
       const slip = corner.querySelector('#money > g');
-      if (!slip || shown >= 0) return;
+      if (!slip) return;
       slip.classList.remove('debt-in');
       reflow(slip);
       slip.classList.add('debt-in');
-    },
-    cover(on: boolean) {
-      if (on === covered) return;
-      trace('screen', `lobby ${on ? 'covered' : 'uncovered'}`);
-      covered = on;
-      if (view) drawCorner(view);
-      layout();
-    },
+    }
+  };
+
+  const held = hold<Lobbied, LobbyEvent>(unlobbied, lobbied, draw);
+
+  return {
+    el,
+    show: (view) => held.send({ type: 'Show', view, at: now() }),
+    arrive: () => held.send({ type: 'Arrive' }),
+    cover: (on) => held.send({ type: 'Cover', on }),
   };
 }

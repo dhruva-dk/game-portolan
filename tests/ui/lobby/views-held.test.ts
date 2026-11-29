@@ -23,6 +23,8 @@ import type { SponsorsView } from '../../../src/career/views/sponsors.ts';
 import { teamed, unteamed } from '../../../src/ui/lobby/team.ts';
 import { teamView, type TeamView } from '../../../src/career/views/team.ts';
 import { rehearsed } from '../../../tools/career/staging.ts';
+import { lobbied, unlobbied } from '../../../src/ui/lobby/lobby.ts';
+import type { LobbyView } from '../../../src/career/views/lobby.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
@@ -362,4 +364,33 @@ test('the team redraws only changed faces and tabs, seats a new person, piles de
     [null, true, null]
   );
   assert.equal(teamed(reset, { type: 'Reset' }).shrinks, 1);
+});
+
+test('the lobby shows the balance at once, then counts each change over frames, redraws its corner when covered and replays the debt only when red', () => {
+  const view = (balance: number): LobbyView => ({
+    seed: 's',
+    next: { planet: 'Kell', storm: 1, heals: 2 },
+    money: { balance, interest: null },
+    standing: { place: 3, of: 8, moved: 0 },
+    race: null,
+    designer: false,
+    buildable: true,
+    sail: [],
+  });
+  const first = lobbied(unlobbied, { type: 'Show', view: view(500), at: 0 });
+  assert.deepEqual([first.shown, first.count, first.red], [500, null, false]);
+  assert.equal(lobbied(first, { type: 'Arrive' }), first);
+  const spent = lobbied(first, { type: 'Show', view: view(-100), at: 1000 });
+  assert.deepEqual(
+    [spent.shown, spent.count?.from, spent.count?.to, spent.frames],
+    [500, 500, -100, true]
+  );
+  assert.deepEqual([spent.corner !== first.corner, spent.red], [true, false]);
+  const done = lobbied(spent, { type: 'Frame', at: 1000 + 1e9 });
+  assert.deepEqual([done.shown, done.frames, done.count?.t], [-100, false, 1]);
+  const covered = lobbied(done, { type: 'Cover', on: true });
+  assert.deepEqual([covered.covered, covered.red], [true, true]);
+  assert.notEqual(covered.corner, done.corner);
+  assert.equal(lobbied(covered, { type: 'Cover', on: true }), covered);
+  assert.equal(lobbied(covered, { type: 'Arrive' }).arrivals, 1);
 });
