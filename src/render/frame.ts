@@ -42,7 +42,16 @@ import { createTerrainMesh, terrainSeen } from './land/terrain-mesh.ts';
 import { castOn, createShadow, shadowDrawn } from './land/shadow.ts';
 import { createView } from './view/view.ts';
 import { createWater, type SeaShows } from './water/water.ts';
-import { createFleet } from './ship/fleet.ts';
+import {
+  createFleet,
+  fleetDrawn,
+  fleetDrop,
+  fleetOwn,
+  fleetPin,
+  fleetSet,
+  fleetShips,
+  fleetSimulate,
+} from './ship/fleet.ts';
 import { createGunfire } from './gunfire/gunfire.ts';
 import { createArms, muzzle } from './ship/arms.ts';
 import { createLoot } from './loot/loot.ts';
@@ -117,8 +126,8 @@ export function createFrame(
   const groves = createGroves(world, view, light);
   castOn(shadow, ...groves.casters);
   const fleet = createFleet(light, world.wind, options.fleet);
-  fleet.pin(options.lod);
-  fleet.simulate(options.cloth);
+  fleetPin(fleet, options.lod);
+  fleetSimulate(fleet, options.cloth);
   const arms = createArms(light, options.fleet);
   const gunfire = createGunfire(light);
   const loot = createLoot(light);
@@ -295,17 +304,17 @@ export function createFrame(
   }
 
   function stage(s: Snapshot) {
-    fleet.own(s.own);
+    fleetOwn(fleet, s.own);
     now.clear();
     const ships = s.ships;
     for (const ship of ships) {
-      fleet.set(ship.id, ship.pose, ship.look, {
+      fleetSet(fleet, ship.id, ship.pose, ship.look, {
         velocity: ship.velocity,
         afloat: ship.afloat,
       });
       now.add(ship.id);
     }
-    for (const id of drawn) if (!now.has(id)) fleet.drop(id);
+    for (const id of drawn) if (!now.has(id)) fleetDrop(fleet, id);
     const was = drawn;
     drawn = now;
     now = was;
@@ -353,10 +362,10 @@ export function createFrame(
     view.update(camera, size.y * (seen.size ?? 1));
     const eye = view.eye;
     const air = sky.update(env, s.storm, seen.kind, dt, size.x, size.y);
-    const ships = fleet.update(eye, env.windSpeed, dt);
+    const ships = fleetDrawn(fleet, eye, env.windSpeed, dt);
     gunfire.update(eye);
     loot.update(eye);
-    const sea = water.update(env, dt, fleet.ships, s);
+    const sea = water.update(env, dt, fleetShips(fleet), s);
     terrainSeen(terrain, eye);
     const shade = grovesSeen(groves, eye);
     if (shade)

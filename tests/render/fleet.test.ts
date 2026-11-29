@@ -28,7 +28,9 @@ class Canvas {
   }
 }
 Object.assign(globalThis, { OffscreenCanvas: Canvas, Path2D: class {} });
-const { createFleet } = await import('../../src/render/ship/fleet.ts');
+const { createFleet, fleetDrop, fleetSet, fleetShips } = await import(
+  '../../src/render/ship/fleet.ts'
+);
 
 const light = new Proxy({}, { get: () => () => vec3(0, 0, 0) }) as Light;
 const still = (_p: Vec3, out: [number, number, number] = [0, 0, 0]) => out;
@@ -51,13 +53,16 @@ const poseAt = (x: number) => {
 
 test('the fleet hands back each ship set that is shown and afloat, with its pose, its velocity and its look', () => {
   const fleet = createFleet(light, still, 4);
-  fleet.set(0, poseAt(1), lookOf(1), { velocity: [1, 2, 3], afloat: true });
-  fleet.set(1, poseAt(2), lookOf(2), { afloat: false });
-  fleet.set(2, poseAt(3), lookOf(3));
-  fleet.set(3, poseAt(4), lookOf(4));
-  fleet.drop(3);
+  fleetSet(fleet, 0, poseAt(1), lookOf(1), {
+    velocity: [1, 2, 3],
+    afloat: true,
+  });
+  fleetSet(fleet, 1, poseAt(2), lookOf(2), { afloat: false });
+  fleetSet(fleet, 2, poseAt(3), lookOf(3));
+  fleetSet(fleet, 3, poseAt(4), lookOf(4));
+  fleetDrop(fleet, 3);
   assert.deepEqual(
-    fleet.ships.map((s) => [
+    fleetShips(fleet).map((s) => [
       [...s.pose.position],
       [...s.velocity],
       [...s.look.paint],
@@ -74,11 +79,11 @@ test('the fleet keeps its own copy of what it was set: a draw reused after its f
   const fleet = createFleet(light, still, 2);
   const pose = poseAt(1),
     velocity: [number, number, number] = [1, 2, 3];
-  fleet.set(0, pose, lookOf(1), { velocity });
+  fleetSet(fleet, 0, pose, lookOf(1), { velocity });
   pose.position[0] = 9;
   pose.forward[1] = 9;
   velocity[2] = 9;
-  const [held] = fleet.ships;
+  const [held] = fleetShips(fleet);
   assert.deepEqual(
     [[...held.pose.position], [...held.pose.forward], [...held.velocity]],
     [

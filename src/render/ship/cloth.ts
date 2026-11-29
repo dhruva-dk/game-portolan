@@ -134,8 +134,11 @@ export interface Cloth {
   normals: Shared;
   grids: UniformArrayNode<'vec4'>;
   clock: UniformNode<'float', number>;
-  set(k: number, felt: Felt | null, fresh?: boolean): void;
-  update(dt: number): Compute[];
+  readonly values: Vector4[];
+  readonly h: UniformNode<'float', number>;
+  readonly due: Compute[];
+  readonly idle: Compute[];
+  live: boolean;
 }
 
 export function createCloth(): Cloth {
@@ -414,36 +417,47 @@ export function createCloth(): Cloth {
     ...Array.from({ length: SUBSTEPS }, () => [predict, solve]).flat(),
     normals,
   ];
-  const due: Compute[] = [steps],
-    idle: Compute[] = [];
-  let live = false;
-  const put = (k: number, v: Vec3) => values[k].set(v[0], v[1], v[2], 0);
-
   return {
     count: n,
     positions: X.value,
     normals: Nrm.value,
     grids,
     clock,
-    set(k: number, felt: Felt | null, fresh = false) {
-      const o = k * PARAMS;
-      if (!felt) {
-        values[o].set(0, 0, 0, 0);
-        return;
-      }
-      values[o].set(1, fresh ? 1 : 0, felt.brace, felt.phase);
-      put(o + 1, felt.wind);
-      put(o + 2, felt.weight);
-      put(o + SPIN_AT, felt.spin);
-      put(o + SPINNING_AT, felt.spinning);
-      live = true;
-    },
-    update(dt: number): Compute[] {
-      clock.value += dt;
-      if (!live || dt <= 0) return idle;
-      h.value = Math.min(dt, LONGEST) / SUBSTEPS;
-      live = false;
-      return due;
-    },
+    values,
+    h,
+    due: [steps],
+    idle: [],
+    live: false,
   };
+}
+
+const put = (values: Vector4[], k: number, v: Vec3) =>
+  values[k].set(v[0], v[1], v[2], 0);
+
+export function clothSet(
+  c: Cloth,
+  k: number,
+  felt: Felt | null,
+  fresh = false
+): void {
+  const { values } = c,
+    o = k * PARAMS;
+  if (!felt) {
+    values[o].set(0, 0, 0, 0);
+    return;
+  }
+  values[o].set(1, fresh ? 1 : 0, felt.brace, felt.phase);
+  put(values, o + 1, felt.wind);
+  put(values, o + 2, felt.weight);
+  put(values, o + SPIN_AT, felt.spin);
+  put(values, o + SPINNING_AT, felt.spinning);
+  c.live = true;
+}
+
+export function clothDue(c: Cloth, dt: number): Compute[] {
+  c.clock.value += dt;
+  if (!c.live || dt <= 0) return c.idle;
+  c.h.value = Math.min(dt, LONGEST) / SUBSTEPS;
+  c.live = false;
+  return c.due;
 }
