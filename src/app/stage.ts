@@ -12,7 +12,7 @@ import { onResize, uiLayer, view } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
 import { stopwatch, type Frames } from './frames.ts';
 
-export interface Setup {
+interface Setup {
   seed: number;
   name: string;
   mean: Weather;

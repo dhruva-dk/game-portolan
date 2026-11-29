@@ -1,4 +1,4 @@
-import type { Setup as Release } from '../../src/app/stage.ts';
+import type { RELEASE } from '../../src/app/stage.ts';
 import type { DebugDamage } from '../play/debug.ts';
 import { checkedLivery } from '../../src/play/livery-look.ts';
 import type { Livery } from '../../src/livery/livery.ts';
@@ -6,7 +6,7 @@ import { named, seedOf } from '../../src/planet/seeds.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
 import { probeMeshes } from './probe.ts';
 
-export type Setup = Release & { hold: number | null; gun: GunKind };
+export type Setup = typeof RELEASE & { hold: number | null; gun: GunKind };
 
 export const params = new URLSearchParams(location.search);
 
