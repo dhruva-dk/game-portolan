@@ -3,7 +3,7 @@ import type { PlanetMarks } from '../../play/chart.ts';
 import type { Eye } from '../../render/snapshot.ts';
 import { clamp, smoother } from '../../math/scalar.ts';
 import { R, dot, normalize, add, type Vec3 } from '../../math/sphere.ts';
-import { createRings } from '../globe/storm-rings.ts';
+import { ringOf, ringed, type Rings } from '../globe/storm-rings.ts';
 import { liveryColors } from '../draw/emblem.ts';
 import {
   SWIRL,
@@ -22,7 +22,8 @@ import { onResize, piece, screen, viewport, reflow } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { trace as note } from '../base/trace.ts';
-import { cancel, later } from '../base/timers.ts';
+import { now } from '../base/clock.ts';
+import { hold, type Clocked, type Waits } from '../base/hold.ts';
 
 const GLOBE = { r: 0.38, x: 34, y: 16 } as const;
 const SKY = { stars: 1600, swirls: 200, glow: 0.09 } as const;
@@ -43,7 +44,7 @@ const START = { r: 7, ripple: 15 } as const;
 const PIN = 8,
   SHOWN = 0.3;
 
-type Phase = 'shut' | 'rising' | 'open' | 'falling';
+export type Phase = 'shut' | 'rising' | 'open' | 'falling';
 
 const eased = (t: number) => smoother(clamp(t));
 
@@ -131,7 +132,192 @@ function planetSlip(v: PlanetView, inking: boolean) {
   };
 }
 
-export function createPlanet(calls: LobbyCalls) {
+export interface Laid {
+  readonly r: number;
+  readonly f: number;
+  readonly x: number;
+  readonly y: number;
+  readonly center: readonly [number, number];
+}
+
+export function laid(v: { w: number; h: number; k: number }): Laid {
+  const r = v.h * GLOBE.r;
+  return {
+    r,
+    f: focal(r),
+    x: v.w / 2 + GLOBE.x * v.k,
+    y: v.h / 2 + GLOBE.y * v.k,
+    center: [(2 * GLOBE.x * v.k) / v.w, (2 * GLOBE.y * v.k) / v.h],
+  };
+}
+
+export const bandsOf = (storm: PlanetMarks['storm']) => [
+  ...Array.from({ length: BANDS }, (_, j) => {
+    const f = (BANDS - j) / BANDS;
+    return {
+      center: storm.center,
+      radius: (storm.radius + WEATHER.reach * f * f) * R,
+    };
+  }),
+  { center: storm.center, radius: storm.radius * R },
+];
+
+export interface Planeting {
+  readonly phase: Phase;
+  readonly t: number;
+  readonly clock: number;
+  readonly view: PlanetView | null;
+  readonly aimed: boolean;
+  readonly landing: (() => void) | null;
+  readonly opens: number;
+  readonly closed: { readonly from: Phase; readonly done: () => void } | null;
+  readonly shuts: number;
+  readonly arrivals: number;
+  readonly cards: number;
+  readonly slips: number;
+  readonly aim: { readonly at: Vec3 } | null;
+  readonly stepped: {
+    readonly dt: number;
+    readonly marks: PlanetMarks | null;
+  } | null;
+  readonly rings: Rings;
+  readonly waits: Waits;
+}
+
+export type PlanetEvent =
+  | { readonly type: 'Show'; readonly view: PlanetView }
+  | { readonly type: 'Open'; readonly at: number }
+  | { readonly type: 'Close'; readonly done: () => void }
+  | { readonly type: 'Finish' }
+  | {
+      readonly type: 'Step';
+      readonly dt: number;
+      readonly ground: Eye;
+      readonly marks: PlanetMarks | null;
+    };
+
+const CARD = 'planet card';
+
+export const unplaneted: Planeting = {
+  phase: 'shut',
+  t: 0,
+  clock: 0,
+  view: null,
+  aimed: false,
+  landing: null,
+  opens: 0,
+  closed: null,
+  shuts: 0,
+  arrivals: 0,
+  cards: 0,
+  slips: 0,
+  aim: null,
+  stepped: null,
+  rings: [],
+  waits: {},
+};
+
+const shutOf = (s: Planeting): Planeting => ({
+  ...s,
+  phase: 'shut',
+  shuts: s.shuts + 1,
+  landing: null,
+});
+
+function aimOf(s: Planeting, ground: Eye, marks: PlanetMarks | null) {
+  if (s.aimed || (s.phase !== 'rising' && s.t !== 0)) return s;
+  const at: Vec3 = marks
+    ? normalize(add(normalize(marks.places[0]), normalize(marks.places[1])))
+    : normalize(ground.position);
+  return { ...s, aim: { at }, aimed: marks !== null };
+}
+
+function stepped(
+  s: Planeting,
+  e: { dt: number; ground: Eye; marks: PlanetMarks | null }
+): Planeting {
+  if (s.phase === 'shut') return s;
+  const aimed = aimOf({ ...s, clock: s.clock + e.dt }, e.ground, e.marks);
+  if (aimed.phase === 'falling') {
+    const t = Math.max(0, aimed.t - (e.dt * 1000) / MOTION.planet.fall);
+    if (t <= 0) return shutOf({ ...aimed, t });
+    return { ...aimed, t, stepped: { dt: e.dt, marks: e.marks } };
+  }
+  const t =
+      aimed.phase === 'rising'
+        ? Math.min(1, aimed.t + (e.dt * 1000) / MOTION.planet.rise)
+        : aimed.t,
+    arrived = aimed.phase === 'rising' && t >= 1,
+    phase: Phase = arrived ? 'open' : aimed.phase;
+  return {
+    ...aimed,
+    t,
+    phase,
+    arrivals: aimed.arrivals + (arrived ? 1 : 0),
+    stepped: { dt: e.dt, marks: e.marks },
+    rings:
+      phase === 'open' && e.marks && aimed.view
+        ? ringed(aimed.rings, BANDS + 2, bandsOf(e.marks.storm))
+        : aimed.rings,
+  };
+}
+
+export function planeted(s: Planeting, e: PlanetEvent | Clocked): Planeting {
+  switch (e.type) {
+    case 'Show': {
+      const first = s.view === null || s.view.name !== e.view.name;
+      return {
+        ...s,
+        view: e.view,
+        slips: s.slips + (s.phase !== 'shut' && first ? 1 : 0),
+      };
+    }
+    case 'Open':
+      return {
+        ...s,
+        phase: 'rising',
+        t: 0,
+        aimed: false,
+        landing: null,
+        opens: s.opens + 1,
+        waits: { [CARD]: e.at + MOTION.planet.slip },
+      };
+    case 'Close': {
+      const closed = {
+        ...s,
+        closed: { from: s.phase, done: e.done },
+        waits: {},
+      };
+      return s.phase === 'shut'
+        ? closed
+        : { ...closed, phase: 'falling', landing: e.done };
+    }
+    case 'Finish':
+      return s.phase === 'falling' ? shutOf({ ...s, t: 0 }) : s;
+    case 'Step':
+      return stepped(s, e);
+    case 'Woke': {
+      if (e.name !== CARD) return s;
+      const waits = { ...s.waits };
+      delete waits[CARD];
+      const showing = s.phase === 'rising' || s.phase === 'open';
+      return { ...s, waits, cards: s.cards + (showing ? 1 : 0) };
+    }
+    default:
+      return s;
+  }
+}
+
+export interface Planet {
+  readonly el: HTMLElement;
+  show(v: PlanetView): void;
+  open(): void;
+  close(done: () => void): void;
+  finish(): void;
+  step(dt: number, ground: Eye): Eye | null;
+}
+
+export function createPlanet(calls: LobbyCalls): Planet {
   const el = screen(true);
   el.parentElement?.prepend(el);
   el.style.touchAction = 'none';
@@ -157,20 +343,8 @@ export function createPlanet(calls: LobbyCalls) {
     at.style.top = `${y.toFixed(1)}px`;
   };
 
-  const lay: {
-    r: number;
-    f: number;
-    x: number;
-    y: number;
-    center: [number, number];
-  } = { r: 1, f: 1, x: 0, y: 0, center: [0, 0] };
   function layout() {
-    const { w, h, k, dpr } = viewport();
-    lay.r = h * GLOBE.r;
-    lay.f = focal(lay.r);
-    lay.x = w / 2 + GLOBE.x * k;
-    lay.y = h / 2 + GLOBE.y * k;
-    lay.center = [(2 * GLOBE.x * k) / w, (2 * GLOBE.y * k) / h];
+    const { w, h, dpr } = viewport();
     const scale = Math.min(dpr, 3);
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
@@ -179,26 +353,8 @@ export function createPlanet(calls: LobbyCalls) {
   }
   onResize(layout);
 
-  const orbit = createOrbit(el, { f: () => lay.f });
-  const rings = createRings(BANDS + 2);
+  const orbit = createOrbit(el, { f: () => laid(viewport()).f });
   const seen: Seen = { x: 0, y: 0, facing: 0 };
-
-  let phase: Phase = 'shut',
-    t = 0,
-    clock = 0,
-    view: PlanetView | null = null,
-    aimed = false,
-    landed: (() => void) | null = null,
-    slipping: number | undefined;
-
-  function aim(ground: Eye) {
-    const marks = calls.marks();
-    const at: Vec3 = marks
-      ? normalize(add(normalize(marks.places[0]), normalize(marks.places[1])))
-      : normalize(ground.position);
-    orbit.reset(at);
-    aimed = marks !== null;
-  }
 
   function trace(e: Sight, ring: readonly Vec3[]) {
     ctx.beginPath();
@@ -214,11 +370,11 @@ export function createPlanet(calls: LobbyCalls) {
     }
   }
 
-  function weather(e: Sight, marks: PlanetMarks, k: number) {
+  function weather(e: Sight, marks: PlanetMarks, k: number, s: Planeting) {
     const { center, radius } = marks.storm;
     for (let i = BANDS; i >= 1; i--) {
       const f = i / BANDS;
-      trace(e, rings(center, (radius + WEATHER.reach * f * f) * R));
+      trace(e, ringOf(s.rings, center, (radius + WEATHER.reach * f * f) * R));
       ctx.strokeStyle = alpha(INK.storm, 0.2 * (1 - f) + 0.05);
       ctx.lineWidth = (10 + 8 * f) * k;
       ctx.stroke();
@@ -231,17 +387,17 @@ export function createPlanet(calls: LobbyCalls) {
     for (const [i, q] of GUSTS.entries()) {
       const p = project(e, q, seen);
       if (p.facing < 0.12 || dot(q, center) > calm) continue;
-      const s = size * Math.min(1, p.facing * 2) * 1.1;
+      const g = size * Math.min(1, p.facing * 2) * 1.1;
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(s, s);
-      ctx.rotate(i + clock * WEATHER.swirl * (i % 2 ? 1 : -1));
+      ctx.scale(g, g);
+      ctx.rotate(i + s.clock * WEATHER.swirl * (i % 2 ? 1 : -1));
       ctx.translate(-12, -12);
       ctx.fill(SWIRL);
       ctx.stroke(SWIRL);
       ctx.restore();
     }
-    const ring = rings(center, radius * R);
+    const ring = ringOf(s.rings, center, radius * R);
     let x = 0,
       y = Infinity;
     for (const q of ring) {
@@ -256,12 +412,18 @@ export function createPlanet(calls: LobbyCalls) {
     ctx.strokeStyle = INK.storm;
     ctx.lineWidth = 3 * k;
     ctx.setLineDash([9 * k, 5 * k]);
-    ctx.lineDashOffset = -clock * 6 * k;
+    ctx.lineDashOffset = -s.clock * 6 * k;
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  function drawStarts(e: Sight, marks: PlanetMarks, k: number, dye: string) {
+  function drawStarts(
+    e: Sight,
+    marks: PlanetMarks,
+    k: number,
+    dye: string,
+    clock: number
+  ) {
     const beat = (clock % WEATHER.pulse) / WEATHER.pulse,
       swell = 1 + 0.12 * Math.sin(beat * Math.PI * 2);
     const mid = project(
@@ -336,114 +498,103 @@ export function createPlanet(calls: LobbyCalls) {
     ctx.fill();
   }
 
-  function ink(e: Sight) {
+  function ink(e: Sight, s: Planeting, marks: PlanetMarks | null) {
     const k = viewport().k,
       dpr = canvas.width / Math.max(1, viewport().w);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewport().w, viewport().h);
     heavens(e, k);
-    const marks = calls.marks();
+    const view = s.view;
     if (!marks || !view) return;
     ctx.save();
     ctx.beginPath();
     ctx.arc(e.cx, e.cy, seenRadius(e) + 1, 0, Math.PI * 2);
     ctx.clip();
     ctx.lineJoin = 'round';
-    weather(e, marks, k);
-    drawStarts(e, marks, k, liveryColors(view.livery)[0]);
+    weather(e, marks, k, s);
+    drawStarts(e, marks, k, liveryColors(view.livery)[0], s.clock);
     ctx.restore();
   }
 
-  function drawSlip(inking: boolean) {
+  function drawSlip(view: PlanetView | null, inking: boolean) {
     if (!view) return;
     const s = planetSlip(view, inking);
-    const svg = svgNode(s.w, s.h, s.svg);
-    card.replaceChildren(svg);
+    card.replaceChildren(svgNode(s.w, s.h, s.svg));
   }
 
-  function shut() {
-    phase = 'shut';
+  const sightNow = () => {
+    const l = laid(viewport());
+    return { l, sight: sightOf(orbit, l.f, l.x, l.y) };
+  };
+
+  function opened() {
+    note('screen', 'planet rising');
+    layout();
+    el.hidden = false;
+    canvas.style.transition = 'none';
+    canvas.style.opacity = '0';
+    card.hidden = true;
+    card.classList.remove('arrive');
+    calls.scene.planet(true);
+  }
+
+  function closed(from: Phase, done: () => void) {
+    note('screen', `planet close from ${from}`);
+    if (from === 'shut') return done();
+    orbit.clear();
+    canvas.style.transition = `opacity ${MOTION.fade.ms}ms ease`;
+    canvas.style.opacity = '0';
+    card.hidden = true;
+  }
+
+  function slipIn(view: PlanetView | null) {
+    card.hidden = false;
+    drawSlip(view, true);
+    card.classList.remove('arrive');
+    reflow(card);
+    card.classList.add('arrive');
+  }
+
+  function shut(done: (() => void) | null) {
     note('screen', 'planet shut');
     el.hidden = true;
     calls.scene.planet(false);
-    const done = landed;
-    landed = null;
     done?.();
   }
 
-  function arrived() {
-    phase = 'open';
-    canvas.style.transition = `opacity ${MOTION.planet.ink}ms ease`;
-    canvas.style.opacity = '1';
-  }
+  const draw = (was: Planeting, s: Planeting) => {
+    if (s.opens !== was.opens) opened();
+    if (s.closed && s.closed !== was.closed)
+      closed(s.closed.from, s.closed.done);
+    if (s.slips !== was.slips) drawSlip(s.view, false);
+    if (s.cards !== was.cards) slipIn(s.view);
+    if (s.aim && s.aim !== was.aim) orbit.reset(s.aim.at);
+    if (s.arrivals !== was.arrivals) {
+      canvas.style.transition = `opacity ${MOTION.planet.ink}ms ease`;
+      canvas.style.opacity = '1';
+    }
+    if (s.stepped && s.stepped !== was.stepped && s.phase === 'open') {
+      orbit.step(s.stepped.dt);
+      ink(sightNow().sight, s, s.stepped.marks);
+    }
+    if (s.shuts !== was.shuts) shut(was.landing);
+  };
+
+  const held = hold<Planeting, PlanetEvent>(unplaneted, planeted, draw);
 
   return {
     el,
-    show(v: PlanetView) {
-      const first = view === null || view.name !== v.name;
-      view = v;
-      if (phase !== 'shut' && first) drawSlip(false);
-    },
-    open() {
-      note('screen', 'planet rising');
-      layout();
-      phase = 'rising';
-      t = 0;
-      aimed = false;
-      landed = null;
-      el.hidden = false;
-      canvas.style.transition = 'none';
-      canvas.style.opacity = '0';
-      card.hidden = true;
-      card.classList.remove('arrive');
-      cancel(slipping, 'reopened');
-      slipping = later('planet card', MOTION.planet.slip, () => {
-        slipping = undefined;
-        if (phase !== 'rising' && phase !== 'open') return;
-        card.hidden = false;
-        drawSlip(true);
-        card.classList.remove('arrive');
-        reflow(card);
-        card.classList.add('arrive');
-      });
-      calls.scene.planet(true);
-    },
-    close(done: () => void) {
-      note('screen', `planet close from ${phase}`);
-      cancel(slipping, 'closed');
-      slipping = undefined;
-      if (phase === 'shut') return done();
-      phase = 'falling';
-      landed = done;
-      orbit.clear();
-      canvas.style.transition = `opacity ${MOTION.fade.ms}ms ease`;
-      canvas.style.opacity = '0';
-      card.hidden = true;
-    },
-    finish() {
-      if (phase !== 'falling') return;
-      t = 0;
-      shut();
-    },
-    step(dt: number, ground: Eye): Eye | null {
-      if (phase === 'shut') return null;
-      clock += dt;
-      if (!aimed && (phase === 'rising' || t === 0)) aim(ground);
-      if (phase === 'rising') {
-        t = Math.min(1, t + (dt * 1000) / MOTION.planet.rise);
-        if (t >= 1) arrived();
-      } else if (phase === 'falling') {
-        t = Math.max(0, t - (dt * 1000) / MOTION.planet.fall);
-        if (t <= 0) {
-          shut();
-          return null;
-        }
-      }
-      if (phase === 'open') orbit.step(dt);
-      const sight = sightOf(orbit, lay.f, lay.x, lay.y),
-        sky = spaceEye(sight, viewport().h, lay.center);
-      if (phase === 'open') ink(sight);
-      return t >= 1 ? sky : flight(ground, sky, eased(t));
+    show: (view) => held.send({ type: 'Show', view }),
+    open: () => held.send({ type: 'Open', at: now() }),
+    close: (done) => held.send({ type: 'Close', done }),
+    finish: () => held.send({ type: 'Finish' }),
+    step(dt, ground) {
+      held.send({ type: 'Step', dt, ground, marks: calls.marks() });
+      const s = held.state;
+      if (s.phase === 'shut') return null;
+      const { l, sight } = sightNow(),
+        sky = spaceEye(sight, viewport().h, l.center);
+      return s.t >= 1 ? sky : flight(ground, sky, eased(s.t));
     },
   };
 }

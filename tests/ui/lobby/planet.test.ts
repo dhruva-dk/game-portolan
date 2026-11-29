@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { animating, fingerprint, tree } from '../base/dom.ts';
 import { pinsFor, run } from '../base/drive.ts';
-import { createPlanet } from '../../../src/ui/lobby/planet.ts';
+import {
+  bandsOf,
+  createPlanet,
+  planeted,
+  unplaneted,
+} from '../../../src/ui/lobby/planet.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
 import type { LobbyCalls } from '../../../src/ui/lobby/calls.ts';
 import type { PlanetMarks } from '../../../src/play/chart.ts';
 import type { PlanetView } from '../../../src/career/views/planet.ts';
@@ -124,4 +130,66 @@ test('a planet rises, aims at its marks, slips its card in, inks its weather, re
   assert.equal(planet.step(1 / 60, GROUND), null);
   planet.el.remove();
   pin('planet', log);
+});
+
+test('a planet rises over frames, aims once at its marks, slips its card in only while shown, keeps its rings, falls and lands its close once', () => {
+  const marks: PlanetMarks = {
+    places: [
+      [0, 0, 1],
+      [0, 0.1, 0.99],
+    ],
+    storm: { center: [0, 0.05, 1], radius: 0.2 },
+  };
+  const ground: Eye = {
+    kind: 'air',
+    position: [0, 0, 2],
+    orientation: [0, 0, 0, 1],
+    fov: 50,
+  };
+  const view = { name: 'Tethys' } as PlanetView;
+  const shown = planeted(unplaneted, { type: 'Show', view });
+  assert.equal(shown.slips, 0);
+  assert.equal(planeted(shown, { type: 'Step', dt: 1, ground, marks }), shown);
+  const open = planeted(shown, { type: 'Open', at: 100 });
+  assert.deepEqual(
+    [open.phase, open.waits],
+    ['rising', { 'planet card': 100 + MOTION.planet.slip }]
+  );
+  const rising = planeted(open, { type: 'Step', dt: 0.1, ground, marks });
+  assert.deepEqual(
+    [rising.aimed, rising.t, rising.clock],
+    [true, 100 / MOTION.planet.rise, 0.1]
+  );
+  const again = planeted(rising, { type: 'Step', dt: 0.1, ground, marks });
+  assert.equal(again.aim, rising.aim);
+  const card = planeted(again, { type: 'Woke', name: 'planet card', at: 0 });
+  assert.deepEqual([card.cards, card.waits], [1, {}]);
+  const risen = planeted(card, { type: 'Step', dt: 5, ground, marks });
+  assert.deepEqual([risen.phase, risen.t, risen.arrivals], ['open', 1, 1]);
+  assert.equal(risen.rings.length, bandsOf(marks.storm).length);
+  const kept = planeted(risen, { type: 'Step', dt: 0.1, ground, marks });
+  assert.equal(kept.rings, risen.rings);
+  assert.equal(
+    planeted(kept, { type: 'Show', view: { ...view, name: 'Rhea' } }).slips,
+    1
+  );
+  const said: string[] = [];
+  const falling = planeted(kept, {
+    type: 'Close',
+    done: () => said.push('landed'),
+  });
+  assert.deepEqual([falling.phase, falling.closed?.from], ['falling', 'open']);
+  assert.equal(
+    planeted(falling, { type: 'Woke', name: 'planet card', at: 0 }).cards,
+    kept.cards
+  );
+  const shut = planeted(falling, { type: 'Step', dt: 5, ground, marks });
+  assert.deepEqual([shut.phase, shut.shuts, shut.landing], ['shut', 1, null]);
+  falling.landing?.();
+  assert.deepEqual(said, ['landed']);
+  const finished = planeted(falling, { type: 'Finish' });
+  assert.deepEqual([finished.phase, finished.t], ['shut', 0]);
+  assert.equal(planeted(finished, { type: 'Finish' }), finished);
+  const blind = planeted(open, { type: 'Step', dt: 0.1, ground, marks: null });
+  assert.deepEqual([blind.aimed, blind.aim?.at], [false, [0, 0, 1]]);
 });

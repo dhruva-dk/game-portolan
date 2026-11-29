@@ -74,26 +74,6 @@ export const ringOf = (
   kept.find((k) => at(k, center, radius))?.ring ??
   stormRing({ center, radius }, n);
 
-export function createRings(keep: number, n = 180) {
-  const rings: { center: Vec3; radius: number; ring: Vec3[] }[] = [];
-  return (center: Vec3, radius: number): Vec3[] => {
-    const [x, y, z] = center;
-    for (const k of rings)
-      if (
-        k.radius === radius &&
-        k.center[0] === x &&
-        k.center[1] === y &&
-        k.center[2] === z
-      )
-        return k.ring;
-    if (rings.length >= keep) rings.shift();
-    const c: Vec3 = [x, y, z],
-      ring = stormRing({ center: c, radius }, n);
-    rings.push({ center: c, radius, ring });
-    return ring;
-  };
-}
-
 export function wayIn(at: Vec3, goal: Storm): { to: Vec3; gap: number } | null {
   const gap = distance(at, goal.center) - goal.radius;
   if (gap <= 0) return null;
