@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  GUIDE_LINES,
+  keyOf,
+  lineOf,
+  linesOf,
+} from '../../src/career/guide.ts';
+import type { SeaFacts } from '../../src/career/guide/sea.ts';
+
+const QUIET: SeaFacts = {
+  live: false,
+  sunk: false,
+  offered: false,
+  watching: false,
+  time: 0,
+  near: false,
+  locked: false,
+  sprint: false,
+  refused: false,
+  looped: false,
+  crate: false,
+  took: false,
+  struck: false,
+  healing: false,
+  rare: false,
+  closing: false,
+  final: false,
+  outside: false,
+  wiped: false,
+  wide: false,
+  aground: false,
+  smoking: false,
+  rammed: false,
+  cut: false,
+};
+
+test('a line asked for by its id is the line its table holds, said whether or not its facts call for it', () => {
+  const called = new Set(linesOf('sea', QUIET).map((l) => l.key));
+  let uncalled = 0;
+  for (const line of GUIDE_LINES.sea) {
+    const said = lineOf('sea', line.id, QUIET);
+    assert.ok(said, line.id);
+    assert.equal(said.key, keyOf('sea', line.id));
+    assert.equal(said.says, line.says);
+    assert.equal(said.closes, line.closes ?? null);
+    if (!called.has(said.key)) uncalled++;
+  }
+  assert.ok(uncalled > 0, 'some lines are not called for by quiet facts');
+  assert.equal(lineOf('sea', 'no such line', QUIET), null);
+});

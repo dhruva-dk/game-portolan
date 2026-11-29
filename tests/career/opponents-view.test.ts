@@ -12,6 +12,7 @@ import {
 } from '../../src/career/state.ts';
 import { SCOUTING, STAND_IN } from '../../src/career/tuning.ts';
 import {
+  SEATS,
   opponentsView,
   teamSheetView,
 } from '../../src/career/views/opponents.ts';
@@ -152,6 +153,15 @@ test("a rival's sheet: header, two ships of seven known lines against your slot 
     sheet.cards.map((c) => c.seat),
     ['owner', 'driver', 'designer', 'mechanic']
   );
+});
+
+test('every sheet, yours and each rival’s, holds a card for each seat in SEATS’s order, the owner first', () => {
+  assert.deepEqual(SEATS, ['owner', 'driver', 'designer', 'mechanic']);
+  for (const row of opponentsView(THIRD).rows)
+    assert.deepEqual(
+      teamSheetView(THIRD, row.team).cards.map((c) => c.seat),
+      SEATS
+    );
 });
 
 test("the owner's card: stats as ranges, Report only, no holder, wage or clause", () => {
