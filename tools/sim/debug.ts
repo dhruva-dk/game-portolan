@@ -14,6 +14,7 @@ import { bearingAt, type Vec3 } from '../../src/math/sphere.ts';
 import { beginTerritory } from '../../src/sim/territory.ts';
 
 const HURT = { least: 1 } as const;
+const STILL_AGE = 10;
 
 export interface ShipAtSea {
   at: Vec3;
@@ -66,7 +67,7 @@ export function strewn(s: SimState, at: Vec3, heals: readonly Rarity[]): void {
   const n = s.lootField.pieces.length;
   const f = scatterLoot(s.lootField, at, heals, s.course.seed);
   const still = (l: LootField['pieces'][number], i: number): typeof l =>
-    i < n ? l : { ...l, way: [0, 0, 0], age: 10 };
+    i < n ? l : { ...l, way: [0, 0, 0], age: STILL_AGE };
   s.lootField = { ...f, pieces: f.pieces.map(still) };
 }
 
