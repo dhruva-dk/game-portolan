@@ -120,8 +120,7 @@ const DEG = Math.PI / 180;
 const X: Vec3 = [1, 0, 0],
   Y: Vec3 = [0, 1, 0],
   Z: Vec3 = [0, 0, 1];
-const about: Out4 = [0, 0, 0, 1];
-const turned = (q: Turn, k: Vec3, a: number, out?: Out4): Turn =>
+const turned = (q: Turn, k: Vec3, a: number, about: Out4, out: Out4): Turn =>
   multiply(q, axisAngle(k, a, about), out);
 const shook = (
   f: number,
@@ -152,7 +151,8 @@ export function createShake(seed = 1) {
     orientation: [0, 0, 0, 1],
     fov: 0,
   };
-  const axis: Out3 = [0, 0, 0];
+  const axis: Out3 = [0, 0, 0],
+    about: Out4 = [0, 0, 0, 1];
 
   return {
     play(a: Answer, strength: number, bearing?: number, meters?: number) {
@@ -230,9 +230,10 @@ export function createShake(seed = 1) {
         p
       );
       turned(
-        turned(turned(q, Y, o.yaw * DEG, t), X, o.pitch * DEG, t),
+        turned(turned(q, Y, o.yaw * DEG, about, t), X, o.pitch * DEG, about, t),
         Z,
         -o.roll * DEG,
+        about,
         t
       );
       shaken.kind = eye.kind;

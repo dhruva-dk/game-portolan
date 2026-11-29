@@ -275,7 +275,6 @@ const MODULE_STATE_IN = [
   'src/planet/land/terrain-grid.ts',
   'src/planet/sky/sun.ts',
   'src/planet/world.ts',
-  'src/play/camera-shake.ts',
   'src/play/lobby-camera.ts',
   'src/play/sinking.ts',
   'src/render/ship/build.ts',
