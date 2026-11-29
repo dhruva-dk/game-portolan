@@ -1,8 +1,7 @@
 import { R, scale, type Vec3 } from '../../src/math/sphere.ts';
 import type { Anchor } from '../../src/planet/lattice.ts';
-import { createSwell } from '../../src/planet/sea/swell.ts';
+import { createSwell, type Swell } from '../../src/planet/sea/swell.ts';
 import type { World } from '../../src/planet/world.ts';
-import type { createGame } from '../../src/play/game.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import {
   anchorDropped,
@@ -36,6 +35,9 @@ import {
 } from '../sim/debug.ts';
 import { heldMatch, type HeldMatch } from '../sim/held.ts';
 
+const SHOT_RISE = 3;
+const SHOT_SPEED = 90;
+
 export interface DressedShip extends ShipAtSea {
   look: Look;
 }
@@ -44,7 +46,9 @@ export interface DebugDamage {
   wear: 0 | 1 | 2;
 }
 
-export type HeldParts = Held & Parameters<typeof createGame>[1];
+export interface HeldParts extends Held {
+  readonly sea: Swell;
+}
 
 export interface Held {
   state: PlayState;
@@ -54,33 +58,46 @@ export interface Held {
   steer(helm: ((s: ShipState) => Helm) | null): void;
 }
 
+interface Making {
+  made: HeldMatch | null;
+  staged: ((m: HeldMatch) => void) | null;
+}
+
+function making(k: Making, m: HeldMatch): HeldMatch {
+  k.staged?.(m);
+  k.staged = null;
+  k.made = m;
+  return m;
+}
+
+function madeOf({ made }: Making): HeldMatch {
+  if (!made) throw new Error('no race has been made yet');
+  return made;
+}
+
+function stagedNext(k: Making, stage: (m: HeldMatch) => void): void {
+  k.staged = stage;
+}
+
+function steered({ made }: Making, helm: ((s: ShipState) => Helm) | null) {
+  if (made) made.helm = helm;
+}
+
 export function heldState(
   waters: Waters,
   start: { at: Vec3; bearing: number },
   idle: ShipValues
 ): Held {
-  let made: HeldMatch | null = null,
-    staged: ((m: HeldMatch) => void) | null = null;
-  const state = playStateOf(waters, start, idle, (setup, w) => {
-    const m = heldMatch(setup, w);
-    staged?.(m);
-    staged = null;
-    made = m;
-    return m;
-  });
+  const k: Making = { made: null, staged: null };
+  const state = playStateOf(waters, start, idle, (setup, w) =>
+    making(k, heldMatch(setup, w))
+  );
   return {
     state,
     start,
-    match() {
-      if (!made) throw new Error('no race has been made yet');
-      return made;
-    },
-    next(stage) {
-      staged = stage;
-    },
-    steer(helm) {
-      if (made) made.helm = helm;
-    },
+    match: () => madeOf(k),
+    next: (stage) => stagedNext(k, stage),
+    steer: (helm) => steered(k, helm),
   };
 }
 
@@ -134,7 +151,15 @@ export function shoot(m: HeldMatch, id: number, damage: number): void {
       .find((k) => k !== id && (!sides || sides[k] !== sides[id]));
   if (!on || by === undefined) return;
   volleyed(m.state, [
-    ballFrom(by, 'cannon', scale(on, R + 3), scale(on, -1), 90, damage, on),
+    ballFrom(
+      by,
+      'cannon',
+      scale(on, R + SHOT_RISE),
+      scale(on, -1),
+      SHOT_SPEED,
+      damage,
+      on
+    ),
   ]);
 }
 
