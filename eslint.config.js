@@ -276,9 +276,31 @@ const OTHER_SOURCES = {
   },
   random: {
     why: 'Randomness is seeded or handed in by the root',
+    from: 'Math',
     in: ['src/app/main.ts'],
   },
+  getRandomValues: {
+    why: 'Randomness is seeded or handed in by the root',
+    in: [],
+  },
+  randomUUID: { why: 'Randomness is seeded or handed in by the root', in: [] },
 };
+
+const keyOf = (key, computed) =>
+  !computed && key.type === 'Identifier'
+    ? key.name
+    : key.type === 'Literal' && typeof key.value === 'string'
+      ? key.value
+      : key.type === 'TemplateLiteral' && key.expressions.length === 0
+        ? key.quasis[0].value.cooked
+        : null;
+
+const nameOf = (node) =>
+  node?.type === 'Identifier'
+    ? node.name
+    : node?.type === 'MemberExpression'
+      ? keyOf(node.property, node.computed)
+      : null;
 
 function boxOf(file) {
   const parts = file.split('/');
@@ -332,19 +354,32 @@ const boxes = {
       create(context) {
         const file = relative(ROOT, context.filename);
         if (!file.startsWith('src/')) return {};
+        const read = (node, name, from) => {
+          const source = Object.hasOwn(OTHER_SOURCES, name)
+            ? OTHER_SOURCES[name]
+            : null;
+          if (!source) return;
+          if (source.from && nameOf(from) !== source.from) return;
+          if (source.in.some((kept) => file.startsWith(kept))) return;
+          context.report({
+            node,
+            message: `${source.why}: .${name} is read only in ${source.in.join(', ') || 'no file'}`,
+          });
+        };
         return {
           MemberExpression(node) {
-            const name = node.property.name,
-              source = Object.hasOwn(OTHER_SOURCES, name)
-                ? OTHER_SOURCES[name]
-                : null;
-            if (!source || node.computed) return;
-            if (name === 'random' && node.object.name !== 'Math') return;
-            if (source.in.some((kept) => file.startsWith(kept))) return;
-            context.report({
-              node,
-              message: `${source.why}: .${name} is read only in ${source.in.join(', ') || 'no file'}`,
-            });
+            read(node, keyOf(node.property, node.computed), node.object);
+          },
+          ObjectPattern(node) {
+            const from =
+              node.parent.type === 'VariableDeclarator'
+                ? node.parent.init
+                : node.parent.type === 'AssignmentExpression'
+                  ? node.parent.right
+                  : null;
+            for (const p of node.properties)
+              if (p.type === 'Property')
+                read(p, keyOf(p.key, p.computed), from);
           },
         };
       },
