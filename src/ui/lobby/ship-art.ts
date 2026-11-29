@@ -8,7 +8,7 @@ import type {
 import { roundButton } from '../widgets/button.ts';
 import { grouped } from '../base/number-text.ts';
 import { portrait, standInPortrait } from '../draw/gull.ts';
-import { FAINT, SIZE, SPACE, TYPE } from '../base/tokens.ts';
+import { FAINT, MOTION, SIZE, SPACE, TYPE } from '../base/tokens.ts';
 import { GILT, INK, WASH, figure, glyph, r2, slip } from '../draw/ink.ts';
 import { STAT, least } from '../draw/stat-names.ts';
 import { measured, word, type Word } from '../draw/word.ts';
@@ -171,7 +171,7 @@ export function burstArt() {
   const origin = `transform-origin:${c}px ${c}px`;
   return (
     `<g class="burst" style="${origin}"><circle cx="${c}" cy="${c}" r="34" fill="none" stroke="${INK.iron}" stroke-width="1.6" stroke-dasharray="5 4"/>${rays}</g>` +
-    `<g class="burst" style="${origin};animation-delay:50ms">${chips}</g>`
+    `<g class="burst" style="${origin};animation-delay:${MOTION.built.chips}ms">${chips}</g>`
   );
 }
 

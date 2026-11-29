@@ -193,7 +193,7 @@ function fate(ship: ResultShip, cy: number, at: number) {
     return `<g class="stamp-in" style="${delay(at)}">${glyph('afloat', ROWS.fate, cy, least('afloat') + 12, { ink: 'blue' })}</g>`;
   const slash =
     `<path class="struck-in" pathLength="1" style="${delay(at)}" d="M${ROWS.strike - 9} ${r2(cy + 11)}L${ROWS.strike + 9} ${r2(cy - 11)}" stroke="${INK.rubric}" stroke-width="3.2" stroke-linecap="round" fill="none"/>` +
-    `<path class="struck-in" pathLength="1" style="${delay(at + strike.ms * 0.45)}" d="M${ROWS.strike - 5} ${r2(cy + 13)}L${ROWS.strike + 12} ${r2(cy - 7)}" stroke="${INK.rubric}" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".7"/>`;
+    `<path class="struck-in" pathLength="1" style="${delay(at + strike.ms * strike.second)}" d="M${ROWS.strike - 5} ${r2(cy + 13)}L${ROWS.strike + 12} ${r2(cy - 7)}" stroke="${INK.rubric}" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".7"/>`;
   const landed = delay(at + strike.ms);
   if (f.kind === 'storm')
     return `${slash}<g class="stamp-in" style="${landed}">${glyph('storm', ROWS.fate, cy, least('storm') + 12)}</g>`;
@@ -254,7 +254,7 @@ function podium(v: ResultView, t: ReturnType<typeof raceTimes>) {
       ) +
       teamEmblem(mark, cx, top - size / 2 - 3, size) +
       '</g>';
-    names += `<g class="appear" style="${delay(at + MOTION.ranked.podium.ms * 0.6)}">${label(cx, PODIUM.name, mark.name, squeezed(mark.name, PODIUM.w), { weight: mark.yours ? 700 : 600 })}</g>`;
+    names += `<g class="appear" style="${delay(at + MOTION.ranked.podium.ms * MOTION.ranked.podium.named)}">${label(cx, PODIUM.name, mark.name, squeezed(mark.name, PODIUM.w), { weight: mark.yours ? 700 : 600 })}</g>`;
   });
   const left = PODIUM.cx - 1.5 * PODIUM.w - PODIUM.gap - 4,
     right = PODIUM.cx + 1.5 * PODIUM.w + PODIUM.gap + 4,
@@ -272,7 +272,7 @@ function points(v: ResultView, t: ReturnType<typeof raceTimes>) {
   return (
     `<g class="ring-out" style="${delay(at)}"><circle cx="${POINTS.cx}" cy="${POINTS.burst}" r="${POINTS.size * 0.55}" fill="none" stroke="${INK.gold}" stroke-width="2.4"/></g>` +
     `<g class="burst-in" style="${delay(at)}">${glyph('starburst', POINTS.cx, POINTS.burst, POINTS.size, { ink: 'gold' })}</g>` +
-    `<g class="stamp-in" data-guide="points" style="${delay(at + MOTION.ranked.burst.ms * 0.4)}">${figure(POINTS.cx, POINTS.figure, `+${grouped(v.points)}`, TYPE.figure + 11, { weight: 700, fill: v.points > 0 ? INK.iron : INK.sepia })}</g>`
+    `<g class="stamp-in" data-guide="points" style="${delay(at + MOTION.ranked.burst.ms * MOTION.ranked.burst.stamped)}">${figure(POINTS.cx, POINTS.figure, `+${grouped(v.points)}`, TYPE.figure + 11, { weight: 700, fill: v.points > 0 ? INK.iron : INK.sepia })}</g>`
   );
 }
 
