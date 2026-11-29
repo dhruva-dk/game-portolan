@@ -1,6 +1,6 @@
 # Plan
 
-The work on `architecture-clean` stops tonight, 29 November, when every item under **Do** meets its "done when" line and **Final checks** pass. The last commit deletes this file, `ARCHITECTURE.md` and `REPORT.md`; the debrief is given in conversation.
+The work on `architecture-clean` stops tonight, 29 November, when every item under **Do** meets its "done when" line and **Final checks** pass. The last commit deletes this file, `ARCHITECTURE.md` and `REPORT.md`; `README.md` carries the architecture and its limits, and the debrief is given in conversation.
 
 ## The bar
 
@@ -8,13 +8,14 @@ A rule is worth having when it gives a maintainer a failing check, a faster node
 
 ## Do
 
-| #   | Item                                | Done when                                                                                                                                                                                                                          |
-| --- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | A reason for every exemption        | Done.                                                                                                                                                                                                                              |
-| 2   | Content folders                     | `CONTENT_IN` names `src/audio/sounds/` and `src/render/ship/form/`, each with the test that pins its output. A repo test fails if a pinning test is missing or does not load every file in its folder.                             |
-| 3   | A composition root a test can build | `src/app/compose.ts` builds the app from values it is handed. `src/app/main.ts` only collects those values from the browser. A node test builds the whole app and steps it through launch, a lobby screen and the start of a race. |
-| 6   | The guide's glow defect             | A node test that failed before the fix passes: a control the guide has lit reads as still once its glow has settled.                                                                                                               |
-| 8   | The browser hunt                    | The hunt script has run on the final tree and on `ui-solid`. Every leftover is fixed at its cause with a node test, or named in the debrief.                                                                                       |
+| #   | Item                                | Done when                                                                                                                                                                                                                                                   |
+| --- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A reason for every exemption        | Done.                                                                                                                                                                                                                                                       |
+| 2   | Content folders                     | `CONTENT_IN` names `src/audio/sounds/` and `src/render/ship/form/`, each with the test that pins its output. A repo test fails if a pinning test is missing or does not load every file in its folder.                                                      |
+| 3   | A composition root a test can build | `src/app/compose.ts` builds the app from values it is handed. `src/app/main.ts` only collects those values from the browser. A node test builds the whole app and steps it through launch, a lobby screen and the start of a race.                          |
+| 6   | The guide's glow defect             | A node test that failed before the fix passes: a control the guide has lit reads as still once its glow has settled.                                                                                                                                        |
+| 8   | The browser hunt                    | The hunt script has run on the final tree and on `ui-solid`. Every leftover is fixed at its cause with a node test, or named in the README's limits. The script stays outside the repo; the README says what a hunt checks so an agent can write one again. |
+| 9   | The README                          | `README.md` gains a short breakdown of the architecture, marked as subject to change and not binding, and a list of the known inconsistencies and limits, each in a line or two. Written from the final lint tables after the freeze.                       |
 
 `src/` freezes at 21:00. Item 3 lands whole by then or stays off the branch, and `main.ts` remains the root. The hunt's last run is on the frozen tree.
 
