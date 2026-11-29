@@ -45,18 +45,13 @@ export function hullAt(
 }
 
 const hullPoint: Out3 = [0, 0, 0];
-let shoalest = -1;
 
 export function under(at: Vec3, heading: Vec3, depth: Depth): number {
   let least = Infinity;
-  shoalest = -1;
   for (let i = 0; i < GROUNDING.hull.length; i++) {
     const c =
       depth(hullAt(at, heading, GROUNDING.hull[i], hullPoint)) - SHIP.draft;
-    if (c < least) {
-      least = c;
-      shoalest = i;
-    }
+    if (c < least) least = c;
   }
   return least;
 }
@@ -66,7 +61,16 @@ export function clearance(
   heading: Vec3,
   depth: Depth
 ): { least: number; where: Vec3 } {
-  const least = under(at, heading, depth);
+  let least = Infinity,
+    shoalest = -1;
+  for (let i = 0; i < GROUNDING.hull.length; i++) {
+    const c =
+      depth(hullAt(at, heading, GROUNDING.hull[i], hullPoint)) - SHIP.draft;
+    if (c < least) {
+      least = c;
+      shoalest = i;
+    }
+  }
   return {
     least,
     where: shoalest < 0 ? at : hullAt(at, heading, GROUNDING.hull[shoalest]),

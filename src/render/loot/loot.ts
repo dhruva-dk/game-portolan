@@ -68,16 +68,15 @@ import {
   BEAMS,
 } from './tuning.ts';
 
-let changed = false;
 function put(
   array: InstancedInterleavedBuffer['array'],
   i: number,
   value: number
-) {
+): boolean {
   const f = Math.fround(value);
-  if (array[i] === f) return;
+  if (array[i] === f) return false;
   array[i] = f;
-  changed = true;
+  return true;
 }
 
 const STRIDE = 12;
@@ -315,8 +314,8 @@ export function createLoot(light: Light) {
   ) => {
     const { buffer, geometry } = drawn[group],
       array = buffer.array;
-    let n = 0;
-    changed = false;
+    let n = 0,
+      changed = false;
     for (let i = 0; i < pieces.length && n < PIECES; i++) {
       const l = pieces[i];
       if (group !== BEAMS) {
@@ -327,15 +326,16 @@ export function createLoot(light: Light) {
       }
       const c = RARITY_GLOW[GLOW[l.heal]],
         o = n++ * STRIDE;
-      (put(array, o, l.at[0]),
-        put(array, o + 1, l.at[1]),
-        put(array, o + 2, l.at[2]),
-        put(array, o + 3, l.id));
-      (put(array, o + 4, c[0]),
-        put(array, o + 5, c[1]),
-        put(array, o + 6, c[2]),
-        put(array, o + 7, rankOf(l.heal) + 1));
-      (put(array, o + 8, l.born), put(array, o + 9, SIZE[l.heal]));
+      changed = put(array, o, l.at[0]) || changed;
+      changed = put(array, o + 1, l.at[1]) || changed;
+      changed = put(array, o + 2, l.at[2]) || changed;
+      changed = put(array, o + 3, l.id) || changed;
+      changed = put(array, o + 4, c[0]) || changed;
+      changed = put(array, o + 5, c[1]) || changed;
+      changed = put(array, o + 6, c[2]) || changed;
+      changed = put(array, o + 7, rankOf(l.heal) + 1) || changed;
+      changed = put(array, o + 8, l.born) || changed;
+      changed = put(array, o + 9, SIZE[l.heal]) || changed;
     }
     if (changed) {
       buffer.clearUpdateRanges();
