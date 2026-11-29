@@ -25,15 +25,10 @@ import {
   type Vec3,
 } from '../math/sphere.ts';
 import { lookAt, type Out4 } from '../math/turn.ts';
+import type { Focus } from './tuning.ts';
 
-export interface Focus {
-  ahead: number;
-  height: number;
-  quarter: number;
-  boom: number;
-  pitch: number;
-  drift: number;
-}
+export { PARTS, type PartType } from './tuning.ts';
+
 export const LOOSE: Readonly<Focus> = {
   ahead: 0,
   height: LOBBY_CAMERA.height,
@@ -42,17 +37,6 @@ export const LOOSE: Readonly<Focus> = {
   pitch: LOBBY_CAMERA.pitch,
   drift: LOBBY_CAMERA.drift,
 };
-export const PARTS = [
-  'sails',
-  'rigging',
-  'rudder',
-  'hull',
-  'keel',
-  'mounts',
-  'gun',
-] as const;
-export type PartType = (typeof PARTS)[number];
-
 export function focused(a: Focus, to: Readonly<Focus>, dt: number): Focus {
   const k = 1 - Math.exp(-LOBBY_MOTION.focus * dt);
   a.ahead += (to.ahead - a.ahead) * k;

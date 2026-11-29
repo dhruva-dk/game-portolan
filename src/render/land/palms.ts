@@ -52,15 +52,7 @@ import {
   HEART,
   PALMS_SHADED,
 } from './tuning.ts';
-
-export interface Detail {
-  along: number;
-  around: number;
-  nut: number;
-  rachis: number;
-  stalk: boolean;
-  leaflets: number;
-}
+import type { Detail } from './tuning.ts';
 
 function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const {

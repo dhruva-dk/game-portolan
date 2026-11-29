@@ -1,4 +1,3 @@
-import type { Bus } from './cues.ts';
 import type { GunKind } from '../sim/gun-kinds.ts';
 
 export const MIXER: {
@@ -201,3 +200,5 @@ export const HEARD = {
   frost: { takes: 1, level: -22, priority: 4, reach: 0 },
   debt: { takes: 1, level: -16.5, priority: 4, reach: 0 },
 } as const satisfies Record<string, Heard>;
+
+export type Bus = 'world' | 'own' | 'ui';

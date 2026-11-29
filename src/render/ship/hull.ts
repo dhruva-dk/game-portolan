@@ -3,7 +3,6 @@ import type { Detail } from './detail.ts';
 import { lerp, smoothstep } from '../../math/scalar.ts';
 import {
   Acc,
-  KIND,
   V,
   along,
   beam,
@@ -16,6 +15,7 @@ import {
   trs,
   tube,
 } from './kit.ts';
+import { KIND } from './tuning.ts';
 import {
   LEN,
   LEVELS,

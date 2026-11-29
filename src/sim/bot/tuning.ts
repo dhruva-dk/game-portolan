@@ -1,5 +1,4 @@
-import type { Widen } from '../tables.ts';
-import type { Mode } from './context.ts';
+import type { Widen } from '../widen.ts';
 import { SHIP } from '../tuning.ts';
 import type { GunKind } from '../gun-kinds.ts';
 
@@ -325,3 +324,13 @@ export const DEFAULT_BRAIN: Brain = {
   placing: PLACING,
   sightings: SIGHTINGS,
 };
+
+export type Mode =
+  | 'roam'
+  | 'fight'
+  | 'flee'
+  | 'storm'
+  | 'heal'
+  | 'loot'
+  | 'claim'
+  | 'hunt';

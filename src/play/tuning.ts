@@ -1,5 +1,4 @@
 import type { Vec3 } from '../math/sphere.ts';
-import type { Focus, PartType } from './lobby-camera.ts';
 
 export const ARRIVAL_CAMERA = {
   seconds: 2.8,
@@ -275,3 +274,24 @@ export const KEPT_FOR = { deeds: 1, blasts: 5 } as const;
 export const STICK = { dead: 0.15 } as const;
 
 export const LOOT_DRAWN = { within: 700, riding: 320 } as const;
+
+export interface Focus {
+  ahead: number;
+  height: number;
+  quarter: number;
+  boom: number;
+  pitch: number;
+  drift: number;
+}
+
+export const PARTS = [
+  'sails',
+  'rigging',
+  'rudder',
+  'hull',
+  'keel',
+  'mounts',
+  'gun',
+] as const;
+
+export type PartType = (typeof PARTS)[number];

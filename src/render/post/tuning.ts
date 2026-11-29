@@ -1,5 +1,4 @@
-import { DAWN_MIST, STORM_SLATE } from '../palette.ts';
-import type { Look } from './grade.ts';
+import { DAWN_MIST, STORM_SLATE, type Rgb } from '../palette.ts';
 
 export const BLOOM_KNEE = [1.15, 2.4] as const;
 
@@ -91,3 +90,17 @@ export const AROUND = 9,
 export const DECAY = 0.93;
 export const LOOSEN = 1.5,
   OFF_FADE = 0.8;
+
+export interface Look {
+  exposure: number;
+  temp: number;
+  tint: number;
+  contrast: number;
+  saturation: number;
+  warm: number;
+  sea: number;
+  sky: number;
+  fade: number;
+  fadeTo: Rgb;
+  vignette: number;
+}

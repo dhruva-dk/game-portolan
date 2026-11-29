@@ -5,15 +5,6 @@ export const V = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 export const range = (a: number, b: number, n: number): number[] =>
   Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
 
-export const KIND = {
-  planks: 0,
-  paint: 1,
-  dark: 2,
-  deck: 3,
-  spar: 4,
-  gilt: 5,
-  iron: 6,
-} as const;
 export const CLOTH = { square: 0, lateen: 1, pennant: 2 } as const;
 export const PIVOT = { none: 0, fore: 1, main: 2 } as const;
 

@@ -12,7 +12,7 @@ import {
 } from '../math/sphere.ts';
 import { random } from '../math/random.ts';
 import type { Depth } from './grounding.ts';
-import type { Widen } from './tables.ts';
+import type { Widen } from './widen.ts';
 
 export type StormTable = Omit<Widen<typeof STORM>, 'phases'> & {
   readonly phases: readonly StormPhase[];

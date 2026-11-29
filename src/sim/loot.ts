@@ -17,7 +17,7 @@ import { slotted } from './heal-slots.ts';
 import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
-import { weighed } from './tables.ts';
+import { weighed } from './weighed.ts';
 
 export interface Loot {
   id: number;

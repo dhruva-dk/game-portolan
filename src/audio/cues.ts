@@ -1,6 +1,7 @@
 import { type Blow, blowOf, type Deed } from '../play/deed.ts';
 import type { GunKind } from '../sim/gun-kinds.ts';
 import type { SoundName } from './bank.ts';
+import type { Bus } from './tuning.ts';
 
 export type Happening = Deed;
 
@@ -65,8 +66,6 @@ export const CUE_NAMES = [
   'debt',
 ] as const;
 export type Cue = (typeof CUE_NAMES)[number];
-
-export type Bus = 'world' | 'own' | 'ui';
 
 interface CueSound {
   sound: SoundName | 'report';

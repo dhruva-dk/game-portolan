@@ -8,7 +8,7 @@ import {
   type Vec2Node,
   type Vec3Node,
 } from '../tsl.ts';
-import { KIND } from './kit.ts';
+import { KIND } from './tuning.ts';
 import { STRAKES, SEAM, WET_TO, WET, TONES } from './tuning.ts';
 
 const ORDER = (

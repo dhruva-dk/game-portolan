@@ -22,20 +22,7 @@ import { type Rgb } from '../palette.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import * as scalar from '../../math/scalar.ts';
 import { DAY, DAWN, STORM, GRADE_KNEE, BURNT, WHITENED } from './tuning.ts';
-
-export interface Look {
-  exposure: number;
-  temp: number;
-  tint: number;
-  contrast: number;
-  saturation: number;
-  warm: number;
-  sea: number;
-  sky: number;
-  fade: number;
-  fadeTo: Rgb;
-  vignette: number;
-}
+import type { Look } from './tuning.ts';
 
 type Amount = Exclude<keyof Look, 'fadeTo'>;
 const amounts = <T>(each: (k: Amount) => T): { [K in Amount]: T } => ({

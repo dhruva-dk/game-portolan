@@ -2,7 +2,6 @@ import { Vector3 } from 'three/webgpu';
 import type { Detail } from './detail.ts';
 import {
   Acc,
-  KIND,
   PIVOT,
   V,
   along,
@@ -15,11 +14,11 @@ import {
   trs,
   tube,
 } from './kit.ts';
+import { KIND } from './tuning.ts';
 import {
   BOWSPRIT,
   LEN,
   MASTS,
-  MAST_NAMES,
   deckAt,
   halfAt,
   mastFoot,
@@ -29,8 +28,8 @@ import {
   sprit,
   topmastZ,
   zAt,
-  type MastName,
 } from './lines.ts';
+import { MAST_NAMES, type MastName } from './tuning.ts';
 import {
   LATEEN,
   YARDS,

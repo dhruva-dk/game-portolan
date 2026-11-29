@@ -2,6 +2,7 @@ import { Vector3 } from 'three/webgpu';
 import { clamp, smoothstep } from '../../math/scalar.ts';
 import { V } from './kit.ts';
 import { DRAFT, YB, SOLID } from './tuning.ts';
+import type { MastName } from './tuning.ts';
 
 export const SCALE = 0.6;
 
@@ -83,9 +84,6 @@ export const onSkin = (
 
 export const inside = (s: number, y: number): number =>
   Math.max(0, halfAt(s, y) - 0.14);
-
-export const MAST_NAMES = ['fore', 'main', 'mizzen'] as const;
-export type MastName = (typeof MAST_NAMES)[number];
 
 export const MASTS = {
   fore: { s: 0.8, top: 15.6, cross: 25.2, tip: 31.5, r: 0.36 },

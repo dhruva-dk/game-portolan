@@ -1,7 +1,7 @@
 import { MIXER } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import { db } from './dsp.ts';
-import type { Bus } from './cues.ts';
+import type { Bus } from './tuning.ts';
 import type { Heard } from './space.ts';
 import { claim, clear, pool } from './voices.ts';
 

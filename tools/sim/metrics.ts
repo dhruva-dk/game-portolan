@@ -2,7 +2,7 @@ import { mindOf } from './debug.ts';
 import type { GunKind, Rarity } from '../../src/sim/gun-kinds.ts';
 import { type Stepped } from '../../src/sim/engine.ts';
 import type { Memory } from '../../src/sim/bot/bot.ts';
-import type { Mode } from '../../src/sim/bot/context.ts';
+import type { Mode } from '../../src/sim/bot/tuning.ts';
 import { BOT } from '../../src/sim/bot/tuning.ts';
 import { GUNS, SHIP, LOOT } from '../../src/sim/tuning.ts';
 import { distance, type Vec3 } from '../../src/math/sphere.ts';

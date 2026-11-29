@@ -12,11 +12,11 @@ import {
   type Ctx,
   type Intent,
   type Memory,
-  type Mode,
   type Own,
   type Sea,
   type Seen,
 } from './context.ts';
+import { type Mode } from './tuning.ts';
 import { steerMemory, steer } from './steer.ts';
 import { lookMemory, perceive } from './perceive.ts';
 import { lose, navigate, pathMemory } from './path.ts';
@@ -48,7 +48,8 @@ import { roamGoal } from './roam.ts';
 import { keptInside, stormGoal, stormUrge } from './storm.ts';
 import { NOTHING, type Ask } from '../heal-use.ts';
 
-export type { Memory, Mode, Own, Sea, Seen } from './context.ts';
+export type { Memory, Own, Sea, Seen } from './context.ts';
+export type { Mode } from './tuning.ts';
 export { BOT } from './tuning.ts';
 export { sank } from './fight.ts';
 

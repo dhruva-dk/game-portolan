@@ -1,5 +1,3 @@
-import type { Detail } from './palms.ts';
-
 export const NODES = 768;
 
 export const TOPS = 14,
@@ -116,3 +114,12 @@ export const STREWN_NEAR = 50,
 export const SHALLOWEST = 0.3;
 
 export const MOST = 4096;
+
+export interface Detail {
+  along: number;
+  around: number;
+  nut: number;
+  rachis: number;
+  stalk: boolean;
+  leaflets: number;
+}

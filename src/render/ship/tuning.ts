@@ -1,6 +1,4 @@
 import { DECK, GILDING, TAR, TIMBER, type Tones } from '../palette.ts';
-import type { KIND } from './kit.ts';
-import type { MastName } from './lines.ts';
 
 export const NEAR = 360;
 export const FLOATS = 12;
@@ -87,3 +85,17 @@ export const TONES: Record<keyof typeof KIND, Tones | null> = {
   gilt: GILDING,
   iron: TAR,
 };
+
+export const KIND = {
+  planks: 0,
+  paint: 1,
+  dark: 2,
+  deck: 3,
+  spar: 4,
+  gilt: 5,
+  iron: 6,
+} as const;
+
+export const MAST_NAMES = ['fore', 'main', 'mizzen'] as const;
+
+export type MastName = (typeof MAST_NAMES)[number];

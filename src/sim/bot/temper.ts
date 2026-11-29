@@ -1,4 +1,4 @@
-import type { Mode } from './context.ts';
+import type { Mode } from './tuning.ts';
 import type { TRICKS } from '../tuning.ts';
 
 export type Trick = keyof typeof TRICKS;

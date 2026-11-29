@@ -53,16 +53,6 @@ interface Calm {
   readonly heart: number;
 }
 
-export type Mode =
-  | 'roam'
-  | 'fight'
-  | 'flee'
-  | 'storm'
-  | 'heal'
-  | 'loot'
-  | 'claim'
-  | 'hunt';
-
 export interface Intent {
   goal: Vec3;
   foe: number;

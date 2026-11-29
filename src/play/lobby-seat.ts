@@ -4,7 +4,6 @@ import type { ShipPose } from '../sim/pose.ts';
 import type { Eye } from '../render/snapshot.ts';
 import {
   LOOSE,
-  PARTS,
   REST,
   WHOLE,
   dragged,
@@ -13,12 +12,11 @@ import {
   framed,
   lobbyEye,
   relaxed,
-  type Focus,
   type Framing,
   type Orbit,
-  type PartType,
   type Side,
 } from './lobby-camera.ts';
+import { PARTS, type Focus, type PartType } from './tuning.ts';
 
 interface Staging {
   framing: Readonly<Framing>;
