@@ -1,6 +1,6 @@
 import { TEAMMATE } from './tuning.ts';
 import type { MatchSpawns } from '../sim/depths.ts';
-import { NO_TICK, ticked, type Tick } from '../sim/engine.ts';
+import { ticked, type Tick } from '../sim/engine.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
@@ -92,7 +92,7 @@ import { statusReportOf, type StatusReport } from './status-report.ts';
 export interface Playing {
   readonly game: GameState;
   readonly play: PlayState;
-  readonly tick: Tick;
+  readonly tick: Tick | null;
   readonly start: { at: Vec3; bearing: number };
   readonly depth: (p: Vec3) => number;
   readonly chase: Chase;
@@ -138,7 +138,7 @@ export function playingOf(
     {
       game: gameStateAt(start),
       play,
-      tick: NO_TICK,
+      tick: null,
       start,
       depth,
       chase,

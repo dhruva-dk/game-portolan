@@ -32,17 +32,20 @@ export const playStateOf = (
   start: { at: Vec3; bearing: number },
   idle: ShipValues,
   race: (setup: MatchSetup, waters: Waters) => Match
-): PlayState => ({
-  waters,
-  idle,
-  race,
-  offset: 0,
-  match: createIdleMatch(shifted(waters, 0), start, idle),
-  parts: idleParts(),
-  standings: null,
-  crewIndex: indexed<Crew>(),
-  drawing: drawListOf(),
-});
+): PlayState => {
+  const offset = 0;
+  return {
+    waters,
+    idle,
+    race,
+    offset,
+    match: createIdleMatch(shifted(waters, offset), start, idle),
+    parts: idleParts(),
+    standings: null,
+    crewIndex: indexed<Crew>(),
+    drawing: drawListOf(),
+  };
+};
 
 function next(
   p: PlayState,

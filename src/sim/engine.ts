@@ -21,7 +21,7 @@ export type { MatchResult } from './result.ts';
 export type { Storm } from './storm.ts';
 export type { LootField } from './loot.ts';
 export type { Hands } from './controls.ts';
-export { NO_TICK, STEP, blendPose, ticked, type Tick } from './fixed-step.ts';
+export { STEP, blendPose, ticked, type Tick } from './fixed-step.ts';
 export { pose, ride, settled, type Ride } from './ride.ts';
 export { shipAt, type Helm, type ShipState } from './ship.ts';
 
