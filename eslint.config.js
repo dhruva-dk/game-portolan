@@ -265,7 +265,6 @@ const NO_WALL_TIME = {
 const MODULE_STATE_IN = [
   'src/app/main.ts',
   'src/planet/land/terrain-grid.ts',
-  'src/play/depths-worker.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',
   'src/sim/bot/bot.ts',
