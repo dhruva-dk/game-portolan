@@ -16,9 +16,13 @@ const VOICE = [
   'consort',
   'finale',
   'flotsam',
+  'founded',
   'founder',
+  'founding',
   'grog',
   'gunner',
+  'harbor',
+  'harbour',
   'landlubber',
   'lash',
   'logbook',
@@ -31,7 +35,6 @@ const VOICE = [
   'sounded',
   'sounder',
   'sounding',
-  'soundings',
   'stow',
   'surveyor',
   'uncle',
@@ -43,12 +46,24 @@ const wordsOf = (name: string): string[] =>
     w.toLowerCase()
   );
 
-const ENDINGS = ['', 's', 'd', 'ed', 'ing', 'er', 'est'];
+const formsOf = (word: string): string[] => {
+  const stem = word.endsWith('e') ? word.slice(0, -1) : word;
+  return [
+    word,
+    `${word}s`,
+    `${word}es`,
+    `${stem}ed`,
+    `${stem}ing`,
+    `${stem}ings`,
+    `${stem}er`,
+    `${stem}ers`,
+  ];
+};
+
+const FORMS = new Set(VOICE.flatMap(formsOf));
 
 const voiced = (name: string): string | undefined =>
-  wordsOf(name).find((w) =>
-    VOICE.some((v) => w.startsWith(v) && ENDINGS.includes(w.slice(v.length)))
-  );
+  wordsOf(name).find((w) => FORMS.has(w));
 
 function namesIn(file: string): string[] {
   const source = parsed(file),
@@ -74,6 +89,25 @@ function namesIn(file: string): string[] {
 
 test('no identifier or trace channel in src, tests or tools speaks in the nautical voice', () => {
   assert.deepEqual(codeIn('src', 'tests', 'tools').flatMap(namesIn), []);
+});
+
+test('a voice word is caught in any of its forms and any casing, and only as a whole word', () => {
+  for (const name of [
+    'sounding',
+    'Soundings',
+    'SOUNDING_DEPTH',
+    'harbored',
+    'harbouring',
+    'founders',
+    'stowed',
+    'stowing',
+    'becalmed',
+    'lashes',
+    'cargoes',
+  ])
+    assert.ok(voiced(name), name);
+  for (const name of ['sound', 'flash', 'slash', 'stowaway', 'founds'])
+    assert.equal(voiced(name), undefined, name);
 });
 
 test('no file or folder name in src, tests or tools speaks in the nautical voice', () => {
