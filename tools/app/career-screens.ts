@@ -150,6 +150,7 @@ export function careerScreen(
       meter: params.has('meter'),
     },
     two: true,
+    hands: 'kept',
     run(services, cover) {
       safeArea(uiLayer());
       const lobby = runLobby(services, career, {

@@ -21,6 +21,7 @@ export function newCareer(release: Setup): Plan {
       meter: params.has('meter'),
     },
     two: false,
+    hands: 'right',
     run(services, cover) {
       safeArea(uiLayer());
       runNewCareer(services, existing, {

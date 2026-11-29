@@ -39,7 +39,11 @@ async function run(plan: Plan) {
   const audio = createAudio(stage.world.planet.height);
   audio.level(settings.get().sound);
   if (plan.kind === 'sea') return plan.run({ stage, audio, settings }, cover);
-  const moored = await mooredGame(stage, plan.two, settings);
+  const moored = await mooredGame(
+    stage,
+    plan.two,
+    plan.hands === 'kept' ? settings.get : undefined
+  );
   plan.run({ stage, moored, audio, settings }, cover);
 }
 

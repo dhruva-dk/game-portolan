@@ -54,7 +54,11 @@ const stage = await createStage(
 );
 const settings = createSettings(deviceStore());
 const inLobby = launch.kind === 'lobby' || launch.kind === 'flow';
-const moored = await mooredGame(stage, inLobby, settings);
+const moored = await mooredGame(
+  stage,
+  inLobby,
+  launch.kind === 'new' ? undefined : settings.get
+);
 const audio = createAudio(stage.world.planet.height);
 audio.level(settings.get().sound);
 const services: Services = { stage, moored, audio, settings };

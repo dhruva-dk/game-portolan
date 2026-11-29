@@ -2,16 +2,11 @@ import { createGame } from '../play/game.ts';
 import { openingPose } from '../play/lobby-camera.ts';
 import { watersOf } from '../play/depths-client.ts';
 import { sunAt } from '../planet/sky/sun.ts';
-import { createInput } from '../ui/sea/input.ts';
+import { createInput, type Hands } from '../ui/sea/input.ts';
 import { MOORED_SHIP } from './moored-ship.ts';
-import type { DeviceSettings } from './settings-store.ts';
 import type { Stage } from './stage.ts';
 
-export async function mooredGame(
-  s: Stage,
-  two: boolean,
-  settings: DeviceSettings
-) {
+export async function mooredGame(s: Stage, two: boolean, hands?: () => Hands) {
   const { waters, berth } = await watersOf(s.world.seed, s.world.land);
   const { climate } = s.world,
     sun = sunAt(climate.sunPlaces, climate.timeOfDay, s.start.at);
@@ -19,7 +14,7 @@ export async function mooredGame(
   const start = { at: s.start.at, bearing: opening.bearing };
   const game = createGame(s.world, s.anchors, waters, start, MOORED_SHIP);
   game.moor(two, opening.side);
-  const input = createInput(s.canvas, () => game.steering(), settings.get);
+  const input = createInput(s.canvas, () => game.steering(), hands);
   return { game, input, berth };
 }
 

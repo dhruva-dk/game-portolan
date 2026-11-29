@@ -17,6 +17,7 @@ export type Plan =
       kind: 'scene';
       setup: Setup;
       two: boolean;
+      hands: 'kept' | 'right';
       run(services: Services, cover: Cover): void;
     }
   | {
