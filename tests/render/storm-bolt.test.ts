@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBolt } from '../../src/render/sky/storm-bolt.ts';
+import { boltOf, boltStruck } from '../../src/render/sky/storm-bolt.ts';
 import type { StormDraw } from '../../src/render/snapshot.ts';
 import { R } from '../../src/math/sphere.ts';
 
@@ -12,11 +12,11 @@ const storm = (closing: boolean): StormDraw => ({
 });
 
 const quiet = (from: number) => {
-  const probe = createBolt(false);
+  const probe = boltOf(false);
   for (let t = from; ; t += 0.05) {
     let dark = true;
     for (let s = t - 1.5; s < t + 1; s += 0.02) {
-      probe.update(storm(false), s, eye, false);
+      boltStruck(probe, storm(false), s, eye, false);
       if (probe.flash.value > 0) dark = false;
     }
     if (dark) return t;
@@ -24,9 +24,9 @@ const quiet = (from: number) => {
 };
 
 test('a closing begun strikes at once at the edge nearest the eye; closing on, a pause and the first frame do not', () => {
-  const bolt = createBolt(false);
+  const bolt = boltOf(false);
   const lit = (t: number, closing: boolean) => {
-    bolt.update(storm(closing), t, eye, false);
+    boltStruck(bolt, storm(closing), t, eye, false);
     return bolt.flash.value;
   };
   const t0 = quiet(10);
@@ -48,9 +48,9 @@ test('a closing begun strikes at once at the edge nearest the eye; closing on, a
 });
 
 test('a new sea (the clock run back) strikes nothing, closing or not; its next closing does', () => {
-  const bolt = createBolt(false);
+  const bolt = boltOf(false);
   const lit = (t: number, closing: boolean) => {
-    bolt.update(storm(closing), t, eye, false);
+    boltStruck(bolt, storm(closing), t, eye, false);
     return bolt.flash.value;
   };
   const t0 = quiet(40),
@@ -65,14 +65,14 @@ test('a new sea (the clock run back) strikes nothing, closing or not; its next c
 });
 
 test('the bolt is drawn over the whole planet never; held (?bolt), always', () => {
-  const bolt = createBolt(false),
-    held = createBolt(true);
+  const bolt = boltOf(false),
+    held = boltOf(true);
   const t = quiet(10);
-  bolt.update(storm(false), t - 1, eye, true);
+  boltStruck(bolt, storm(false), t - 1, eye, true);
   assert.equal(bolt.flash.value, 0);
-  bolt.update(storm(true), t, eye, true);
+  boltStruck(bolt, storm(true), t, eye, true);
   assert.equal(bolt.flash.value, 0, 'from over the whole planet: none');
-  held.update(storm(false), t, eye, false);
+  boltStruck(held, storm(false), t, eye, false);
   assert.ok(held.flash.value > 0);
 });
 
@@ -84,14 +84,15 @@ test('the bolt, frame by frame to the bit: its flash, the eye inside and outside
     f64[0] = x;
     for (const w of u32) h = Math.imul(h ^ w, 0x01000193) >>> 0;
   };
-  const bolt = createBolt(false);
+  const bolt = boltOf(false);
   const frame = (t: number, closing: boolean, a: number, out: number) => {
     const at: [number, number, number] = [
       Math.sin(a) * Math.sin(out),
       Math.cos(a) * Math.sin(out),
       Math.cos(out),
     ];
-    bolt.update(
+    boltStruck(
+      bolt,
       storm(closing),
       t,
       [at[0] * (R + 20), at[1] * (R + 20), at[2] * (R + 20)],

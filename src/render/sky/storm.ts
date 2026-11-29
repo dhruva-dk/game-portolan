@@ -22,7 +22,13 @@ import {
 import type { StormDraw } from '../snapshot.ts';
 import type { View } from '../view/view.ts';
 import { R, type Vec3 } from '../../math/sphere.ts';
-import { createBolt } from './storm-bolt.ts';
+import {
+  boltChannel,
+  boltGlow,
+  boltNearest,
+  boltOf,
+  boltStruck,
+} from './storm-bolt.ts';
 import { BASE, TOP, createStormField, type FieldLight } from './storm-field.ts';
 import type { BoolNode, FloatNode, Vec3Node } from '../tsl.ts';
 import {
@@ -73,7 +79,7 @@ export function createStormLook(
     { center, radius, whole, clock, across, size },
     shape
   );
-  const bolt = createBolt(held);
+  const bolt = boltOf(held);
 
   const edge = (p: Vec3Node): FloatNode => field.edge(normalize(p));
   const depth = (p: Vec3Node): FloatNode => smoothstep(0, STORM_SOFT, edge(p));
@@ -129,16 +135,18 @@ export function createStormLook(
         const o = view.position;
         const lit: FieldLight = {
           ...light,
-          glow: (q) => bolt.glow(light.air, q),
+          glow: (q) => boltGlow(bolt, light.air, q),
         };
-        const mark = bolt.nearest(o, dir);
+        const mark = boltNearest(bolt, o, dir);
         const jitter = interleavedGradientNoise(screenCoordinate);
         const m = field.march(o, dir, enter, leave, jitter, mark, lit);
         const end = o.add(dir.mul(m.reached));
         const rest = exp(
           max(leave.sub(m.reached), 0).mul(depth(end)).mul(-SIGMA)
         );
-        const far = light.air.mul(FAR_LIGHT).add(bolt.glow(light.air, end));
+        const far = light.air
+          .mul(FAR_LIGHT)
+          .add(boltGlow(bolt, light.air, end));
         const T = m.T.mul(rest);
         seen.assign(
           c
@@ -147,7 +155,9 @@ export function createStormLook(
             .add(far.mul(m.T.mul(float(1).sub(rest))))
         );
         If(bolt.flash.greaterThan(0), () => {
-          seen.addAssign(bolt.channel(light.air, o, dir, meters, m.atMark));
+          seen.addAssign(
+            boltChannel(bolt, light.air, o, dir, meters, m.atMark)
+          );
         });
       });
       return seen;
@@ -172,7 +182,7 @@ export function createStormLook(
       .mul(under)
       .mul(STREAK_LIGHT);
     return seen.add(
-      light.air.add(bolt.glow(light.air, view.position)).mul(streaks)
+      light.air.add(boltGlow(bolt, light.air, view.position)).mul(streaks)
     );
   };
 
@@ -208,7 +218,7 @@ export function createStormLook(
         Math.max(0, Math.min(Math.PI, cap.radius + field.OUTERMOST / R))
       );
       clock.value = seconds;
-      bolt.update(cap, seconds, eye, all);
+      boltStruck(bolt, cap, seconds, eye, all);
     },
   };
 }
