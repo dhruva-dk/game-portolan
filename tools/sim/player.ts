@@ -1,6 +1,7 @@
 import type { Sighter } from '../../src/sim/crew-orders.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { SHIP } from '../../src/sim/tuning.ts';
+import { CHASE_CAMERA } from '../../src/play/tuning.ts';
 import type { Sight } from '../../src/sim/sight.ts';
 import { random } from '../../src/math/random.ts';
 import {
@@ -12,9 +13,6 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 
-const BOOM = 60,
-  FOCUS = 20,
-  SHOULDER = 14;
 export const THUMBS = {
   steady: { lag: 0.2, wander: 0.04 },
   sloppy: { lag: 0.3, wander: 0.07 },
@@ -41,7 +39,7 @@ export function standIn(seed: number, thumb: Thumb = 'steady'): Sighter {
   const lagged = Math.max(1, Math.round(LAG / STEP));
 
   return (own, foe): Sight => {
-    const deck = place(own.ship.at, FOCUS);
+    const deck = place(own.ship.at, CHASE_CAMERA.focus);
     if (!foe) {
       foeId = -1;
       seen.length = 0;
@@ -67,7 +65,11 @@ export function standIn(seed: number, thumb: Thumb = 'steady'): Sighter {
       ahead = toward(up, seen[0]) ?? own.ship.heading,
       right = cross(ahead, up);
     const look = normalize(add(mark, deck, -1)),
-      eye = add(add(deck, right, SHOULDER), look, -BOOM);
+      eye = add(
+        add(deck, right, CHASE_CAMERA.shoulder),
+        look,
+        -CHASE_CAMERA.boom
+      );
     const on = normalize(add(mark, eye, -1)),
       across = normalize(cross(on, normalize(eye))),
       lift = cross(across, on);
