@@ -19,23 +19,27 @@ export const WORDS = 6 * TILE;
 
 const slotOf = (c: number) =>
   faceOf(c) * TILE + (rowOf(c) + 1) * SIDE + columnOf(c) + 1;
-const APRON = new Map<number, number[]>();
-for (let f = 0; f < 6; f++) {
-  for (let k = -1; k <= N; k++) {
-    for (const [i, j] of [
-      [k, -1],
-      [k, N],
-      [-1, k],
-      [N, k],
-    ] as const) {
-      const c = wrapped(f, i, j),
-        list = APRON.get(c) ?? [];
-      const slot = f * TILE + (j + 1) * SIDE + i + 1;
-      if (!list.includes(slot)) list.push(slot);
-      APRON.set(c, list);
+function apron(): ReadonlyMap<number, readonly number[]> {
+  const shared = new Map<number, number[]>();
+  for (let f = 0; f < 6; f++) {
+    for (let k = -1; k <= N; k++) {
+      for (const [i, j] of [
+        [k, -1],
+        [k, N],
+        [-1, k],
+        [N, k],
+      ] as const) {
+        const c = wrapped(f, i, j),
+          list = shared.get(c) ?? [];
+        const slot = f * TILE + (j + 1) * SIDE + i + 1;
+        if (!list.includes(slot)) list.push(slot);
+        shared.set(c, list);
+      }
     }
   }
+  return shared;
 }
+const APRON = apron();
 
 interface Shift {
   cells: ReadCells;

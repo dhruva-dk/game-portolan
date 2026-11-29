@@ -146,9 +146,9 @@ export function beyond(f: number, i: number, j: number): number {
 }
 
 const AREA_Q = 1 << 20;
-const AREA = new Float64Array(NN);
-let total = 0;
-{
+function measuredAreas(): { area: Float64Array; total: number } {
+  const area = new Float64Array(NN);
+  let total = 0;
   const g = Float64Array.from({ length: N + 1 }, (_, k) =>
     Math.tan(((k / N) * 2 - 1) * (Math.PI / 4))
   );
@@ -156,15 +156,17 @@ let total = 0;
     Math.atan((g[i] * g[j]) / Math.sqrt(1 + g[i] * g[i] + g[j] * g[j]));
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
-      AREA[j * N + i] = Math.round(
+      area[j * N + i] = Math.round(
         (F(i + 1, j + 1) - F(i, j + 1) - F(i + 1, j) + F(i, j)) * R * R * AREA_Q
       );
-      total += 6 * AREA[j * N + i];
+      total += 6 * area[j * N + i];
     }
   }
+  return { area, total };
 }
-export const areaQuanta = (c: number) => AREA[c & (NN - 1)];
-export const PLANET_QUANTA = total;
+const AREAS = measuredAreas();
+export const areaQuanta = (c: number) => AREAS.area[c & (NN - 1)];
+export const PLANET_QUANTA = AREAS.total;
 
 export function trace(
   p0: Vec3,

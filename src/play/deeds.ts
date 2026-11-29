@@ -230,14 +230,14 @@ export const NOTHING_DONE = {
   blew: [],
 } as const;
 
-const where: [number, number, number] = [0, 0, 0],
-  spots = new WeakMap<Moment, Point>();
+const where: [number, number, number] = [0, 0, 0];
 
 export function see(
   m: Moment,
   eye: Eye,
   view: View,
-  by: Readonly<Vec3> | null = null
+  by: Readonly<Vec3> | null,
+  spot: Point
 ): Moment {
   const p = eye.position;
   if (by) {
@@ -251,8 +251,6 @@ export function see(
   where[0] = m.at[0] * lift;
   where[1] = m.at[1] * lift;
   where[2] = m.at[2] * lift;
-  let spot = spots.get(m);
-  if (!spot) spots.set(m, (spot = { x: 0, y: 0 }));
   m.seen = view.width > 0 ? placed(spot, eye, m.at, LIFT[m.kind], view) : null;
   m.bearing = bearingFrom(eye, where);
   m.meters = Math.hypot(where[0] - p[0], where[1] - p[1], where[2] - p[2]);
@@ -264,11 +262,13 @@ export const seenOf = (
   eye: Eye,
   width: number,
   height: number,
-  by: Readonly<Vec3> | null = null
+  by: Readonly<Vec3> | null = null,
+  spot: Point = { x: 0, y: 0 }
 ): Moment =>
   see(
     { ...d, seen: null, bearing: 0, meters: 0, whence: null },
     eye,
     { width, height },
-    by
+    by,
+    spot
   );
