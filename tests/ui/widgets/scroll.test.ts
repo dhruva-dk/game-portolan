@@ -165,7 +165,7 @@ test('frames carry a fling to rest, then the thumb lingers and its timer hides i
   for (let at = 16; s.frames; at += 16) s = scrolled(s, { type: 'Frame', at });
   assert.equal(s.y, mostOf(s));
   const due = s.waits['list thumb'];
-  assert.ok(due !== undefined);
+  assert.ok(typeof due === 'number');
   s = scrolled(s, { type: 'Woke', name: 'list thumb', at: due });
   assert.equal(s.thumb, false);
   assert.deepEqual(s.waits, {});

@@ -1,5 +1,6 @@
 import { now } from './clock.ts';
-import { cancel, later } from './timers.ts';
+import { later } from './timers.ts';
+import { hold, type Clocked, type Waits } from './hold.ts';
 import { BEAT } from './tokens.ts';
 
 export const BEATS = [
@@ -116,16 +117,69 @@ export function onBeats(layer: HTMLElement, to: (b: Beat) => void) {
   });
 }
 
-export function createBeats() {
-  let timers: number[] = [];
+export interface Beating {
+  readonly waits: Waits;
+  readonly due: Readonly<Record<string, Beat>>;
+  readonly next: number;
+  readonly rang: { readonly beat: Beat } | null;
+}
+
+export type BeatsEvent =
+  | {
+      readonly type: 'Play';
+      readonly list: readonly { readonly beat: Beat; readonly at: number }[];
+      readonly at: number;
+    }
+  | { readonly type: 'Stop' };
+
+export const unbeaten: Beating = { waits: {}, due: {}, next: 0, rang: null };
+
+export function beaten(s: Beating, e: BeatsEvent | Clocked): Beating {
+  switch (e.type) {
+    case 'Play': {
+      const keyed = e.list.map((b, i) => ({ ...b, key: `at ${s.next + i}` }));
+      return {
+        ...s,
+        next: s.next + e.list.length,
+        waits: {
+          ...s.waits,
+          ...Object.fromEntries(
+            keyed.map((b) => [b.key, { at: e.at + b.at, as: `beat ${b.beat}` }])
+          ),
+        },
+        due: {
+          ...s.due,
+          ...Object.fromEntries(keyed.map((b) => [b.key, b.beat])),
+        },
+      };
+    }
+    case 'Stop':
+      return Object.keys(s.waits).length === 0
+        ? s
+        : { ...s, waits: {}, due: {} };
+    case 'Woke': {
+      if (!Object.hasOwn(s.due, e.name)) return s;
+      const { [e.name]: rung, ...due } = s.due;
+      const { [e.name]: _, ...waits } = s.waits;
+      void _;
+      return { ...s, waits, due, rang: { beat: rung } };
+    }
+    default:
+      return s;
+  }
+}
+
+export interface Beats {
+  play(list: readonly { beat: Beat; at: number }[]): void;
+  stop(): void;
+}
+
+export function createBeats(): Beats {
+  const held = hold<Beating, BeatsEvent>(unbeaten, beaten, (was, s) => {
+    if (s.rang && s.rang !== was.rang) beat(s.rang.beat);
+  });
   return {
-    play(list: readonly { beat: Beat; at: number }[]) {
-      for (const { beat: b, at } of list)
-        timers.push(later(`beat ${b}`, at, () => beat(b)));
-    },
-    stop() {
-      timers.forEach((t) => cancel(t));
-      timers = [];
-    },
+    play: (list) => held.send({ type: 'Play', list, at: now() }),
+    stop: () => held.send({ type: 'Stop' }),
   };
 }

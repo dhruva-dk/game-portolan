@@ -1,7 +1,10 @@
 import { now } from './clock.ts';
 import { cancel, later, loop } from './timers.ts';
 
-export type Waits = Readonly<Record<string, number>>;
+export type Wait = number | { readonly at: number; readonly as: string };
+export type Waits = Readonly<Record<string, Wait>>;
+
+const dueOf = (w: Wait) => (typeof w === 'number' ? w : w.at);
 
 export type Held = object & {
   readonly waits?: Waits;
@@ -38,13 +41,14 @@ export function hold<S extends Held, E>(
   function sync() {
     const waits = state.waits ?? NONE;
     for (const [name, t] of timers)
-      if (waits[name] !== t.at) {
+      if (!Object.hasOwn(waits, name) || dueOf(waits[name]) !== t.at) {
         timers.delete(name);
         cancel(t.id);
       }
-    for (const [name, at] of Object.entries(waits)) {
+    for (const [name, w] of Object.entries(waits)) {
       if (timers.has(name)) continue;
-      const id = later(name, at - now(), () => {
+      const at = dueOf(w);
+      const id = later(typeof w === 'number' ? name : w.as, at - now(), () => {
         timers.delete(name);
         send(sense({ type: 'Woke', name, at: now() }, state));
       });

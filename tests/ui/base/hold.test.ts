@@ -7,7 +7,7 @@ import { traced } from '../../../src/ui/base/trace.ts';
 type S = { n: number; waits: Waits; frames: boolean; seen: string[] };
 type E =
   | { type: 'Add' }
-  | { type: 'Wait'; name: string; at: number }
+  | { type: 'Wait'; name: string; at: number; as?: string }
   | { type: 'Drop'; name: string }
   | { type: 'Run'; on: boolean }
   | { type: 'Twice' };
@@ -19,7 +19,13 @@ function reduce(s: S, e: E | Clocked): S {
     case 'Add':
       return { ...s, n: s.n + 1 };
     case 'Wait':
-      return { ...s, waits: { ...s.waits, [e.name]: e.at } };
+      return {
+        ...s,
+        waits: {
+          ...s.waits,
+          [e.name]: e.as === undefined ? e.at : { at: e.at, as: e.as },
+        },
+      };
     case 'Drop': {
       const { [e.name]: _, ...rest } = s.waits;
       void _;
@@ -97,6 +103,31 @@ test('a wait in the value is a named timer due at its time, a moved wait is clea
     '[timer] set test rest {"ms":120}',
     '[timer] clear test fold',
     '[timer] fire test rest',
+  ]);
+});
+
+test('waits kept apart by their keys may share one timer name: each is set, cleared and woken by its key', () => {
+  const at = clocked();
+  const h = hold<S, E>(start, reduce, () => undefined);
+  h.send({ type: 'Wait', name: 'a', at: 10, as: 'test beat' });
+  h.send({ type: 'Wait', name: 'b', at: 20, as: 'test beat' });
+  h.send({ type: 'Wait', name: 'c', at: 30, as: 'test beat' });
+  h.send({ type: 'Drop', name: 'b' });
+  h.send({ type: 'Wait', name: 'c', at: 30, as: 'test beat' });
+  at(25);
+  assert.deepEqual(h.state.seen, ['woke a 25']);
+  at(40);
+  assert.deepEqual(h.state.seen, ['woke a 25', 'woke c 40']);
+  const lines = traced()
+    .slice(-6)
+    .map((l) => l.replace(/^\+\d+ f\d+ /, ''));
+  assert.deepEqual(lines, [
+    '[timer] set test beat {"ms":10}',
+    '[timer] set test beat {"ms":20}',
+    '[timer] set test beat {"ms":30}',
+    '[timer] clear test beat',
+    '[timer] fire test beat',
+    '[timer] fire test beat',
   ]);
 });
 

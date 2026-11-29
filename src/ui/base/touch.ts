@@ -1,4 +1,5 @@
 import { own, tappable } from './tap-gate.ts';
+import { hold, type Clocked } from './hold.ts';
 import { nameOf, trace } from './trace.ts';
 
 const TAP = 8;
@@ -34,6 +35,57 @@ export function onHold(
     });
 }
 
+export interface Dragging {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly t: number;
+  readonly moved: readonly [number, number, number] | null;
+  readonly lifted: { readonly still: number } | null;
+}
+
+export type DragEvent = {
+  readonly type: 'Down' | 'Move' | 'Up';
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly t: number;
+};
+
+export const undragging: Dragging = {
+  id: -1,
+  x: 0,
+  y: 0,
+  t: 0,
+  moved: null,
+  lifted: null,
+};
+
+export function dragging(d: Dragging, e: DragEvent | Clocked): Dragging {
+  switch (e.type) {
+    case 'Down':
+      return d.id !== -1
+        ? d
+        : { ...d, id: e.id, x: e.x, y: e.y, t: e.t, moved: [0, 0, 0] };
+    case 'Move':
+      return e.id !== d.id
+        ? d
+        : {
+            ...d,
+            x: e.x,
+            y: e.y,
+            t: e.t,
+            moved: [e.x - d.x, e.y - d.y, e.t - d.t],
+          };
+    case 'Up':
+      return e.id !== d.id || d.id === -1
+        ? d
+        : { ...d, id: -1, lifted: { still: e.t - d.t } };
+    default:
+      return d;
+  }
+}
+
 export function onDrag(
   el: HTMLElement,
   drag: {
@@ -42,29 +94,31 @@ export function onDrag(
   }
 ) {
   own(el);
-  let id = -1,
-    x = 0,
-    y = 0,
-    t = 0;
+  const held = hold<Dragging, DragEvent>(undragging, dragging, (was, d) => {
+    if (was.id === -1 && d.id !== -1) trace('tap', `fired drag ${nameOf(el)}`);
+    if (d.moved !== was.moved && d.moved) drag.move(...d.moved);
+    if (d.lifted !== was.lifted && d.lifted) drag.lift(d.lifted.still);
+  });
+  const sent = (type: DragEvent['type'], e: PointerEvent) =>
+    held.send({
+      type,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      t: eventTime(e),
+    });
   el.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    if (id !== -1) return;
+    if (held.state.id !== -1) return;
     el.setPointerCapture(e.pointerId);
-    [id, x, y, t] = [e.pointerId, e.clientX, e.clientY, eventTime(e)];
-    trace('tap', `fired drag ${nameOf(el)}`);
-    drag.move(0, 0, 0);
+    sent('Down', e);
   });
-  el.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== id) return;
-    drag.move(e.clientX - x, e.clientY - y, eventTime(e) - t);
-    [x, y, t] = [e.clientX, e.clientY, eventTime(e)];
-  });
+  el.addEventListener('pointermove', (e) => sent('Move', e));
   for (const end of ['pointerup', 'pointercancel'] as const)
     el.addEventListener(end, (e) => {
-      if (e.pointerId !== id) return;
+      if (e.pointerId !== held.state.id) return;
       e.stopPropagation();
-      id = -1;
-      drag.lift(eventTime(e) - t);
+      sent('Up', e);
     });
 }
 

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLanding } from '../../../src/ui/lobby/landing.ts';
+import {
+  createLanding,
+  landed,
+  unlanded,
+} from '../../../src/ui/lobby/landing.ts';
 import { resetClock, tick } from '../../../src/ui/base/clock.ts';
 import type { Count } from '../../../src/ui/base/count-up.ts';
 
@@ -31,7 +35,11 @@ class Box {
         this.motions.push(new Motion());
     },
     remove: (c: string) => this.classes.delete(c),
+    contains: (c: string) => this.classes.has(c),
   };
+  get children() {
+    return this.kids;
+  }
   getBoundingClientRect() {
     return { width: 0, height: 0 };
   }
@@ -199,4 +207,34 @@ test('clearing removes the page at once and leaves nothing waiting', () => {
   assert.equal(l.done, true);
   assert.deepEqual(body.kids, []);
   resetClock();
+});
+
+test('a landing is done when its three ends come for the page it is on, never for one it replaced', () => {
+  const page = { w: 1, h: 1, art: {} as Node, counts: [] };
+  const a = landed(unlanded, { type: 'Land', page, rest: 900, at: 0 });
+  assert.deepEqual(
+    [a.pages, a.on, a.done, a.moving, a.waits],
+    [1, true, false, 3, { 'landed rest': 900 }]
+  );
+  const b = landed(a, { type: 'Land', page, rest: 900, at: 10 });
+  assert.equal(b.lifted, 1, 'the page under it is lifted');
+  assert.equal(landed(b, { type: 'Ended', page: 1 }), b);
+  const twice = [
+    { type: 'Ended', page: 2 },
+    { type: 'Ended', page: 2 },
+  ] as const;
+  const c = twice.reduce((l, e) => landed(l, e), b);
+  assert.equal(c.done, false);
+  const d = landed(c, { type: 'Woke', name: 'landed rest', at: 910 });
+  assert.deepEqual([d.done, d.waits], [true, {}]);
+  const fin = landed(a, { type: 'Finish' });
+  assert.deepEqual([fin.done, fin.waits, fin.finished], [true, {}, 1]);
+  const cleared = landed(a, { type: 'Clear' });
+  assert.deepEqual(
+    [cleared.on, cleared.cleared, cleared.finished],
+    [false, 1, 1]
+  );
+  const lifted = landed(a, { type: 'Lift' });
+  assert.deepEqual([lifted.on, lifted.lifted, lifted.waits], [false, 1, {}]);
+  assert.equal(landed(lifted, { type: 'Ended', page: 1 }), lifted);
 });
