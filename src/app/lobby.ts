@@ -152,7 +152,7 @@ export async function ashore(
   o: {
     queue: SaveQueue;
     sailed(state: CareerState): void;
-    ready(): void;
+    ready(): Promise<void>;
     founded?(founded: Founded): void;
   }
 ): Promise<Ashore> {
@@ -680,12 +680,11 @@ export async function ashore(
   });
 
   let uncovered = world.nav.flow !== null;
-  if (world.nav.flow !== null) o.ready();
+  if (world.nav.flow !== null) void o.ready();
   else
     void s.ready.then(() => {
-      o.ready();
       uncovered = true;
-      lobby.arrive();
+      return o.ready().then(() => lobby.arrive());
     });
   const audio = createAudio(s.world.planet.height);
   const status = Object.assign({}, game.status(), game.kit());

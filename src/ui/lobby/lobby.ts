@@ -23,6 +23,7 @@ import { createOrb } from './planet-orb.ts';
 import type { LobbyPort, ScreenName } from './port.ts';
 import { grouped } from '../base/number-text.ts';
 import { region } from '../base/redraw.ts';
+import { tween } from '../base/timers.ts';
 import { trace } from '../base/trace.ts';
 
 const NEXT = { orb: 30, h: 82, text: 82, top: 4 } as const;
@@ -245,7 +246,7 @@ export function createLobby(port: LobbyPort) {
     covered = false,
     shown = 0,
     wasRed = false,
-    tween = 0;
+    stopCount: () => void = () => undefined;
 
   function drawNext(v: LobbyView) {
     const n = nextSlip(v);
@@ -349,22 +350,18 @@ export function createLobby(port: LobbyPort) {
   }
 
   function count(to: number) {
-    cancelAnimationFrame(tween);
-    const from = shown,
-      start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / MOTION.number.ms),
-        k = 1 - (1 - t) ** 3;
+    stopCount();
+    const from = shown;
+    stopCount = tween(MOTION.number.ms, (t) => {
+      const k = 1 - (1 - t) ** 3;
       shown = Math.round(from + (to - from) * k);
       const text = corner.querySelector('#balance');
       if (text) {
         text.textContent = grouped(shown);
         text.setAttribute('fill', shown < 0 ? INK.rubric : INK.iron);
       }
-      if (t < 1) tween = requestAnimationFrame(step);
-      else trace('draw', 'money count done');
-    };
-    tween = requestAnimationFrame(step);
+      if (t === 1) trace('draw', 'money count done');
+    });
   }
 
   function layout() {
@@ -390,13 +387,11 @@ export function createLobby(port: LobbyPort) {
       if (first) el.hidden = false;
     },
     arrive() {
-      window.setTimeout(() => {
-        const slip = corner.querySelector('#money > g');
-        if (!slip || shown >= 0) return;
-        slip.classList.remove('debt-in');
-        void slip.getBoundingClientRect();
-        slip.classList.add('debt-in');
-      }, MOTION.loading.fade);
+      const slip = corner.querySelector('#money > g');
+      if (!slip || shown >= 0) return;
+      slip.classList.remove('debt-in');
+      void slip.getBoundingClientRect();
+      slip.classList.add('debt-in');
     },
     cover(on: boolean) {
       if (on === covered) return;

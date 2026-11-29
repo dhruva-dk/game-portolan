@@ -18,6 +18,8 @@ import { sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { NewCareerPort } from './port.ts';
+import { whenStill } from '../base/still.ts';
+import { later } from '../base/timers.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const SHEET = { w: 272, h: 440 } as const;
@@ -186,10 +188,10 @@ export function createNewCareer(port: NewCareerPort) {
     void dieMark?.getBoundingClientRect();
     dieMark?.classList.add('rolling');
     const seed = rolled(Math.random);
-    window.setTimeout(() => {
+    later('roll lands', MOTION.roll.land, () => {
       fields?.seed.set(seed, true);
       if (form) update({ ...form, seed });
-    }, MOTION.roll.land);
+    });
   }
 
   function start() {
@@ -214,7 +216,7 @@ export function createNewCareer(port: NewCareerPort) {
     body.style.transition = `transform ${MOTION.sheet.leave}ms ${MOTION.sheet.leaveEase}, opacity ${MOTION.sheet.leave}ms ease`;
     body.style.transform = `translateX(${-RISE}px)`;
     body.style.opacity = '0';
-    window.setTimeout(() => port.start(options), MOTION.sheet.leave);
+    whenStill(body, () => port.start(options));
   }
 
   function build(v: NewCareerView) {

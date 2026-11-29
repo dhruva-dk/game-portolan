@@ -22,14 +22,11 @@ import { INK, PAPER, WASH, figure, glyph, r2, svgNode } from '../draw/ink.ts';
 import { STAT, least } from '../draw/stat-names.ts';
 import { laurel, type LaurelCue } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
-import {
-  counted,
-  createTicker,
-  morphed,
-  type Count,
-} from '../base/count-up.ts';
+import { counted, morphed, type Count } from '../base/count-up.ts';
 import { onTap } from '../base/touch.ts';
-import { piece, placed, screen } from '../base/page.ts';
+import { interrupt, whenStill } from '../base/still.ts';
+import { createLanding } from '../widgets/landing.ts';
+import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 
@@ -99,9 +96,7 @@ const teamEmblem = (mark: TeamMark, x: number, y: number, size: number) =>
 const tagged = (svg: string, id: string) =>
   svg.replace('<text', `<text id="${id}"`);
 
-type Timed = { art: string; counts: Count[]; ends: number };
-
-type Page = Timed & { w: number; h: number };
+type Page = { art: string; counts: Count[]; w: number; h: number };
 
 function continueFace(cx: number, cy: number) {
   const said = measured('Continue', CONTINUE.size, { weight: 600 });
@@ -198,7 +193,6 @@ function ownRow(v: TableView, at: number) {
   return {
     art: s,
     counts: [counted('prize', prizeAt, prize.ms, 0, v.prize, grouped)],
-    ends: prizeAt + prize.ms,
   };
 }
 
@@ -216,7 +210,7 @@ function tableArt(v: TableView): Page {
   if (v.podium[2]) art += flank(v.podium[2], 1, flankAt[1]);
   art += `<path class="ruled" style="${delay(rowAt - 120)}" d="M${SPACE.pad * 2} ${OWN.rule}H${TABLE.w - SPACE.pad * 2}" stroke="${INK.iron}" stroke-width=".9" opacity=".5"/>`;
   art += own.art;
-  return { art, counts: own.counts, ends: own.ends, w: TABLE.w, h: TABLE.h };
+  return { art, counts: own.counts, w: TABLE.w, h: TABLE.h };
 }
 
 type Held = Extract<SeasonFace, { kind: 'person' }>;
@@ -237,7 +231,6 @@ function seasonTimes(face: Held, base: number) {
     spentAt: barsEnd + s.spent.after,
     strikeAt,
     asideAt,
-    ends: face.retired ? asideAt + s.aside.ms : barsEnd + s.spent.after,
   };
 }
 
@@ -300,8 +293,7 @@ function seasonCard(face: Held, k: number, base: number) {
 
 function peopleArt(v: PeopleView): Page {
   const s = MOTION.season;
-  let art = '',
-    ends = 0;
+  let art = '';
   const counts: Count[] = [];
   v.seats.forEach((face, k) => {
     const x = k * (SEASON.w + PEOPLE.gap),
@@ -312,19 +304,17 @@ function peopleArt(v: PeopleView): Page {
       `<g transform="translate(${x} 0)"><g class="dealt-card" style="${delay(dealAt)};--turn:${turn}deg">${inner}</g></g>`;
     if (face.kind === 'empty') {
       art += dealt(empty);
-      ends = Math.max(ends, dealAt + s.deal.ms);
       return;
     }
     const card = seasonCard(face, k, dealAt + s.deal.ms);
     counts.push(...card.counts);
-    ends = Math.max(ends, card.t.ends);
     art += dealt(
       face.retired
         ? `${empty}<g class="aside" style="${delay(card.t.asideAt)}">${card.art}</g>`
         : card.art
     );
   });
-  return { art, counts, ends, w: PEOPLE_W, h: SEASON.h };
+  return { art, counts, w: PEOPLE_W, h: SEASON.h };
 }
 
 const HEADS = ['role.designer', 'role.owner', 'role.driver'] as const;
@@ -364,7 +354,6 @@ function winterArt(v: WinterView): Page {
     art += `<g class="appear" style="${delay(f.line.after - 200)}">${glyph(g, cx, W.head, head)}</g>`;
   });
   const counts: Count[] = [];
-  let ends = 0;
   v.lines.forEach((line, j) => {
     const cy = W.top + j * W.row + W.row / 2,
       at = f.line.after + j * f.line.stagger,
@@ -382,9 +371,8 @@ function winterArt(v: WinterView): Page {
       );
     });
     art += `<g class="dealt-row" style="${delay(at)}">${row}</g>`;
-    ends = drain + f.drain.ms;
   });
-  return { art, counts, ends, w: W.w, h: W.h };
+  return { art, counts, w: W.w, h: W.h };
 }
 
 export function createOffseason(port: LobbyPort) {
@@ -395,56 +383,27 @@ export function createOffseason(port: LobbyPort) {
   body.style.translate = '-50% -50%';
 
   let pages: OffseasonPages | null = null,
-    page = 0,
-    node: HTMLElement | null = null,
-    done = true,
-    timer = 0;
-  const ticker = createTicker(() => node);
-
-  function finish() {
-    window.clearTimeout(timer);
-    node?.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    ticker.finish();
-    done = true;
-  }
-
-  function lift(old: HTMLElement | null) {
-    if (!old) return;
-    old.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    old.classList.remove('landed');
-    void old.offsetWidth;
-    old.classList.add('leafed');
-    window.setTimeout(() => old.remove(), MOTION.leafed.ms);
-  }
+    page = 0;
+  const landing = createLanding(body, 'leafed');
 
   function land(p: Page, at: string, instant: boolean) {
-    lift(node);
     const h = p.h + CONTINUE.gap + 26;
-    body.style.width = `${p.w}px`;
-    body.style.height = `${h}px`;
-    const next = placed(body, 0, 0, p.w, h);
     const svg = svgNode(
       p.w,
       h,
       `<g data-guide="${at}">${p.art}</g>` +
         continueFace(p.w / 2, p.h + CONTINUE.gap)
     );
-    next.append(svg);
     pressable(
       svg.querySelector<SVGElement>('#continue'),
       () => {
-        if (!done) finish();
+        if (!landing.done) landing.finish();
         else go(page + 1);
       },
       'continue'
     );
-    next.classList.add('landed');
-    node = next;
-    done = false;
-    ticker.run(p.counts);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => (done = true), p.ends + MOTION.landed.ms);
-    if (instant) finish();
+    landing.land(p.w, h, svg, p.counts);
+    if (instant) landing.finish();
   }
 
   function go(to: number, instant = false) {
@@ -457,26 +416,30 @@ export function createOffseason(port: LobbyPort) {
   }
 
   onTap(el, () => {
-    if (!done) finish();
+    if (!landing.done) landing.finish();
   });
 
   return {
     el,
     show(next: OffseasonPages, from = 1) {
       pages = next;
+      interrupt(el);
       el.hidden = false;
       el.style.pointerEvents = '';
       go(from);
     },
     hide() {
-      finish();
-      lift(node);
-      node = null;
+      landing.finish();
+      landing.lift();
       page = 0;
       el.style.pointerEvents = 'none';
-      window.setTimeout(() => {
-        if (page === 0) el.hidden = true;
-      }, MOTION.leafed.ms);
+      whenStill(
+        el,
+        () => {
+          el.hidden = true;
+        },
+        { subtree: true }
+      );
     },
   };
 }

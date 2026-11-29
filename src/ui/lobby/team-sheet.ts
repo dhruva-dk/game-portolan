@@ -25,6 +25,7 @@ import { laurel } from '../draw/marks.ts';
 import { LEVELS, rangeBar } from '../draw/rangebar.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { placed } from '../base/page.ts';
+import { whenStill } from '../base/still.ts';
 import { fitted, label, word } from '../draw/word.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
 import type { LobbyPort } from './port.ts';
@@ -348,7 +349,7 @@ export function createTeamSheet(
     s.node.inert = true;
     s.node.classList.remove('swap-in');
     s.node.classList.add(how);
-    window.setTimeout(() => s.node.remove(), MOTION.swap.leave);
+    whenStill(s.node, () => s.node.remove(), { subtree: true });
   }
 
   function open(v: TeamSheetView, pick: Pick) {

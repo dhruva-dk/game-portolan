@@ -1,3 +1,4 @@
+import { tween } from '../base/timers.ts';
 import type { CardView } from '../../career/views/card.ts';
 import type { ActionView } from '../../career/views/deal.ts';
 import { pressable } from '../widgets/button.ts';
@@ -155,14 +156,5 @@ export function resolving(
   to: CardView,
   draw: (face: CardView) => void
 ): () => void {
-  const start = performance.now(),
-    { ms } = MOTION.number;
-  let frame = 0;
-  const step = (now: number) => {
-    const t = settle(Math.min(1, (now - start) / ms));
-    draw(between(from, to, t));
-    if (t < 1) frame = requestAnimationFrame(step);
-  };
-  frame = requestAnimationFrame(step);
-  return () => cancelAnimationFrame(frame);
+  return tween(MOTION.number.ms, (t) => draw(between(from, to, settle(t))));
 }

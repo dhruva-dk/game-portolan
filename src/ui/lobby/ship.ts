@@ -1,3 +1,5 @@
+import { whenStill } from '../base/still.ts';
+import { tween } from '../base/timers.ts';
 import type { Command, GunKind, Line } from '../../career/commands.ts';
 import type {
   BuildView,
@@ -223,7 +225,7 @@ export function createShip(port: LobbyPort) {
     stopSvg: SVGSVGElement | null = null,
     chosen: [GunKind | null, GunKind | null] = [null, null],
     acted: Act = null,
-    counting = 0;
+    counting: () => void = () => undefined;
 
   const part = (id: string) => svg?.querySelector<SVGElement>(`#${id}`) ?? null;
 
@@ -621,16 +623,12 @@ export function createShip(port: LobbyPort) {
   ) {
     const text = part(id)?.querySelector('text');
     if (!text || from === to) return;
-    const began = performance.now();
-    cancelAnimationFrame(counting);
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - began) / MOTION.number.ms),
-        e = 1 - (1 - t) ** 3;
-      text.textContent = said(from + (to - from) * e);
-      if (t < 1) counting = requestAnimationFrame(tick);
-    };
+    counting();
     text.textContent = said(from);
-    counting = requestAnimationFrame(tick);
+    counting = tween(MOTION.number.ms, (t) => {
+      const e = 1 - (1 - t) ** 3;
+      text.textContent = said(from + (to - from) * e);
+    });
   }
 
   function grow(id: string, from: number, to: number, most: number) {
@@ -660,16 +658,20 @@ export function createShip(port: LobbyPort) {
           })
         : glyph(kindGlyph(b.fit ?? 'cannon'), x + 12, y - 4, 26);
     svg?.append(g);
-    window.setTimeout(() => g.remove(), MOTION.built.float);
+    whenStill(g, () => g.remove());
   }
 
   function fling() {
     const art = svgNode(BURST.size, BURST.size, burstArt());
     art.style.cssText = `position:absolute;left:${-BURST.size / 2}px;top:${-BURST.size / 2}px`;
     burst.replaceChildren(art);
-    window.setTimeout(() => {
-      if (burst.firstChild === art) art.remove();
-    }, MOTION.built.burst + 120);
+    whenStill(
+      art,
+      () => {
+        if (burst.firstChild === art) art.remove();
+      },
+      { subtree: true }
+    );
   }
 
   function landBuild(v: ShipView, before: ShipView, slot: 0 | 1, b: BuildView) {
@@ -780,7 +782,7 @@ export function createShip(port: LobbyPort) {
       view = null;
       acted = null;
       chosen = [null, null];
-      cancelAnimationFrame(counting);
+      counting();
     },
   };
 }

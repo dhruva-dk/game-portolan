@@ -15,9 +15,10 @@ import { least } from '../draw/stat-names.ts';
 import { laurel } from '../draw/marks.ts';
 import { sponsorCloth } from '../draw/pennant.ts';
 import { sheet } from '../widgets/sheet.ts';
-import { counted, createTicker, type Count } from '../base/count-up.ts';
+import { counted, type Count } from '../base/count-up.ts';
+import { createLanding } from '../widgets/landing.ts';
 import { onTap } from '../base/touch.ts';
-import { piece, placed, screen } from '../base/page.ts';
+import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 
@@ -109,7 +110,6 @@ const teamEmblem = (mark: TeamMark, x: number, y: number, size: number) =>
 type Timed = {
   art: string;
   counts: Count[];
-  ends: number;
   thud: number;
   beats: readonly { beat: Beat; at: number }[];
 };
@@ -142,16 +142,7 @@ function raceTimes(v: ResultView) {
     2 * podium.stagger +
     podium.ms +
     burst.after;
-  return {
-    dealtAt,
-    placeAt,
-    punches,
-    strikeAt,
-    shareAt,
-    podiumAt,
-    burstAt,
-    ends: burstAt + burst.ring,
-  };
+  return { dealtAt, placeAt, punches, strikeAt, shareAt, podiumAt, burstAt };
 }
 
 function shipRow(
@@ -298,7 +289,7 @@ function raceArt(v: ResultView): Timed {
     counted('shots', t.shareAt, share.ms, 0, v.shots, percent),
     counted('sea', t.shareAt, share.ms, 0, v.sea, percent),
   ];
-  return { art, counts, ends: t.ends, thud: t.burstAt, beats: [] };
+  return { art, counts, thud: t.burstAt, beats: [] };
 }
 
 function markArt(mark: MoneyMark, cy: number) {
@@ -347,7 +338,7 @@ function ledgerTimes(v: MoneyView) {
     (rowAt.at(-1) ?? row.after) + row.ms * 0.5 + row.count + rule.after;
   const totalAt = ruleAt + rule.ms + total.after;
   const rollAt = totalAt + total.ms + roll.after;
-  return { rowAt, countAt, ruleAt, totalAt, rollAt, ends: rollAt + roll.ms };
+  return { rowAt, countAt, ruleAt, totalAt, rollAt };
 }
 
 const ledgerHeight = (v: MoneyView) =>
@@ -450,7 +441,6 @@ function ledgerArt(v: MoneyView): Timed {
   return {
     art,
     counts,
-    ends: t.ends,
     thud: t.totalAt + MOTION.ledger.total.ms * 0.4,
     beats: coinTicks(
       t.rollAt,
@@ -486,53 +476,28 @@ export function createResult(port: LobbyPort) {
 
   let race: ResultView | null = null,
     money: MoneyView | null = null,
-    step = 0,
-    node: HTMLElement | null = null,
-    done = true,
-    timer = 0;
-  const ticker = createTicker(() => node);
+    step = 0;
+  const landing = createLanding(body, 'tossed');
   const beats = createBeats();
 
   function finish() {
-    window.clearTimeout(timer);
     beats.stop();
-    node?.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    ticker.finish();
-    done = true;
-  }
-
-  function toss(old: HTMLElement | null) {
-    if (!old) return;
-    old.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    old.classList.remove('landed');
-    void old.offsetWidth;
-    old.classList.add('tossed');
-    window.setTimeout(() => old.remove(), MOTION.tossed.ms);
+    landing.finish();
   }
 
   function land(timed: Timed, w: number, h: number, instant: boolean) {
-    toss(node);
-    body.style.width = `${w}px`;
-    body.style.height = `${h}px`;
-    const next = placed(body, 0, 0, w, h);
-    next.append(
+    landing.land(
+      w,
+      h,
       svgNode(
         w,
         h,
         `<g class="thud" style="${delay(timed.thud)}">${timed.art}</g>`
-      )
+      ),
+      timed.counts
     );
-    next.classList.add('landed');
-    node = next;
-    done = false;
-    ticker.run(timed.counts);
     beats.stop();
     beats.play(timed.beats);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(
-      () => (done = true),
-      timed.ends + MOTION.landed.ms
-    );
     if (instant) finish();
   }
 
@@ -544,7 +509,7 @@ export function createResult(port: LobbyPort) {
   }
 
   onTap(el, () => {
-    if (!done) {
+    if (!landing.done) {
       finish();
       return;
     }
@@ -553,8 +518,7 @@ export function createResult(port: LobbyPort) {
       return;
     }
     if (step === 2) {
-      toss(node);
-      node = null;
+      landing.lift();
       step = 3;
       port.open('paper');
     }
@@ -569,10 +533,9 @@ export function createResult(port: LobbyPort) {
       go(from);
     },
     hide() {
-      finish();
+      beats.stop();
+      landing.clear();
       el.hidden = true;
-      node?.remove();
-      node = null;
       step = 0;
     },
   };

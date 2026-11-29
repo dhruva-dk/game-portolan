@@ -3,6 +3,8 @@ import { clamp } from '../../math/scalar.ts';
 import { INK, LAND, WASH, alpha } from '../draw/ink.ts';
 import { onDrag } from '../base/touch.ts';
 import { view } from '../base/page.ts';
+import { now } from '../base/clock.ts';
+import { loop } from '../base/timers.ts';
 
 const MOST_LAT = 1.2,
   DRAG = 2.2,
@@ -151,9 +153,9 @@ export function createOrb() {
     ctx.fill();
   }
 
-  function run(now: number) {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
+  function run(at: number) {
+    const dt = Math.min(0.1, (at - last) / 1000);
+    last = at;
     if (!held) {
       spin.lon += spin.vLon * dt;
       spin.lat = clamp(spin.lat + spin.vLat * dt, -MOST_LAT, MOST_LAT);
@@ -163,13 +165,13 @@ export function createOrb() {
     }
     draw();
     moving = held || Math.hypot(spin.vLon, spin.vLat) > STILL;
-    if (moving) requestAnimationFrame(run);
+    return moving;
   }
   const go = () => {
     if (moving) return;
     moving = true;
-    last = performance.now();
-    requestAnimationFrame(run);
+    last = now();
+    loop(run);
   };
 
   onDrag(el, {

@@ -24,6 +24,7 @@ import { onResize, piece, screen, view as viewport } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { trace as note } from '../base/trace.ts';
+import { later } from '../base/timers.ts';
 
 const GLOBE = { r: 0.38, x: 34, y: 16 } as const;
 const SKY = { stars: 1600, swirls: 200, glow: 0.09 } as const;
@@ -396,14 +397,14 @@ export function createPlanet(port: LobbyPort) {
       canvas.style.opacity = '0';
       card.hidden = true;
       card.classList.remove('arrive');
-      window.setTimeout(() => {
+      later('planet card', MOTION.planet.slip, () => {
         if (phase !== 'rising' && phase !== 'open') return;
         card.hidden = false;
         drawSlip(true);
         card.classList.remove('arrive');
         void card.offsetWidth;
         card.classList.add('arrive');
-      }, MOTION.planet.slip);
+      });
       port.scene.planet(true);
     },
     close(done: () => void) {

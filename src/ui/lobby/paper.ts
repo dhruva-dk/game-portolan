@@ -24,6 +24,7 @@ import { label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
 import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
 import { nameOf, trace } from '../base/trace.ts';
+import { interrupt, whenStill } from '../base/still.ts';
 
 const PAGE = { w: 568, h: 372, pad: 16 } as const;
 const NEWSPRINT = {
@@ -539,6 +540,7 @@ export function createPaper(port: LobbyPort) {
     el,
     show(v: PaperView) {
       view = v;
+      interrupt(el);
       el.hidden = false;
       fade(body, true, 0);
       draw(v);
@@ -567,9 +569,13 @@ export function createPaper(port: LobbyPort) {
       button = null;
       paper?.classList.remove('thrown');
       paper?.classList.add('tossed');
-      window.setTimeout(() => {
-        el.hidden = true;
-      }, MOTION.tossed.ms);
+      whenStill(
+        el,
+        () => {
+          el.hidden = true;
+        },
+        { subtree: true }
+      );
     },
   };
 }
