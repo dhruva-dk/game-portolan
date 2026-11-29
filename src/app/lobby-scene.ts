@@ -6,8 +6,7 @@ import { paperView } from '../career/views/paper.ts';
 import { offseasonPages } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
 import { lookOf, teamLivery } from '../play/livery-look.ts';
-import { PARTS } from '../play/lobby-camera.ts';
-import { ASIDE, BESIDE, LIFTED } from './framings.ts';
+import { cameraFor } from './framings.ts';
 import type { Chart, PlanetMarks } from '../play/player.ts';
 import { createChartPreview } from '../play/chart-preview.ts';
 import { rise } from '../ui/widgets/sheet.ts';
@@ -34,7 +33,6 @@ import { compact, expose, trace, watch } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
 import {
   check,
-  framing,
   navigate,
   startNav,
   topOf,
@@ -86,11 +84,6 @@ export function runLobby(
 
   const pricing = (person: number) => (edit: Edit | null) =>
     negotiationView(world.career, person, edit);
-
-  const atStop = (index: number) => {
-    const focus = PARTS[index] ?? null;
-    game.stage({ framing: ASIDE, focus }, true);
-  };
 
   function dispatch(event: NavEvent): Outcome {
     const before = world;
@@ -214,11 +207,6 @@ export function runLobby(
     });
   }
 
-  const stopOf = (w: World) => {
-    const f = find(w.nav.stack, 'ship');
-    return f?.screen === 'ship' ? f.stop : 0;
-  };
-
   function arrive(before: World, after: World) {
     const was = before.nav.stack,
       now = after.nav.stack;
@@ -243,19 +231,8 @@ export function runLobby(
     if (lobbyHidden(before) !== lobbyHidden(after))
       fade(lobby.el, !lobbyHidden(after));
     lobby.cover(now.length > 0);
-    const from = framing(before.nav),
-      to = framing(after.nav);
-    if (to === 'ship' && (from !== to || stopOf(before) !== stopOf(after)))
-      atStop(stopOf(after));
-    else if (from !== to)
-      game.stage(
-        to === 'lifted'
-          ? { framing: LIFTED }
-          : to === 'beside'
-            ? { framing: BESIDE }
-            : null,
-        true
-      );
+    const camera = cameraFor(before.nav, after.nav);
+    if (camera !== undefined) game.stage(camera, true);
   }
 
   function presentFlow(was: Flow | null, now: Flow | null) {
