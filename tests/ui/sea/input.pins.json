@@ -1,0 +1,29 @@
+{
+  "read": [
+    "nothing {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "thumb down {\"stick\":{\"x\":0,\"y\":0,\"center\":[236,656]},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | canvas down → thumb",
+    "thumb moved {\"stick\":{\"x\":0.3087167070217917,\"y\":0.20581113801452783,\"center\":[236,656]},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "thumb far {\"stick\":{\"x\":1,\"y\":0,\"center\":[236,656]},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "look {\"stick\":{\"x\":1,\"y\":0,\"center\":[236,656]},\"look\":{\"x\":20,\"y\":-9,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | canvas down → look",
+    "look still held {\"stick\":{\"x\":1,\"y\":0,\"center\":[236,656]},\"look\":{\"x\":0,\"y\":0,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "second thumb looks {\"stick\":{\"x\":1,\"y\":0,\"center\":[236,656]},\"look\":{\"x\":4,\"y\":0,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | canvas down → look",
+    "all up {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | canvas pointerup look / canvas pointerup look / canvas pointerup thumb",
+    "thumb at the corner {\"stick\":{\"x\":-0.7108312007239835,\"y\":0.7033626405186018,\"center\":[97.1764705882353,97.1764705882353]},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | canvas down → thumb",
+    "not steering looks {\"stick\":null,\"look\":{\"x\":10,\"y\":0,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | canvas pointercancel thumb / canvas down → look",
+    "left handed {\"stick\":{\"x\":-0.10290556900726391,\"y\":0,\"center\":[1062,656]},\"look\":{\"x\":20,\"y\":6,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | canvas pointerup look / canvas down → look / canvas down → thumb",
+    "keys {\"stick\":{\"x\":0.7071067811865475,\"y\":0.7071067811865475,\"center\":null},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | canvas lost capture of a finger it still holds / canvas pointerup look / canvas pointerup thumb / canvas pointerup unknown",
+    "keys left, space {\"stick\":{\"x\":-0.7071067811865475,\"y\":0.7071067811865475,\"center\":null},\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":true,\"heal\":null,\"gust\":false} | ",
+    "keys up {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "fire held {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":true,\"heal\":null,\"gust\":false} | ",
+    "fire let go {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "fire tapped {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":true,\"heal\":null,\"gust\":false} | ",
+    "fire after {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "aiming {\"stick\":null,\"look\":{\"x\":4,\"y\":-1,\"held\":true},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "aimed {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "heal and gust {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":2,\"gust\":true} | ",
+    "after heal and gust {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "blurred {\"stick\":null,\"look\":{\"x\":2,\"y\":2,\"held\":false},\"fire\":true,\"heal\":null,\"gust\":false} | canvas down → thumb / canvas down → look / window blur: fingers dropped",
+    "after blur {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | ",
+    "disposed {\"stick\":null,\"look\":{\"x\":0,\"y\":0,\"held\":false},\"fire\":false,\"heal\":null,\"gust\":false} | "
+  ]
+}
