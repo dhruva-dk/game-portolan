@@ -1,0 +1,24 @@
+export const LOWEST = 0.5;
+export const BEACH_TOP = -4,
+  PALM_RATE = 0.35,
+  SPACING = 3.5,
+  INLAND = 25,
+  PALM_UP = [0.4, 0.75] as const;
+export const HEDGE = [-14, -5] as const,
+  SHRUB_RATE = 0.3,
+  BARE = 0.7;
+export const TOP = 0.6,
+  TOP_OUTCROP = 0.03,
+  TOP_OUTCROPS = 2,
+  COAST_OUTCROP = 0.3;
+export const BIG = [2.5, 5.5] as const,
+  BIG_COUNT = [3, 6] as const,
+  HEAPED = 0.6;
+export const BOULDER = [0.3, 1.6] as const,
+  BOULDERS = [4, 10] as const,
+  SUNK = { big: 0.15, boulder: 0.3 },
+  FOOT = 0.8;
+
+export const PALM_HEIGHT = { least: 7, spread: 6 } as const,
+  PALM_LEAN = { least: 0.06, still: 0.1, coastal: 0.35 } as const;
+export const SHRUB_SIZE = { least: 1.8, spread: 3.2, high: 0.45 } as const;

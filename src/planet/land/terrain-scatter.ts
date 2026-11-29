@@ -17,6 +17,31 @@ import {
 } from '../../math/sphere.ts';
 import { CELL, between, locate, taps } from './terrain-grid.ts';
 import { heightBounds, type Terrain } from './terrain.ts';
+import {
+  LOWEST,
+  BEACH_TOP,
+  PALM_RATE,
+  SPACING,
+  INLAND,
+  PALM_UP,
+  HEDGE,
+  SHRUB_RATE,
+  BARE,
+  TOP,
+  TOP_OUTCROP,
+  TOP_OUTCROPS,
+  COAST_OUTCROP,
+  BIG,
+  BIG_COUNT,
+  HEAPED,
+  BOULDER,
+  BOULDERS,
+  SUNK,
+  FOOT,
+  PALM_HEIGHT,
+  PALM_LEAN,
+  SHRUB_SIZE,
+} from './tuning.ts';
 
 const BLOCK = 16;
 
@@ -68,27 +93,6 @@ interface Shapes {
   big: number;
   boulders: number;
 }
-
-const LOWEST = 0.5;
-const BEACH_TOP = -4,
-  PALM_RATE = 0.35,
-  SPACING = 3.5,
-  INLAND = 25,
-  PALM_UP = [0.4, 0.75] as const;
-const HEDGE = [-14, -5] as const,
-  SHRUB_RATE = 0.3,
-  BARE = 0.7;
-const TOP = 0.6,
-  TOP_OUTCROP = 0.03,
-  TOP_OUTCROPS = 2,
-  COAST_OUTCROP = 0.3;
-const BIG = [2.5, 5.5] as const,
-  BIG_COUNT = [3, 6] as const,
-  HEAPED = 0.6;
-const BOULDER = [0.3, 1.6] as const,
-  BOULDERS = [4, 10] as const,
-  SUNK = { big: 0.15, boulder: 0.3 },
-  FOOT = 0.8;
 
 export function scatterTerrain(
   t: Terrain,
@@ -294,8 +298,10 @@ export function scatterTerrain(
             x,
             z,
             y: y - 0.2,
-            height: 7 + rand() * 6,
-            lean: 0.06 + (0.1 + 0.35 * coastal) * rand(),
+            height: PALM_HEIGHT.least + rand() * PALM_HEIGHT.spread,
+            lean:
+              PALM_LEAN.least +
+              (PALM_LEAN.still + PALM_LEAN.coastal * coastal) * rand(),
             heading: Math.atan2(gz, gx) + (rand() * 2 - 1) * 0.7,
           });
         });
@@ -319,7 +325,9 @@ export function scatterTerrain(
             )
               continue;
             const up = clamp(y / summit),
-              size = (1.8 + 3.2 * rand() ** 2) * (1 - 0.45 * up);
+              size =
+                (SHRUB_SIZE.least + SHRUB_SIZE.spread * rand() ** 2) *
+                (1 - SHRUB_SIZE.high * up);
             const [x, z] = toChart(chart, p);
             if (
               shrubs.some(
