@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BEAM, SCALE, halfAt, zOf } from '../../src/render/ship/lines.ts';
+import { BEAM, SCALE, halfAt, zOf } from '../../src/render/ship/form/lines.ts';
 import { WATERLINE } from '../../src/render/ship/waterline.ts';
 
 const { stern, stem, half } = WATERLINE;

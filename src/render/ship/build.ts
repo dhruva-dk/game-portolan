@@ -1,10 +1,10 @@
 import { clamp, UNORM8 } from '../../math/scalar.ts';
 import { DETAILS, type Detail } from './detail.ts';
-import { buildHull } from './hull.ts';
+import { buildHull } from './form/hull.ts';
 import { Acc } from './kit.ts';
-import { SCALE, mastZ } from './lines.ts';
-import { buildRig } from './rig.ts';
-import { PENNANT, buildSails, type SailGrid } from './sails.ts';
+import { SCALE, mastZ } from './form/lines.ts';
+import { buildRig } from './form/rig.ts';
+import { PENNANT, buildSails, type SailGrid } from './form/sails.ts';
 import { XYZ } from '../../math/sphere.ts';
 
 export const SNORM8 = 127;

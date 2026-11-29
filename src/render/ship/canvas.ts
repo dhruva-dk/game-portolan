@@ -1,7 +1,7 @@
 import { PIVOT_Z, type ShipMesh } from './build.ts';
 import { CLOTH } from './kit.ts';
-import { SCALE } from './lines.ts';
-import type { SailGrid } from './sails.ts';
+import { SCALE } from './form/lines.ts';
+import type { SailGrid } from './form/sails.ts';
 import { XYZW } from '../gpu.ts';
 
 interface Canvas {

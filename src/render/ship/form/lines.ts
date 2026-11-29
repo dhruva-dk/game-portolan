@@ -1,8 +1,8 @@
 import { Vector3 } from 'three/webgpu';
-import { clamp, smoothstep } from '../../math/scalar.ts';
-import { V } from './kit.ts';
-import { DRAFT, YB, SOLID } from './tuning.ts';
-import type { MastName } from './tuning.ts';
+import { clamp, smoothstep } from '../../../math/scalar.ts';
+import { V } from '../kit.ts';
+import { DRAFT, YB, SOLID } from '../tuning.ts';
+import type { MastName } from '../tuning.ts';
 
 export const SCALE = 0.6;
 

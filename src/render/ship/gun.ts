@@ -9,7 +9,7 @@ import {
 } from '../palette.ts';
 import type { Light } from '../sky/light.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
-import { METAL } from './gun-shape.ts';
+import { METAL } from './form/gun-shape.ts';
 import { SHADE } from './tuning.ts';
 
 export function gunSurface(

@@ -64,25 +64,36 @@ function valueOf(node: ts.Expression): unknown {
           !ts.isPropertyAssignment(p) ||
           !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))
         )
-          throw new TypeError(`BOXES holds only plain keys: ${p.getText()}`);
+          throw new TypeError(`A table holds only plain keys: ${p.getText()}`);
         return [p.name.text, valueOf(p.initializer)];
       })
     );
   if (ts.isArrayLiteralExpression(node)) return node.elements.map(valueOf);
   if (ts.isStringLiteral(node)) return node.text;
   if (ts.isIdentifier(node) && node.text === 'ALL') return ALL;
-  throw new TypeError(`BOXES holds only names and lists: ${node.getText()}`);
+  throw new TypeError(`A table holds only names and lists: ${node.getText()}`);
 }
 
-export function boxesTable(): Record<string, Row> {
+function recordOf(name: string): unknown {
   const source = parsed('eslint.config.js');
   for (const statement of source.statements)
     if (ts.isVariableStatement(statement))
       for (const d of statement.declarationList.declarations)
-        if (ts.isIdentifier(d.name) && d.name.text === 'BOXES' && d.initializer)
-          return valueOf(d.initializer) as Record<string, Row>;
-  throw new Error('eslint.config.js names no BOXES table');
+        if (ts.isIdentifier(d.name) && d.name.text === name && d.initializer)
+          return valueOf(d.initializer);
+  throw new Error(`eslint.config.js names no ${name} table`);
 }
+
+export const boxesTable = (): Record<string, Row> =>
+  recordOf('BOXES') as Record<string, Row>;
+
+export interface Content {
+  readonly why: string;
+  readonly pinned: string;
+}
+
+export const contentTable = (): Record<string, Content> =>
+  recordOf('CONTENT_IN') as Record<string, Content>;
 
 export function nodesOf(source: ts.SourceFile): ts.Node[] {
   const out: ts.Node[] = [];

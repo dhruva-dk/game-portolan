@@ -36,7 +36,7 @@ import {
   XYZ,
 } from '../../math/sphere.ts';
 import { gunSurface } from './gun.ts';
-import { MUZZLE, gunShape } from './gun-shape.ts';
+import { MUZZLE, gunShape } from './form/gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT, toWorld } from './mount.ts';
 import { NEAR, FLOATS, EMIT, RIM, TINT } from './tuning.ts';
 import { XYZW } from '../gpu.ts';

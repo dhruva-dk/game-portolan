@@ -1,5 +1,5 @@
 import { Vector3 } from 'three/webgpu';
-import type { Detail } from './detail.ts';
+import type { Detail } from '../detail.ts';
 import {
   Acc,
   PIVOT,
@@ -13,8 +13,8 @@ import {
   rope,
   trs,
   tube,
-} from './kit.ts';
-import { KIND } from './tuning.ts';
+} from '../kit.ts';
+import { KIND } from '../tuning.ts';
 import {
   BOWSPRIT,
   LEN,
@@ -29,7 +29,7 @@ import {
   topmastZ,
   zAt,
 } from './lines.ts';
-import { MAST_NAMES, type MastName } from './tuning.ts';
+import { MAST_NAMES, type MastName } from '../tuning.ts';
 import {
   LATEEN,
   YARDS,
@@ -41,7 +41,7 @@ import {
   squarePoint,
   type Yard,
 } from './sails.ts';
-import { TOP_R, SHROUDS } from './tuning.ts';
+import { TOP_R, SHROUDS } from '../tuning.ts';
 
 export function buildRig(body: Acc, ropes: Acc, D: Detail): void {
   body.with({ kind: KIND.spar }, () => {

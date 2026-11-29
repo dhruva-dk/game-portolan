@@ -55,7 +55,7 @@ import { DYE_GLOW, TAR } from '../palette.ts';
 import { SAIL_MARKS } from '../snapshot.ts';
 import { DEVICE_BOX, MARKS } from '../../livery/livery.ts';
 import { ATLAS, ATLAS_ROWS, emblemAtlas } from './emblems.ts';
-import { YARDS, type Yard } from './sails.ts';
+import { YARDS, type Yard } from './form/sails.ts';
 import { createWood, shaded } from './wood.ts';
 import { line, type FloatNode, type Vec3Node, NARROWEST } from '../tsl.ts';
 import {

@@ -1,4 +1,4 @@
-import { SCALE, halfAt, zOf } from './lines.ts';
+import { SCALE, halfAt, zOf } from './form/lines.ts';
 import { POINTS, FINE } from './tuning.ts';
 
 const fine = Array.from({ length: FINE + 1 }, (_, i) => {

@@ -1,9 +1,9 @@
 import { Vector3 } from 'three/webgpu';
-import type { Detail } from './detail.ts';
-import { lerp } from '../../math/scalar.ts';
-import { Acc, CLOTH, PIVOT, V, range, sheet } from './kit.ts';
+import type { Detail } from '../detail.ts';
+import { lerp } from '../../../math/scalar.ts';
+import { Acc, CLOTH, PIVOT, V, range, sheet } from '../kit.ts';
 import { MASTS, deckAt, mastZ, topmastZ, truck, zAt } from './lines.ts';
-import { MAST_NAMES } from './tuning.ts';
+import { MAST_NAMES } from '../tuning.ts';
 
 export interface Yard {
   mast: 'fore' | 'main';

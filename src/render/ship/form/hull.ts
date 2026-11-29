@@ -1,6 +1,6 @@
 import { Vector3 } from 'three/webgpu';
-import type { Detail } from './detail.ts';
-import { lerp, smoothstep } from '../../math/scalar.ts';
+import type { Detail } from '../detail.ts';
+import { lerp, smoothstep } from '../../../math/scalar.ts';
 import {
   Acc,
   V,
@@ -14,8 +14,8 @@ import {
   sheet,
   trs,
   tube,
-} from './kit.ts';
-import { KIND } from './tuning.ts';
+} from '../kit.ts';
+import { KIND } from '../tuning.ts';
 import {
   LEN,
   LEVELS,
@@ -32,7 +32,7 @@ import {
   zAt,
   zOf,
 } from './lines.ts';
-import { PLANK_TILE, DECK_AO, INBOARD_AO } from './tuning.ts';
+import { PLANK_TILE, DECK_AO, INBOARD_AO } from '../tuning.ts';
 
 export function buildHull(body: Acc, D: Detail): void {
   skin(body, D);

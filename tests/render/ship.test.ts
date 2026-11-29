@@ -7,13 +7,13 @@ import {
   chooseDetail,
   reach,
 } from '../../src/render/ship/detail.ts';
-import { buildHull } from '../../src/render/ship/hull.ts';
+import { buildHull } from '../../src/render/ship/form/hull.ts';
 import { Acc } from '../../src/render/ship/kit.ts';
-import { FOOT } from '../../src/render/ship/gun-shape.ts';
+import { FOOT } from '../../src/render/ship/form/gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT, toWorld } from '../../src/render/ship/mount.ts';
 import { GUN } from '../../src/sim/tuning.ts';
-import { buildRig } from '../../src/render/ship/rig.ts';
-import { buildSails } from '../../src/render/ship/sails.ts';
+import { buildRig } from '../../src/render/ship/form/rig.ts';
+import { buildSails } from '../../src/render/ship/form/sails.ts';
 import {
   R,
   add,

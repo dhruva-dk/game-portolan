@@ -1,6 +1,13 @@
 import type { ShipPose } from '../../sim/pose.ts';
 import { put, type Out3, type Vec3 } from '../../math/sphere.ts';
-import { LEVELS, MOUNT_S, PLINTH, SCALE, levelDeck, zAt } from './lines.ts';
+import {
+  LEVELS,
+  MOUNT_S,
+  PLINTH,
+  SCALE,
+  levelDeck,
+  zAt,
+} from './form/lines.ts';
 
 export const GUN_MOUNT: Vec3 = [
   0,

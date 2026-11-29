@@ -468,23 +468,18 @@ const TUNING_IN = ENGINE;
 
 const STRUCTURAL = [0, 1, 2, 0.5];
 
-const SOUND_RECIPE =
-  'a sound recipe: its partials, filter corners and envelope times are the sound itself, pinned by the sounds hash';
-
-const SHIP_FORM =
-  "the galleon's drawn form: each number places a plank, a spar, a sail's curve or a gun's profile, and the bytes they make are pinned by the ship buffers' hash";
-
-const RECIPES_IN = {
-  'src/render/ship/gun-shape.ts': SHIP_FORM,
-  'src/render/ship/hull.ts': SHIP_FORM,
-  'src/render/ship/lines.ts': SHIP_FORM,
-  'src/render/ship/rig.ts': SHIP_FORM,
-  'src/render/ship/sails.ts': SHIP_FORM,
-  'src/audio/sounds/blows.ts': SOUND_RECIPE,
-  'src/audio/sounds/guns.ts': SOUND_RECIPE,
-  'src/audio/sounds/sea.ts': SOUND_RECIPE,
-  'src/audio/sounds/ui.ts': SOUND_RECIPE,
+const CONTENT_IN = {
+  'src/audio/sounds/': {
+    why: 'sound recipes: their partials, filter corners and envelope times are the sound itself',
+    pinned: 'tests/audio/sounds.test.ts',
+  },
+  'src/render/ship/form/': {
+    why: "the galleon's drawn form: each number places a plank, a spar, a sail's curve or a gun's profile",
+    pinned: 'tests/render/ship.test.ts',
+  },
 };
+
+const CONTENT = Object.keys(CONTENT_IN);
 
 const INDEX_MATH = ['BinaryExpression', 'UnaryExpression'];
 
@@ -619,7 +614,7 @@ const boxes = {
         if (
           !TUNING_IN.some((kept) => file.startsWith(kept)) ||
           file.endsWith('/tuning.ts') ||
-          Object.hasOwn(RECIPES_IN, file)
+          CONTENT.some((folder) => file.startsWith(folder))
         )
           return {};
         return {
@@ -635,7 +630,7 @@ const boxes = {
               return;
             context.report({
               node,
-              message: `Name ${node.raw}: a tuned value sits in a module-level const or a tuning.ts (recipes are in RECIPES_IN)`,
+              message: `Name ${node.raw}: a tuned value sits in a module-level const or a tuning.ts (drawings and sounds are in CONTENT_IN)`,
             });
           },
         };
