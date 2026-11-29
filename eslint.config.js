@@ -266,7 +266,9 @@ const NO_WALL_TIME = {
 };
 
 const MODULE_STATE_IN = [
+  'src/math/sphere.ts',
   'src/planet/land/terrain-grid.ts',
+  'src/play/dressing.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',
   'src/ui/base/beats.ts',
@@ -331,7 +333,59 @@ const PROJECT_PATH = /^(\/|(src|tools|tests)\/)/;
 const whole = (node) =>
   node.type === 'ImportDeclaration' ? 'ImportSpecifier' : 'ExportSpecifier';
 
-const HOLDERS = ['Map', 'Set', 'WeakMap', 'WeakSet', 'Array'];
+const LOOKUPS = ['Map', 'Set'];
+
+const VALUES = ['RegExp', 'TextEncoder', 'TextDecoder'];
+
+const calleeName = (callee) =>
+  callee.type === 'Identifier'
+    ? callee.name
+    : callee.type === 'MemberExpression' && !callee.computed
+      ? `${calleeName(callee.object)}.${callee.property.name}`
+      : '';
+
+const TYPED = [
+  'Int8Array',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Int16Array',
+  'Uint16Array',
+  'Int32Array',
+  'Uint32Array',
+  'Float32Array',
+  'Float64Array',
+  'BigInt64Array',
+  'BigUint64Array',
+];
+
+const lookup = (made) => {
+  const name = calleeName(made.callee),
+    [first] = made.arguments;
+  return (
+    VALUES.includes(name) ||
+    name.startsWith('Intl.') ||
+    (LOOKUPS.includes(name) && first !== undefined) ||
+    (TYPED.includes(name) && first?.type === 'ArrayExpression')
+  );
+};
+
+const FUNCTIONS = [
+  'ArrowFunctionExpression',
+  'FunctionExpression',
+  'FunctionDeclaration',
+  'ClassBody',
+];
+
+function madeIn(node) {
+  if (!node || typeof node.type !== 'string' || FUNCTIONS.includes(node.type))
+    return [];
+  const inner = Object.entries(node)
+    .filter(([key]) => key !== 'parent')
+    .flatMap(([, value]) =>
+      Array.isArray(value) ? value.flatMap(madeIn) : madeIn(value)
+    );
+  return node.type === 'NewExpression' ? [node, ...inner] : inner;
+}
 
 const boxes = {
   rules: {
@@ -341,29 +395,21 @@ const boxes = {
         const file = relative(ROOT, context.filename);
         if (!file.startsWith('src/') || MODULE_STATE_IN.includes(file))
           return {};
+        const report = (node) =>
+          context.report({
+            node,
+            message:
+              'A module keeps no state of its own: hold it in a value its maker returns (the listed holders are in MODULE_STATE_IN)',
+          });
         const check = (node) => {
-          if (
-            node.parent.type !== 'Program' &&
-            node.parent.parent?.type !== 'Program'
-          )
-            return;
           if (
             node.parent.type !== 'Program' &&
             node.parent.type !== 'ExportNamedDeclaration'
           )
             return;
-          const held = node.declarations.some(
-            (d) =>
-              d.init?.type === 'NewExpression' &&
-              d.init.arguments.length === 0 &&
-              HOLDERS.includes(d.init.callee.name)
-          );
-          if (node.kind === 'let' || held)
-            context.report({
-              node,
-              message:
-                'A module keeps no state of its own: hold it in a value its maker returns (the listed holders are in MODULE_STATE_IN)',
-            });
+          if (node.kind !== 'const') return report(node);
+          for (const d of node.declarations)
+            for (const made of madeIn(d.init)) if (!lookup(made)) report(made);
         };
         return { VariableDeclaration: check };
       },
