@@ -155,11 +155,6 @@ export const spyglass = (x: number, y: number, s: number) => {
   );
 };
 
-export const ram = (x: number, y: number, s = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})" stroke="${INK.iron}" stroke-width="1.4" stroke-linejoin="round">` +
-  `<path d="M-17 -2L-3 -2L1 2L-3 7L-15 7Z" fill="url(#h-iron)"/><path d="M17 -2L3 -2L-1 2L3 7L15 7Z" fill="url(#h-iron)" transform="scale(1 -1) translate(0 -5)"/>` +
-  `<path d="M0 -12l2 6l5 -4l-2 6l6 1l-6 2l3 5" fill="none" stroke="${INK.rubric}" stroke-width="1.6"/></g>`;
-
 export const dyePot = (x: number, y: number, s: number, dye: string) =>
   `<g transform="translate(${x} ${y}) scale(${s / 24})" stroke="${INK.iron}" stroke-linejoin="round" stroke-linecap="round">` +
   `<path d="M3 -3L10 -12" stroke-width="2.2"/>` +
@@ -169,16 +164,6 @@ export const dyePot = (x: number, y: number, s: number, dye: string) =>
   `<ellipse cx="0" cy="-3.5" rx="10" ry="3" fill="${PAPER}" stroke-width="1.2"/>` +
   `<ellipse cx="0" cy="-3.4" rx="7.6" ry="1.9" fill="${dye}" stroke-width=".7"/>` +
   `<path d="M-6.5 -2.4Q-7.4 1 -6.6 3.2Q-5.6 1 -5.6 -2.2Z" fill="${dye}" stroke-width=".6"/></g>`;
-
-export const again = (x: number, y: number, s: number) => {
-  const ring = 'M-15.6 -9A18 18 0 1 0 0 -18';
-  return (
-    `<g transform="translate(${x} ${y}) scale(${r2(s / 48)})" stroke-linecap="round" stroke-linejoin="round">` +
-    `<path d="${ring}" fill="none" stroke="${INK.iron}" stroke-width="8.4"/>` +
-    `<path d="${ring}" fill="none" stroke="${PAPER}" stroke-width="4.6"/>` +
-    `<path d="M-2 -29L13 -18L-2 -7Z" fill="${WASH.gold}" stroke="${INK.iron}" stroke-width="2"/></g>`
-  );
-};
 
 export const die = (x: number, y: number, s: number) => {
   const a = 20,
@@ -226,10 +211,3 @@ export const die = (x: number, y: number, s: number) => {
     `</g><circle cx="${mx}" cy="${my}" r="2.7" fill="${INK.iron}" stroke-width=".9"/></g>`
   );
 };
-
-export const anchor = (x: number, y: number, s: number) =>
-  `<g transform="translate(${x} ${y}) scale(${r2(s / 48)})" stroke="${INK.iron}" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
-  `<circle cx="0" cy="-18" r="4.5" stroke-width="3"/>` +
-  `<path d="M0 -13.5V20M-10 -7H10" stroke-width="4"/>` +
-  `<path d="M-17 6Q-14 20 0 21Q14 20 17 6" stroke-width="4"/>` +
-  `<path d="M-21 9L-17 3L-13 9M13 9L17 3L21 9" stroke-width="3.4"/></g>`;

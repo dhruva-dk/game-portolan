@@ -27,8 +27,20 @@ export const codeIn = (...folders: string[]): string[] =>
 export const textOf = (file: string): string =>
   readFileSync(join(ROOT, file), 'utf8');
 
-export const parsed = (file: string): ts.SourceFile =>
-  ts.createSourceFile(file, textOf(file), ts.ScriptTarget.Latest, true);
+const PARSED = new Map<string, ts.SourceFile>();
+
+export function parsed(file: string): ts.SourceFile {
+  const known = PARSED.get(file);
+  if (known) return known;
+  const source = ts.createSourceFile(
+    file,
+    textOf(file),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  PARSED.set(file, source);
+  return source;
+}
 
 export function importsOf(file: string): string[] {
   return ts
@@ -84,3 +96,178 @@ export function nodesOf(source: ts.SourceFile): ts.Node[] {
 
 export const lineAt = (source: ts.SourceFile, pos: number): number =>
   source.getLineAndCharacterOfPosition(pos).line + 1;
+
+export const EVERY = '*';
+
+const exported = (node: ts.Node): boolean =>
+  ts.canHaveModifiers(node) &&
+  (ts.getModifiers(node) ?? []).some(
+    (m) => m.kind === ts.SyntaxKind.ExportKeyword
+  );
+
+function bound(name: ts.BindingName, out: ts.Identifier[]): void {
+  if (ts.isIdentifier(name)) out.push(name);
+  else
+    for (const element of name.elements)
+      if (!ts.isOmittedExpression(element)) bound(element.name, out);
+}
+
+function declaredBy(source: ts.SourceFile): ts.Identifier[] {
+  const out: ts.Identifier[] = [];
+  for (const s of source.statements) {
+    if (!exported(s)) continue;
+    if (ts.isVariableStatement(s))
+      for (const d of s.declarationList.declarations) bound(d.name, out);
+    else if (
+      (ts.isFunctionDeclaration(s) ||
+        ts.isClassDeclaration(s) ||
+        ts.isInterfaceDeclaration(s) ||
+        ts.isTypeAliasDeclaration(s) ||
+        ts.isEnumDeclaration(s) ||
+        ts.isModuleDeclaration(s)) &&
+      s.name &&
+      ts.isIdentifier(s.name)
+    )
+      out.push(s.name);
+  }
+  return out;
+}
+
+export function exportsOf(file: string): string[] {
+  const source = parsed(file),
+    names = declaredBy(source).map((id) => id.text);
+  for (const s of source.statements)
+    if (
+      ts.isExportDeclaration(s) &&
+      s.exportClause &&
+      ts.isNamedExports(s.exportClause)
+    )
+      for (const e of s.exportClause.elements) names.push(e.name.text);
+  return names;
+}
+
+const naming = (node: ts.Identifier): boolean => {
+  const p = node.parent;
+  return (
+    (ts.isPropertyAccessExpression(p) && p.name === node) ||
+    (ts.isQualifiedName(p) && p.right === node) ||
+    ((ts.isPropertyAssignment(p) ||
+      ts.isPropertySignature(p) ||
+      ts.isPropertyDeclaration(p) ||
+      ts.isMethodDeclaration(p) ||
+      ts.isMethodSignature(p) ||
+      ts.isGetAccessorDeclaration(p) ||
+      ts.isSetAccessorDeclaration(p) ||
+      ts.isEnumMember(p)) &&
+      p.name === node) ||
+    (ts.isBindingElement(p) && p.propertyName === node) ||
+    ts.isExportSpecifier(p) ||
+    ts.isImportSpecifier(p)
+  );
+};
+
+export function usedInside(file: string): Set<string> {
+  const source = parsed(file),
+    own = new Set(declaredBy(source)),
+    out = new Set<string>();
+  for (const node of nodesOf(source))
+    if (ts.isIdentifier(node) && !own.has(node) && !naming(node))
+      out.add(node.text);
+  return out;
+}
+
+function namespaceUses(source: ts.SourceFile, alias: string): string[] {
+  const out: string[] = [];
+  for (const node of nodesOf(source)) {
+    if (!ts.isIdentifier(node) || node.text !== alias) continue;
+    const p = node.parent;
+    if (ts.isNamespaceImport(p)) continue;
+    if (ts.isPropertyAccessExpression(p) && p.expression === node)
+      out.push(p.name.text);
+    else if (ts.isQualifiedName(p) && p.left === node) out.push(p.right.text);
+    else return [EVERY];
+  }
+  return out;
+}
+
+function dynamicNames(call: ts.CallExpression): string[] {
+  const at = ts.isAwaitExpression(call.parent)
+    ? call.parent.parent
+    : call.parent;
+  if (ts.isVariableDeclaration(at) && ts.isObjectBindingPattern(at.name))
+    return at.name.elements.map((e) => {
+      const key = e.propertyName ?? e.name;
+      return ts.isIdentifier(key) ? key.text : EVERY;
+    });
+  return [EVERY];
+}
+
+const qualified = (name: ts.EntityName): string =>
+  ts.isIdentifier(name) ? name.text : qualified(name.left);
+
+export function takenBy(file: string): Map<string, Set<string>> {
+  const source = parsed(file),
+    out = new Map<string, Set<string>>();
+  const take = (from: ts.Node | undefined, names: string[]) => {
+    if (!from || !ts.isStringLiteral(from) || !from.text.startsWith('.'))
+      return;
+    const target = normalize(join(dirname(file), from.text.split('?')[0]));
+    const seen = out.get(target) ?? new Set();
+    for (const n of names) seen.add(n);
+    out.set(target, seen);
+  };
+  for (const s of source.statements) {
+    if (ts.isImportDeclaration(s)) {
+      const c = s.importClause,
+        names: string[] = [];
+      if (c?.name) names.push('default');
+      const named = c?.namedBindings;
+      if (named && ts.isNamespaceImport(named))
+        names.push(...namespaceUses(source, named.name.text));
+      else if (named)
+        for (const e of named.elements)
+          names.push((e.propertyName ?? e.name).text);
+      take(s.moduleSpecifier, names);
+    } else if (ts.isExportDeclaration(s)) {
+      const c = s.exportClause;
+      take(
+        s.moduleSpecifier,
+        c && ts.isNamedExports(c)
+          ? c.elements.map((e) => (e.propertyName ?? e.name).text)
+          : [EVERY]
+      );
+    }
+  }
+  for (const node of nodesOf(source))
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword
+    )
+      take(node.arguments[0], dynamicNames(node));
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
+      take(node.argument.literal, [
+        node.qualifier ? qualified(node.qualifier) : EVERY,
+      ]);
+  return out;
+}
+
+export function takersOf(
+  files: readonly string[]
+): (file: string, name: string) => string[] {
+  const takers = new Map<string, Set<string>>();
+  for (const file of files)
+    for (const [target, names] of takenBy(file))
+      for (const name of names) {
+        const key = `${target} ${name}`,
+          seen = takers.get(key) ?? new Set();
+        seen.add(file);
+        takers.set(key, seen);
+      }
+  return (file, name) =>
+    [
+      ...new Set([
+        ...(takers.get(`${file} ${name}`) ?? []),
+        ...(takers.get(`${file} ${EVERY}`) ?? []),
+      ]),
+    ].filter((taker) => taker !== file);
+}

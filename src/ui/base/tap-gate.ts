@@ -252,8 +252,6 @@ export function block(skip: () => void): () => void {
   };
 }
 
-export const blocked = () => holds.size > 0;
-
 export function told(name: string | null) {
   for (const heard of hearing) heard(name);
 }

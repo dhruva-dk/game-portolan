@@ -310,21 +310,6 @@ export function paperDisc(
   );
 }
 
-export function bar(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  frac: number,
-  wash: string
-) {
-  const f = Math.min(Math.max(frac, 0), 1);
-  return (
-    `<rect x="${x}" y="${r2(y - h / 2)}" width="${w}" height="${h}" fill="${PAPER}" stroke="${INK.iron}" stroke-width=".9"/>` +
-    `<rect x="${r2(x + 1.5)}" y="${r2(y - h / 2 + 1.5)}" width="${r2((w - 3) * f)}" height="${r2(h - 3)}" fill="${wash}" opacity=".85"/>`
-  );
-}
-
 export function ring(
   x: number,
   y: number,

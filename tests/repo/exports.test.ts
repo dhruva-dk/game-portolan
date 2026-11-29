@@ -1,81 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import ts from 'typescript';
+import { codeIn, exportsOf, takersOf, usedInside } from './tree.ts';
 
-const ROOT = join(import.meta.dirname, '..', '..');
-const SELF = 'tests/repo/exports.test.ts';
+const STILL_UNUSED = ['src/sim/read.ts: Territory'];
 
-const filesIn = (folder: string): string[] =>
-  readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
-    .map((f) => `${folder}/${f}`)
-    .filter((f) => /\.\w+$/.test(f));
+test('every name src exports is imported by another file or used in its own', () => {
+  const takers = takersOf(codeIn('src', 'tests', 'tools'));
+  const unused = codeIn('src')
+    .filter((file) => file.endsWith('.ts'))
+    .flatMap((file) => {
+      const inside = usedInside(file);
+      return exportsOf(file)
+        .filter((name) => !inside.has(name) && takers(file, name).length === 0)
+        .map((name) => `${file}: ${name}`);
+    });
+  assert.deepEqual(unused, STILL_UNUSED);
+});
 
-const exported = (node: ts.Node): boolean =>
-  ts.canHaveModifiers(node) &&
-  (ts.getModifiers(node) ?? []).some(
-    (m) => m.kind === ts.SyntaxKind.ExportKeyword
+test('a name counts as used by an import of it or a use in its own file, not by the same word anywhere', () => {
+  const inside = usedInside('src/ui/draw/marks.ts');
+  assert.ok(!inside.has('laurel'));
+  assert.ok(
+    takersOf(['src/ui/lobby/lobby.ts'])('src/ui/draw/marks.ts', 'laurel')
+      .length > 0
   );
-
-function bound(name: ts.BindingName, out: string[]): void {
-  if (ts.isIdentifier(name)) out.push(name.text);
-  else
-    for (const element of name.elements)
-      if (!ts.isOmittedExpression(element)) bound(element.name, out);
-}
-
-function exportsOf(file: string, text: string): string[] {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
-  const names: string[] = [];
-  for (const statement of source.statements) {
-    if (ts.isExportDeclaration(statement)) {
-      if (statement.exportClause && ts.isNamedExports(statement.exportClause))
-        for (const element of statement.exportClause.elements)
-          names.push(element.name.text);
-    } else if (exported(statement)) {
-      if (ts.isVariableStatement(statement))
-        for (const declaration of statement.declarationList.declarations)
-          bound(declaration.name, names);
-      else if (
-        (ts.isFunctionDeclaration(statement) ||
-          ts.isClassDeclaration(statement) ||
-          ts.isInterfaceDeclaration(statement) ||
-          ts.isTypeAliasDeclaration(statement) ||
-          ts.isEnumDeclaration(statement) ||
-          ts.isModuleDeclaration(statement)) &&
-        statement.name &&
-        ts.isIdentifier(statement.name)
-      )
-        names.push(statement.name.text);
-    }
-  }
-  return names;
-}
-
-test('every name src exports is mentioned by another file in src, tests or tools', () => {
-  const files = ['src', 'tests', 'tools']
-    .flatMap(filesIn)
-    .filter((f) => f !== SELF);
-  const texts = files.map((f) => ({
-    file: f,
-    text: readFileSync(join(ROOT, f), 'utf8'),
-  }));
-  const mentions = new Map<string, Set<string>>();
-  for (const { file, text } of texts)
-    for (const word of new Set(text.match(/[A-Za-z_$][\w$]*/g))) {
-      const seen = mentions.get(word) ?? new Set();
-      seen.add(file);
-      mentions.set(word, seen);
-    }
-  const unused = texts
-    .filter(({ file }) => file.startsWith('src/') && file.endsWith('.ts'))
-    .flatMap(({ file, text }) =>
-      exportsOf(file, text)
-        .filter((name) =>
-          [...(mentions.get(name) ?? [])].every((other) => other === file)
-        )
-        .map((name) => `${file}: ${name}`)
-    );
-  assert.deepEqual(unused, []);
+  assert.deepEqual(
+    takersOf(['src/ui/lobby/lobby.ts'])('src/ui/draw/marks.ts', 'die'),
+    []
+  );
 });
