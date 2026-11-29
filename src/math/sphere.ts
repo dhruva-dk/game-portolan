@@ -65,14 +65,12 @@ export function frameAt(p: Vec3, out?: FrameOut): Frame {
 
 const zAxis = (c: Chart): Vec3 => cross(c.axis, c.at);
 
-const scratch = new Float64Array(8);
-
 export function chartAt(
   c: Chart,
   x: number,
   y: number,
   z: number,
-  out: Float64Array,
+  out: Float64Array | number[],
   axes = false
 ) {
   const [ax, ay, az] = c.at,
@@ -118,8 +116,9 @@ export function chartAt(
 }
 
 export function toChart(c: Chart, p: Vec3): [x: number, z: number] {
-  chartAt(c, p[0], p[1], p[2], scratch);
-  return [scratch[0], scratch[1]];
+  const xz: [x: number, z: number] = [0, 0];
+  chartAt(c, p[0], p[1], p[2], xz);
+  return xz;
 }
 
 export function fromChart(c: Chart, x: number, z: number): Vec3 {
@@ -131,10 +130,11 @@ export function fromChart(c: Chart, x: number, z: number): Vec3 {
 }
 
 export function chartBasis(c: Chart, p: Vec3): [e1: Vec3, e2: Vec3] {
-  chartAt(c, p[0], p[1], p[2], scratch, true);
+  const at = new Float64Array(8);
+  chartAt(c, p[0], p[1], p[2], at, true);
   return [
-    [scratch[2], scratch[3], scratch[4]],
-    [scratch[5], scratch[6], scratch[7]],
+    [at[2], at[3], at[4]],
+    [at[5], at[6], at[7]],
   ];
 }
 

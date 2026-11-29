@@ -266,7 +266,6 @@ const NO_WALL_TIME = {
 };
 
 const MODULE_STATE_IN = [
-  'src/math/sphere.ts',
   'src/planet/land/terrain-grid.ts',
   'src/play/dressing.ts',
   'src/render/ship/build.ts',
