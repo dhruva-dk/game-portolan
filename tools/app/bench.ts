@@ -1,4 +1,4 @@
-import { budget } from '../../src/app/frames.ts';
+import { settleSlice } from '../../src/app/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame, type Game } from '../../src/play/game.ts';
 import { IDLE } from '../../src/play/thumbs.ts';
@@ -34,7 +34,6 @@ import {
   type RaceEvent,
 } from '../../src/app/race-screen.ts';
 import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
-import { SETTLE } from '../../src/app/race-scene.ts';
 import { settingsCalls } from '../../src/app/settings-calls.ts';
 import { edge } from '../../src/ui/base/trace.ts';
 import type { Sea } from './plan.ts';
@@ -204,7 +203,7 @@ export async function bench({
 
   let damage: DebugDamage | null = null;
   const settle = (real: number): Snapshot => {
-    const dt = game.hasten(budget(SETTLE.slice));
+    const dt = game.hasten(settleSlice());
     const end = referee.update(dt);
     const shown = hudState();
     settling.update(shown.storm, shown.afloat);

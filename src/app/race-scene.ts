@@ -1,11 +1,12 @@
-import { budget } from './frames.ts';
+import { settleSlice } from './frames.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
 import { seatHolder } from '../career/lookup.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { teamLivery } from '../play/livery-look.ts';
 import { linesOf } from '../career/guide.ts';
-import { GUST_NOTCH, IDLE } from '../play/player.ts';
+import { GUST_NOTCH } from '../play/status.ts';
+import { IDLE } from '../play/thumbs.ts';
 import { createSeaFacts } from './race-guide-facts.ts';
 import { createReferee } from '../play/referee.ts';
 import { loaded } from '../render/load.ts';
@@ -40,8 +41,6 @@ import { settingsCalls } from './settings-calls.ts';
 import type { Services } from './services.ts';
 import { edge, watch } from '../ui/base/trace.ts';
 import { createGuide } from '../ui/guide/guide.ts';
-
-export const SETTLE = { slice: 12 } as const;
 
 export async function runRace(
   services: Services,
@@ -220,7 +219,7 @@ export async function runRace(
   onBeats(layer, (b) => audio.cue(b));
 
   const settle = (real: number): null => {
-    const dt = game.hasten(budget(SETTLE.slice));
+    const dt = game.hasten(settleSlice());
     const end = referee.update(dt);
     status = hudState(status.bubble);
     settling.update(status.storm, status.afloat);

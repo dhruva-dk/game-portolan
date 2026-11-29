@@ -89,8 +89,6 @@ export const blend = (a: string, b: string, t: number) => {
   return out;
 };
 
-export const parchment = `radial-gradient(ellipse at 50% 45%, ${PARCHMENT[0]} 0%, ${PARCHMENT[1]} 60%, ${PARCHMENT[2]} 100%)`;
-
 export const cssInks: readonly (readonly [string, string])[] = [
   ['--paper', PAPER],
   ['--meter-ground', alpha(METER.ground, 0.62)],

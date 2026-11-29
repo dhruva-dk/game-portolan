@@ -1,14 +1,13 @@
 import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { INK, WASH, svg } from '../../../src/ui/draw/ink.ts';
-import { ROSE, rose } from '../../../src/ui/draw/marks.ts';
+import { rose } from '../../../src/ui/draw/marks.ts';
 
 const SIZE = 1024,
   RADIUS = SIZE * 0.4,
   CREAM = '#fbf4e2';
 
-const INKS: typeof ROSE = {
-  ...ROSE,
+const INKS = {
   weight: 5,
   breadth: 1.5,
   checker: 0.07,
@@ -18,7 +17,7 @@ const INKS: typeof ROSE = {
   ordinal: [WASH.vermilion, CREAM],
   half: ['#3f7d4a', CREAM],
   quarter: [WASH.gold, CREAM],
-};
+} as const;
 
 const MARKUP = svg(
   SIZE,

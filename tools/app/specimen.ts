@@ -1,9 +1,9 @@
 import { SMALLEST, type Glyph } from '../../src/ui/draw/glyphs.ts';
 import {
   INK,
+  PAPER,
   figure,
   glyph,
-  parchment,
   slip,
   svgNode,
 } from '../../src/ui/draw/ink.ts';
@@ -190,7 +190,7 @@ export function specimen(page: number) {
   const all = [...pages(), [portraits()]],
     shown = all[Math.min(Math.max(page, 1), all.length) - 1];
   const el = document.createElement('div');
-  el.style.cssText = `position:fixed;inset:0;z-index:5;background:${parchment}`;
+  el.style.cssText = `position:fixed;inset:0;z-index:5;background:${PAPER}`;
   el.append(
     svgNode(
       W,

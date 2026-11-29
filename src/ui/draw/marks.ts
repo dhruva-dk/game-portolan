@@ -26,7 +26,7 @@ interface RoseInks {
   needle: string | null;
   hub: string;
 }
-export const ROSE: RoseInks = {
+const ROSE: RoseInks = {
   face: alpha(PAPER, 0.55),
   line: INK.iron,
   ring: INK.iron,
@@ -47,9 +47,9 @@ export function rose(
   cy: number,
   R: number,
   needle = 0,
-  inks: RoseInks = ROSE
+  inks: Partial<RoseInks> = {}
 ) {
-  const o = inks,
+  const o = { ...ROSE, ...inks },
     w = (v: number) => r2(v * o.weight),
     line = (v: number) => `stroke="${o.line}" stroke-width="${w(v)}"`;
   let s =

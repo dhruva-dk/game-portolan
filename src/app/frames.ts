@@ -1,6 +1,7 @@
 import { tick, timeFrom } from '../ui/base/clock.ts';
 
 const LONGEST = 0.1;
+const SETTLE_SLICE = 12;
 
 type Loop = (() => void) | null;
 
@@ -41,8 +42,8 @@ export function createFrames(): Frames {
   };
 }
 
-export function budget(ms: number): () => boolean {
-  const until = performance.now() + ms;
+export function settleSlice(): () => boolean {
+  const until = performance.now() + SETTLE_SLICE;
   return () => performance.now() < until;
 }
 
