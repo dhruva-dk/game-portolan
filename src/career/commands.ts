@@ -63,27 +63,27 @@ export const REASONS: readonly Reason[] = [
   'funds',
 ];
 
-const ASHORE: readonly Phase[] = ['lobby', 'offseason'];
+const BETWEEN_RACES: readonly Phase[] = ['lobby', 'offseason'];
 
 export const VALID_IN: Record<CommandType, readonly Phase[]> = {
   StartRace: ['lobby'],
   RecordRace: ['racing'],
   FinishOffseason: ['offseason'],
-  MarkRead: ASHORE,
+  MarkRead: BETWEEN_RACES,
   MarkSeen: PHASES,
-  ForgetSeen: ASHORE,
-  SetFocus: ASHORE,
-  Build: ASHORE,
-  FitGun: ASHORE,
-  PickGun: ASHORE,
-  Repaint: ASHORE,
-  SetScoutSeat: ASHORE,
-  BuyReport: ASHORE,
-  Approach: ASHORE,
-  Offer: ASHORE,
-  AcceptCounter: ASHORE,
-  Release: ASHORE,
-  SignSponsor: ASHORE,
+  ForgetSeen: BETWEEN_RACES,
+  SetFocus: BETWEEN_RACES,
+  Build: BETWEEN_RACES,
+  FitGun: BETWEEN_RACES,
+  PickGun: BETWEEN_RACES,
+  Repaint: BETWEEN_RACES,
+  SetScoutSeat: BETWEEN_RACES,
+  BuyReport: BETWEEN_RACES,
+  Approach: BETWEEN_RACES,
+  Offer: BETWEEN_RACES,
+  AcceptCounter: BETWEEN_RACES,
+  Release: BETWEEN_RACES,
+  SignSponsor: BETWEEN_RACES,
 };
 
 export const COMMANDS: readonly CommandType[] = [
