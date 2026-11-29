@@ -118,10 +118,9 @@ export async function runCareerScenario(
     ? runs.map((run, k) => runCareer(run, (t) => tell(k, t)))
     : await runCareers(runs, workers, tell);
   const wall = began.took();
-  const tables: TableRow[][] = [];
+  const tables: TableRow[][] = states.map(table);
   states.forEach((state, k) => {
     const hash = stateHash(state);
-    tables.push(table(state));
     if (sc.kind === 'season') {
       console.log(runs.length > 1 ? `table for ${seeds[k]}:` : 'table:');
       printTable(state);

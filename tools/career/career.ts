@@ -260,6 +260,17 @@ export function stateHash(state: CareerState): string {
 export const racesOf = (seasons: number): number =>
   seasons * LEAGUE.racesPerSeason;
 
+function act(
+  run: CareerRun,
+  state: CareerState,
+  acted: Acted,
+  command: Command
+): CareerState {
+  const next = accepted(yourTurn(state, run), command);
+  acted.built = including(acted.built, builders(state, next));
+  return next;
+}
+
 export function runCareer(
   run: CareerRun,
   tell: (told: Told) => void = () => {}
@@ -268,16 +279,11 @@ export function runCareer(
   let repossessions = 0,
     rivals = 0;
   const acted: Acted = { hired: [], built: [], signed: [] };
-  const act = (command: Command): void => {
-    const before = state;
-    state = accepted(yourTurn(state, run), command);
-    acted.built = including(acted.built, builders(before, state));
-  };
   for (let n = 0; n < run.races; n++) {
     if (state.phase === 'offseason')
-      act({ type: 'FinishOffseason', team: YOURS });
+      state = act(run, state, acted, { type: 'FinishOffseason', team: YOURS });
     const began = stopwatch();
-    act({ type: 'StartRace', team: YOURS });
+    state = act(run, state, acted, { type: 'StartRace', team: YOURS });
     const setup = matchSetup(state, { hands: run.you });
     const result = run.standin ? standInResult(setup) : sailed(setup);
     state = accepted(state, { type: 'RecordRace', team: YOURS, result });

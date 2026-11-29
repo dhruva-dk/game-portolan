@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { YOU, runCareer, type CareerRun } from '../../tools/career/career.ts';
+import {
+  YOU,
+  runCareer,
+  stateHash,
+  type CareerRun,
+  type Told,
+} from '../../tools/career/career.ts';
 import { runCareers } from '../../tools/career/pool.ts';
 
 const SEED = 'test';
@@ -23,4 +29,25 @@ test('a full season with the stand-in, sailed twice, ends in the same state', ()
   assert.equal(first.lastRace?.race, 10);
   assert.notEqual(first.lastOffseason, null);
   assert.deepEqual(second, first);
+});
+
+test('two stand-in seasons end in one known state, and each season tells what your team did', () => {
+  const told: Told[] = [];
+  const state = runCareer(
+    { seed: SEED, races: 20, standin: true, you: YOU },
+    (t) => told.push(t)
+  );
+  assert.equal(stateHash(state), '4efd3413');
+  assert.deepEqual(
+    told.flatMap((t) =>
+      t.kind === 'season'
+        ? [[t.figures.acted, t.figures.repossessions, t.figures.rivals]]
+        : []
+    ),
+    [
+      [{ hired: 38, built: 40, signed: 40 }, 0, 0],
+      [{ hired: 39, built: 40, signed: 40 }, 0, 0],
+    ]
+  );
+  assert.equal(told.filter((t) => t.kind === 'race').length, 20);
 });
