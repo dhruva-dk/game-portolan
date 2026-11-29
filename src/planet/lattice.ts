@@ -74,29 +74,36 @@ function icosahedron(): { corners: Vec3[]; faces: readonly Triangle[] } {
   return { corners, faces: ICOSAHEDRON_FACES };
 }
 
+interface Vertices {
+  points: Vec3[];
+  index: Map<string, number>;
+}
+
+const key = (p: Vec3) => p.map((x) => Math.round(x * KEY_GRAIN)).join(',');
+
+function vertex({ points, index }: Vertices, p: Vec3): number {
+  const k = key(p);
+  let i = index.get(k);
+  if (i === undefined) {
+    i = points.length;
+    points.push(p);
+    index.set(k, i);
+  }
+  return i;
+}
+
 export function geodesic(frequency: number): {
   points: Vec3[];
   triangles: [number, number, number][];
 } {
   const { corners, faces } = icosahedron();
-  const points: Vec3[] = [];
-  const index = new Map<string, number>();
-  const key = (p: Vec3) => p.map((x) => Math.round(x * KEY_GRAIN)).join(',');
-  const vertex = (p: Vec3) => {
-    const k = key(p);
-    let i = index.get(k);
-    if (i === undefined) {
-      i = points.length;
-      points.push(p);
-      index.set(k, i);
-    }
-    return i;
-  };
+  const g: Vertices = { points: [], index: new Map() };
   const triangles: [number, number, number][] = [];
   const F = frequency;
   for (const [a, b, c] of faces) {
     const at = (i: number, j: number) =>
       vertex(
+        g,
         normalize(
           add(add(scale(corners[a], F - i - j), corners[b], i), corners[c], j)
         )
@@ -108,7 +115,7 @@ export function geodesic(frequency: number): {
           triangles.push([at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
       }
   }
-  return { points, triangles };
+  return { points: g.points, triangles };
 }
 
 export const icosphere = (frequency: number): Vec3[] =>
