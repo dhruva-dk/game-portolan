@@ -6,11 +6,6 @@ import ts from 'typescript';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SELF = 'tests/repo/exports.test.ts';
-const SIM_KEPT = new Set([
-  'src/sim/bot/driver.ts: byStat',
-  'src/sim/rules.ts: Rules',
-  'src/sim/rules.ts: stormFactor',
-]);
 
 const filesIn = (folder: string): string[] =>
   readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
@@ -81,7 +76,6 @@ test('every name src exports is mentioned by another file in src, tests or tools
           [...(mentions.get(name) ?? [])].every((other) => other === file)
         )
         .map((name) => `${file}: ${name}`)
-    )
-    .filter((entry) => !SIM_KEPT.has(entry));
+    );
   assert.deepEqual(unused, []);
 });

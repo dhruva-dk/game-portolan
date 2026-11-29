@@ -4,7 +4,7 @@ import type { DriverStats } from '../setup.ts';
 import type { Temper, Trick } from './temper.ts';
 import { DRIVER, TRICKS } from '../tuning.ts';
 
-export const byStat = (
+const byStat = (
   [atLeast, atMost]: readonly [number, number],
   stat: number
 ): number => {

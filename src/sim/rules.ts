@@ -2,11 +2,11 @@ import type { MatchSetup } from './setup.ts';
 import type { StormTable } from './storm.ts';
 import { STORM, STORM_FACTOR, STORM_SCHEDULE } from './tuning.ts';
 
-export interface Rules {
+interface Rules {
   readonly storm: StormTable;
 }
 
-export const stormFactor = (rating: MatchSetup['storm']): number =>
+const stormFactor = (rating: MatchSetup['storm']): number =>
   (STORM_SCHEDULE.race / STORM_SCHEDULE.today) * STORM_FACTOR[rating];
 
 export function stormFor(rating: MatchSetup['storm'], speed = 1): StormTable {
