@@ -1,11 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  GUIDE_LINES,
-  keyOf,
-  lineOf,
-  linesOf,
-} from '../../src/career/guide.ts';
+import { GUIDE_LINES, keyOf, lineOf, linesOf } from '../../src/career/guide.ts';
 import type { SeaFacts } from '../../src/career/guide/sea.ts';
 
 const QUIET: SeaFacts = {
