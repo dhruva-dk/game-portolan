@@ -47,7 +47,8 @@ import { probeMeshes } from './probe.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { KINDS, RARITIES, type GunKind } from '../../src/sim/gun-kinds.ts';
 import { PLAYER } from '../../src/sim/match.ts';
-import { SETUP, type Rig } from '../../src/sim/engine.ts';
+import type { Rig } from '../../src/sim/engine.ts';
+import { FLEET_SIZE } from '../../src/sim/tuning.ts';
 import type { MatchSetup } from '../../src/sim/setup.ts';
 import { createStorm } from '../../src/sim/storm.ts';
 import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
@@ -190,7 +191,7 @@ export async function scenario(
   if (career) return harbor(career, release, stage, cover);
   const setup = setupOf(release);
   const s = await stage(setup);
-  const room = Math.max(SETUP.most, number('ships', 0) + 1);
+  const room = Math.max(FLEET_SIZE.most, number('ships', 0) + 1);
   if (flying) {
     void s.ready.then(() => cover.show(false));
     const closing = createStorm(

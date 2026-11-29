@@ -1,5 +1,5 @@
 import type { SeaFacts } from '../career/guide/sea.ts';
-import { SMOKE } from '../sim/health.ts';
+import { SMOKE } from '../sim/tuning.ts';
 import {
   GUST_NOTCH,
   PLAYER_SHIP,

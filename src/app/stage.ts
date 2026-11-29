@@ -7,7 +7,7 @@ import type { Vec3 } from '../math/sphere.ts';
 import { createFrame, type FrameOptions } from '../render/frame.ts';
 import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
-import { SETUP } from '../sim/engine.ts';
+import { FLEET_SIZE } from '../sim/tuning.ts';
 import { onResize, uiLayer, view } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
 import { stopwatch, type Frames } from './frames.ts';
@@ -46,7 +46,7 @@ export const RELEASE: Setup = {
   hours: 16.3,
   drawing: {
     sea: 'water',
-    fleet: SETUP.most,
+    fleet: FLEET_SIZE.most,
     lod: null,
     cloth: true,
     bolt: false,
