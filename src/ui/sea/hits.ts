@@ -1,7 +1,19 @@
 import { now } from '../base/clock.ts';
 import { FIGURES, INK, LIGHT, svgNode } from '../draw/ink.ts';
 
-const MARK = { cross: 0.28, kill: 0.8, figure: 0.9 } as const;
+const MARK = {
+  cross: 0.28,
+  kill: 0.8,
+  break: 0.6,
+  figure: 0.9,
+  lastFigure: 1.4,
+} as const;
+const FIGURE = {
+  small: 15,
+  large: 40,
+  sizes: [15, 19, 25],
+  last: 1.6,
+} as const;
 const MERGE = 0.35,
   MOST = 12;
 const TICK = 13,
@@ -20,7 +32,11 @@ const AZURE = LIGHT.azure,
   GOLD = LIGHT.gold;
 
 const figureSize = (points: number, last: boolean) =>
-  (points < 15 ? 15 : points < 40 ? 19 : 25) * (last ? 1.6 : 1);
+  (points < FIGURE.small
+    ? FIGURE.sizes[0]
+    : points < FIGURE.large
+      ? FIGURE.sizes[1]
+      : FIGURE.sizes[2]) * (last ? FIGURE.last : 1);
 
 export function sectorOf(bearing: number) {
   const n = RING.sectors,
@@ -140,7 +156,9 @@ export function createHits(parent: HTMLElement) {
         }
       }
       const drawn = svgNode(s, s, body),
-        life = (kill ? MARK.kill : kind === 'break' ? 0.6 : MARK.cross) * 1000;
+        life =
+          (kill ? MARK.kill : kind === 'break' ? MARK.break : MARK.cross) *
+          1000;
       gone(
         placed(x, y, drawn),
         drawn.animate(
@@ -206,7 +224,7 @@ export function createHits(parent: HTMLElement) {
             { transform: `translate(${drift}px,-210%) scale(.9)`, opacity: 0 },
           ],
           {
-            duration: MARK.figure * 1000 * (last ? 1.4 : 1),
+            duration: MARK.figure * 1000 * (last ? MARK.lastFigure : 1),
             easing: 'ease-out',
           }
         )
