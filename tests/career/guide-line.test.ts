@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUIDE_LINES, lineOf, linesOf } from '../../src/career/guide.ts';
+import { GUIDE_LINES, linesOf } from '../../src/career/guide.ts';
+import { lineOf } from '../../tools/career/lines.ts';
 import { LINE_IDS, SPOKEN, keyOf } from '../../src/career/guide/said.ts';
 import type { SeaFacts } from '../../src/career/guide/sea.ts';
 

@@ -4,12 +4,12 @@ import {
   BACKUP_KEY,
   CAREER_KEY,
   loadCareer,
-  memoryStore,
   saveQueue,
   sendAndSave,
   type Entries,
   type Store,
 } from '../../src/app/save.ts';
+import { memoryStore } from '../../tools/career/saves.ts';
 import { apply, newCareer } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import type { CareerState } from '../../src/career/state.ts';

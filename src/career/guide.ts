@@ -58,7 +58,11 @@ export const GUIDE_LINES: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   sea: SEA,
 };
 
-const said = <F>(screen: Spoken, line: Said<F>, facts: F): Line => ({
+export const spokenLine = <F>(
+  screen: Spoken,
+  line: Said<F>,
+  facts: F
+): Line => ({
   key: keyOf(screen, line.id),
   at: typeof line.at === 'string' ? line.at : line.at(facts),
   says: line.says,
@@ -69,15 +73,5 @@ export function linesOf<S extends Spoken>(screen: S, facts: Facts[S]): Line[] {
   const table: readonly Said<Facts[S]>[] = GUIDE_LINES[screen];
   return table
     .filter((line) => line.if?.(facts) ?? true)
-    .map((line) => said(screen, line, facts));
-}
-
-export function lineOf<S extends Spoken>(
-  screen: S,
-  id: string,
-  facts: Facts[S]
-): Line | null {
-  const table: readonly Said<Facts[S]>[] = GUIDE_LINES[screen];
-  const line = table.find((one) => one.id === id);
-  return line ? said(screen, line, facts) : null;
+    .map((line) => spokenLine(screen, line, facts));
 }

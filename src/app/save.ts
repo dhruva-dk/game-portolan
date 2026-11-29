@@ -16,16 +16,6 @@ const DATABASE = 'portolan';
 const DATABASE_VERSION = 1;
 const OBJECTS = 'saves';
 
-export function memoryStore(initial: Entries = {}): Store {
-  const kept = new Map(Object.entries(initial));
-  return {
-    read: async (key) => kept.get(key) ?? null,
-    async write(entries) {
-      for (const [key, value] of Object.entries(entries)) kept.set(key, value);
-    },
-  };
-}
-
 function openDatabase(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, DATABASE_VERSION);

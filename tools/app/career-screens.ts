@@ -1,5 +1,6 @@
 import { runLobby } from '../../src/app/lobby-scene.ts';
-import { memoryStore, saveQueue } from '../../src/app/save.ts';
+import { saveQueue } from '../../src/app/save.ts';
+import { memoryStore } from '../career/saves.ts';
 import { planetSeed } from '../../src/career/fit.ts';
 import {
   gunned,
