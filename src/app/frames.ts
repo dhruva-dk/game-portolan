@@ -1,4 +1,4 @@
-import { tick } from '../ui/base/clock.ts';
+import { tick, timeFrom } from '../ui/base/clock.ts';
 
 const LONGEST = 0.1;
 
@@ -11,6 +11,7 @@ export type Frames = {
 };
 
 export function createFrames(): Frames {
+  timeFrom(() => performance.now());
   let last = performance.now(),
     step: ((dt: number) => void) | null = null,
     waiting: (() => void)[] = [];

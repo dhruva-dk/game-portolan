@@ -14,10 +14,11 @@ const NEXT_FRAME = -Infinity;
 export function scheduled(
   state: ClockState,
   ms: number | null,
-  act: Timer['act']
+  act: Timer['act'],
+  from: number = state.now
 ): { state: ClockState; id: number } {
   const id = state.issued + 1,
-    at = ms === null ? NEXT_FRAME : state.now + Math.max(0, ms);
+    at = ms === null ? NEXT_FRAME : Math.max(state.now, from) + Math.max(0, ms);
   return {
     id,
     state: { ...state, issued: id, timers: [...state.timers, { id, at, act }] },
@@ -45,16 +46,22 @@ export function advanced(
 }
 
 let state = STOPPED,
-  firing: Set<number> | null = null;
+  firing: Set<number> | null = null,
+  source: (() => number) | null = null;
 
-export const now = (): number => state.now;
+export function timeFrom(read: () => number): void {
+  source = read;
+}
+
+export const now = (): number =>
+  source === null ? state.now : Math.max(state.now, source());
 
 export const frame = (): number => state.frame;
 
 export const waiting = (): number => state.timers.length;
 
 export function after(ms: number, act: () => void): number {
-  const next = scheduled(state, ms, act);
+  const next = scheduled(state, ms, act, now());
   state = next.state;
   return next.id;
 }
@@ -94,4 +101,5 @@ export function tick(at: number): void {
 export function resetClock(): void {
   state = STOPPED;
   firing = null;
+  source = null;
 }

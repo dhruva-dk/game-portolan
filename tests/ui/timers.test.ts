@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resetClock, tick, waiting } from '../../src/ui/base/clock.ts';
+import {
+  resetClock,
+  tick,
+  timeFrom,
+  waiting,
+} from '../../src/ui/base/clock.ts';
 import { cancel, later, loop, tween, wait } from '../../src/ui/base/timers.ts';
 import { traced } from '../../src/ui/base/trace.ts';
 
@@ -87,4 +92,39 @@ test('a wait resolves on the tick that reaches its time', async () => {
   tick(30);
   await waited;
   assert.equal(done, true);
+});
+
+test('a tween begun long after the last tick counts from when it began', () => {
+  resetClock();
+  let wall = 0;
+  timeFrom(() => wall);
+  tick(0);
+  wall = 2000;
+  const seen: number[] = [];
+  tween(100, (t) => seen.push(t));
+  wall = 2050;
+  tick(2050);
+  assert.deepEqual(seen, [0.5]);
+  resetClock();
+});
+
+test('a named wait set long after the last tick counts from when it was set', async () => {
+  resetClock();
+  let wall = 0;
+  timeFrom(() => wall);
+  tick(0);
+  wall = 5000;
+  let done = false;
+  const waited = wait('test late hold', 30).then(() => {
+    done = true;
+  });
+  wall = 5029;
+  tick(5029);
+  await Promise.resolve();
+  assert.equal(done, false);
+  wall = 5030;
+  tick(5030);
+  await waited;
+  assert.equal(done, true);
+  resetClock();
 });

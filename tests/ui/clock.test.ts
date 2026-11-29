@@ -12,6 +12,7 @@ import {
   resetClock,
   scheduled,
   tick,
+  timeFrom,
   waiting,
 } from '../../src/ui/base/clock.ts';
 
@@ -109,4 +110,41 @@ test('a timer dropped by one firing before it in the same tick does not fire', (
   assert.deepEqual(fired, ['first']);
   assert.equal(drop(second), false);
   assert.equal(drop(undefined), false);
+});
+
+test('a timer counts from the time it is set from, not from the last tick', () => {
+  const { state } = scheduled(advanced(STOPPED, 1000).state, 100, noop, 3000);
+  assert.equal(advanced(state, 3099).due.length, 0);
+  assert.equal(advanced(state, 3100).due.length, 1);
+});
+
+test('a wait set long after the last tick counts from when it was set', () => {
+  resetClock();
+  let wall = 1000;
+  timeFrom(() => wall);
+  tick(1000);
+  wall = 3000;
+  assert.equal(now(), 3000);
+  const fired: string[] = [];
+  after(400, () => fired.push('looked'));
+  wall = 3200;
+  tick(3200);
+  assert.deepEqual(fired, []);
+  wall = 3400;
+  tick(3400);
+  assert.deepEqual(fired, ['looked']);
+  resetClock();
+});
+
+test('between ticks the clock reads its source, never earlier than the last tick, and without one it reads the last tick', () => {
+  resetClock();
+  let wall = 500;
+  timeFrom(() => wall);
+  tick(800);
+  assert.equal(now(), 800);
+  wall = 900;
+  assert.equal(now(), 900);
+  resetClock();
+  tick(800);
+  assert.equal(now(), 800);
 });
