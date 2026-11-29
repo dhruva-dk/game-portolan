@@ -1,5 +1,5 @@
 import { stopwatch } from '../stopwatch.ts';
-import { findPath, openAt } from '../../src/sim/route.ts';
+import { findPath, openAt, type NavGrid } from '../../src/sim/route.ts';
 import {
   territoryOf,
   type Move,
@@ -21,84 +21,128 @@ import {
 } from '../../src/math/sphere.ts';
 import { worldOf } from './world.ts';
 
-const ms = (n: number) => n.toFixed(3);
+const ROUTES = {
+  seed: 17,
+  crossings: 24,
+  least: 150,
+  spread: 100,
+  sample: 6,
+  tries: 5,
+} as const;
 
-export function routes(): string {
-  const { waters } = worldOf(),
-    ch = waters.chart;
-  const rand = random(17),
-    across: { p: Vec3; q: Vec3 }[] = [];
-  while (across.length < 24) {
-    const z = 2 * rand() - 1,
-      a = 2 * Math.PI * rand(),
-      s = Math.sqrt(1 - z * z),
-      p: Vec3 = [s * Math.cos(a), z, s * Math.sin(a)];
-    const d = 150 + 100 * rand(),
+const FLEET = {
+  seed: 7,
+  ships: 80,
+  steps: 1800,
+  rate: 30,
+  speed: 12,
+  turnEvery: 60,
+  turnMost: 0.42,
+  pole: 0.9,
+} as const;
+
+const DECIMALS = 3;
+
+const ms = (n: number) => n.toFixed(DECIMALS);
+
+function anywhere(rand: () => number): Vec3 {
+  const z = 2 * rand() - 1,
+    a = 2 * Math.PI * rand(),
+    s = Math.sqrt(1 - z * z);
+  return [s * Math.cos(a), z, s * Math.sin(a)];
+}
+
+interface Crossing {
+  p: Vec3;
+  q: Vec3;
+}
+
+function crossingsOf(ch: NavGrid, rand: () => number): Crossing[] {
+  const across: Crossing[] = [];
+  while (across.length < ROUTES.crossings) {
+    const p = anywhere(rand);
+    const d = ROUTES.least + ROUTES.spread * rand(),
       q = along(p, bearingAt(p, 2 * Math.PI * rand()), d).p,
-      n = Math.ceil(d / 6);
+      n = Math.ceil(d / ROUTES.sample);
     const line = Array.from({ length: n }, (_, k) =>
       normalize(add(scale(p, 1 - k / n), q, k / n))
     );
     if (openAt(ch, p) && openAt(ch, q) && !line.every((x) => openAt(ch, x)))
       across.push({ p, q });
   }
-  findPath(ch, across[0].p, across[0].q);
-  const times = across.map(({ p, q }) => {
-    let best = Infinity;
-    for (let k = 0; k < 5; k++) {
-      const t = stopwatch();
-      findPath(ch, p, q);
-      best = Math.min(best, t.took());
-    }
-    return best;
+  return across;
+}
+
+function fastest(ch: NavGrid, { p, q }: Crossing): number {
+  const times = Array.from({ length: ROUTES.tries }, () => {
+    const t = stopwatch();
+    findPath(ch, p, q);
+    return t.took();
   });
+  return Math.min(...times);
+}
+
+export function routes(): string {
+  const { waters } = worldOf(),
+    ch = waters.chart;
+  const across = crossingsOf(ch, random(ROUTES.seed));
+  findPath(ch, across[0].p, across[0].q);
+  const times = across.map((c) => fastest(ch, c));
   const mean = times.reduce((s, x) => s + x, 0) / times.length;
   return `a route across the land: ${ms(mean)} ms (the most ${ms(Math.max(...times))}), world made in ${worldOf().ms.toFixed(0)} ms`;
 }
 
-export function territory(ships = 80, steps = 1800): string {
+interface Boat {
+  id: number;
+  at: Vec3;
+  heading: Vec3;
+  turn: number;
+}
+
+function boatAt(id: number, rand: () => number): Boat {
+  const at = anywhere(rand);
+  const side: Vec3 = Math.abs(at[0]) < FLEET.pole ? [1, 0, 0] : [0, 0, 1];
+  return { id, at, heading: normalize(cross(side, at)), turn: 0 };
+}
+
+function moved(b: Boat, rand: () => number): Move {
+  if (rand() < 1 / FLEET.turnEvery) b.turn = (rand() * 2 - 1) * FLEET.turnMost;
+  const bend = b.turn / FLEET.rate;
+  const h = normalize(
+    add(
+      scale(b.heading, Math.cos(bend)),
+      cross(b.at, b.heading),
+      Math.sin(bend)
+    )
+  );
+  const to = normalize(add(b.at, h, FLEET.speed / FLEET.rate / R));
+  b.heading = normalize(add(h, to, -dot(h, to)));
+  return { id: b.id, from: b.at, to };
+}
+
+export function territory(
+  ships: number = FLEET.ships,
+  steps: number = FLEET.steps
+): string {
   const whole: Cap = { center: [0, 1, 0], radius: Math.PI };
-  const rand = random(7),
-    t = territoryOf(ships),
-    stride = 12 / 30;
-  const at: Vec3[] = [],
-    heading: Vec3[] = [];
-  for (let i = 0; i < ships; i++) {
-    const z = 2 * rand() - 1,
-      a = 2 * Math.PI * rand(),
-      s = Math.sqrt(1 - z * z),
-      p: Vec3 = [s * Math.cos(a), z, s * Math.sin(a)];
-    at.push(p);
-    heading.push(
-      normalize(cross(Math.abs(p[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1], p))
-    );
-  }
-  beginTerritory(t, at, 0);
-  const turn = new Float64Array(ships);
-  let worst = 0,
-    total = 0;
+  const rand = random(FLEET.seed),
+    t = territoryOf(ships);
+  const boats = Array.from({ length: ships }, (_, i) => boatAt(i, rand));
+  beginTerritory(
+    t,
+    boats.map((b) => b.at),
+    0
+  );
+  const took: number[] = [];
   for (let k = 0; k < steps; k++) {
-    const moves: Move[] = at.map((p, i) => {
-      if (rand() < 1 / 60) turn[i] = (rand() * 2 - 1) * 0.42;
-      const h = normalize(
-        add(
-          scale(heading[i], Math.cos(turn[i] / 30)),
-          cross(p, heading[i]),
-          Math.sin(turn[i] / 30)
-        )
-      );
-      const to = normalize(add(p, h, stride / R));
-      heading[i] = normalize(add(h, to, -dot(h, to)));
-      return { id: i, from: p, to };
-    });
+    const moves = boats.map((b) => moved(b, rand));
     const t0 = stopwatch();
-    stepTerritory(t, moves, k / 30, whole);
-    const took = t0.took();
-    worst = Math.max(worst, took);
-    total += took;
-    moves.forEach((m, i) => (at[i] = m.to));
+    stepTerritory(t, moves, k / FLEET.rate, whole);
+    took.push(t0.took());
+    for (const b of boats) b.at = moves[b.id].to;
   }
-  return `territory, ${ships} ships for ${steps / 30} s: ${ms(total / steps)} ms a step, ${ms(worst)} at worst`;
+  const total = took.reduce((s, x) => s + x, 0);
+  return `territory, ${ships} ships for ${steps / FLEET.rate} s: ${ms(total / steps)} ms a step, ${ms(Math.max(0, ...took))} at worst`;
 }
 
 if (import.meta.main) {
