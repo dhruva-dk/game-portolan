@@ -47,114 +47,109 @@ export interface Ordered {
   asks: Map<number, Ask>;
 }
 
-export type Orders = (
+export interface Orders {
+  readonly chart: NavGrid;
+  readonly seenById: Map<number, Own>;
+  readonly seen: Own[];
+  readonly others: Seen[];
+  readonly sea: Sea;
+  readonly out: Ordered;
+  coming: { cap: Cap; heart: number; found: Building } | null;
+}
+
+export function ordersOf(depth: (p: Vec3) => number, chart: NavGrid): Orders {
+  return {
+    chart,
+    seenById: new Map(),
+    seen: [],
+    others: [],
+    sea: { depth, chart, storm: null, loot: [], holdings: null, gunfire: [] },
+    out: { helms: [], orders: [], asks: new Map() },
+    coming: null,
+  };
+}
+
+function sight(o: Orders, v: Vessel, c: Crew, team: number | undefined): Own {
+  let s = o.seenById.get(v.id);
+  if (!s)
+    o.seenById.set(
+      v.id,
+      (s = {
+        id: v.id,
+        ship: v.ship,
+        crew: c,
+        hull: c.health.hull,
+        shield: c.health.shield,
+      })
+    );
+  s.ship = v.ship;
+  s.shove = v.shove;
+  s.hull = c.health.hull;
+  s.shield = c.health.shield;
+  s.crew = c;
+  if (team !== s.team) s.team = team;
+  return s;
+}
+
+export function order(
+  o: Orders,
   fleet: readonly Vessel[],
   crews: ReadonlyMap<number, Crew>,
   manned: ReadonlyMap<number, Hand>,
   player: { helm: Helm; gun: Order; ask: Ask },
   now: SeaNow
-) => Ordered;
-
-export function createOrders(
-  depth: (p: Vec3) => number,
-  chart: NavGrid
-): Orders {
-  const seenById = new Map<number, Own>(),
-    seen: Own[] = [],
-    others: Seen[] = [];
-  const helms: Helm[] = [],
-    orders: Order[] = [],
-    asks = new Map<number, Ask>();
-  const sea: Sea = {
-    depth,
-    chart,
-    storm: null,
-    loot: [],
-    holdings: null,
-    gunfire: [],
-  };
-  const out: Ordered = { helms, orders, asks };
-  let coming: { cap: Cap; heart: number; found: Building } | null = null;
-
-  const sight = (v: Vessel, c: Crew, team: number | undefined): Own => {
-    let s = seenById.get(v.id);
-    if (!s)
-      seenById.set(
-        v.id,
-        (s = {
-          id: v.id,
-          ship: v.ship,
-          crew: c,
-          hull: c.health.hull,
-          shield: c.health.shield,
-        })
-      );
-    s.ship = v.ship;
-    s.shove = v.shove;
-    s.hull = c.health.hull;
-    s.shield = c.health.shield;
-    s.crew = c;
-    if (team !== s.team) s.team = team;
-    return s;
-  };
-
-  return (
-    fleet: readonly Vessel[],
-    crews: ReadonlyMap<number, Crew>,
-    manned: ReadonlyMap<number, Hand>,
-    player: { helm: Helm; gun: Order; ask: Ask },
-    now: SeaNow
-  ) => {
-    const { helm, gun, ask } = player;
-    seen.length = helms.length = orders.length = 0;
-    asks.clear();
-    for (const v of fleet)
-      seen.push(sight(v, crews.get(v.id)!, manned.get(v.id)?.team));
-    sea.storm = now.storm;
-    const next = now.storm.next;
-    if (
-      !(coming && same(coming.cap, next)) &&
-      !(sea.calm && same(sea.calm.cap, next))
-    ) {
-      const heart = CALM.heart * next.radius * R,
-        center = next.center;
-      coming = {
-        cap: { center, radius: next.radius },
-        heart,
-        found: building(chart, (p) => distance(p, center) <= heart),
-      };
+): Ordered {
+  const { helm, gun, ask } = player;
+  const { seen, others, sea, out } = o,
+    { helms, orders, asks } = out;
+  seen.length = helms.length = orders.length = 0;
+  asks.clear();
+  for (const v of fleet)
+    seen.push(sight(o, v, crews.get(v.id)!, manned.get(v.id)?.team));
+  sea.storm = now.storm;
+  const next = now.storm.next;
+  if (
+    !(o.coming && same(o.coming.cap, next)) &&
+    !(sea.calm && same(sea.calm.cap, next))
+  ) {
+    const heart = CALM.heart * next.radius * R,
+      center = next.center;
+    o.coming = {
+      cap: { center, radius: next.radius },
+      heart,
+      found: building(o.chart, (p) => distance(p, center) <= heart),
+    };
+  }
+  if (o.coming?.found.build(CALM.work)) {
+    sea.calm = {
+      cap: o.coming.cap,
+      field: o.coming.found.field,
+      heart: o.coming.heart,
+    };
+    o.coming = null;
+  }
+  sea.loot = now.loot.pieces;
+  sea.holdings = now.holdings;
+  sea.gunfire = now.gunfire;
+  for (let i = 0; i < fleet.length; i++) {
+    const id = fleet[i].id,
+      a = manned.get(id)!;
+    if (id === PLAYER && !a.mind) {
+      helms.push(helm);
+      orders.push(gun);
+      asks.set(id, ask);
+    } else if (!a.mind || !a.bot) {
+      helms.push(a.steady);
+      orders.push(HOLD_FIRE);
+    } else {
+      others.length = 0;
+      for (const s of seen) if (s.id !== id) others.push(s);
+      const r = think(seen[i], others, sea, a.mind, a.bot);
+      a.mind = r.memory;
+      helms.push(r.helm);
+      orders.push(r.order);
+      if (r.ask !== NOTHING) asks.set(id, r.ask);
     }
-    if (coming?.found.build(CALM.work)) {
-      sea.calm = {
-        cap: coming.cap,
-        field: coming.found.field,
-        heart: coming.heart,
-      };
-      coming = null;
-    }
-    sea.loot = now.loot.pieces;
-    sea.holdings = now.holdings;
-    sea.gunfire = now.gunfire;
-    for (let i = 0; i < fleet.length; i++) {
-      const id = fleet[i].id,
-        a = manned.get(id)!;
-      if (id === PLAYER && !a.mind) {
-        helms.push(helm);
-        orders.push(gun);
-        asks.set(id, ask);
-      } else if (!a.mind || !a.bot) {
-        helms.push(a.steady);
-        orders.push(HOLD_FIRE);
-      } else {
-        others.length = 0;
-        for (const o of seen) if (o.id !== id) others.push(o);
-        const r = think(seen[i], others, sea, a.mind, a.bot);
-        a.mind = r.memory;
-        helms.push(r.helm);
-        orders.push(r.order);
-        if (r.ask !== NOTHING) asks.set(id, r.ask);
-      }
-    }
-    return out;
-  };
+  }
+  return out;
 }

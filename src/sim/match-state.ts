@@ -10,7 +10,7 @@ import {
 import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import type { Report } from './bot/hunt.ts';
 import type { Vessel } from './collision.ts';
-import { createOrders, type Hand, type Orders } from './crew-orders.ts';
+import { ordersOf, type Hand, type Orders } from './crew-orders.ts';
 import type { MatchSpawns, Waters } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
@@ -170,7 +170,7 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     sunkNow: [],
     happened: null,
     last: EMPTY_STEP,
-    orders: createOrders(depth, chart),
+    orders: ordersOf(depth, chart),
     brain: DEFAULT_BRAIN,
     crewIndex: indexed<Crew>(),
     vessels: indexed<Vessel>(),

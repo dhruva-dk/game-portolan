@@ -5,6 +5,7 @@ import type { Helm } from '../ship.ts';
 import type { Storm } from '../storm.ts';
 import type { SimState } from '../match-state.ts';
 import { byIdOf } from '../indexed.ts';
+import { order } from '../crew-orders.ts';
 
 export function dropLoot(s: SimState, storm: Storm): void {
   if (!s.lay || !(storm.phase > s.dropped) || storm.final) return;
@@ -22,7 +23,8 @@ export function commandPhase(
   ask: Ask,
   storm: Storm
 ) {
-  const told = s.orders(
+  const told = order(
+    s.orders,
     s.fleet,
     byIdOf(s.crewIndex, s.battle.crews),
     s.manned,
