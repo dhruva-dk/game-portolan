@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetClock, tick, waiting } from '../../src/ui/base/clock.ts';
-import { cancel, later, loop, tween } from '../../src/ui/base/timers.ts';
+import { cancel, later, loop, tween, wait } from '../../src/ui/base/timers.ts';
 import { traced } from '../../src/ui/base/trace.ts';
 
 test('a named timer fires on the tick that reaches it and says so in the trace', () => {
@@ -73,4 +73,18 @@ test('a tween of no length lands on the next frame', () => {
   tween(0, (k) => t.push(k));
   tick(0);
   assert.deepEqual(t, [1]);
+});
+
+test('a wait resolves on the tick that reaches its time', async () => {
+  resetClock();
+  let done = false;
+  const waited = wait('test hold', 30).then(() => {
+    done = true;
+  });
+  tick(29);
+  await Promise.resolve();
+  assert.equal(done, false);
+  tick(30);
+  await waited;
+  assert.equal(done, true);
 });

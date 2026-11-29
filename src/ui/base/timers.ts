@@ -25,6 +25,9 @@ export function cancel(id: number | undefined, by?: string): void {
   trace('timer', `clear ${name}`, by === undefined ? undefined : { by });
 }
 
+export const wait = (name: string, ms: number): Promise<void> =>
+  new Promise((done) => later(name, ms, done));
+
 export function loop(step: (at: number) => boolean): () => void {
   let id = 0;
   const run = (at: number) => {

@@ -74,9 +74,6 @@ export function drop(id: number | undefined): boolean {
   return true;
 }
 
-export const wait = (ms: number): Promise<void> =>
-  new Promise((done) => after(ms, done));
-
 export function tick(at: number): void {
   const next = advanced(state, at);
   state = next.state;

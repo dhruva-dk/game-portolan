@@ -1,7 +1,7 @@
 import { createFrames } from '../../src/app/frames.ts';
 import { RELEASE, createStage } from '../../src/app/stage.ts';
 import { loaded } from '../../src/render/load.ts';
-import { wait } from '../../src/ui/base/clock.ts';
+import { wait } from '../../src/ui/base/timers.ts';
 import { startTrace } from '../../src/ui/base/trace.ts';
 import { createLoading } from '../../src/ui/widgets/loading.ts';
 import { scenario, type Setup } from './debug.ts';
@@ -15,7 +15,7 @@ loaded('script');
 const frames = createFrames();
 const cover = createLoading();
 cover.show(true, true);
-await wait(COVER_MS);
+await wait('cover hold', COVER_MS);
 loaded('cover shown');
 
 await scenario(

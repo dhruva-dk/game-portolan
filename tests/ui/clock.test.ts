@@ -12,7 +12,6 @@ import {
   resetClock,
   scheduled,
   tick,
-  wait,
   waiting,
 } from '../../src/ui/base/clock.ts';
 
@@ -110,18 +109,4 @@ test('a timer dropped by one firing before it in the same tick does not fire', (
   assert.deepEqual(fired, ['first']);
   assert.equal(drop(second), false);
   assert.equal(drop(undefined), false);
-});
-
-test('waiting resolves on the tick that reaches its time', async () => {
-  resetClock();
-  let done = false;
-  const waited = wait(30).then(() => {
-    done = true;
-  });
-  tick(29);
-  await Promise.resolve();
-  assert.equal(done, false);
-  tick(30);
-  await waited;
-  assert.equal(done, true);
 });
