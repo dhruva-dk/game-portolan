@@ -12,8 +12,8 @@ const BOXES = {
     planet: ['cells.ts', 'land/planet.ts', 'sea/swell.ts'],
   },
   career: {
-    math: ALL,
-    livery: ALL,
+    math: ['random.ts', 'scalar.ts'],
+    livery: ['livery.ts'],
     planet: ['seeds.ts'],
     sim: ['gun-kinds.ts', 'setup.ts', 'result.ts'],
   },
