@@ -36,22 +36,20 @@ export const seenOf = (
   );
 
 export interface Moments {
-  readonly dealer: (d: Deed) => Readonly<Vec3> | null;
   readonly list: Moment[];
   readonly spots: WeakMap<Moment, Point>;
 }
 
-export const momentsOf = (
-  dealer: (d: Deed) => Readonly<Vec3> | null
-): Moments => ({ dealer, list: [], spots: new WeakMap() });
+export const momentsOf = (): Moments => ({ list: [], spots: new WeakMap() });
 
 export function momentsAt(
   ms: Moments,
   deeds: readonly Deed[],
   eye: Eye,
-  screen: View
+  screen: View,
+  dealer: (d: Deed) => Readonly<Vec3> | null
 ): Moment[] {
-  const { dealer, list: moments, spots } = ms;
+  const { list: moments, spots } = ms;
   let gone = 0;
   while (
     gone < moments.length &&

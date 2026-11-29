@@ -4,7 +4,14 @@ import { createSwell } from '../../src/planet/sea/swell.ts';
 import type { World } from '../../src/planet/world.ts';
 import type { createGame } from '../../src/play/game.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
-import { createState, type PlayState } from '../../src/play/matches.ts';
+import {
+  anchorDropped,
+  playStateOf,
+  raceBegun,
+  type PlayState,
+} from '../../src/play/matches.ts';
+import { after } from '../../src/play/match-reads.ts';
+import { livery } from '../../src/play/outfit.ts';
 import type { Look, Snapshot } from '../../src/render/snapshot.ts';
 import {
   watersFrom,
@@ -40,7 +47,7 @@ export interface DebugDamage {
 export type HeldParts = Held & Parameters<typeof createGame>[1];
 
 export interface Held {
-  readonly state: PlayState;
+  state: PlayState;
   readonly start: { at: Vec3; bearing: number };
   match(): HeldMatch;
   next(stage: (m: HeldMatch) => void): void;
@@ -54,7 +61,7 @@ export function heldState(
 ): Held {
   let made: HeldMatch | null = null,
     staged: ((m: HeldMatch) => void) | null = null;
-  const state = createState(waters, start, idle, (setup, w) => {
+  const state = playStateOf(waters, start, idle, (setup, w) => {
     const m = heldMatch(setup, w);
     staged?.(m);
     staged = null;
@@ -92,8 +99,8 @@ export function heldParts(
     start,
     idle
   );
-  held.state.anchor(start);
-  return { ...held, sea };
+  held.state = anchorDropped(held.state, start);
+  return Object.assign(held, { sea });
 }
 
 export function atSea(
@@ -106,10 +113,11 @@ export function atSea(
     if (rig) rigged(m.state, rig);
     placeAtSea(m.state, held.start, others);
   });
-  const own = lookOf(held.state.worn(), 0);
-  return held.state.start(setup, (id) =>
+  const own = lookOf(livery(held.state), 0);
+  held.state = raceBegun(held.state, setup, (id) =>
     id === PLAYER ? own : others[id - 1].look
   );
+  return after(held.state, PLAYER)!;
 }
 
 export const strew = (m: HeldMatch, at: Vec3, heals: readonly Rarity[]): void =>

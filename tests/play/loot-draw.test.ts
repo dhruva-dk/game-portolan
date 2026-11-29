@@ -15,16 +15,14 @@ const pieceAt = (id: number, meters: number): Loot => ({
 });
 
 test('loot is drawn only near the eye, riding the sea only near the ship, its birth or long ago', () => {
-  const ld = lootDrawnOf({
-    rise: () => 2,
-    born: (id) => (id === 1 ? 4 : undefined),
-  });
+  const ld = lootDrawnOf(() => 2),
+    born = (id: number) => (id === 1 ? 4 : undefined);
   const pieces = [
     pieceAt(1, 10),
     pieceAt(2, LOOT_DRAWN.riding + 50),
     pieceAt(3, LOOT_DRAWN.within + 50),
   ];
-  const drawn = drawLoot(ld, pieces, here, here, 0);
+  const drawn = drawLoot(ld, pieces, here, here, 0, born);
   assert.deepEqual(
     drawn.map((d) => [d.id, d.heal, d.born]),
     [
@@ -35,7 +33,7 @@ test('loot is drawn only near the eye, riding the sea only near the ship, its bi
   const radius = (p: readonly number[]) => Math.hypot(p[0], p[1], p[2]);
   assert.ok(Math.abs(radius(drawn[0].at) - (R + 2)) < 1e-6);
   assert.ok(Math.abs(radius(drawn[1].at) - R) < 1e-6);
-  const again = drawLoot(ld, [pieces[1]], here, here, 0);
+  const again = drawLoot(ld, [pieces[1]], here, here, 0, born);
   assert.equal(again, drawn);
   assert.deepEqual(
     again.map((d) => d.id),

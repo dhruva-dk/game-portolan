@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, idleAt } from '../../src/play/game.ts';
 import { teamLook } from '../../src/play/dressing.ts';
+import { raceBegun } from '../../src/play/matches.ts';
+import { alive } from '../../src/play/match-reads.ts';
+import { anchored } from '../../src/play/outfit.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 import { charts, made, playScript, sea, world } from './script.ts';
@@ -50,18 +53,21 @@ test('a scripted game in the lobby, at a race, watching, ending, hastened and an
 
 test('a game is made around its play state as the root hands it: idle in the lobby, or already at sea and at the helm', () => {
   const idle = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP);
-  assert.equal(idle.state.anchored(), true);
+  assert.equal(anchored(idle.state), true);
   assert.equal(
     createGame(world, idle, world.planet.start, EVEN_SHIP).steering(),
     false
   );
   const race = setupOf(7, { player: true, teams: 6 }),
-    afloat = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP);
-  afloat.state.start(race, teamLook(race, [LIVERY]));
-  assert.equal(afloat.state.anchored(), false);
+    idleToo = idleAt(world, sea, charts, world.planet.start, EVEN_SHIP),
+    afloat = {
+      ...idleToo,
+      state: raceBegun(idleToo.state, race, teamLook(race, [LIVERY])),
+    };
+  assert.equal(anchored(afloat.state), false);
   const game = createGame(world, afloat, world.planet.start, EVEN_SHIP);
   assert.equal(game.steering(), true, 'no flight in from the lobby');
-  assert.deepEqual(game.alive(), afloat.state.alive());
+  assert.deepEqual(game.alive(), alive(afloat.state));
   game.start(race, [LIVERY]);
   assert.equal(game.steering(), false, 'a race the game starts flies in');
 });

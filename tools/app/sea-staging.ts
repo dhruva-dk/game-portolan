@@ -18,31 +18,28 @@ import type { Stage } from './plan.ts';
 import { raceSetup, teamLiveries } from './race-setup.ts';
 import { beginRefereeing, refereed } from '../../src/play/referee.ts';
 
-export function sinkPlayerShip({ game, held }: Played) {
+export function sinkPlayerShip({ game }: Played) {
   const by = game.alive().find((id) => id !== PLAYER);
-  held.state.sink(
+  game.sink(
     PLAYER,
     by !== undefined && params().get('by') !== 'storm' ? by : null
   );
 }
 
-export function sinkMate({ game, held }: Played) {
+export function sinkMate({ game }: Played) {
   const mate = game.status().race?.mates[0];
-  if (mate) held.state.sink(mate.id, null);
+  if (mate) game.sink(mate.id, null);
 }
 
-export function downOne({ game, held }: Played) {
+export function downOne({ game }: Played) {
   const one = game.alive().find((id) => id !== PLAYER);
-  if (one !== undefined) held.state.sink(one, PLAYER);
+  if (one !== undefined) game.sink(one, PLAYER);
 }
 
-export function winPlayerShip({ game, held }: Played) {
+export function winPlayerShip({ game }: Played) {
   const others = game.alive().filter((id) => id !== PLAYER);
   others.forEach((id, i) =>
-    held.state.sink(
-      id,
-      i === others.length - 1 ? PLAYER : others[others.length - 1]
-    )
+    game.sink(id, i === others.length - 1 ? PLAYER : others[others.length - 1])
   );
 }
 
@@ -145,7 +142,7 @@ export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
     if (screen === 'sunk' || screen === 'spectate' || screen === 'over')
       sinkPlayerShip(p);
     if (screen === 'over')
-      others.forEach((_, i) => i > 0 && held.state.sink(i + 1, 1));
+      others.forEach((_, i) => i > 0 && game.sink(i + 1, 1));
     if (screen === 'won') winPlayerShip(p);
     if (screen === 'spectate') refereed(referee, 0);
     p.go(

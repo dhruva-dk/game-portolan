@@ -31,6 +31,9 @@ import {
   stopsOf,
 } from '../../src/play/hit-stops.ts';
 import { atSea, heldState } from '../../tools/play/debug.ts';
+import { sinkInPlace, stepInPlace } from '../../src/play/matches.ts';
+import { vessels } from '../../src/play/match-reads.ts';
+import { blasts, deeds } from '../../src/play/match-draw.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { watersAt } from '../../tools/sim/waters.ts';
@@ -237,9 +240,8 @@ test('the log: a sinking noted is told at the next keeping, numbered on from the
 test('the match records its deeds: a ship sunk is told once, with a sink blast to draw', () => {
   const planet = planetOf(SEED, landOf(SEED)),
     start = planet.start;
-  const held = heldState(watersAt(planet), start, EVEN_SHIP),
-    { state } = held;
-  const before = state.deeds().at(-1)?.seq ?? 0;
+  const held = heldState(watersAt(planet), start, EVEN_SHIP);
+  const before = deeds(held.state).at(-1)?.seq ?? 0;
   const there = normalize([start.at[0] + 0.05, start.at[1], start.at[2]]);
   atSea(
     held,
@@ -254,17 +256,16 @@ test('the match records its deeds: a ship sunk is told once, with a sink blast t
     ],
     { storm: () => calm(start.at) }
   );
-  const other = state.vessels().find((v) => v.id !== PLAYER)!.id;
-  state.sink(other, PLAYER);
-  const sank = state.deeds().filter((d) => d.seq > before && d.kind === 'sank');
+  const other = vessels(held.state).find((v) => v.id !== PLAYER)!.id;
+  const state = sinkInPlace(held.state, other, PLAYER);
+  const sank = deeds(state).filter((d) => d.seq > before && d.kind === 'sank');
   assert.equal(sank.length, 1);
   assert.ok(
     sank[0].kind === 'sank' && sank[0].ship === other && sank[0].by === PLAYER
   );
-  assert.ok(state.blasts().some((b) => b.kind === 'sink'));
-  state.step(STILL);
+  assert.ok(blasts(state).some((b) => b.kind === 'sink'));
   assert.equal(
-    state.deeds().filter((d) => d.kind === 'sank').length,
+    deeds(stepInPlace(state, STILL)).filter((d) => d.kind === 'sank').length,
     1,
     'told once'
   );

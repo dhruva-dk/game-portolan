@@ -8,7 +8,7 @@ export { laid, reloadOf, spreadOf, type Gun, type Laying } from './gun.ts';
 export { charged } from './gust.ts';
 export { progress } from './heal-slots.ts';
 export { sunk, wearOf } from './health.ts';
-export { byIdOf, indexed } from './indexed.ts';
+export { byIdOf, indexed, type Indexed } from './indexed.ts';
 export { STORM_CLOUD, toEdge, type Cap } from './storm.ts';
 export { calmShare, regainRate } from './territory-regain.ts';
 export { changesOf, lastChange } from './territory.ts';

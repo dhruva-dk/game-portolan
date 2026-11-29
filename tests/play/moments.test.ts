@@ -24,30 +24,31 @@ const deed = (seq: number): Deed => ({
 
 test('moments follow the deeds kept: new deeds are seen once, deeds let go are dropped, each one seen again from the eye', () => {
   const asked: number[] = [];
-  const moments = momentsOf((d) => {
-    asked.push(d.seq);
-    return null;
-  });
-  const first = momentsAt(moments, [deed(1), deed(2)], eye, screen);
+  const moments = momentsOf(),
+    dealer = (d: Deed) => {
+      asked.push(d.seq);
+      return null;
+    };
+  const first = momentsAt(moments, [deed(1), deed(2)], eye, screen, dealer);
   assert.deepEqual(
     first.map((m) => m.seq),
     [1, 2]
   );
   assert.ok(Math.abs(first[0].meters - (50 - LIFT.gust)) < 1e-6);
-  const later = momentsAt(moments, [deed(2), deed(3)], eye, screen);
+  const later = momentsAt(moments, [deed(2), deed(3)], eye, screen, dealer);
   assert.equal(later, first);
   assert.deepEqual(
     later.map((m) => m.seq),
     [2, 3]
   );
   assert.deepEqual(asked, [1, 2, 2, 3]);
-  assert.deepEqual(momentsAt(moments, [], eye, screen), []);
+  assert.deepEqual(momentsAt(moments, [], eye, screen, dealer), []);
 });
 
 test('a moment struck by another ship carries the bearing it came from', () => {
   const from: Vec3 = [0, 1, 0];
-  const moments = momentsOf(() => from);
-  const [m] = momentsAt(moments, [deed(1)], eye, screen);
+  const moments = momentsOf();
+  const [m] = momentsAt(moments, [deed(1)], eye, screen, () => from);
   assert.notEqual(m.whence, null);
 });
 

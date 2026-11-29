@@ -1,7 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
-import { createState } from '../../src/play/matches.ts';
+import {
+  playStateOf,
+  raceBegun,
+  sinkInPlace,
+  stepInPlace,
+} from '../../src/play/matches.ts';
+import {
+  done,
+  race as raceIn,
+  result,
+  share,
+  storm,
+  teamShare,
+} from '../../src/play/match-reads.ts';
 import { raceOf, standingsOf } from '../../src/play/standings.ts';
 import { crewOf } from '../../src/sim/battle.ts';
 import type { Race } from '../../src/play/status.ts';
@@ -20,8 +33,11 @@ const planet = planetOf(SEED, landOf(SEED)),
   waters = watersAt(planet);
 function begun() {
   const race = setupOf(SEED, { teams: 6, player: true }),
-    state = createState(waters, planet.start, EVEN_SHIP, createMatch);
-  state.start(race, teamLook(race, [LIVERY]));
+    state = raceBegun(
+      playStateOf(waters, planet.start, EVEN_SHIP, createMatch),
+      race,
+      teamLook(race, [LIVERY])
+    );
   return { race, state };
 }
 function sound(r: Race, ships: number) {
@@ -33,15 +49,17 @@ function sound(r: Race, ships: number) {
 }
 
 test('at anchor there is no race to read', () => {
-  const state = createState(waters, planet.start, EVEN_SHIP, createMatch);
-  state.step(STILL);
-  assert.equal(state.race(PLAYER), null);
+  const state = stepInPlace(
+    playStateOf(waters, planet.start, EVEN_SHIP, createMatch),
+    STILL
+  );
+  assert.equal(raceIn(state, PLAYER), null);
 });
 
 test('as a race begins: its team, its mate whole', () => {
-  const { race, state } = begun();
-  state.step(STILL);
-  const r = state.race(PLAYER);
+  const { race, state: begin } = begun();
+  const state = stepInPlace(begin, STILL);
+  const r = raceIn(state, PLAYER);
   assert.ok(r);
   sound(r, race.ships.length);
   assert.equal(r.team, 0);
@@ -55,8 +73,8 @@ test('as a race begins: its team, its mate whole', () => {
       [EVEN_SHIP.hullPoints, EVEN_SHIP.hullPoints, SHIELD.most]
     );
   }
-  assert.equal(state.race(PLAYER), r);
-  const other = state.race(5);
+  assert.equal(raceIn(state, PLAYER), r);
+  const other = raceIn(state, 5);
   assert.ok(other);
   assert.equal(other.team, 2);
   assert.deepEqual(
@@ -66,11 +84,12 @@ test('as a race begins: its team, its mate whole', () => {
 });
 
 test('a mate sunk: no hull, and placed last', () => {
-  const { race, state } = begun();
-  state.step(STILL);
-  state.sink(1, 5);
-  state.step(STILL);
-  const r = state.race(PLAYER);
+  const { race, state: begin } = begun();
+  const state = stepInPlace(
+    sinkInPlace(stepInPlace(begin, STILL), 1, 5),
+    STILL
+  );
+  const r = raceIn(state, PLAYER);
   assert.ok(r);
   sound(r, race.ships.length);
   const mate = r.mates.find((m) => m.id === 1);
@@ -78,29 +97,31 @@ test('a mate sunk: no hull, and placed last', () => {
 });
 
 test('through a whole race the standings hold, and at its end they are the result', () => {
-  const { race, state } = begun();
-  for (let tick = 1; !state.done(); tick++) {
-    state.step(STILL);
+  const begin = begun(),
+    { race } = begin;
+  let { state } = begin;
+  for (let tick = 1; !done(state); tick++) {
+    state = stepInPlace(state, STILL);
     if (tick % 90 !== 0) continue;
-    const r = state.race(PLAYER);
+    const r = raceIn(state, PLAYER);
     assert.ok(r);
     sound(r, race.ships.length);
   }
-  const r = state.race(PLAYER),
-    result = state.result();
+  const r = raceIn(state, PLAYER),
+    made = result(state);
   assert.ok(r);
   sound(r, race.ships.length);
-  assert.equal(r.place, result.ships[PLAYER].place);
-  for (const m of r.mates) assert.equal(m.place, result.ships[m.id].place);
+  assert.equal(r.place, made.ships[PLAYER].place);
+  for (const m of r.mates) assert.equal(m.place, made.ships[m.id].place);
 });
 
 test('a team’s sea is its ships’ water together, and its share inside the ring is between 0 and 1', () => {
-  const { state } = begun();
-  for (let i = 0; i < 30; i++) state.step(STILL);
-  const team = state.teamShare(PLAYER);
+  let { state } = begun();
+  for (let i = 0; i < 30; i++) state = stepInPlace(state, STILL);
+  const team = teamShare(state, PLAYER);
   assert.ok(team > 0);
-  assert.ok(Math.abs(team - (state.share(0) + state.share(1))) < 1e-12);
-  const inside = calmShare(team, state.storm(1));
+  assert.ok(Math.abs(team - (share(state, 0) + share(state, 1))) < 1e-12);
+  const inside = calmShare(team, storm(state, 1));
   assert.ok(inside >= team && inside <= 1);
 });
 

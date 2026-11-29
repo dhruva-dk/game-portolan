@@ -1,4 +1,5 @@
 import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
+import { inLivery, livery } from '../../src/play/outfit.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { uiLayer } from '../../src/ui/base/page.ts';
@@ -25,12 +26,12 @@ export function sea(setup: Plan['setup']): Plan {
     async run(at, cover) {
       const s = at.stage;
       const parts = await seaParts(s);
-      if (params().has('livery')) parts.state.wear(asked);
+      if (params().has('livery')) parts.state = inLivery(parts.state, asked);
       const others = demoShips(
         s.start.at,
         room() - 1,
         s.world.seed,
-        parts.state.worn()
+        livery(parts.state)
       );
       placeSea(parts, others, s);
       const p = bench(at, parts);
