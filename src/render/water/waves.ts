@@ -61,6 +61,22 @@ import {
 } from '../tsl.ts';
 import { RIPPLE_FLOOR } from './tuning.ts';
 
+const ANISOTROPY = 4;
+const RGBA = 4;
+const FIRST_RIPPLES = 0.01;
+const FIRST_STEEPNESS = 0.1;
+const FIRST_FADE = 0.95;
+const FIRST_DRIFT = 0.01;
+const SHORTEST_WAVE = 1e-6;
+const WORKGROUP = 64;
+const FOUR = 4;
+const SAME_WIND = 0.05;
+const SAME_GUST = 0.01;
+const RAREST = 1e-6;
+const FADE_SPAN = 4;
+const FADE_FROM = 5;
+const FADE_OVER = 15;
+
 export const CURVED = [1, 2];
 export const FOAMING = 2;
 
@@ -74,7 +90,7 @@ const surface = (): StorageTexture =>
     min: LinearMipmapLinearFilter,
     wrap: RepeatWrapping,
     mipmaps: true,
-    anisotropy: 4,
+    anisotropy: ANISOTROPY,
   });
 
 const twice = (a: Vec4Node, w: Vec2Node): Vec4Node =>
@@ -96,7 +112,7 @@ export interface Waves {
 }
 
 export function createWaves(): Waves {
-  const spectra = new Float32Array(AREA * COUNT * 4);
+  const spectra = new Float32Array(AREA * COUNT * RGBA);
   const initial = new DataTexture(
     spectra,
     SIZE,
@@ -106,14 +122,14 @@ export function createWaves(): Waves {
   );
   const time = uniform(0);
   const amplitude = uniform(1);
-  const ripples = uniform(0.01);
-  const steepness = uniform(0.1);
+  const ripples = uniform(FIRST_RIPPLES);
+  const steepness = uniform(FIRST_STEEPNESS);
   const fieldsA = instancedArray(AREA * COUNT, 'vec4');
   const fieldsB = instancedArray(AREA * COUNT, 'vec4');
   const foam = instancedArray(AREA * FOAMING, 'float');
-  const fade = uniform(0.95);
+  const fade = uniform(FIRST_FADE);
   const breaking = Array.from({ length: FOAMING }, () =>
-    uniform(new Vector2(0, 0.01))
+    uniform(new Vector2(0, FIRST_DRIFT))
   );
   const displacement = CASCADES.map(surface);
   const slopes = CASCADES.map(surface);
@@ -137,7 +153,7 @@ export function createWaves(): Waves {
       h0.x.mul(cw).add(h0.y.mul(sw)).add(h0.z.mul(cw)).sub(h0.w.mul(sw)),
       h0.y.mul(cw).sub(h0.x.mul(sw)).add(h0.z.mul(sw)).add(h0.w.mul(cw))
     ).toVar();
-    const some = kl.greaterThan(1e-6);
+    const some = kl.greaterThan(SHORTEST_WAVE);
     const unit = select(some, k.div(kl), vec2(0));
     const inverse = select(some, float(1).div(kl), float(0));
     const ih = vec2(h.y.negate(), h.x);
@@ -151,7 +167,7 @@ export function createWaves(): Waves {
     const pack = (a: Vec2Node, b: Vec2Node) => vec2(a.x.sub(b.y), a.y.add(b.x));
     fieldsA.element(instanceIndex).assign(vec4(pack(h, dx), pack(dz, sx)));
     fieldsB.element(instanceIndex).assign(vec4(pack(sz, jxx), pack(jzz, jxz)));
-  })().compute(AREA * COUNT, [64]);
+  })().compute(AREA * COUNT, [WORKGROUP]);
 
   const fft = (rows: boolean) =>
     Fn(() => {
@@ -224,7 +240,7 @@ export function createWaves(): Waves {
         uvec2(x, y),
         vec4(a.w, b.x, a.w.mul(a.w), b.x.mul(b.x))
       );
-    })().compute(AREA, [64])
+    })().compute(AREA, [WORKGROUP])
   );
 
   const curvature = CURVED.map(surface);
@@ -250,9 +266,9 @@ export function createWaves(): Waves {
         .sub(h(1, -1))
         .sub(h(-1, 1))
         .add(h(-1, -1))
-        .div(4 * e2);
+        .div(FOUR * e2);
       textureStore(curvature[i], uvec2(x, y), vec4(hxx, hzz, hxz, 0));
-    })().compute(AREA, [64])
+    })().compute(AREA, [WORKGROUP])
   );
   const passes: Compute[] = [
     spectrumKernel,
@@ -275,14 +291,14 @@ export function createWaves(): Waves {
     ripples,
     steepness,
     update(sea: Sea, now: number, clock: number, dt: number): Compute[] {
-      if (Math.abs(sea.wind - wind) > 0.05) {
+      if (Math.abs(sea.wind - wind) > SAME_WIND) {
         wind = sea.wind;
         const data = spectra;
         held = 0;
         CASCADES.forEach((L, c) => {
           data.set(
             initialSpectrum(SIZE, L, sea, c + 1, BANDS[c]),
-            c * AREA * 4
+            c * AREA * RGBA
           );
           const mss = meanSquareSlope(SIZE, L, sea, BANDS[c]);
           held += mss;
@@ -293,19 +309,21 @@ export function createWaves(): Waves {
         steepness.value = Math.sqrt(held / 2);
         gusting = -1;
       }
-      if (Math.abs(now - gusting) > 0.01) {
+      if (Math.abs(now - gusting) > SAME_GUST) {
         gusting = now;
         for (let c = 0; c < FOAMING; c++) {
           breaking[c].value.set(
             1 +
-              normalQuantile(Math.max(whitecaps(now) / FOAMING, 1e-6)) *
+              normalQuantile(Math.max(whitecaps(now) / FOAMING, RAREST)) *
                 spreads[c],
             spreads[c]
           );
         }
         ripples.value = Math.max(coxMunk(now) - held, RIPPLE_FLOOR);
       }
-      fade.value = Math.exp(-dt / (1 + 4 * clamp((now - 5) / 15)));
+      fade.value = Math.exp(
+        -dt / (1 + FADE_SPAN * clamp((now - FADE_FROM) / FADE_OVER))
+      );
       time.value = clock % PERIOD;
       return passes;
     },

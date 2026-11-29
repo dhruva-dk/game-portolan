@@ -14,6 +14,8 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 
+const MATRIX_WORDS = 16;
+
 function onSphere(
   chart: Chart,
   x: number,
@@ -83,7 +85,10 @@ export function createInstances(
     null;
   const casting = () =>
     (shadow ??= {
-      matrices: new InstancedBufferAttribute(new Float32Array(total * 16), 16),
+      matrices: new InstancedBufferAttribute(
+        new Float32Array(total * MATRIX_WORDS),
+        MATRIX_WORDS
+      ),
       count: 0,
     });
   return {
@@ -98,7 +103,7 @@ export function createInstances(
         }
       }
       mesh.count = k;
-      send(mesh.instanceMatrix, k, 16);
+      send(mesh.instanceMatrix, k, MATRIX_WORDS);
       send(tint, k, 1);
     },
     casting,
@@ -107,9 +112,9 @@ export function createInstances(
       let k = 0;
       for (let n = from; n < to; n++)
         for (const p of placed[tiles[n]])
-          p.matrix.toArray(c.matrices.array, 16 * k++);
+          p.matrix.toArray(c.matrices.array, MATRIX_WORDS * k++);
       c.count = k;
-      send(c.matrices, k, 16);
+      send(c.matrices, k, MATRIX_WORDS);
     },
   };
 }

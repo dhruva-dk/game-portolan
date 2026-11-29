@@ -1,6 +1,18 @@
 import { Matrix3, Matrix4, Quaternion, Euler, Vector3 } from 'three/webgpu';
 import { lerp } from '../../math/scalar.ts';
 
+const XYZ = 3;
+const CORNERS = 3;
+const DEGENERATE = 1e-6;
+const NEAR_AXIS = 0.9;
+const TUBE_SIDES = 6;
+const NEAR_UP = 0.95;
+const ROPE_SIDES = 8;
+const SLACKEST = 0.01;
+const SAG_PARABOLA = 4;
+const ROPE_STRANDS = 3;
+const LAST_CORNER = 3;
+
 export const V = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 export const range = (a: number, b: number, n: number): number[] =>
   Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
@@ -19,10 +31,10 @@ export class Acc {
   pivot = 0;
   swing = 0;
   get count(): number {
-    return this.p.length / 3;
+    return this.p.length / XYZ;
   }
   get triangles(): number {
-    return this.i.length / 3;
+    return this.i.length / CORNERS;
   }
   vert(
     p: Vector3,
@@ -70,10 +82,10 @@ const Y = V(0, 1, 0);
 export function along(at: Vector3, dir: Vector3, hint = V(0, 0, 1)): Matrix4 {
   const y = dir.clone().normalize();
   let x = new Vector3().crossVectors(y, hint);
-  if (x.lengthSq() < 1e-6)
+  if (x.lengthSq() < DEGENERATE)
     x = new Vector3().crossVectors(
       y,
-      Math.abs(y.x) < 0.9 ? V(1, 0, 0) : V(0, 0, 1)
+      Math.abs(y.x) < NEAR_AXIS ? V(1, 0, 0) : V(0, 0, 1)
     );
   x.normalize();
   const z = new Vector3().crossVectors(x, y);
@@ -161,7 +173,7 @@ export function tube(
   acc: Acc,
   path: Vector3[],
   radius: number | number[],
-  sides = 6,
+  sides = TUBE_SIDES,
   o: TubeOptions = {}
 ): void {
   const n = path.length;
@@ -174,7 +186,7 @@ export function tube(
       .normalize()
   );
   const nor = new Vector3()
-    .crossVectors(tan[0], Math.abs(tan[0].y) < 0.95 ? Y : V(1, 0, 0))
+    .crossVectors(tan[0], Math.abs(tan[0].y) < NEAR_UP ? Y : V(1, 0, 0))
     .normalize();
   const vs = o.vScale ?? 1;
   let len = 0;
@@ -187,7 +199,7 @@ export function tube(
       len += path[i].distanceTo(path[i - 1]);
       const axis = new Vector3().crossVectors(tan[i - 1], tan[i]);
       const s = axis.length();
-      if (s > 1e-6)
+      if (s > DEGENERATE)
         nor.applyAxisAngle(
           axis.normalize(),
           Math.asin(Math.min(1, s)) * (tan[i - 1].dot(tan[i]) < 0 ? -1 : 1)
@@ -236,7 +248,7 @@ export function rod(
   b: Vector3,
   r0: number,
   r1 = r0,
-  sides = 8,
+  sides = ROPE_SIDES,
   caps = true,
   vScale = 2
 ): void {
@@ -252,14 +264,14 @@ export function rope(
   segs: number,
   swing?: [number, number]
 ): void {
-  const n = sag > 0.01 ? Math.max(1, segs) : 1;
+  const n = sag > SLACKEST ? Math.max(1, segs) : 1;
   const pts = range(0, 1, n).map((t) =>
     a
       .clone()
       .lerp(b, t)
-      .add(V(0, -4 * sag * t * (1 - t), 0))
+      .add(V(0, -SAG_PARABOLA * sag * t * (1 - t), 0))
   );
-  tube(acc, pts, r, 3, { rope: true, vScale: 1, swing });
+  tube(acc, pts, r, ROPE_STRANDS, { rope: true, vScale: 1, swing });
 }
 
 export function lathe(
@@ -347,7 +359,7 @@ export function box(
         (((bb + 1) / 2) * dw) / uvScale
       );
     }
-    acc.quad(b, b + 1, b + 2, b + 3);
+    acc.quad(b, b + 1, b + 2, b + LAST_CORNER);
   }
 }
 

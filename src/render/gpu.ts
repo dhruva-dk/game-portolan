@@ -19,6 +19,9 @@ import {
   type Wrapping,
 } from 'three/webgpu';
 
+const XYZ = 3;
+const CORNER = 3;
+
 export type Compute = ComputeNode | ComputeNode[];
 
 interface TableReads {
@@ -71,10 +74,10 @@ export function quad<G extends BufferGeometry>(g: G, bottom = -1): G {
     'position',
     new BufferAttribute(
       new Float32Array([-1, bottom, 0, 1, bottom, 0, 1, 1, 0, -1, 1, 0]),
-      3
+      XYZ
     )
   );
-  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setIndex([0, 1, 2, 0, 2, CORNER]);
   return g;
 }
 

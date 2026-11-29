@@ -27,6 +27,9 @@ import {
 } from '../tsl.ts';
 import { NEAREST, INSET, SHADE, SHADE_REACH } from './tuning.ts';
 
+const FARTHEST = 1e4;
+const AWAY = 1e6;
+
 const last = WATERLINE.half.length - 1;
 const halves = uniformArray<'float'>(WATERLINE.half, 'float');
 
@@ -61,7 +64,7 @@ export function createHulls() {
     nearness = new Float64Array(NEAREST);
 
   const nearest = (p: Vec3Node): FloatNode => {
-    let d: FloatNode = float(1e4);
+    let d: FloatNode = float(FARTHEST);
     for (let k = 0; k < NEAREST; k++) {
       const o = p.sub(at.element(k).xyz),
         f = fwd.element(k).xyz,
@@ -99,7 +102,7 @@ export function createHulls() {
           values.fwd[k].set(forward[0], forward[1], forward[2], 0);
           values.up[k].set(up[0], up[1], up[2], 0);
         } else {
-          values.at[k].set(1e6, 0, 0, 0);
+          values.at[k].set(AWAY, 0, 0, 0);
           values.fwd[k].set(1, 0, 0, 0);
           values.up[k].set(0, 1, 0, 0);
         }

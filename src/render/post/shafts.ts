@@ -35,6 +35,10 @@ import {
   OFF_FADE,
 } from './tuning.ts';
 
+const SHRINK = 4;
+const SUN_AWAY = 1000;
+const FACING_GAIN = 3;
+
 interface Seen {
   readonly position: readonly number[];
   readonly world: Matrix4;
@@ -69,7 +73,7 @@ export function createShafts(scene: TextureNode, depth: TextureNode): Shafts {
     return vec4(bright.mul(sky).mul(exp(dot(d, d).mul(around.negate()))), 1);
   })();
   const q = (n: Vec4Node) =>
-    rtt(n, null, null, { resolutionScale: 1 / 4, depthBuffer: false });
+    rtt(n, null, null, { resolutionScale: 1 / SHRINK, depthBuffer: false });
   const blur = (source: TextureNode, span: number, thin: FloatNode) =>
     Fn(() => {
       const step = sun.sub(uv()).mul(span / TAPS);
@@ -103,7 +107,7 @@ export function createShafts(scene: TextureNode, depth: TextureNode): Shafts {
       ahead.setFromMatrixColumn(eye.world, 2).negate().normalize();
       const facing = ahead.dot(toward);
       p.copy(toward)
-        .multiplyScalar(1000)
+        .multiplyScalar(SUN_AWAY)
         .add(at.fromArray(eye.position))
         .applyMatrix4(eye.viewProjection);
       sun.value.set((p.x + 1) / 2, (1 - p.y) / 2);
@@ -115,7 +119,9 @@ export function createShafts(scene: TextureNode, depth: TextureNode): Shafts {
       strength.value =
         facing <= 0
           ? 0
-          : amount * Math.min(1, facing * 3) * Math.exp(-off * OFF_FADE);
+          : amount *
+            Math.min(1, facing * FACING_GAIN) *
+            Math.exp(-off * OFF_FADE);
     },
   };
 }

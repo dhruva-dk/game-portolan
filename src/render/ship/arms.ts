@@ -39,6 +39,13 @@ import { MUZZLE, gunShape } from './gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT, toWorld } from './mount.ts';
 import { NEAR, FLOATS, EMIT, RIM, TINT } from './tuning.ts';
 
+const UNLIT = 1e-3;
+const RIM_SOFT = 0.05;
+const GUN_SIDES = 8;
+const XYZ = 3;
+const XYZW = 4;
+const SHORTEST = 1e-3;
+
 export const muzzle = (from: Vec3, dir: Vec3, kind: GunKind): Vec3 =>
   add(from, dir, MUZZLE[kind] * GUN_DRAWN.scale);
 
@@ -64,10 +71,10 @@ export function createArms(light: Light, capacity: number) {
   m.colorNode = Fn(() => {
     const n = normalize(wn),
       eye = normalize(cameraPosition.sub(wp)),
-      fine = step(1e-3, glow.x.add(glow.y).add(glow.z));
+      fine = step(UNLIT, glow.x.add(glow.y).add(glow.z));
     const edge = smoothstep(
-      RIM - 0.05,
-      RIM + 0.05,
+      RIM - RIM_SOFT,
+      RIM + RIM_SOFT,
       float(1).sub(abs(dotNode(n, eye)))
     ).mul(fine);
     return mix(
@@ -78,10 +85,10 @@ export function createArms(light: Light, capacity: number) {
   })();
 
   const drawn = KINDS.map((kind) => {
-    const s = gunShape(kind, 8),
+    const s = gunShape(kind, GUN_SIDES),
       g = new InstancedBufferGeometry();
-    g.setAttribute('position', new BufferAttribute(s.position, 3));
-    g.setAttribute('normal', new BufferAttribute(s.normal, 3));
+    g.setAttribute('position', new BufferAttribute(s.position, XYZ));
+    g.setAttribute('normal', new BufferAttribute(s.normal, XYZ));
     g.setAttribute('metal', new BufferAttribute(s.metal, 1));
     g.setIndex(new BufferAttribute(s.index, 1));
     const list = new Float32Array(capacity * FLOATS);
@@ -89,7 +96,10 @@ export function createArms(light: Light, capacity: number) {
       DynamicDrawUsage
     );
     ['gunAt', 'gunFwd', 'gunUp'].forEach((name, i) =>
-      g.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, i * 4))
+      g.setAttribute(
+        name,
+        new InterleavedBufferAttribute(buffer, XYZW, i * XYZW)
+      )
     );
     g.instanceCount = 0;
     const mesh = new Mesh(g, m);
@@ -119,8 +129,9 @@ export function createArms(light: Light, capacity: number) {
           o = filled[k]++ * FLOATS;
         const flat = add(sh.gun.aim, pose.up, -dot(sh.gun.aim, pose.up), laid),
           size = length(flat);
-        const toward = size > 1e-3 ? scale(flat, 1 / size, laid) : pose.forward;
-        for (let j = 0; j < 3; j++) {
+        const toward =
+          size > SHORTEST ? scale(flat, 1 / size, laid) : pose.forward;
+        for (let j = 0; j < XYZ; j++) {
           a[o + j] = mount[j];
           a[o + 4 + j] = toward[j];
           a[o + 8 + j] = pose.up[j];

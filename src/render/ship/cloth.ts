@@ -58,6 +58,25 @@ import {
   CLEAR,
 } from './tuning.ts';
 
+const FIRST_BREATH = 0.83;
+const FIRST_BREATH_DEPTH = 0.12;
+const SECOND_BREATH = 2.1;
+const SECOND_BREATH_PHASE = 2.3;
+const SECOND_BREATH_DEPTH = 0.07;
+const SUBSTEPS_PER_SECOND = 240;
+const VANISHING = 1e-6;
+const SPIN_AT = 3;
+const SPINNING_AT = 4;
+const STILLEST = 1e-3;
+const RIPPLE_SLANT = 0.9;
+const RIPPLE_PACE = 0.7;
+const LUFF_SLANT = 1.4;
+const LUFF_PACE = 0.8;
+const LUFF_PHASE = 1.7;
+const WORKGROUP = 64;
+const TETHER_GIVE = 1.01;
+const NEAR_MAST = 1e-5;
+
 const STENCIL: readonly (readonly [number, number, number, boolean])[] = [
   [1, 0, 1e-8, true],
   [-1, 0, 1e-8, true],
@@ -76,8 +95,12 @@ const PARAMS = 5;
 
 export const breath = (clock: FloatNode, phase: FloatNode): FloatNode =>
   float(1)
-    .add(sin(clock.mul(0.83).add(phase)).mul(0.12))
-    .add(sin(clock.mul(2.1).add(phase.mul(2.3))).mul(0.07));
+    .add(sin(clock.mul(FIRST_BREATH).add(phase)).mul(FIRST_BREATH_DEPTH))
+    .add(
+      sin(clock.mul(SECOND_BREATH).add(phase.mul(SECOND_BREATH_PHASE))).mul(
+        SECOND_BREATH_DEPTH
+      )
+    );
 
 export const braced = (v: Vec3Node, angle: FloatNode): Vec3Node => {
   const c = cos(angle),
@@ -131,7 +154,7 @@ export function createCloth(): Cloth {
   ].map((a) => instancedArray(a, 'vec4').toReadOnly());
   const values = Array.from({ length: PLACES * PARAMS }, () => new Vector4());
   const params = uniformArray<'vec4'>(values, 'vec4');
-  const h = uniform(1 / 240);
+  const h = uniform(1 / SUBSTEPS_PER_SECOND);
   const clock = uniform(0);
   const grids = uniformArray<'vec4'>(
     canvas.grids.map((g) => new Vector4(g.first, g.columns, g.rows, g.kind)),
@@ -194,11 +217,11 @@ export function createCloth(): Cloth {
       at(X, base, g0, row, i, maxInt(j.sub(1), 0))
     );
     const nn = cross(tu, tv);
-    const normal = nn.div(max(length(nn), 1e-6));
+    const normal = nn.div(max(length(nn), VANISHING));
     const p1 = params.element(slot.mul(PARAMS).add(1)),
       p2 = params.element(slot.mul(PARAMS).add(2));
-    const spin = params.element(slot.mul(PARAMS).add(3)).xyz,
-      spinning = params.element(slot.mul(PARAMS).add(4)).xyz;
+    const spin = params.element(slot.mul(PARAMS).add(SPIN_AT)).xyz,
+      spinning = params.element(slot.mul(PARAMS).add(SPINNING_AT)).xyz;
     const square = kind.lessThan(CLOTH.lateen - 0.5);
     const angle = select(square, p0.z, float(0));
     const r = bracedAbout(x, angle, m.z);
@@ -210,7 +233,7 @@ export function createCloth(): Cloth {
     );
     const flag = kind.greaterThan(CLOTH.pennant - 0.5),
       speed = length(wind),
-      down = wind.div(max(speed, 1e-3));
+      down = wind.div(max(speed, STILLEST));
     const along = length(wind.sub(normal.mul(dot(wind, normal))));
     const eddy = speed
       .mul(EDDY)
@@ -223,16 +246,16 @@ export function createCloth(): Cloth {
         sin(
           s
             .mul(k1)
-            .add(x.y.mul(0.9))
-            .sub(clock.mul(speed).mul(k1 * 0.7))
+            .add(x.y.mul(RIPPLE_SLANT))
+            .sub(clock.mul(speed).mul(k1 * RIPPLE_PACE))
             .add(ph)
         ).add(
           sin(
             s
               .mul(k2)
-              .sub(x.y.mul(1.4))
-              .sub(clock.mul(speed).mul(k2 * 0.8))
-              .add(ph.mul(1.7))
+              .sub(x.y.mul(LUFF_SLANT))
+              .sub(clock.mul(speed).mul(k2 * LUFF_PACE))
+              .add(ph.mul(LUFF_PHASE))
           ).mul(0.5)
         )
       )
@@ -258,7 +281,7 @@ export function createCloth(): Cloth {
       v1
     );
     P.element(id).assign(vec4(x.add(v2.mul(h)), 1));
-  })().compute(total, [64]);
+  })().compute(total, [WORKGROUP]);
 
   const solve = Fn(() => {
     const { id, t, base, p0 } = where();
@@ -299,7 +322,7 @@ export function createCloth(): Cloth {
           const q = P.element(base.add(tq)).xyz;
           const restLength = length(tRest.element(tq).xyz.sub(rest.xyz));
           const dv = p.sub(q);
-          const len = max(length(dv), 1e-6);
+          const len = max(length(dv), VANISHING);
           const C = len.sub(restLength);
           const compliance = select(
             C.lessThan(0),
@@ -320,7 +343,7 @@ export function createCloth(): Cloth {
       const anchor = P.element(base.add(pin)).xyz;
       const off = x.sub(anchor),
         far = length(off),
-        most = c.w.mul(1.01);
+        most = c.w.mul(TETHER_GIVE);
       If(far.greaterThan(most), () => {
         x.assign(anchor.add(off.mul(most.div(far))));
       });
@@ -334,7 +357,7 @@ export function createCloth(): Cloth {
       );
       const dx = x.x.sub(mast.x),
         dz = x.z.sub(mast.z),
-        d = max(dx.mul(dx).add(dz.mul(dz)).sqrt(), 1e-5),
+        d = max(dx.mul(dx).add(dz.mul(dz)).sqrt(), NEAR_MAST),
         keep = m.y.add(CLEAR);
       If(d.lessThan(keep), () => {
         x.assign(
@@ -348,7 +371,7 @@ export function createCloth(): Cloth {
     });
     Vel.element(id).assign(vec4(x.sub(before).div(h), 0));
     X.element(id).assign(vec4(x, 1));
-  })().compute(total, [64]);
+  })().compute(total, [WORKGROUP]);
 
   const normals = Fn(() => {
     const { id, t, base, p0 } = where();
@@ -385,7 +408,7 @@ export function createCloth(): Cloth {
       at(X, base, g0, row, iv, maxInt(j.sub(1), 0))
     );
     Nrm.element(id).assign(vec4(normalize(cross(dv, du)).mul(m.w), 0));
-  })().compute(total, [64]);
+  })().compute(total, [WORKGROUP]);
 
   const steps = [
     ...Array.from({ length: SUBSTEPS }, () => [predict, solve]).flat(),
@@ -411,8 +434,8 @@ export function createCloth(): Cloth {
       values[o].set(1, fresh ? 1 : 0, felt.brace, felt.phase);
       put(o + 1, felt.wind);
       put(o + 2, felt.weight);
-      put(o + 3, felt.spin);
-      put(o + 4, felt.spinning);
+      put(o + SPIN_AT, felt.spin);
+      put(o + SPINNING_AT, felt.spinning);
       live = true;
     },
     update(dt: number): Compute[] {

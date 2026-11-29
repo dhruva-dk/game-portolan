@@ -34,6 +34,11 @@ import type { Wind } from '../../planet/sky/wind.ts';
 import { chartNodes } from './view.ts';
 import { loop, type FloatNode, type Vec2Node, type Vec3Node } from '../tsl.ts';
 
+const FIRST_COUNT = 3;
+const VANISHING = 1e-6;
+const SPREAD_SLOPE = 6;
+const FEWEST = 3;
+
 export interface Read {
   q: Vec2Node;
   e1: Vec3Node;
@@ -72,7 +77,7 @@ export function createCharts(
     axisValues = all.map(() => new Vector4());
   const centers = uniformArray<'vec4'>(centerValues, 'vec4');
   const axes = uniformArray<'vec4'>(axisValues, 'vec4');
-  const count = uniform(3, 'int');
+  const count = uniform(FIRST_COUNT, 'int');
   const listed = new Int32Array(all.length);
   const nearest: number[] = [];
 
@@ -112,11 +117,13 @@ export function createCharts(
     if (!gradients) return { index: i, weight, slope: none };
     const away = i.map((k, j) => {
       const t = u.mul(c[j]).sub(centers.element(k).xyz);
-      return t.div(max(length(t), 1e-6));
+      return t.div(max(length(t), VANISHING));
     });
     const ds = [1, 2].map((j) => {
       const t = clamp(float(1).sub(arc[j].sub(arc[0]).div(width)), 0, 1);
-      return away[j].sub(away[0]).mul(t.mul(float(1).sub(t)).mul(-6 / width));
+      return away[j]
+        .sub(away[0])
+        .mul(t.mul(float(1).sub(t)).mul(-SPREAD_SLOPE / width));
     });
     const dsize = ds[0].mul(s[1]).add(ds[1].mul(s[2])).div(size);
     const slope = [vec3(0), ...ds].map((d, j) =>
@@ -178,7 +185,7 @@ export function createCharts(
         distance(all[order[n]].at, eye) <= reach + margin
       )
         n++;
-      n = Math.max(3, n);
+      n = Math.max(FEWEST, n);
       let same = n === count.value;
       for (let k = 0; same && k < n; k++) same = order[k] === listed[k];
       if (same) return;

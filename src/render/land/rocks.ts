@@ -31,6 +31,12 @@ import { createInstances, standing, type Placed } from './site.ts';
 import { cut } from '../tsl.ts';
 import { ROCKS_LEVELS, WET_TO, WET, CAVITY } from './tuning.ts';
 
+const VANISHING = 1e-12;
+const SWAY_X_RATE = 3;
+const SWAY = 0.12;
+const SWAY_Z_RATE = 5;
+const BOULDER_SALT = 51;
+
 export const KINDS = { big: { shapes: 4 }, boulder: { shapes: 4 } };
 
 export function createRocks(
@@ -43,7 +49,7 @@ export function createRocks(
   material.colorNode = Fn(() => {
     const p = positionWorld;
     const across = cross(dFdx(p), dFdy(p));
-    const face = across.div(max(length(across), 1e-12));
+    const face = across.div(max(length(across), VANISHING));
     const n = face.mul(
       select(dot(face, normalWorld).lessThan(0), float(-1), float(1))
     );
@@ -67,7 +73,11 @@ export function createRocks(
     s = new Vector3(),
     zero = new Vector3();
   const place = (r: Rock, chart: Chart): Placed => {
-    e.set(Math.sin(r.yaw * 3) * 0.12, r.yaw, Math.cos(r.yaw * 5) * 0.12);
+    e.set(
+      Math.sin(r.yaw * SWAY_X_RATE) * SWAY,
+      r.yaw,
+      Math.cos(r.yaw * SWAY_Z_RATE) * SWAY
+    );
     m.compose(zero, q.setFromEuler(e), s.setScalar(r.size));
     return { matrix: standing(chart, r.x, r.y, r.z, m, new Matrix4()) };
   };
@@ -79,7 +89,11 @@ export function createRocks(
       Array.from({ length: level.shapes }, (_, k) =>
         createInstances(
           `${level.name} ${k + (big ? 0 : level.shapes)}`,
-          rockShape(k + (big ? 1 : 51), big ? level.big : level.boulder, big),
+          rockShape(
+            k + (big ? 1 : BOULDER_SALT),
+            big ? level.big : level.boulder,
+            big
+          ),
           material,
           all.map((on) =>
             on.filter((r) => r.big === big && r.shape % level.shapes === k)

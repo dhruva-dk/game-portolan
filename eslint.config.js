@@ -456,22 +456,22 @@ const ENGINE = [
 
 const NAMED_TYPES_IN = ENGINE;
 
-const TUNING_IN = [
-  'math',
-  'livery',
-  'planet',
-  'sim',
-  'career',
-  'play',
-  'audio',
-].map((box) => `src/${box}/`);
+const TUNING_IN = ENGINE;
 
 const STRUCTURAL = [0, 1, 2, 0.5];
 
 const SOUND_RECIPE =
   'a sound recipe: its partials, filter corners and envelope times are the sound itself, pinned by the sounds hash';
 
+const SHIP_FORM =
+  "the galleon's drawn form: each number places a plank, a spar, a sail's curve or a gun's profile, and the bytes they make are pinned by the ship buffers' hash";
+
 const RECIPES_IN = {
+  'src/render/ship/gun-shape.ts': SHIP_FORM,
+  'src/render/ship/hull.ts': SHIP_FORM,
+  'src/render/ship/lines.ts': SHIP_FORM,
+  'src/render/ship/rig.ts': SHIP_FORM,
+  'src/render/ship/sails.ts': SHIP_FORM,
   'src/audio/sounds/blows.ts': SOUND_RECIPE,
   'src/audio/sounds/guns.ts': SOUND_RECIPE,
   'src/audio/sounds/sea.ts': SOUND_RECIPE,

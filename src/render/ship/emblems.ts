@@ -8,6 +8,9 @@ import {
 import { DEVICES, DEVICE_BOX } from '../../livery/livery.ts';
 import { signedField } from './field.ts';
 
+const HALF_ALPHA = 128;
+const BYTE = 255;
+
 export const ATLAS = { tile: 96, columns: 4, spread: 4 } as const;
 export const ATLAS_ROWS = Math.ceil(DEVICES.length / ATLAS.columns);
 
@@ -21,7 +24,7 @@ function maskOf(device: string): Uint8Array {
   g.fill(new Path2D(device));
   const pixels = g.getImageData(0, 0, tile, tile).data;
   for (let i = 0; i < inside.length; i++)
-    inside[i] = pixels[i * 4 + 3] >= 128 ? 1 : 0;
+    inside[i] = pixels[i * 4 + 3] >= HALF_ALPHA ? 1 : 0;
   return inside;
 }
 
@@ -39,7 +42,7 @@ export function emblemAtlas(): DataTexture {
       for (let x = 0; x < tile; x++) {
         const d = (field[y * tile + x] * unit) / spread;
         data[(oy + y) * w + ox + x] = Math.round(
-          255 * Math.min(1, Math.max(0, 0.5 - d / 2))
+          BYTE * Math.min(1, Math.max(0, 0.5 - d / 2))
         );
       }
   });

@@ -1,6 +1,8 @@
 import { attribute, vec2 } from 'three/tsl';
 import type { Vec3 } from '../../math/sphere.ts';
 
+const XYZ = 3;
+
 export const SLOTS = [
   'shipAt',
   'shipFwd',
@@ -28,7 +30,7 @@ export interface Instance {
 }
 
 export function pack(a: Float32Array, o: number, s: Instance) {
-  for (let j = 0; j < 3; j++) {
+  for (let j = 0; j < XYZ; j++) {
     a[o + j] = s.position[j];
     a[o + 4 + j] = s.forward[j];
     a[o + 8 + j] = s.up[j];

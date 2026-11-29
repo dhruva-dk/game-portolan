@@ -68,6 +68,46 @@ import {
   LINING_G,
 } from './tuning.ts';
 
+const WHOLE_PUSH = 1e4;
+const BAY_REACH = 0.6;
+const SHAPE_LOW = 0.55;
+const SHAPE_HIGH = 0.15;
+const SHAPE_FINE = 0.3;
+const SHAPE_CUT = 0.4;
+const SHAPE_GAIN = 2.8;
+const REACH_BASE = 0.45;
+const REACH_CROWN = 0.7;
+const FIRST_WAVE = 0.6;
+const SECOND_WAVE_PHASE = 1.3;
+const SECOND_WAVE = 0.4;
+const WAVE_FLOOR = 0.4;
+const BAY_LOW = 0.4;
+const BAY_RISE = 50;
+const UNDER_GAIN = 1.5;
+const SPHERE_FOURS = 4;
+const FARTHEST = 1e4;
+const OPAQUE = 0.02;
+const SHORTEST_STEP = 0.6;
+const BELOW_ROLL = 4;
+const FAR_BEFORE = 1e3;
+const SHAFT_FROM = 0.3;
+const SHAFT_TO = 0.7;
+const STREAK_FROM = 0.35;
+const STREAK_TO = 0.85;
+const RAMP_GAIN = 8;
+const STREAK_GAIN = 0.8;
+const STREAK_FLOOR = 0.6;
+const THINNEST = 1e-6;
+const INSIDE_STEP = 0.6;
+const OPEN_RAIN = 1.25;
+const SHAFT_RAIN = 0.55;
+const STREAK_RAIN = 0.35;
+const STREAK_RAIN_FLOOR = 0.85;
+const LOW_RAIN = 1.15;
+const HIGH_RAIN = 0.6;
+const FACE_SHARE = 0.3;
+const SHADE = 0.6;
+
 export const BASE = STORM_CLOUD.base;
 export const TOP = CROWN + CROWN_BILLOW + 10;
 
@@ -99,8 +139,8 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     acos(clamp(dot(u, cap.center), -1, 1))
       .sub(cap.radius)
       .mul(R)
-      .sub(cap.whole.mul(1e4));
-  const OUTERMOST = SHELF - FACE - BAY * 0.6;
+      .sub(cap.whole.mul(WHOLE_PUSH));
+  const OUTERMOST = SHELF - FACE - BAY * BAY_REACH;
   const churn = vec3(...CHURN).mul(cap.clock);
 
   const billows = (q: Vec3Node): FloatNode => {
@@ -108,28 +148,33 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     const f = texture3D(shape, q.sub(churn).div(CLOUD_TILE * FINE)).level(
       float(0)
     );
-    return n.r.mul(0.55).add(n.b.mul(0.15)).add(f.r.mul(0.3)).sub(0.4).mul(2.8);
+    return n.r
+      .mul(SHAPE_LOW)
+      .add(n.b.mul(SHAPE_HIGH))
+      .add(f.r.mul(SHAPE_FINE))
+      .sub(SHAPE_CUT)
+      .mul(SHAPE_GAIN);
   };
 
   const cloudAt = (q: Vec3Node, up: Vec3Node, h: FloatNode, e: FloatNode) => {
     const lift = billows(q);
     const roll = e.mul((2 * Math.PI) / ROLL_WIDTH).add(lift.mul(2));
     const base = float(BASE).add(sin(roll).mul(ROLL));
-    const reach = mix(0.45, 1, smoothstep(BASE, CROWN * 0.7, h));
+    const reach = mix(REACH_BASE, 1, smoothstep(BASE, CROWN * REACH_CROWN, h));
     const along = atan(dot(up, cap.across[0]), dot(up, cap.across[1])).mul(
       cap.size
     );
     const bay = sin(along.div(WAVES[0]))
-      .mul(0.6)
-      .add(sin(along.div(WAVES[1]).add(1.3)).mul(0.4))
-      .add(0.4)
+      .mul(FIRST_WAVE)
+      .add(sin(along.div(WAVES[1]).add(SECOND_WAVE_PHASE)).mul(SECOND_WAVE))
+      .add(WAVE_FLOOR)
       .mul(BAY);
     const front = float(SHELF)
       .add(max(h.sub(base), 0).mul(LEAN))
-      .add(bay.mul(mix(0.4, 1, smoothstep(BASE, BASE + 50, h))));
+      .add(bay.mul(mix(BAY_LOW, 1, smoothstep(BASE, BASE + BAY_RISE, h))));
     const face = e.sub(front).add(lift.mul(FACE).mul(reach));
     const top = float(CROWN).add(lift.mul(CROWN_BILLOW)).sub(h);
-    const under = h.sub(base).add(lift.mul(BASE_BILLOW)).mul(1.5);
+    const under = h.sub(base).add(lift.mul(BASE_BILLOW)).mul(UNDER_GAIN);
     const rolling = cos(roll).mul((ROLL * 2 * Math.PI) / ROLL_WIDTH);
     return {
       lift,
@@ -190,7 +235,9 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     const edgeOn = float(1).sub(clamp(dot(normal, d.negate()), 0, 1));
     const lining = lit.sun
       .mul(
-        henyeyGreenstein(dot(d, lit.toward), LINING_G).mul(LINING * 4 * Math.PI)
+        henyeyGreenstein(dot(d, lit.toward), LINING_G).mul(
+          LINING * SPHERE_FOURS * Math.PI
+        )
       )
       .mul(high)
       .mul(edgeOn);
@@ -212,12 +259,12 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
     const t = from.add(jitter.mul(STORM_FIELD_STEP)).toVar();
     const hit = float(0).toVar(),
       where = o.toVar(),
-      miss = float(1e4).toVar();
-    const before = float(-1e4).toVar(),
+      miss = float(FARTHEST).toVar();
+    const before = float(-FARTHEST).toVar(),
       last = float(0).toVar();
     loop('storm', STEPS, () => {
       If(
-        t.greaterThanEqual(to).or(T.lessThan(0.02)).or(hit.greaterThan(0)),
+        t.greaterThanEqual(to).or(T.lessThan(OPAQUE)).or(hit.greaterThan(0)),
         () => {
           Break();
         }
@@ -228,7 +275,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
         h = r.sub(R).toVar();
       const e = edge(up).toVar();
       const inStep = float(STORM_FIELD_STEP).add(t.mul(GROW));
-      const least = max(t.mul(SOFT_FAR), 0.6);
+      const least = max(t.mul(SOFT_FAR), SHORTEST_STEP);
       const frontOut = float(OUTERMOST).add(
         max(h.sub(BASE + ROLL), 0).mul(LEAN)
       );
@@ -237,17 +284,17 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
           frontOut.sub(e).mul(1 / Math.hypot(1, LEAN)),
           h.sub(CROWN + CROWN_BILLOW)
         ),
-        float(BASE - ROLL - 4).sub(h)
+        float(BASE - ROLL - BELOW_ROLL).sub(h)
       );
       const rainOff = max(float(-RAIN_RAMP * 0.5).sub(e), h.sub(BASE + ROLL));
       const step = max(min(cloudOff, rainOff), least).toVar();
-      const inside = float(-1e4).toVar();
+      const inside = float(-FARTHEST).toVar();
       If(step.lessThan(inStep), () => {
         If(cloudOff.lessThan(inStep), () => {
           inside.assign(cloudAt(q, up, h, e).inside);
           If(inside.greaterThan(0), () => {
             const back = select(
-              before.greaterThan(-1e3),
+              before.greaterThan(-FAR_BEFORE),
               last.mul(inside.div(inside.sub(before))),
               float(0)
             );
@@ -278,30 +325,37 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
                 )
               );
             const n = texture3D(shape, across).level(float(0));
-            shaft.assign(smoothstep(0.3, 0.7, n.r));
-            streak.assign(smoothstep(0.35, 0.85, n.a));
-            const ramp = smoothstep(0, RAIN_RAMP, e.add(n.g.sub(0.5).mul(8)));
+            shaft.assign(smoothstep(SHAFT_FROM, SHAFT_TO, n.r));
+            streak.assign(smoothstep(STREAK_FROM, STREAK_TO, n.a));
+            const ramp = smoothstep(
+              0,
+              RAIN_RAMP,
+              e.add(n.g.sub(0.5).mul(RAMP_GAIN))
+            );
             const underBase = smoothstep(BASE + ROLL, BASE - ROLL, h);
             rho.assign(
               mix(RAIN_THIN, RAIN_HEAVY, shaft)
-                .mul(streak.mul(0.8).add(0.6))
+                .mul(streak.mul(STREAK_GAIN).add(STREAK_FLOOR))
                 .mul(ramp)
                 .mul(underBase)
             );
           });
           step.assign(
             select(
-              rho.greaterThan(1e-6),
+              rho.greaterThan(THINNEST),
               inStep,
-              max(min(inside.negate().mul(0.6), rainOff.add(inStep)), least)
+              max(
+                min(inside.negate().mul(INSIDE_STEP), rainOff.add(inStep)),
+                least
+              )
             )
           );
-          If(rho.greaterThan(1e-6), () => {
+          If(rho.greaterThan(THINNEST), () => {
             const S = lit.air
               .mul(RAIN_LIGHT)
-              .mul(mix(1.25, 0.55, shaft))
-              .mul(streak.mul(0.35).add(0.85))
-              .mul(mix(1.15, 0.6, smoothstep(0, BASE, h)))
+              .mul(mix(OPEN_RAIN, SHAFT_RAIN, shaft))
+              .mul(streak.mul(STREAK_RAIN).add(STREAK_RAIN_FLOOR))
+              .mul(mix(LOW_RAIN, HIGH_RAIN, smoothstep(0, BASE, h)))
               .add(lit.glow(q));
             const stepT = exp(rho.mul(step).negate());
             L.addAssign(S.mul(T.mul(float(1).sub(stepT))));
@@ -331,7 +385,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
       h = length(end).sub(R);
     const solid = smoothstep(
       -FACE,
-      FACE * 0.3,
+      FACE * FACE_SHARE,
       edge(up).sub(float(SHELF).add(max(h.sub(BASE), 0).mul(LEAN)))
     )
       .mul(smoothstep(BASE - ROLL, BASE + ROLL, h))
@@ -340,7 +394,7 @@ export function createStormField(cap: CapNodes, shape: Storage3DTexture) {
       )
       .mul(select(t.lessThan(to), float(1), float(0)));
     const body = lit.air.mul(
-      mix(DARK, BRIGHT, smoothstep(BASE, CROWN, h)).mul(0.6)
+      mix(DARK, BRIGHT, smoothstep(BASE, CROWN, h)).mul(SHADE)
     );
     return {
       light: L.add(body.mul(T.mul(solid))),

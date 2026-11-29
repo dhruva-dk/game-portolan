@@ -91,6 +91,28 @@ import {
   SWASH_FROM,
 } from './tuning.ts';
 
+const SHORT_DEPTH = 0.3;
+const SHALLOWEST = 0.01;
+const BREAK_GAIN = 0.4;
+const DRY_EDGE = 0.05;
+const SURF_FROM = 0.4;
+const SURF_TO = 0.85;
+const SURF_GAIN = 0.7;
+const CREST_FOAM = 0.55;
+const FOOT_FROM = 0.2;
+const FOOT_TO = 0.8;
+const FOOT_GAIN = 0.8;
+const SMALLEST_FOOTPRINT = 0.05;
+const FOOTPRINT_EDGE = 0.75;
+const STEEPEST_LOOK = 0.2;
+const VANISHING = 1e-6;
+const FARTHEST = 1e4;
+const DRAIN_AIR = 0.6;
+const AIR_SMOOTHING = 0.6;
+const CHART_SHADE = 0.1;
+const WAKE_SHADE = 0.7;
+const WAKE_DIM = 0.1;
+
 export type SeaShows = 'water' | 'charts' | 'wake';
 
 export function createWater(
@@ -124,13 +146,13 @@ export function createWater(
     const hs = waves.amplitude.mul(2);
     return {
       long: saturate(min(hs, depth.mul(BREAKER)).div(hs)),
-      short: saturate(depth.div(0.3)),
+      short: saturate(depth.div(SHORT_DEPTH)),
       breaking: saturate(
         hs
-          .div(max(depth.mul(BREAKER), 0.01))
+          .div(max(depth.mul(BREAKER), SHALLOWEST))
           .sub(1)
-          .mul(0.4)
-      ).mul(smoothstep(0, 0.05, depth)),
+          .mul(BREAK_GAIN)
+      ).mul(smoothstep(0, DRY_EDGE, depth)),
     };
   };
   const waveAt = (up: Vec3Node, cell: FloatNode) =>
@@ -188,7 +210,9 @@ export function createWater(
       const wakeFoam = marks.marks.x.mul(WAKE_BOLD),
         air = saturate(marks.marks.z);
       const thickness = ground.height(rest).negate().add(height);
-      const surf = breaking.mul(smoothstep(0.4, 0.85, phase)).mul(0.7);
+      const surf = breaking
+        .mul(smoothstep(SURF_FROM, SURF_TO, phase))
+        .mul(SURF_GAIN);
 
       const slope = marks.slope.toVar(),
         variance = float(0).toVar(),
@@ -240,17 +264,20 @@ export function createWater(
       );
       const stormFoam = mix(
         foam,
-        max(foam, smoothstep(0.55, 1, phase)),
+        max(foam, smoothstep(CREST_FOAM, 1, phase)),
         storm.mul(STORM_FOAM)
       );
       foam.assign(
-        max(stormFoam, foot.mul(smoothstep(0.2, 0.8, phase)).mul(0.8))
+        max(
+          stormFoam,
+          foot.mul(smoothstep(FOOT_FROM, FOOT_TO, phase)).mul(FOOT_GAIN)
+        )
       );
       const edgeLine = float(1).sub(
         smoothstep(
           0,
-          max(footprint, 0.05),
-          abs(past).sub(max(float(EDGE_LINE), footprint.mul(0.75)))
+          max(footprint, SMALLEST_FOOTPRINT),
+          abs(past).sub(max(float(EDGE_LINE), footprint.mul(FOOTPRINT_EDGE)))
         )
       );
       const v = normalize(cameraPosition.sub(positionWorld));
@@ -263,7 +290,7 @@ export function createWater(
       const ray = v.negate().refract(n, 1 / N_WATER);
       const down = min(max(ground.height(rest).negate(), 0), MAX_REFRACT_DEPTH);
       const end = positionWorld.add(
-        ray.mul(down.div(max(dot(ray, up).negate(), 0.2)))
+        ray.mul(down.div(max(dot(ray, up).negate(), STEEPEST_LOOK)))
       );
       const landed = getScreenPosition(
         cameraViewMatrix.mul(vec4(end, 1)).xyz,
@@ -272,7 +299,7 @@ export function createWater(
       const off = landed.sub(screenUV);
       const room = mix(screenUV, vec2(1).sub(screenUV), step(0, off));
       const shifted = screenUV.add(
-        off.mul(min(room.div(max(off.abs().mul(2), 1e-6)), 1))
+        off.mul(min(room.div(max(off.abs().mul(2), VANISHING)), 1))
       );
       const behindAt = (uv: Vec2Node) =>
         getViewPosition(
@@ -285,7 +312,7 @@ export function createWater(
       const depthBehind = viewportDepthTexture(uv).x;
       const path = select(
         depthBehind.greaterThanEqual(1),
-        float(1e4),
+        float(FARTHEST),
         length(behindAt(uv).sub(positionView))
       );
       const behind = viewportSharedTexture(uv).rgb;
@@ -293,10 +320,10 @@ export function createWater(
       const near = {
         lit: float(1).sub(wake.shade(positionWorld)),
         glow: hull.glow,
-        air: max(max(air, bubbles), held.drain.mul(0.6)),
+        air: max(max(air, bubbles), held.drain.mul(DRAIN_AIR)),
       };
       const alpha = sqrt(
-        max(variance.mul(float(1).sub(air.mul(0.6))), SMOOTHEST)
+        max(variance.mul(float(1).sub(air.mul(AIR_SMOOTHING))), SMOOTHEST)
       );
       const depth = max(ground.height(rest).negate(), 0);
       const surface = {
@@ -321,13 +348,13 @@ export function createWater(
         edgeLine
       );
     })();
-  const chartsShader = () => Fn(() => charts.debug(rest).mul(0.1))();
+  const chartsShader = () => Fn(() => charts.debug(rest).mul(CHART_SHADE))();
   const wakeShader = () =>
     Fn(() => {
       const m = wake.read(normalize(rest).mul(R)).marks;
       return vec3(saturate(m.x), saturate(m.y.mul(2).add(0.5)), saturate(m.z))
-        .mul(float(1).sub(wake.shade(positionWorld).mul(0.7)))
-        .mul(0.1);
+        .mul(float(1).sub(wake.shade(positionWorld).mul(WAKE_SHADE)))
+        .mul(WAKE_DIM);
     })();
   material.colorNode =
     shows === 'charts'

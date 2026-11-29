@@ -24,6 +24,10 @@ import { CURVED, type Waves } from './waves.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import { FOCUS, PIXELS, BLUR } from './tuning.ts';
 
+const VANISHING = 1e-4;
+const LEAST_JACOBIAN = 0.15;
+const SHALLOW_FADE = 0.3;
+
 export function createCaustics(
   view: View,
   sky: Sky,
@@ -41,7 +45,7 @@ export function createCaustics(
         flat = l.sub(up.mul(ly));
       const bent = sqrt(float(1).sub(ly.mul(ly))).div(N_WATER);
       const across = flat
-        .div(max(length(flat), 1e-4))
+        .div(max(length(flat), VANISHING))
         .mul(depth.mul(bent).div(sqrt(float(1).sub(bent.mul(bent)))));
       const footprint = max(length(dFdx(p)), length(dFdy(p)));
       const width = max(footprint.mul(PIXELS), depth.mul(BLUR));
@@ -96,8 +100,8 @@ export function createCaustics(
         .sub(f.mul(H.z).mul(f.mul(H.z)));
       return mix(
         float(1),
-        float(1).div(max(J.abs(), 0.15)),
-        smoothstep(0, 0.3, depth)
+        float(1).div(max(J.abs(), LEAST_JACOBIAN)),
+        smoothstep(0, SHALLOW_FADE, depth)
       );
     })();
 }

@@ -20,6 +20,10 @@ import type { Instances } from './site.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import { SIZE, SPAN, OFFSET, BIAS, MOVED } from './tuning.ts';
 
+const TAP_SPREAD = 0.75;
+const QUARTER = 0.25;
+const NEAR_POLE = 0.99;
+
 export interface Shade {
   chart: Chart;
   reach: number;
@@ -67,11 +71,13 @@ export function createShadow(): Shadow {
         .map(
           ([x, y]): FloatNode =>
             map
-              .sample(uv.add(vec2(x * texel * 0.75, y * texel * 0.75)))
+              .sample(
+                uv.add(vec2(x * texel * TAP_SPREAD, y * texel * TAP_SPREAD))
+              )
               .compare(ref)
         )
         .reduce((a, b) => a.add(b))
-        .mul(0.25);
+        .mul(QUARTER);
       const inside = uv.x
         .greaterThan(0)
         .and(uv.x.lessThan(1))
@@ -106,7 +112,7 @@ export function createShadow(): Shadow {
         stand.count = caster.casting().count;
       last.copy(sun);
       camera.position.copy(center).addScaledVector(sun, SPAN);
-      camera.up.copy(Math.abs(sun.dot(up)) > 0.99 ? north : up);
+      camera.up.copy(Math.abs(sun.dot(up)) > NEAR_POLE ? north : up);
       camera.lookAt(center);
       camera.updateMatrixWorld();
       camera.updateProjectionMatrix();

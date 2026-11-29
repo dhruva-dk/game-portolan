@@ -36,6 +36,27 @@ import {
 import * as A from './atmosphere.ts';
 import { T_W, T_H, M_N, V_W, V_H, HAZE_STEP } from './tuning.ts';
 
+const RAYLEIGH_TOP = 3;
+const RAYLEIGH_SPHERE = 16;
+const MIE_TOP = 3;
+const MIE_SPHERE = 8;
+const PHASE_POWER = 1.5;
+const AMBIENT_BANDS = 3;
+const TRANSMITTANCE_STEPS = 40;
+const WORKGROUP = 64;
+const SCATTER_DIRS = 64;
+const SCATTER_STEPS = 20;
+const GOLDEN_ANGLE_A = 3;
+const GOLDEN_ANGLE_ROOT = 5;
+const SPHERE_FOURS = 4;
+const VIEW_STEPS = 30;
+const FIRST_SHARE = 0.3;
+const VANISHING = 1e-4;
+const AZIMUTHS = 16;
+const ELEVATIONS = 8;
+const HORIZON_LIFT = 0.02;
+const SAME_SUN = 1e-4;
+
 const H = Math.sqrt(A.TOP * A.TOP - A.BOTTOM * A.BOTTOM);
 export const RAYLEIGH = vec3(...A.RAYLEIGH_SCATTERING);
 const OZONE = vec3(...A.OZONE_ABSORPTION);
@@ -58,15 +79,15 @@ const extinctionOf = (dens: Vec3Node): Vec3Node =>
     .add(OZONE.mul(dens.z));
 
 const rayleighPhase = (c: FloatNode): FloatNode =>
-  float(3 / (16 * Math.PI)).mul(c.mul(c).add(1));
+  float(RAYLEIGH_TOP / (RAYLEIGH_SPHERE * Math.PI)).mul(c.mul(c).add(1));
 
 const miePhase = (c: FloatNode): FloatNode => {
   const g = A.MIE_G,
     g2 = g * g;
-  const k = ((3 / (8 * Math.PI)) * (1 - g2)) / (2 + g2);
+  const k = ((MIE_TOP / (MIE_SPHERE * Math.PI)) * (1 - g2)) / (2 + g2);
   return float(k)
     .mul(c.mul(c).add(1))
-    .div(pow(float(1 + g2).sub(c.mul(2 * g)), 1.5));
+    .div(pow(float(1 + g2).sub(c.mul(2 * g)), PHASE_POWER));
 };
 
 const transmittanceUV = (r: FloatNode, mu: FloatNode): Vec2Node => {
@@ -114,7 +135,9 @@ export function createTables(): Tables {
   const transmittanceTable = storageTable(T_W, T_H);
   const multipleTable = storageTable(M_N, M_N);
   const skyViewTable = storageTable(V_W, V_H);
-  const ambientTable = storageTable(3, 1, { filter: NearestFilter });
+  const ambientTable = storageTable(AMBIENT_BANDS, 1, {
+    filter: NearestFilter,
+  });
 
   const haze = uniform(1);
   const sunCosZenith = uniform(1);
@@ -167,7 +190,7 @@ export function createTables(): Tables {
     );
     const o = vec3(0, r, 0),
       dir = vec3(sqrt(max(float(1).sub(mu.mul(mu)), 0)), mu, 0);
-    const STEPS = 40;
+    const STEPS = TRANSMITTANCE_STEPS;
     const dt = d.div(STEPS);
     const depth = vec3(0).toVar();
     loop('step', STEPS, (i) => {
@@ -175,7 +198,7 @@ export function createTables(): Tables {
       depth.addAssign(extinctionOf(densities(length(p).sub(A.BOTTOM))).mul(dt));
     });
     textureStore(transmittanceTable, uvec2(x, y), vec4(exp(depth.negate()), 1));
-  })().compute(T_W * T_H, [64]);
+  })().compute(T_W * T_H, [WORKGROUP]);
 
   const multipleKernel = Fn(() => {
     const x = instanceIndex.mod(M_N),
@@ -191,12 +214,12 @@ export function createTables(): Tables {
       sun = vec3(sqrt(max(float(1).sub(muS.mul(muS)), 0)), muS, 0);
     const l2 = vec3(0).toVar(),
       fms = vec3(0).toVar();
-    const DIRS = 64,
-      STEPS = 20;
+    const DIRS = SCATTER_DIRS,
+      STEPS = SCATTER_STEPS;
     loop('dir', DIRS, (dir) => {
       const k = float(dir).add(0.5);
       const z = float(1).sub(k.mul(2 / DIRS)),
-        a = k.mul(Math.PI * (3 - Math.sqrt(5)));
+        a = k.mul(Math.PI * (GOLDEN_ANGLE_A - Math.sqrt(GOLDEN_ANGLE_ROOT)));
       const s = sqrt(max(float(1).sub(z.mul(z)), 0));
       const d = vec3(s.mul(cos(a)), z, s.mul(sin(a))).toVar();
       const ground = raySphere(o, d, float(A.BOTTOM)).x.toVar();
@@ -214,7 +237,7 @@ export function createTables(): Tables {
         const ext = extinctionOf(dens);
         const stepT = exp(ext.negate().mul(dt));
         const sunT = sunTransmittance(rp, dot(p.div(rp), sun));
-        const S = scattering.mul(sunT).mul(1 / (4 * Math.PI));
+        const S = scattering.mul(sunT).mul(1 / (SPHERE_FOURS * Math.PI));
         l2.addAssign(T.mul(S.sub(S.mul(stepT)).div(ext)));
         fms.addAssign(T.mul(scattering.sub(scattering.mul(stepT)).div(ext)));
         T.mulAssign(stepT);
@@ -236,7 +259,7 @@ export function createTables(): Tables {
       uvec2(x, y),
       vec4(l2.div(float(1).sub(fms)), 1)
     );
-  })().compute(M_N * M_N, [64]);
+  })().compute(M_N * M_N, [WORKGROUP]);
 
   const skyViewKernel = Fn(() => {
     const x = instanceIndex.mod(V_W),
@@ -272,12 +295,12 @@ export function createTables(): Tables {
       pM = miePhase(c);
     const L = vec3(0).toVar(),
       T = vec3(1).toVar();
-    const STEPS = 30;
+    const STEPS = VIEW_STEPS;
     loop('step', STEPS, (i) => {
       const t0 = float(i).div(STEPS),
         t1 = float(i).add(1).div(STEPS);
       const dt = t1.mul(t1).sub(t0.mul(t0)).mul(tMax);
-      const t = t0.add(t1.sub(t0).mul(0.3));
+      const t = t0.add(t1.sub(t0).mul(FIRST_SHARE));
       const p = o.add(d.mul(t.mul(t).mul(tMax)));
       const rp = length(p);
       const dens = densities(rp.sub(A.BOTTOM));
@@ -295,7 +318,7 @@ export function createTables(): Tables {
       T.mulAssign(stepT);
     });
     textureStore(skyViewTable, uvec2(x, y), vec4(L, 1));
-  })().compute(V_W * V_H, [64]);
+  })().compute(V_W * V_H, [WORKGROUP]);
 
   const skyRadiance = (dir: Vec3Node, sunDir: Vec3Node): Vec3Node => {
     const cosZenith = clamp(dir.y, -1, 1);
@@ -311,7 +334,7 @@ export function createTables(): Tables {
           .add(0.5)
       );
     });
-    const flat = (w: Vec3Node) => w.xz.div(max(length(w.xz), 1e-4));
+    const flat = (w: Vec3Node) => w.xz.div(max(length(w.xz), VANISHING));
     const cosLight = dot(flat(dir), flat(sunDir));
     const u = sqrt(cosLight.mul(-0.5).add(0.5));
     const uv = vec2(
@@ -322,8 +345,8 @@ export function createTables(): Tables {
   };
 
   const ambientKernel = Fn(() => {
-    const AZ = 16,
-      EL = 8;
+    const AZ = AZIMUTHS,
+      EL = ELEVATIONS;
     const sun = vec3(
       sqrt(max(float(1).sub(sunCosZenith.mul(sunCosZenith)), 0)),
       sunCosZenith,
@@ -350,7 +373,7 @@ export function createTables(): Tables {
         .add(0.5)
         .mul((2 * Math.PI) / AZ);
       horizon.addAssign(
-        skyRadiance(vec3(cos(phi), 0.02, sin(phi)), sun).div(AZ)
+        skyRadiance(vec3(cos(phi), HORIZON_LIFT, sin(phi)), sun).div(AZ)
       );
     });
     textureStore(ambientTable, uvec2(0, 0), vec4(up, 1));
@@ -364,7 +387,7 @@ export function createTables(): Tables {
 
   const ambientAt = (i: number): Vec3Node =>
     texture(ambientTable)
-      .sample(vec2((i + 0.5) / 3, 0.5))
+      .sample(vec2((i + 0.5) / AMBIENT_BANDS, 0.5))
       .level(float(0)).rgb;
 
   let lastCos = NaN,
@@ -395,7 +418,7 @@ export function createTables(): Tables {
         if (next < air.length) return due;
         lastCos = NaN;
       }
-      if (Math.abs(sunY - lastCos) < 1e-4) return due;
+      if (Math.abs(sunY - lastCos) < SAME_SUN) return due;
       lastCos = sunCosZenith.value = sunY;
       due.push(skyViewKernel, ambientKernel);
       return due;

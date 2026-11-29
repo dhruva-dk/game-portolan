@@ -3,6 +3,8 @@ import { CLOTH } from './kit.ts';
 import { SCALE } from './lines.ts';
 import type { SailGrid } from './sails.ts';
 
+const XYZW = 4;
+
 interface Canvas {
   count: number;
   grids: readonly SailGrid[];
@@ -31,10 +33,10 @@ export function cutCanvas(): Canvas {
   const ship = buildShip(0),
     cloth = ship.cloth,
     n = cloth.vertices;
-  const rest = new Float32Array(n * 4),
-    grid = new Float32Array(n * 4),
-    cell = new Float32Array(n * 4),
-    mast = new Float32Array(n * 4);
+  const rest = new Float32Array(n * XYZW),
+    grid = new Float32Array(n * XYZW),
+    cell = new Float32Array(n * XYZW),
+    mast = new Float32Array(n * XYZW);
   const at = (k: number) => [
     cloth.position[k * 3],
     cloth.position[k * 3 + 1],
@@ -60,10 +62,10 @@ export function cutCanvas(): Canvas {
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const k = g.first + j * row + i;
-        rest.set([...at(k), pinned(g.kind, i, j, nu, nv) ? 0 : 1], k * 4);
-        grid.set([g.first, nu, nv, g.kind], k * 4);
-        cell.set([i, j, -1, 0], k * 4);
-        mast.set(standing, k * 4);
+        rest.set([...at(k), pinned(g.kind, i, j, nu, nv) ? 0 : 1], k * XYZW);
+        grid.set([g.first, nu, nv, g.kind], k * XYZW);
+        cell.set([i, j, -1, 0], k * XYZW);
+        mast.set(standing, k * XYZW);
       }
     const reach = new Float64Array(count).fill(Infinity),
       from = new Int32Array(count).fill(-1),
@@ -98,7 +100,7 @@ export function cutCanvas(): Canvas {
     }
     for (let k = 0; k < count; k++)
       if (rest[(g.first + k) * 4 + 3] === 1)
-        cell.set([from[k] + g.first, reach[k]], (g.first + k) * 4 + 2);
+        cell.set([from[k] + g.first, reach[k]], (g.first + k) * XYZW + 2);
   }
   cut = { count: n, grids: ship.sails, rest, grid, cell, mast };
   return cut;

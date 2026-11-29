@@ -47,8 +47,23 @@ import {
   CREST_GAIN,
 } from './tuning.ts';
 
+const DARKEST = 0.02;
+const QUARTERS = 4;
+const FAR_FROM = 0.6;
+const BYTE = 255;
+const THIRD_BYTE = 16;
+const BSPLINE_MIDDLE = 0.75;
+const SECOND_BYTE = 8;
+const NEIGHBOURHOOD = 3;
+const FOURTH_BYTE = 24;
+const SMALLEST_PIXEL = 1e-6;
+const FADE_IN = 0.6;
+const LEAST_WEIGHT = 1e-3;
+const SAME_TINT = 1e-3;
+const FADE_RATE = 3;
+
 const lineLight = (color: Vec3Node): Vec3Node =>
-  color.div(max(max(color.x, color.y), max(color.z, 0.02))).mul(INK);
+  color.div(max(max(color.x, color.y), max(color.z, DARKEST))).mul(INK);
 
 interface Claim {
   dye: Vec4Node;
@@ -113,7 +128,7 @@ export function createClaims(ships: number) {
       const toScreen = (gc: Vec2Node): FloatNode =>
         length(vec2(dot(gc, jx), dot(gc, jy)));
       const x = atan(g)
-        .mul(4 / Math.PI)
+        .mul(QUARTERS / Math.PI)
         .add(1)
         .mul(N / 2)
         .sub(0.5);
@@ -124,7 +139,7 @@ export function createClaims(ships: number) {
         .add(int(c0.y).add(1).mul(SIDE))
         .add(int(c0.x).add(1));
       const settled = clock.sub(HOLD);
-      const far = smoothstep(0.6, 2, max(length(jx), length(jy)));
+      const far = smoothstep(FAR_FROM, 2, max(length(jx), length(jy)));
       const tintOf = (w: FloatNode): FloatNode =>
         mix(mix(float(TINT), float(OWN_TINT), owned(w)), float(FAR_TINT), far);
 
@@ -133,11 +148,11 @@ export function createClaims(ships: number) {
         drain = float(0).toVar();
       const w0 = cellBuf.element(base),
         r0 = revBuf.element(base);
-      const own = float(w0.bitAnd(255)),
+      const own = float(w0.bitAnd(BYTE)),
         flat = w0
-          .shiftRight(16)
-          .bitAnd(255)
-          .equal(255)
+          .shiftRight(THIRD_BYTE)
+          .bitAnd(BYTE)
+          .equal(BYTE)
           .and(r0.lessThanEqual(settled));
       const c = colorOf(own);
       dye.assign(
@@ -150,7 +165,7 @@ export function createClaims(ships: number) {
             w: float(0.5).sub(t).pow(2).mul(0.5),
             d: float(0.5).sub(t).negate(),
           },
-          { w: float(0.75).sub(t.mul(t)), d: t.mul(-2) },
+          { w: float(BSPLINE_MIDDLE).sub(t.mul(t)), d: t.mul(-2) },
           { w: float(0.5).add(t).pow(2).mul(0.5), d: float(0.5).add(t) },
         ];
         const ax = axis(u.x),
@@ -168,7 +183,7 @@ export function createClaims(ships: number) {
           eC: float(0).toVar(),
           gC: vec2(0).toVar(),
         });
-        const prevOwn = float(w0.shiftRight(8).bitAnd(255));
+        const prevOwn = float(w0.shiftRight(SECOND_BYTE).bitAnd(BYTE));
         const now = acc(own),
           before = acc(select(r0.greaterThan(settled), prevOwn, own));
         const add = (
@@ -205,8 +220,8 @@ export function createClaims(ships: number) {
           w: FloatNode;
           dw: Vec2Node;
         }[] = [];
-        for (let j = 0; j < 3; j++) {
-          for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < NEIGHBOURHOOD; j++) {
+          for (let i = 0; i < NEIGHBOURHOOD; i++) {
             const idx = base.add((j - 1) * SIDE + (i - 1));
             const word = i === 1 && j === 1 ? w0 : cellBuf.element(idx).toVar(),
               r = i === 1 && j === 1 ? r0 : revBuf.element(idx).toVar();
@@ -215,8 +230,8 @@ export function createClaims(ships: number) {
             taps.push({ word, r, w, dw });
             add(
               now,
-              float(word.bitAnd(255)),
-              float(word.shiftRight(16).bitAnd(255)).div(255),
+              float(word.bitAnd(BYTE)),
+              float(word.shiftRight(THIRD_BYTE).bitAnd(BYTE)).div(BYTE),
               w,
               dw
             );
@@ -231,17 +246,17 @@ export function createClaims(ships: number) {
         If(stirred.greaterThan(0), () => {
           for (const { word, r, w, dw } of taps) {
             const moving = r.greaterThan(settled);
-            const id = float(word.bitAnd(255)),
-              b = float(word.shiftRight(16).bitAnd(255)).div(255);
+            const id = float(word.bitAnd(BYTE)),
+              b = float(word.shiftRight(THIRD_BYTE).bitAnd(BYTE)).div(BYTE);
             const idBefore = select(
               moving,
-              float(word.shiftRight(8).bitAnd(255)),
+              float(word.shiftRight(SECOND_BYTE).bitAnd(BYTE)),
               id
             );
             add(
               before,
               idBefore,
-              select(moving, float(word.shiftRight(24)).div(255), b),
+              select(moving, float(word.shiftRight(FOURTH_BYTE)).div(BYTE), b),
               w,
               dw
             );
@@ -293,7 +308,7 @@ export function createClaims(ships: number) {
           );
           return {
             v,
-            px: max(toScreen(gv), 1e-6),
+            px: max(toScreen(gv), SMALLEST_PIXEL),
             lo: select(lone, s.a, min(x.id, y.id)),
             hi: select(lone, s.a, max(x.id, y.id)),
           };
@@ -332,21 +347,21 @@ export function createClaims(ships: number) {
           sB = shade(fB);
         const since = clock.sub(rev),
           pxT = toScreen(gRev);
-        const tf = clamp(since.div(max(pxT, 1e-6)).add(0.5), 0, 1);
+        const tf = clamp(since.div(max(pxT, SMALLEST_PIXEL)).add(0.5), 0, 1);
         const fade = mix(
           float(1),
-          smoothstep(0, 0.6, since.negate()),
+          smoothstep(0, FADE_IN, since.negate()),
           float(1).sub(sN.tint.w)
         );
         const tc = mix(sB.tint.mul(fade), sN.tint, tf);
         const strength = mix(sB.strength.mul(fade), sN.strength, tf);
         const color = select(
-          tc.w.greaterThan(1e-3),
-          tc.xyz.div(max(tc.w, 1e-3)),
+          tc.w.greaterThan(LEAST_WEIGHT),
+          tc.xyz.div(max(tc.w, LEAST_WEIGHT)),
           mix(sB.color, sN.color, tf)
         );
         const changing = select(
-          length(sN.tint.sub(sB.tint)).greaterThan(1e-3),
+          length(sN.tint.sub(sB.tint)).greaterThan(SAME_TINT),
           float(1),
           float(0)
         );
@@ -362,7 +377,11 @@ export function createClaims(ships: number) {
             .sub(sN.tint.w)
             .mul(sB.tint.w)
             .mul(
-              select(since.lessThan(0), float(1).sub(fade), exp(since.mul(-3)))
+              select(
+                since.lessThan(0),
+                float(1).sub(fade),
+                exp(since.mul(-FADE_RATE))
+              )
             )
         );
         const lines = mix(sB.ink.mul(fade), sN.ink, tf);

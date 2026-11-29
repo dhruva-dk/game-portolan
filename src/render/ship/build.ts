@@ -6,6 +6,18 @@ import { SCALE, mastZ } from './lines.ts';
 import { buildRig } from './rig.ts';
 import { PENNANT, buildSails, type SailGrid } from './sails.ts';
 
+const SNORM8 = 127;
+const UNORM8 = 255;
+const SNORM16 = 32767;
+const XYZ = 3;
+const PACKED_WORDS = 4;
+const KIT_WORDS = 6;
+const SHORT_INDEXES = 65536;
+const POSITION_BYTES = 12;
+const NORMAL_BYTES = 4;
+const PART_BYTES = 4;
+const UV_BYTES = 4;
+
 export const BELLY_UNIT = 1.25;
 export const RADIUS_UNIT = 0.05;
 export const UV_RANGE = 32;
@@ -36,9 +48,10 @@ interface ShipMesh {
   bounds: { min: [number, number, number]; max: [number, number, number] };
 }
 
-const snorm = (v: number) => clamp(Math.round(v * 127), -127, 127);
-const unorm = (v: number) => clamp(Math.round(v * 255), 0, 255);
-const snorm16 = (v: number) => clamp(Math.round(v * 32767), -32767, 32767);
+const snorm = (v: number) => clamp(Math.round(v * SNORM8), -SNORM8, SNORM8);
+const unorm = (v: number) => clamp(Math.round(v * UNORM8), 0, UNORM8);
+const snorm16 = (v: number) =>
+  clamp(Math.round(v * SNORM16), -SNORM16, SNORM16);
 
 function pack(
   acc: Acc,
@@ -47,13 +60,13 @@ function pack(
   grids: readonly SailGrid[] = []
 ): Packed {
   const n = acc.count;
-  const position = new Float32Array(n * 3),
-    normal = new Int8Array(n * 4),
-    part = new Uint8Array(n * 4);
+  const position = new Float32Array(n * XYZ),
+    normal = new Int8Array(n * PACKED_WORDS),
+    part = new Uint8Array(n * PACKED_WORDS);
   const uvs = uv ? new Int16Array(n * 2) : null;
   for (let i = 0; i < n; i++) {
-    const a = i * 6;
-    for (let c = 0; c < 3; c++) {
+    const a = i * KIT_WORDS;
+    for (let c = 0; c < XYZ; c++) {
       position[i * 3 + c] = acc.p[i * 3 + c] * SCALE;
       normal[i * 4 + c] = snorm(acc.n[i * 3 + c]);
     }
@@ -74,7 +87,8 @@ function pack(
       for (let c = 0; c < 2; c++)
         uvs[i * 2 + c] = snorm16(acc.uv[i * 2 + c] / UV_RANGE);
   }
-  const index = n < 65536 ? new Uint16Array(acc.i) : new Uint32Array(acc.i);
+  const index =
+    n < SHORT_INDEXES ? new Uint16Array(acc.i) : new Uint32Array(acc.i);
   return {
     position,
     normal,
@@ -83,7 +97,8 @@ function pack(
     index,
     vertices: n,
     triangles: acc.triangles,
-    bytesPerVertex: 12 + 4 + 4 + (uv ? 4 : 0),
+    bytesPerVertex:
+      POSITION_BYTES + NORMAL_BYTES + PART_BYTES + (uv ? UV_BYTES : 0),
   };
 }
 

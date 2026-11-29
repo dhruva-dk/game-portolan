@@ -1,5 +1,7 @@
 import type { Rgb } from '../../math/color.ts';
 
+const TRANSMITTANCE_STEPS = 40;
+
 export const BOTTOM = 6360;
 export const TOP = 6460;
 export const VIEW_HEIGHT = 0.01;
@@ -54,7 +56,11 @@ export function transmittanceRMu(u: number, v: number): [number, number] {
   return [r, Math.min(1, Math.max(-1, mu))];
 }
 
-export function transmittance(r: number, mu: number, steps = 40): Rgb {
+export function transmittance(
+  r: number,
+  mu: number,
+  steps = TRANSMITTANCE_STEPS
+): Rgb {
   const length = distanceToTop(r, mu);
   const dt = length / steps;
   let red = 0,

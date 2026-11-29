@@ -12,6 +12,25 @@ import {
 import { createCursor } from './cursor.ts';
 import { createShares } from './shares.ts';
 
+const FACES = 6;
+const RGBA = 4;
+const LONG_AGO = 1e6;
+const FULL = 255;
+const WHOLE_EACH = 4;
+const EPOCH_STEPS = 3;
+const WINDOWS_EACH = 16;
+const COUNTS_EACH = 32;
+const NEAR_EACH = 8;
+const ODD_RING_STEPS = 4;
+const EVEN_RING_STEPS = 8;
+const OWNED_LONGEST = 3.2;
+const OWNED_SHORTEST = 0.7;
+const OWNED_PER_RING = 0.022;
+const DRAINED_LONGEST = 2.8;
+const DRAINED_SHORTEST = 1.6;
+const DRAINED_PER_RING = 0.015;
+const DRAINED_LAG = 0.3;
+
 export const HOLD = 8;
 export const SIDE = N + 2;
 const TILE = SIDE * SIDE;
@@ -21,7 +40,7 @@ const slotOf = (c: number) =>
   faceOf(c) * TILE + (rowOf(c) + 1) * SIDE + columnOf(c) + 1;
 function apron(): ReadonlyMap<number, readonly number[]> {
   const shared = new Map<number, number[]>();
-  for (let f = 0; f < 6; f++) {
+  for (let f = 0; f < FACES; f++) {
     for (let k = -1; k <= N; k++) {
       for (const [i, j] of [
         [k, -1],
@@ -53,11 +72,11 @@ export const SLICES = 30;
 
 export function createClaimed(slices = SLICES) {
   const unclaimed = new Uint8Array(CELLS);
-  const cells = new Uint8Array(CELLS * 4);
+  const cells = new Uint8Array(CELLS * RGBA);
   const words = new Uint32Array(cells.buffer);
-  const reveal = new Float32Array(CELLS).fill(-1e6);
+  const reveal = new Float32Array(CELLS).fill(-LONG_AGO);
   const gpuCells = new Uint32Array(WORDS),
-    gpuReveal = new Float32Array(WORDS).fill(-1e6);
+    gpuReveal = new Float32Array(WORDS).fill(-LONG_AGO);
   const shares = createShares(cells);
   const mark = new Int32Array(CELLS),
     seen = new Int32Array(CELLS),
@@ -107,28 +126,28 @@ export function createClaimed(slices = SLICES) {
     let n = 0;
     for (let c = 0; c < CELLS; c++) {
       cells[c * 4] = cells[c * 4 + 1] = owner[c];
-      cells[c * 4 + 2] = cells[c * 4 + 3] = 255;
+      cells[c * 4 + 2] = cells[c * 4 + 3] = FULL;
       shares.whole(c);
-      reveal[c] = -1e6;
+      reveal[c] = -LONG_AGO;
       if (owner[c]) list[n++] = c;
-      if (tick(1 / 4)) yield;
+      if (tick(1 / WHOLE_EACH)) yield;
     }
-    const e = ++epoch * 3;
+    const e = ++epoch * EPOCH_STEPS;
     let m = 0;
     for (let k = 0; k < n; k++) {
       m = listWindow(list[k], e, m, queue);
-      if (tick(16)) yield;
+      if (tick(WINDOWS_EACH)) yield;
     }
     for (let k = 0; k < m; k++) {
       cells[queue[k] * 4 + 2] = cells[queue[k] * 4 + 3] = shares.count(
         queue[k]
       );
-      if (tick(32)) yield;
+      if (tick(COUNTS_EACH)) yield;
     }
-    gpuReveal.fill(-1e6);
+    gpuReveal.fill(-LONG_AGO);
     for (let c = 0; c < CELLS; c++) {
       gpuCells[slotOf(c)] = words[c];
-      if (tick(1 / 4)) yield;
+      if (tick(1 / WHOLE_EACH)) yield;
     }
     for (const [c, slots] of APRON)
       for (const s of slots) gpuCells[s] = words[c];
@@ -148,7 +167,7 @@ export function createClaimed(slices = SLICES) {
     from,
   }: Shift): Generator<void, void, void> {
     if (!changed.length) return;
-    const e = ++epoch * 3;
+    const e = ++epoch * EPOCH_STEPS;
     for (let k = 0; k < changed.length; k++) mark[changed[k]] = e;
     let nbCount = 0,
       nl = 0;
@@ -170,10 +189,10 @@ export function createClaimed(slices = SLICES) {
       const near = mark[c] === e + 1 && was !== to;
       if (near) shares.spread(c, was, to, inside);
       cells[c * 4] = to;
-      cells[c * 4 + 2] = 255;
+      cells[c * 4 + 2] = FULL;
       shares.whole(c);
       touch(c);
-      if (tick(near ? 8 : 1)) yield;
+      if (tick(near ? NEAR_EACH : 1)) yield;
     }
     for (let k = 0; k < nl; k++) {
       const c = list[k];
@@ -186,7 +205,7 @@ export function createClaimed(slices = SLICES) {
       const x = list[k],
         again = inside(x) || shares.edged(x);
       cells[x * 4 + 2] = again ? shares.count(x) : shares.kept(x);
-      if (tick(again ? 8 : 1)) yield;
+      if (tick(again ? NEAR_EACH : 1)) yield;
     }
 
     let head = 0,
@@ -210,7 +229,7 @@ export function createClaimed(slices = SLICES) {
     let layer = 0;
     while (head < tail) {
       const stop = tail,
-        steps = ++layer & 1 ? 4 : 8;
+        steps = ++layer & 1 ? ODD_RING_STEPS : EVEN_RING_STEPS;
       for (; head < stop; head++) {
         const n = around(queue[head]);
         for (let s = 0; s < steps; s++) {
@@ -240,9 +259,9 @@ export function createClaimed(slices = SLICES) {
     let t0 = Math.max(time, now);
     const far = Math.max(1, layer - 1);
     const span = owner
-      ? Math.min(3.2, 0.7 + far * 0.022)
-      : Math.min(2.8, 1.6 + far * 0.015);
-    if (!owner) t0 += 0.3;
+      ? Math.min(OWNED_LONGEST, OWNED_SHORTEST + far * OWNED_PER_RING)
+      : Math.min(DRAINED_LONGEST, DRAINED_SHORTEST + far * DRAINED_PER_RING);
+    if (!owner) t0 += DRAINED_LAG;
     for (let k = 0; k < nl; k++)
       if (mark[list[k]] === e + 2)
         reveal[list[k]] = Math.max(reveal[list[k]], t0);
@@ -275,9 +294,9 @@ export function createClaimed(slices = SLICES) {
     return n;
   }
 
-  const lo = new Array<number>(6),
-    hi = new Array<number>(6);
-  const ranges = Array.from({ length: 6 }, (): [number, number] => [0, 0]);
+  const lo = new Array<number>(FACES),
+    hi = new Array<number>(FACES);
+  const ranges = Array.from({ length: FACES }, (): [number, number] => [0, 0]);
   let left = 0;
   const spend = (slice: (most: number) => number) => {
     for (let n = SLICE; n === SLICE && left > 0; )
@@ -385,7 +404,7 @@ export function createClaimed(slices = SLICES) {
         spend(flush);
       }
       used = slices - left;
-      for (let f = 0; f < 6; f++) {
+      for (let f = 0; f < FACES; f++) {
         ranges[f][0] = whole ? f * TILE : hi[f] < 0 ? 0 : lo[f];
         ranges[f][1] = whole ? (f + 1) * TILE : hi[f] < 0 ? 0 : hi[f] + 1;
       }

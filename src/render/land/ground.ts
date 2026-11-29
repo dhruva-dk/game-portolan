@@ -19,6 +19,9 @@ import {
 } from '../tsl.ts';
 import { NODES } from './tuning.ts';
 
+const FACES = 6;
+const RGBA = 4;
+
 const TEXEL = ((Math.PI / 2) * R) / (NODES - 1);
 
 export interface Ground {
@@ -29,7 +32,7 @@ export interface Ground {
 }
 
 function layers(data: Uint16Array | Uint8Array, rgba: boolean) {
-  const t = new DataArrayTexture(data, NODES, NODES, 6);
+  const t = new DataArrayTexture(data, NODES, NODES, FACES);
   t.format = rgba ? RGBAFormat : RedFormat;
   t.type = rgba ? UnsignedByteType : HalfFloatType;
   t.wrapS = t.wrapT = ClampToEdgeWrapping;
@@ -39,8 +42,8 @@ function layers(data: Uint16Array | Uint8Array, rgba: boolean) {
 }
 
 export function createGround(seed: number, land: Land): Ground {
-  const heights = layers(new Uint16Array(6 * NODES * NODES), false);
-  const covers = layers(new Uint8Array(6 * NODES * NODES * 4), true);
+  const heights = layers(new Uint16Array(FACES * NODES * NODES), false);
+  const covers = layers(new Uint8Array(FACES * NODES * NODES * RGBA), true);
   const worker = new Worker(new URL('./bake.ts', import.meta.url), {
     type: 'module',
   });

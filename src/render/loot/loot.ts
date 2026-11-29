@@ -72,6 +72,37 @@ import {
   BEAMS,
 } from './tuning.ts';
 
+const XYZW = 4;
+const GLOW_AT = 4;
+const LIFE_AT = 8;
+const CASK_SIDES = 12;
+const BEAM_SIDES = 12;
+const RING_CORNERS = 6;
+const XYZ = 3;
+const GOLDEN = 0.618;
+const TURN = 6.283;
+const POP_GAIN = 0.6;
+const POP_FLOOR = 0.4;
+const GROWN = 3;
+const RIM_SOFT = 0.03;
+const HOOP_OUTER = 0.035;
+const HOOP_INNER = 0.015;
+const HOOP_LOW = 0.33;
+const HOOP_HIGH = 0.47;
+const COLUMN_FALL = 2.2;
+const BAND_FROM = 0.55;
+const BAND_TO = 0.8;
+const BAND_EDGE = 0.82;
+const BEAM_PULSE = 0.18;
+const BEAM_FLOOR = 0.35;
+const ID_AT = 3;
+const RED_AT = 4;
+const GREEN_AT = 5;
+const BLUE_AT = 6;
+const RANK_AT = 7;
+const BORN_AT = 8;
+const SIZE_AT = 9;
+
 function put(
   array: InstancedInterleavedBuffer['array'],
   i: number,
@@ -95,40 +126,47 @@ function instanced(
     if (shape.getAttribute(name))
       g.setAttribute(name, shape.getAttribute(name));
   }
-  g.setAttribute('lootAt', new InterleavedBufferAttribute(buffer, 4, 0));
-  g.setAttribute('lootGlow', new InterleavedBufferAttribute(buffer, 4, 4));
-  g.setAttribute('lootLife', new InterleavedBufferAttribute(buffer, 4, 8));
+  g.setAttribute('lootAt', new InterleavedBufferAttribute(buffer, XYZW, 0));
+  g.setAttribute(
+    'lootGlow',
+    new InterleavedBufferAttribute(buffer, XYZW, GLOW_AT)
+  );
+  g.setAttribute(
+    'lootLife',
+    new InterleavedBufferAttribute(buffer, XYZW, LIFE_AT)
+  );
   g.instanceCount = 0;
   return g;
 }
 
+const CASK_PROFILE = [
+  [0, -0.5],
+  [0.3, -0.5],
+  [0.38, -0.33],
+  [0.43, -0.17],
+  [0.46, 0],
+  [0.43, 0.17],
+  [0.38, 0.33],
+  [0.3, 0.5],
+  [0, 0.5],
+];
+
 const cask = () => {
-  const profile = [
-    [0, -0.5],
-    [0.3, -0.5],
-    [0.38, -0.33],
-    [0.43, -0.17],
-    [0.46, 0],
-    [0.43, 0.17],
-    [0.38, 0.33],
-    [0.3, 0.5],
-    [0, 0.5],
-  ];
   return new LatheGeometry(
-    profile.map(([r, y]) => new Vector2(r, y)),
-    12
+    CASK_PROFILE.map(([r, y]) => new Vector2(r, y)),
+    CASK_SIDES
   );
 };
 
 function beamAndRing(): BufferGeometry {
-  const c = new CylinderGeometry(HEAD, FOOT, 1, 12, 1, true)
+  const c = new CylinderGeometry(HEAD, FOOT, 1, BEAM_SIDES, 1, true)
     .translate(0, 0.5, 0)
     .toNonIndexed();
   const n = c.getAttribute('position').count;
-  const position = new Float32Array((n + 6) * 3),
-    normal = new Float32Array((n + 6) * 3);
-  const uv = new Float32Array((n + 6) * 2),
-    part = new Float32Array(n + 6);
+  const position = new Float32Array((n + RING_CORNERS) * XYZ),
+    normal = new Float32Array((n + RING_CORNERS) * XYZ);
+  const uv = new Float32Array((n + RING_CORNERS) * 2),
+    part = new Float32Array(n + RING_CORNERS);
   position.set(c.getAttribute('position').array);
   normal.set(c.getAttribute('normal').array);
   uv.set(c.getAttribute('uv').array);
@@ -140,13 +178,13 @@ function beamAndRing(): BufferGeometry {
     [1, 1],
     [-1, 1],
   ].forEach(([x, z], i) => {
-    position.set([x, 0, z], (n + i) * 3);
-    normal.set([0, 1, 0], (n + i) * 3);
+    position.set([x, 0, z], (n + i) * XYZ);
+    normal.set([0, 1, 0], (n + i) * XYZ);
     part[n + i] = 1;
   });
   const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(position, 3));
-  g.setAttribute('normal', new BufferAttribute(normal, 3));
+  g.setAttribute('position', new BufferAttribute(position, XYZ));
+  g.setAttribute('normal', new BufferAttribute(normal, XYZ));
   g.setAttribute('uv', new BufferAttribute(uv, 2));
   g.setAttribute('part', new BufferAttribute(part, 1));
   return g;
@@ -168,7 +206,7 @@ export function createLoot(light: Light) {
     life = attribute('lootLife', 'vec4');
   const up = normalize(at.xyz),
     id = at.w,
-    seed = id.mul(0.618).fract().mul(6.283);
+    seed = id.mul(GOLDEN).fract().mul(TURN);
   const { e1, e2 } = tangentFrame(up);
   const a = now.mul(SPIN).add(id);
   const ahead = e1.mul(cos(a)).add(e2.mul(sin(a))),
@@ -182,9 +220,9 @@ export function createLoot(light: Light) {
   const far = cameraPosition.sub(at.xyz).length();
   const grow = max(float(1), far.mul(pixel).mul(SHAPE_PIXELS / SHAPE_ACROSS))
     .mul(life.y)
-    .mul(pop.mul(0.6).add(0.4));
+    .mul(pop.mul(POP_GAIN).add(POP_FLOOR));
   const height = float(RIDE)
-    .mul(grow.min(3))
+    .mul(grow.min(GROWN))
     .add(sin(now.mul(BOB_RATE).add(id)).mul(BOB))
     .sub(float(1).sub(pop).mul(SINK));
   const center = at.xyz.add(up.mul(height));
@@ -209,8 +247,8 @@ export function createLoot(light: Light) {
       const nn = normalize(n),
         eye = normalize(cameraPosition.sub(p));
       const edge = smoothstep(
-        RIM - 0.03,
-        RIM + 0.03,
+        RIM - RIM_SOFT,
+        RIM + RIM_SOFT,
         float(1).sub(abs(dot(nn, eye)))
       );
       return mix(
@@ -225,9 +263,11 @@ export function createLoot(light: Light) {
   };
 
   const caskMesh = piece(instanced(cask(), casks), (p, n, l) => {
-    const hoop = smoothstep(0.035, 0.015, abs(abs(l.y).sub(0.33))).max(
-      smoothstep(0.035, 0.015, abs(abs(l.y).sub(0.47)))
-    );
+    const hoop = smoothstep(
+      HOOP_OUTER,
+      HOOP_INNER,
+      abs(abs(l.y).sub(HOOP_LOW))
+    ).max(smoothstep(HOOP_OUTER, HOOP_INNER, abs(abs(l.y).sub(HOOP_HIGH))));
     return light.toon(
       p,
       n,
@@ -283,7 +323,7 @@ export function createLoot(light: Light) {
   const near = varying(smoothstep(BEAM_NEAR[0], BEAM_NEAR[1], far));
   bm.colorNode = Fn(() => {
     const lit = light.level(base);
-    const column = pow(float(1).sub(v), 2.2)
+    const column = pow(float(1).sub(v), COLUMN_FALL)
       .mul(
         sin(v.mul(BEAM_RIPPLE.bands).sub(now.mul(BEAM_RIPPLE.rate)))
           .mul(BEAM_RIPPLE.depth)
@@ -292,11 +332,11 @@ export function createLoot(light: Light) {
       .mul(core.mul(core))
       .mul(near);
     const d = xz.length(),
-      band = smoothstep(0.55, 0.8, d).mul(smoothstep(1, 0.82, d));
+      band = smoothstep(BAND_FROM, BAND_TO, d).mul(smoothstep(1, BAND_EDGE, d));
     const isBeam = isRing.lessThanEqual(0.5);
     const brightness = select(
       isBeam,
-      column.mul(BEAM_EMIT).mul(r.mul(0.18).add(0.35)),
+      column.mul(BEAM_EMIT).mul(r.mul(BEAM_PULSE).add(BEAM_FLOOR)),
       band.mul(HALO_EMIT)
     );
     return select(isBeam, vec3(...GILDING.lit), tint)
@@ -335,13 +375,13 @@ export function createLoot(light: Light) {
       changed = put(array, o, l.at[0]) || changed;
       changed = put(array, o + 1, l.at[1]) || changed;
       changed = put(array, o + 2, l.at[2]) || changed;
-      changed = put(array, o + 3, l.id) || changed;
-      changed = put(array, o + 4, c[0]) || changed;
-      changed = put(array, o + 5, c[1]) || changed;
-      changed = put(array, o + 6, c[2]) || changed;
-      changed = put(array, o + 7, rankOf(l.heal) + 1) || changed;
-      changed = put(array, o + 8, l.born) || changed;
-      changed = put(array, o + 9, SIZE[l.heal]) || changed;
+      changed = put(array, o + ID_AT, l.id) || changed;
+      changed = put(array, o + RED_AT, c[0]) || changed;
+      changed = put(array, o + GREEN_AT, c[1]) || changed;
+      changed = put(array, o + BLUE_AT, c[2]) || changed;
+      changed = put(array, o + RANK_AT, rankOf(l.heal) + 1) || changed;
+      changed = put(array, o + BORN_AT, l.born) || changed;
+      changed = put(array, o + SIZE_AT, SIZE[l.heal]) || changed;
     }
     if (changed) {
       buffer.clearUpdateRanges();

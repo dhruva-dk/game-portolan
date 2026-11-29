@@ -58,8 +58,16 @@ import { clamp } from '../math/scalar.ts';
 import { loaded } from './load.ts';
 import type { Vec4Node } from './tsl.ts';
 
+const SHAFTS_HIGH = 0.6;
+const SHAFTS_RISE_FROM = 0.2;
+const SHAFTS_RISE_SPAN = 0.6;
+const AIR_FOV = 60;
+const VEIL_OPEN = 1e5;
+const SPACE_FOV = 40;
+
 const BLOOM = 0.22;
-const shaftsFor = (rise: number) => 0.6 * (1 - 0.5 * clamp((rise - 0.2) / 0.6));
+const shaftsFor = (rise: number) =>
+  SHAFTS_HIGH * (1 - 0.5 * clamp((rise - SHAFTS_RISE_FROM) / SHAFTS_RISE_SPAN));
 const SCALE = 1;
 const PLANES = { air: [0.5, 2000], space: [50, 4000] } as const;
 const AIR = 400;
@@ -168,7 +176,7 @@ export function createFrame(
     return { pipeline: p, shafts };
   };
 
-  const airCamera = new PerspectiveCamera(60, 1, ...PLANES.air);
+  const airCamera = new PerspectiveCamera(AIR_FOV, 1, ...PLANES.air);
   const airSeen = look(airCamera);
   const airPost = Fn(() => {
     const { color, depth, dir, meters } = airSeen.seen();
@@ -185,10 +193,13 @@ export function createFrame(
       dir,
       select(open, float(SKY_METERS * 2), meters)
     );
-    return vec4(sky.veil(hazed, dir, select(open, float(1e5), meters)), 1);
+    return vec4(
+      sky.veil(hazed, dir, select(open, float(VEIL_OPEN), meters)),
+      1
+    );
   })();
 
-  const spaceCamera = new PerspectiveCamera(40, 1, ...PLANES.space);
+  const spaceCamera = new PerspectiveCamera(SPACE_FOV, 1, ...PLANES.space);
   const spaceSeen = look(spaceCamera);
   const spacePost = Fn(() => {
     const { color, depth, dir, meters } = spaceSeen.seen();

@@ -42,6 +42,13 @@ import {
 import type { Tables } from './tables.ts';
 import { W, H, EVERY, LEVELS, ROUGH, RW, RH, SAMPLES } from './tuning.ts';
 
+const FINEST_BIT = 1e-9;
+const NEAR_POLE = 0.999;
+const WORKGROUP = 64;
+const CLOUD_STEPS = 24;
+const REDUCE = 4;
+const REDUCED_TAPS = 16;
+
 const roughnessAt = (k: number) => 1 - Math.sqrt(1 - k / LEVELS);
 const level = (roughness: FloatNode): FloatNode => {
   const r = float(roughness).clamp();
@@ -76,7 +83,8 @@ function sharp(
   for (let i = 0; i < SAMPLES; i++) {
     let bits = i,
       inverse = 0;
-    for (let b = 0.5; b > 1e-9; b /= 2, bits >>= 1) inverse += (bits & 1) * b;
+    for (let b = 0.5; b > FINEST_BIT; b /= 2, bits >>= 1)
+      inverse += (bits & 1) * b;
     const u = i / SAMPLES,
       q = 1 / (1 - u + a2 * u),
       nl = (1 - u - a2 * u) * q;
@@ -95,7 +103,10 @@ function sharp(
       y = instanceIndex.div(w);
     const n = texelDirection(x, y, w, h).toVar();
     const t = normalize(
-      cross(select(abs(n.y).lessThan(0.999), vec3(0, 1, 0), vec3(1, 0, 0)), n)
+      cross(
+        select(abs(n.y).lessThan(NEAR_POLE), vec3(0, 1, 0), vec3(1, 0, 0)),
+        n
+      )
     ).toVar();
     const b = cross(n, t).toVar();
     const sum = vec3(0).toVar();
@@ -111,7 +122,7 @@ function sharp(
       uvec2(x, y),
       vec4(sum.div(total), 1)
     );
-  })().compute(w * h, [64]);
+  })().compute(w * h, [WORKGROUP]);
 }
 
 function rough(
@@ -144,7 +155,7 @@ function rough(
       uvec2(x, y),
       vec4(sum.div(total), 1)
     );
-  })().compute(w * h, [64]);
+  })().compute(w * h, [WORKGROUP]);
 }
 
 export function createReflection(
@@ -168,31 +179,31 @@ export function createReflection(
         y = instanceIndex.div(W);
       const d = texelDirection(x, y, W, H);
       const air = skyRadiance(d, sunDirection);
-      const clouds = cloudy ? cloudsAlong(d, 24) : null;
+      const clouds = cloudy ? cloudsAlong(d, CLOUD_STEPS) : null;
       const sky = vec4(
         clouds ? air.mul(clouds.a).add(clouds.rgb) : air,
         1
       ).toVar();
       textureStore(panorama, uvec2(x, y), sky);
       textureStore(storageTexture(reflection).setMipLevel(0), uvec2(x, y), sky);
-    })().compute(W * H, [64]);
+    })().compute(W * H, [WORKGROUP]);
 
   const reduce = Fn(() => {
     const x = instanceIndex.mod(RW),
       y = instanceIndex.div(RW);
     const sum = vec3(0).toVar();
-    loop('row', 4, (i) =>
-      loop('column', 4, (j) => {
+    loop('row', REDUCE, (i) =>
+      loop('column', REDUCE, (j) => {
         sum.addAssign(
           textureLoad(
             panorama,
-            uvec2(x.mul(4).add(uint(j)), y.mul(4).add(uint(i)))
+            uvec2(x.mul(REDUCE).add(uint(j)), y.mul(REDUCE).add(uint(i)))
           ).rgb
         );
       })
     );
-    textureStore(reduced, uvec2(x, y), vec4(sum.div(16), 1));
-  })().compute(RW * RH, [64]);
+    textureStore(reduced, uvec2(x, y), vec4(sum.div(REDUCED_TAPS), 1));
+  })().compute(RW * RH, [WORKGROUP]);
 
   const filter = (n: number) =>
     n < ROUGH ? sharp(n, panorama, reflection) : rough(n, reduced, reflection);

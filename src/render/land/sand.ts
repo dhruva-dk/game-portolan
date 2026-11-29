@@ -20,6 +20,11 @@ import { createStrewn } from './strewn.ts';
 import { cut, type FloatNode, type Vec3Node } from '../tsl.ts';
 import { GRASS, BARE, STRATA, STRATUM_SHARE } from './tuning.ts';
 
+const MOTTLE_RUBBLE = 0.3;
+const WEED_SPREAD = 0.3;
+const LOAM_SPREAD = 0.25;
+const DUNE_RAGGED = 6;
+
 const {
   shore: SHORE,
   beach: BEACH,
@@ -49,8 +54,11 @@ export function createSand(
       lit = mix(lit, vec3(...t.lit), share);
       shadow = mix(shadow, vec3(...t.shadow), share);
     };
-    lay(SEABED_STONE, cut(cover.y.add(mottle.mul(0.3)), RUBBLE));
-    lay(SEABED_WEED, cut(cover.x.add(cover.w.sub(0.5).mul(0.3)), GRASS));
+    lay(SEABED_STONE, cut(cover.y.add(mottle.mul(MOTTLE_RUBBLE)), RUBBLE));
+    lay(
+      SEABED_WEED,
+      cut(cover.x.add(cover.w.sub(0.5).mul(WEED_SPREAD)), GRASS)
+    );
     const strewed = strewn(p, height, cover);
     lay(SEABED_STONE, strewed.x);
     lay(SEABED_WEED, strewed.y);
@@ -59,11 +67,15 @@ export function createSand(
     lay(SAND_DRY, cut(level, DRY));
     lay(
       SAND_LOAM,
-      cut(cover.x.add(cover.w.sub(0.5).mul(0.25)), LOAM_AT).mul(cut(level, DRY))
+      cut(cover.x.add(cover.w.sub(0.5).mul(LOAM_SPREAD)), LOAM_AT).mul(
+        cut(level, DRY)
+      )
     );
-    lay(SAND_DUNE, cut(level.add(mottle.mul(RAGGED * 6)), dune));
+    lay(SAND_DUNE, cut(level.add(mottle.mul(RAGGED * DUNE_RAGGED)), dune));
     const cliff = cut(float(1).sub(dot(n, view.up(p))), 1 - BARE);
-    const tops = cut(cover.y.add(mottle.mul(0.3)), RUBBLE).mul(cut(level, DRY));
+    const tops = cut(cover.y.add(mottle.mul(MOTTLE_RUBBLE)), RUBBLE).mul(
+      cut(level, DRY)
+    );
     const bare = max(cliff, tops).mul(cut(height, SHORE));
     lay(ROCK, bare);
     lay(STRATUM, bare.mul(cut(fract(level.div(STRATA)), 1 - STRATUM_SHARE)));

@@ -67,6 +67,31 @@ import {
   UNDERLIT,
 } from './tuning.ts';
 
+const BACK_SCATTER = 0.3;
+const FORWARD_SCATTER = 0.8;
+const FORWARD_SHARE = 0.7;
+const COVER_STEPS = 10;
+const LAST_COVER = 9;
+const LAYER_FROM = 0.6;
+const SHIFT_PEAK = 4;
+const FIRST_THRESHOLD = 0.4;
+const DOME_CURVE = 0.75;
+const FIRST_OCTAVE = 0.625;
+const SECOND_OCTAVE = 0.25;
+const THIRD_OCTAVE = 0.125;
+const DETAIL_FLIP = 4;
+const FIRST_STEP_SHARE = 0.01;
+const FEWEST_STEPS = 8;
+const BELOW_HORIZON = 0.002;
+const THINNEST = 0.001;
+const SCATTER_OCTAVES = 4;
+const OCTAVE_FALL = 0.6;
+const POWDER_SIGMA = 0.08;
+const POWDER_SUN = 0.25;
+const OPAQUE = 0.01;
+const LEAST_WEIGHT = 1e-4;
+const FADE_FROM = 0.8;
+
 const fall = (a: number, b: number, x: FloatNode): FloatNode =>
   float(1).sub(smoothstep(a, b, x));
 
@@ -76,7 +101,11 @@ export const SIGMA = 60;
 export const DIFFUSION = 0.75 * (1 - 0.85);
 
 const phase = (c: FloatNode, k: number): FloatNode =>
-  mix(henyeyGreenstein(c, -0.3 * k), henyeyGreenstein(c, 0.8 * k), 0.7);
+  mix(
+    henyeyGreenstein(c, -BACK_SCATTER * k),
+    henyeyGreenstein(c, FORWARD_SCATTER * k),
+    FORWARD_SHARE
+  );
 
 export interface CloudField {
   inputs: {
@@ -98,13 +127,13 @@ export interface CloudField {
 }
 
 function cloudThreshold(k: number): { threshold: number; fieldShift: number } {
-  const x = scalar.clamp(1 - k) * 10;
-  const i = Math.min(Math.floor(x), 9);
+  const x = scalar.clamp(1 - k) * COVER_STEPS;
+  const i = Math.min(Math.floor(x), LAST_COVER);
   const D = POTENTIAL_DECILES;
-  const layer = LAYER * scalar.smoothstep(0.6, 1, k);
+  const layer = LAYER * scalar.smoothstep(LAYER_FROM, 1, k);
   return {
     threshold: D[i] + (x - i) * (D[i + 1] - D[i]) - layer,
-    fieldShift: FIELD_SHIFT * 4 * k * (1 - k),
+    fieldShift: FIELD_SHIFT * SHIFT_PEAK * k * (1 - k),
   };
 }
 
@@ -113,7 +142,7 @@ export function createCloudField(
   noise: CloudNoise
 ): CloudField {
   const { haze, skyAmbientUp, skyRadiance, sunTransmittance } = tables;
-  const threshold = uniform(0.4);
+  const threshold = uniform(FIRST_THRESHOLD);
   const fieldShift = uniform(0);
   const coverage = {
     set(k: number) {
@@ -144,7 +173,7 @@ export function createCloudField(
     const shift = w.g.sub(0.5).mul(fieldShift).sub(threshold);
     const inside = w.r.add(shift).mul(MASS);
     const z = h.mul(TOP - BASE);
-    const top = min(pow(max(inside, 0), 0.75).mul(DOME), TOP - BASE);
+    const top = min(pow(max(inside, 0), DOME_CURVE).mul(DOME), TOP - BASE);
     const bottom = min(fall(0, MARGIN, inside).mul(LIFT), top.mul(0.5));
     const reach = clamp(
       min(min(top.sub(z), z.sub(bottom).mul(2)), inside).div(BILLOW),
@@ -154,7 +183,10 @@ export function createCloudField(
     const dense = float(0).toVar();
     If(reach.greaterThan(0), () => {
       const n = texture3D(noise.shape, p.div(SHAPE_SCALE)).level(float(0));
-      const floorNoise = n.g.mul(0.625).add(n.b.mul(0.25)).add(n.a.mul(0.125));
+      const floorNoise = n.g
+        .mul(FIRST_OCTAVE)
+        .add(n.b.mul(SECOND_OCTAVE))
+        .add(n.a.mul(THIRD_OCTAVE));
       const billows = ramp(n.r, floorNoise.sub(1), 1);
       dense.assign(
         ramp(billows, float(1).sub(reach), 1).mul(
@@ -168,8 +200,11 @@ export function createCloudField(
   const erode = (dense: FloatNode, q: Vec3Node, h: FloatNode): FloatNode => {
     const { p } = locate(q);
     const d = texture3D(noise.detail, p.div(DETAIL_SCALE)).level(float(0));
-    const df = d.r.mul(0.625).add(d.g.mul(0.25)).add(d.b.mul(0.125));
-    const e = mix(df, float(1).sub(df), clamp(h.mul(4), 0, 1));
+    const df = d.r
+      .mul(FIRST_OCTAVE)
+      .add(d.g.mul(SECOND_OCTAVE))
+      .add(d.b.mul(THIRD_OCTAVE));
+    const e = mix(df, float(1).sub(df), clamp(h.mul(DETAIL_FLIP), 0, 1));
     return ramp(dense, e.mul(EROSION), 1);
   };
 
@@ -197,7 +232,7 @@ export function createCloudField(
   const airTransmittance = (d: Vec3Node, dist: FloatNode): Vec3Node => {
     const z = max(
       eye.y.add(d.y.mul(dist)).add(dist.mul(dist).div(2 * BOTTOM)),
-      0.01
+      FIRST_STEP_SHARE
     );
     const mean = (H: number) =>
       float(H)
@@ -222,7 +257,7 @@ export function createCloudField(
       far = min(toAltitude(d, TOP), MAX_DISTANCE).toVar();
     const span = max(far.sub(near), 0);
     const steps = int(
-      clamp(ceil(span.div(CLOUD_FIELD_STEP)), 8, maxSteps)
+      clamp(ceil(span.div(CLOUD_FIELD_STEP)), FEWEST_STEPS, maxSteps)
     ).toVar();
     const dt = span.div(float(steps)).toVar();
     const cosSun = dot(d, sunDir);
@@ -237,19 +272,19 @@ export function createCloudField(
       .mul(vec3(...CLOUD.shadow))
       .mul(UNDERLIT)
       .toVar();
-    If(d.y.greaterThan(-0.002).and(near.lessThan(MAX_DISTANCE)), () => {
+    If(d.y.greaterThan(-BELOW_HORIZON).and(near.lessThan(MAX_DISTANCE)), () => {
       loop('cs', steps, (i) => {
         const t = near.add(float(i).add(jitter).mul(dt));
         const q = d.mul(t);
         const c = coarse(q);
-        If(c.dense.greaterThan(0.001), () => {
+        If(c.dense.greaterThan(THINNEST), () => {
           const rho = c.dense.toVar();
           if (detail)
             If(t.lessThan(DETAIL_DISTANCE), () => {
               rho.assign(erode(c.dense, q, c.h));
             });
           rho.assign(clamp(rho.div(FULL), 0, 1));
-          If(rho.greaterThan(0.001), () => {
+          If(rho.greaterThan(THINNEST), () => {
             const q1 = q.add(sunDir.mul(TAPS[0]));
             const c1 = coarse(q1);
             const first = c1.dense.toVar();
@@ -270,13 +305,15 @@ export function createCloudField(
               );
             }
             let ms: FloatNode = float(0);
-            for (let k = 1; k < 4; k++) {
-              const a = 0.6 ** k;
+            for (let k = 1; k < SCATTER_OCTAVES; k++) {
+              const a = OCTAVE_FALL ** k;
               ms = ms.add(exp(tau.mul(-a)).mul(phase(cosSun, a)).mul(a));
             }
             ms = max(ms, float(1 / Math.PI).div(tau.mul(DIFFUSION).add(1)));
             const powder = float(1).sub(
-              exp(rho.mul(-SIGMA * 0.08)).mul(float(0.25).sub(cosSun.mul(0.25)))
+              exp(rho.mul(-SIGMA * POWDER_SIGMA)).mul(
+                float(POWDER_SUN).sub(cosSun.mul(POWDER_SUN))
+              )
             );
             const radius = length(vec3(q.x, q.y.add(eye.y).add(BOTTOM), q.z));
             const sunLight = sunTransmittance(
@@ -309,7 +346,7 @@ export function createCloudField(
             distSum.addAssign(t.mul(absorbed));
             weightSum.addAssign(absorbed);
             T.mulAssign(stepT);
-            If(T.lessThan(0.01), () => {
+            If(T.lessThan(OPAQUE), () => {
               L.divAssign(float(1).sub(T));
               T.assign(0);
               Break();
@@ -320,8 +357,8 @@ export function createCloudField(
     });
     distance.assign(
       select(
-        weightSum.greaterThan(1e-4),
-        distSum.div(max(weightSum, 1e-4)),
+        weightSum.greaterThan(LEAST_WEIGHT),
+        distSum.div(max(weightSum, LEAST_WEIGHT)),
         float(MAX_DISTANCE)
       )
     );
@@ -330,7 +367,7 @@ export function createCloudField(
     const seen = L.mul(Tair).add(
       glow.mul(float(1).sub(T)).mul(float(1).sub(Tair))
     );
-    const fade = fall(MAX_DISTANCE * 0.8, MAX_DISTANCE, distance);
+    const fade = fall(MAX_DISTANCE * FADE_FROM, MAX_DISTANCE, distance);
     return vec4(seen.mul(fade), mix(float(1), T, fade));
   };
 

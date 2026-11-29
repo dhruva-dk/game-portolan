@@ -104,6 +104,65 @@ import {
   CHURN_FOAM,
 } from './tuning.ts';
 
+const XYZW = 4;
+const QUAD_INDEXES = 6;
+const CHURN_PATCH = 5;
+const CHURN_PATCH_DEPTH = 0.3;
+const CHURN_TAIL = 3;
+const CHURN_ROUGH = 0.2;
+const CHURN_WORN_FROM = 0.45;
+const CHURN_WORN_TO = 0.1;
+const CHURN_EDGE_PATCH = 3;
+const CHURN_EDGE_RATE = 1.5;
+const CHURN_FINE_RATE = 4.5;
+const CHURN_FINE_DEPTH = 1.5;
+const TONGUE_EDGE = 0.25;
+const SPREAD_FLOOR = 0.82;
+const SPREAD_ALONG = 0.57;
+const GROUP_LENGTH = 14;
+const GROUP_SLICE = 0.3;
+const GROUP_DEPTH = 0.35;
+const GROUP_FLOOR = 0.8;
+const WAVE_SPREAD = 0.06;
+const BOW_LEVEL = 0.9;
+const STREAK_LEAST = 0.6;
+const STREAK_ROUGH = 0.2;
+const STREAK_GONE_FROM = 0.55;
+const STREAK_GONE_TO = 0.15;
+const STREAK_PATCH = 4;
+const STREAK_PATCH_RATE = 2.5;
+const STREAK_PATCH_SHARE = 0.7;
+const STREAK_FINE = 1.5;
+const STREAK_FINE_RATE = 3.5;
+const STREAK_FINE_SHARE = 0.3;
+const STREAK_FADE = 1.2;
+const PATCH_CORNERS = 4;
+const LAST_CORNER = 3;
+const FORE_FROM = 0.35;
+const FORE_TO = 0.95;
+const SCALLOP_PHASE = 1.7;
+const LAP_REACH = 1.4;
+const LAP_EDGE = 0.8;
+const BOIL_BACK = 1.5;
+const BOIL_LENGTH = 2.5;
+const BOIL_WIDTH = 1.8;
+const BOIL_FORE = 0.9;
+const BOIL_LEAST = 0.35;
+const RISE_WIDTH = 1.8;
+const RING_GAIN = 0.7;
+const XYZ = 3;
+const POSE_WORDS = 12;
+const BYTE = 255;
+const PIVOTED = 1.5;
+const FADE_FROM = 0.8;
+const ROUGH_FROM = 4;
+const ROUGH_SPAN = 0.75;
+const SAILED_WRAP = 4096;
+const FAR_REACH = 1.5;
+const FAR_WAKES = 3;
+const SAME_SPOT = 0.05;
+const CORNERS = 3;
+
 const LENGTH = WATERLINE.stem - WATERLINE.stern;
 
 const vertices = WAKE.most + 1;
@@ -160,12 +219,12 @@ export function createWake(view: View, sky: Sky, capacity: number) {
 
   const trailGeometry = new BufferGeometry();
   const trailAt = dynamic(capacity * vertices * 2, 2),
-    trailMark = dynamic(capacity * vertices * 2, 4);
+    trailMark = dynamic(capacity * vertices * 2, XYZW);
   const trailLaid = dynamic(capacity * vertices * 2, 1);
   trailGeometry.setAttribute('at', trailAt.attribute);
   trailGeometry.setAttribute('mark', trailMark.attribute);
   trailGeometry.setAttribute('laid', trailLaid.attribute);
-  const trailIndex = new Uint16Array(capacity * (vertices - 1) * 6);
+  const trailIndex = new Uint16Array(capacity * (vertices - 1) * QUAD_INDEXES);
   const trailIndexAttribute = new BufferAttribute(trailIndex, 1).setUsage(
     DynamicDrawUsage
   );
@@ -188,26 +247,26 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const spread = age
           .mul(SPREAD)
           .add(CHURN)
-          .mul(patchy(5, 0.5).mul(0.3).add(1));
+          .mul(patchy(CHURN_PATCH, 0.5).mul(CHURN_PATCH_DEPTH).add(1));
         const churned = exp(sq(across.div(spread)).negate())
-          .mul(smoothstep(LENGTH - 1, LENGTH + 3, run))
+          .mul(smoothstep(LENGTH - 1, LENGTH + CHURN_TAIL, run))
           .mul(pace);
-        const worn = age.div(CHURN_FOAM.worn).add(rough.mul(0.2));
+        const worn = age.div(CHURN_FOAM.worn).add(rough.mul(CHURN_ROUGH));
         const churnLeft = smoothstep(
-          worn.sub(0.45),
-          worn.sub(0.1),
-          patchy(3, 1.5)
+          worn.sub(CHURN_WORN_FROM),
+          worn.sub(CHURN_WORN_TO),
+          patchy(CHURN_EDGE_PATCH, CHURN_EDGE_RATE)
         );
         const tongue = cos(
           laid
             .add(abs(across).mul(TONGUE_SLANT))
-            .add(patchy(2, 4.5).mul(1.5))
+            .add(patchy(2, CHURN_FINE_RATE).mul(CHURN_FINE_DEPTH))
             .mul((2 * Math.PI) / TONGUE)
         );
         const tongues = mix(
           float(TONGUE_LANE),
           float(TONGUE_CREST),
-          smoothstep(-0.25, 0.25, tongue)
+          smoothstep(-TONGUE_EDGE, TONGUE_EDGE, tongue)
         );
         const foam = churned
           .mul(
@@ -235,8 +294,8 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const slant = (along: FloatNode): FloatNode =>
           cos(
             off
-              .mul(0.82)
-              .add(along.mul(0.57))
+              .mul(SPREAD_FLOOR)
+              .add(along.mul(SPREAD_ALONG))
               .mul(2 * Math.PI)
               .div(wavelength)
           );
@@ -245,15 +304,15 @@ export function createWake(view: View, sky: Sky, capacity: number) {
             off.div(width.mul(select(off.greaterThan(0), float(1), float(2))))
           ).negate()
         );
-        const groups = mx_noise_float(vec2(run.div(14), 0.3))
-          .mul(0.35)
-          .add(0.8);
+        const groups = mx_noise_float(vec2(run.div(GROUP_LENGTH), GROUP_SLICE))
+          .mul(GROUP_DEPTH)
+          .add(GROUP_FLOOR);
         const height = band
           .mul(slant(run))
           .mul(groups)
           .mul(life)
           .mul(ARM)
-          .div(v.mul(age).mul(0.06).add(1).sqrt());
+          .div(v.mul(age).mul(WAVE_SPREAD).add(1).sqrt());
         const feathers = smoothstep(FEATHER[0], FEATHER[1], slant(laid));
         const rim = exp(sq(off.div(BOW_FOAM * RIM_SHARE)).negate());
         const curls = exp(sq(off.div(BOW_FOAM * CURL_REACH)).negate())
@@ -262,18 +321,20 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         foam.addAssign(
           max(rim, curls.mul(CURL))
             .mul(pace)
-            .mul(exp(age.div(-BOW_LIFE)).mul(0.9))
+            .mul(exp(age.div(-BOW_LIFE)).mul(BOW_LEVEL))
             .mul(trailing)
         );
-        const streak = min(width.mul(0.5).add(0.6), STREAK_WIDEST),
-          gone = age.div(calm.mul(ARM_LIFE)).add(rough.mul(0.2));
+        const streak = min(width.mul(0.5).add(STREAK_LEAST), STREAK_WIDEST),
+          gone = age.div(calm.mul(ARM_LIFE)).add(rough.mul(STREAK_ROUGH));
         const left = smoothstep(
-          gone.sub(0.55),
-          gone.sub(0.15),
-          patchy(4, 2.5).mul(0.7).add(patchy(1.5, 3.5).mul(0.3))
+          gone.sub(STREAK_GONE_FROM),
+          gone.sub(STREAK_GONE_TO),
+          patchy(STREAK_PATCH, STREAK_PATCH_RATE)
+            .mul(STREAK_PATCH_SHARE)
+            .add(patchy(STREAK_FINE, STREAK_FINE_RATE).mul(STREAK_FINE_SHARE))
         );
         const streaks = exp(sq(off.div(streak)).negate()).mul(
-          float(1.2).div(streak).sqrt()
+          float(STREAK_FADE).div(streak).sqrt()
         );
         foam.addAssign(
           streaks.mul(life).mul(feathers).mul(left).mul(STREAK).mul(trailing)
@@ -284,15 +345,15 @@ export function createWake(view: View, sky: Sky, capacity: number) {
   );
 
   const patchGeometry = new BufferGeometry();
-  const patchAt = dynamic(capacity * 4, 2),
-    patchMark = dynamic(capacity * 4, 4);
+  const patchAt = dynamic(capacity * PATCH_CORNERS, 2),
+    patchMark = dynamic(capacity * PATCH_CORNERS, XYZW);
   patchGeometry.setAttribute('at', patchAt.attribute);
   patchGeometry.setAttribute('mark', patchMark.attribute);
-  const patchIndex = new Uint16Array(capacity * 6);
+  const patchIndex = new Uint16Array(capacity * QUAD_INDEXES);
   for (let i = 0; i < capacity; i++)
     patchIndex.set(
-      [0, 1, 2, 0, 2, 3].map((k) => k + 4 * i),
-      i * 6
+      [0, 1, 2, 0, 2, LAST_CORNER].map((k) => k + PATCH_CORNERS * i),
+      i * QUAD_INDEXES
     );
   patchGeometry.setIndex(new BufferAttribute(patchIndex, 1));
   const patches = new Mesh(
@@ -306,36 +367,40 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           pace = m.z;
         const d = outside(across, ahead);
         const fore = smoothstep(
-          0.35,
-          0.95,
+          FORE_FROM,
+          FORE_TO,
           ahead.sub(WATERLINE.stern).div(LENGTH)
         );
-        const scallop = sin(ahead.mul(LAP_WAVE).add(step(0, across).mul(1.7)))
+        const scallop = sin(
+          ahead.mul(LAP_WAVE).add(step(0, across).mul(SCALLOP_PHASE))
+        )
           .mul(LAP_SCALLOP)
           .add(1 - LAP_SCALLOP);
         const ring = exp(
           sq(
-            max(d, 0).div(pace.mul(fore).mul(1.4).add(scallop.mul(LAPPING_OUT)))
+            max(d, 0).div(
+              pace.mul(fore).mul(LAP_REACH).add(scallop.mul(LAPPING_OUT))
+            )
           ).negate()
-        ).mul(smoothstep(-0.8, 0, d));
+        ).mul(smoothstep(-LAP_EDGE, 0, d));
         const back = float(WATERLINE.stern).sub(ahead);
-        const boil = exp(sq(back.sub(1.5).div(2.5)).negate())
-          .mul(exp(sq(across.div(1.8)).negate()))
+        const boil = exp(sq(back.sub(BOIL_BACK).div(BOIL_LENGTH)).negate())
+          .mul(exp(sq(across.div(BOIL_WIDTH)).negate()))
           .mul(pace);
         const foam = ring
-          .mul(pace.mul(fore.mul(0.9).add(0.35)).add(LAPPING))
+          .mul(pace.mul(fore.mul(BOIL_FORE).add(BOIL_LEAST)).add(LAPPING))
           .add(boil.mul(0.5));
-        const height = exp(sq(max(d, 0).div(1.8)).negate())
+        const height = exp(sq(max(d, 0).div(RISE_WIDTH)).negate())
           .mul(fore.mul(fore))
           .mul(pace.mul(pace))
           .mul(BOW);
         const stirred = exp(sq(max(d, 0).div(AIR_OUT)).negate())
-          .mul(smoothstep(-0.8, 0, d))
+          .mul(smoothstep(-LAP_EDGE, 0, d))
           .mul(LAPPING_AIR);
         return vec4(
           foam,
           height,
-          max(ring.mul(pace).mul(0.7).add(boil), stirred),
+          max(ring.mul(pace).mul(RING_GAIN).add(boil), stirred),
           0
         );
       })()
@@ -361,25 +426,26 @@ export function createWake(view: View, sky: Sky, capacity: number) {
     const index: number[] = [];
     let base = 0;
     for (const { p, dark: d } of parts) {
-      position.set(p.position, base * 3);
-      part.set(p.part, base * 4);
+      position.set(p.position, base * XYZ);
+      part.set(p.part, base * XYZW);
       dark.fill(d, base, base + p.vertices);
       p.index.forEach((i) => index.push(i + base));
       base += p.vertices;
     }
-    shadowGeometry.setAttribute('position', new BufferAttribute(position, 3));
-    shadowGeometry.setAttribute('part', new BufferAttribute(part, 4, true));
+    shadowGeometry.setAttribute('position', new BufferAttribute(position, XYZ));
+    shadowGeometry.setAttribute('part', new BufferAttribute(part, XYZW, true));
     shadowGeometry.setAttribute('dark', new BufferAttribute(dark, 1));
     shadowGeometry.setIndex(index);
   }
-  const shadowPoses = new Float32Array(capacity * 12);
-  const poses = new InstancedInterleavedBuffer(shadowPoses, 12).setUsage(
-    DynamicDrawUsage
-  );
+  const shadowPoses = new Float32Array(capacity * POSE_WORDS);
+  const poses = new InstancedInterleavedBuffer(
+    shadowPoses,
+    POSE_WORDS
+  ).setUsage(DynamicDrawUsage);
   ['shadowAt', 'shadowFwd', 'shadowUp'].forEach((name, i) => {
     shadowGeometry.setAttribute(
       name,
-      new InterleavedBufferAttribute(poses, 4, i * 4)
+      new InterleavedBufferAttribute(poses, XYZW, i * XYZW)
     );
   });
   shadowGeometry.instanceCount = 0;
@@ -389,12 +455,12 @@ export function createWake(view: View, sky: Sky, capacity: number) {
       up = attribute('shadowUp', 'vec4').xyz;
     const local = attribute('position', 'vec3'),
       part = attribute('part', 'vec4');
-    const pivot = part.y.mul(255).round();
+    const pivot = part.y.mul(BYTE).round();
     const angle = at.w
       .mul(part.z)
       .mul(select(pivot.greaterThan(0.5), float(1), float(0)));
     const pz = select(
-      pivot.greaterThan(1.5),
+      pivot.greaterThan(PIVOTED),
       float(PIVOT_Z[2]),
       float(PIVOT_Z[1])
     );
@@ -432,9 +498,11 @@ export function createWake(view: View, sky: Sky, capacity: number) {
     const c = view.onEye(p);
     return {
       uv: vec2(c.q.x.div(2 * REACH).add(0.5), c.q.y.div(-2 * REACH).add(0.5)),
-      fade: smoothstep(REACH, REACH * 0.8, max(abs(c.q.x), abs(c.q.y))).mul(
-        live
-      ),
+      fade: smoothstep(
+        REACH,
+        REACH * FADE_FROM,
+        max(abs(c.q.x), abs(c.q.y))
+      ).mul(live),
       e1: c.e1,
       e2: c.e2,
     };
@@ -502,7 +570,9 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         now = env.clock;
       chart.at = eye.frame.up;
       chart.axis = eye.frame.east;
-      rough.value = clamp((env.windSpeed - ROUGHEST / 4) / (ROUGHEST * 0.75));
+      rough.value = clamp(
+        (env.windSpeed - ROUGHEST / ROUGH_FROM) / (ROUGHEST * ROUGH_SPAN)
+      );
       let vertex = 0,
         triangle = 0,
         near = 0;
@@ -522,10 +592,15 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           wake = (wakes[i] ??= []),
           on = lay(wake, spare, stem, now, speed);
         sailed[i] =
-          on && last ? (sailed[i] + sphere.distance(last, stem)) % 4096 : 0;
+          on && last
+            ? (sailed[i] + sphere.distance(last, stem)) % SAILED_WRAP
+            : 0;
         if (last) sphere.put(last, stem[0], stem[1], stem[2]);
         else stems[i] = [stem[0], stem[1], stem[2]];
-        if (sphere.distance(stem, eye.frame.up) > REACH * 1.5 + WAKE.most * 3)
+        if (
+          sphere.distance(stem, eye.frame.up) >
+          REACH * FAR_REACH + WAKE.most * FAR_WAKES
+        )
           continue;
         head.at = stem;
         head.time = now;
@@ -533,18 +608,18 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         route.kept = wakes[i];
         route.skip =
           route.kept.length > 0 &&
-          sphere.distance(route.kept[0].at, stem) <= 0.05
+          sphere.distance(route.kept[0].at, stem) <= SAME_SPOT
             ? 1
             : 0;
         const took = ribbon(chart, route, now, sailed[i], vertex);
         for (let k = 0; k + 1 < took / 2; k++) {
           const a = vertex + 2 * k,
-            t = triangle * 3;
+            t = triangle * CORNERS;
           ((trailIndex[t] = a),
             (trailIndex[t + 1] = a + 1),
             (trailIndex[t + 2] = a + 2));
           ((trailIndex[t + 3] = a + 1),
-            (trailIndex[t + 4] = a + 3),
+            (trailIndex[t + 4] = a + LAST_CORNER),
             (trailIndex[t + 5] = a + 2));
           triangle += 2;
         }
@@ -554,7 +629,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const px = up[1] * fwd[2] - up[2] * fwd[1],
           py = up[2] * fwd[0] - up[0] * fwd[2],
           pz = up[0] * fwd[1] - up[1] * fwd[0];
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < PATCH_CORNERS; k++) {
           const x = k === 1 || k === 2 ? wide : -wide,
             z =
               k < 2
@@ -567,7 +642,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
             pos[2] + pz * x + fwd[2] * z,
             onChart
           );
-          const corner = near * 4 + k;
+          const corner = near * PATCH_CORNERS + k;
           patch[corner * 2] = onChart[0];
           patch[corner * 2 + 1] = onChart[1];
           patchM[corner * 4] = x;
@@ -575,7 +650,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           patchM[corner * 4 + 2] = pace;
           patchM[corner * 4 + 3] = 0;
         }
-        const o = near * 12;
+        const o = near * POSE_WORDS;
         ((shadowPoses[o] = pos[0]),
           (shadowPoses[o + 1] = pos[1]),
           (shadowPoses[o + 2] = pos[2]),
@@ -590,17 +665,17 @@ export function createWake(view: View, sky: Sky, capacity: number) {
           (shadowPoses[o + 11] = 0));
         near++;
       }
-      trailGeometry.setDrawRange(0, triangle * 3);
+      trailGeometry.setDrawRange(0, triangle * CORNERS);
       trails.count = triangle > 0 ? 1 : 0;
-      patchGeometry.setDrawRange(0, near * 6);
+      patchGeometry.setDrawRange(0, near * QUAD_INDEXES);
       patches.count = near > 0 ? 1 : 0;
       shadowGeometry.instanceCount = near;
       sent(trailAt.attribute, vertex);
       sent(trailMark.attribute, vertex);
       sent(trailLaid.attribute, vertex);
-      sent(trailIndexAttribute, triangle * 3);
-      sent(patchAt.attribute, near * 4);
-      sent(patchMark.attribute, near * 4);
+      sent(trailIndexAttribute, triangle * CORNERS);
+      sent(patchAt.attribute, near * PATCH_CORNERS);
+      sent(patchMark.attribute, near * PATCH_CORNERS);
       sent(poses, near);
       live.value = near > 0 ? 1 : 0;
       return near > 0 ? draw : null;

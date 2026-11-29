@@ -63,6 +63,14 @@ import {
   HAZE_ABOVE,
 } from './tuning.ts';
 
+const VANISHING = 1e-6;
+const SPHERE_FOURS = 4;
+const KILOMETERS = 0.001;
+const HORIZON_LIFT = 0.02;
+const LOWEST_RISE = 0.05;
+const SAME_WITHIN = 0.05;
+const LOWEST_LOOK = 0.03;
+
 export const SKY_METERS = 1e4;
 
 export interface Sky {
@@ -107,7 +115,7 @@ export function createSky(view: View, bolt: boolean) {
       there
         .mul(c)
         .add(cross(w, there))
-        .add(w.mul(dot(w, there).div(max(c.add(1), 1e-6))))
+        .add(w.mul(dot(w, there).div(max(c.add(1), VANISHING))))
     );
   };
 
@@ -124,7 +132,7 @@ export function createSky(view: View, bolt: boolean) {
   };
   const stormLight: StormLight = {
     air: sunlight
-      .mul(SUN_IN / (4 * Math.PI))
+      .mul(SUN_IN / (SPHERE_FOURS * Math.PI))
       .add(skyAmbientUp.mul(AIR_IN))
       .mul(vec3(...STORM_TINT)),
     sun: vec3(luminance(sunlight)).mul(vec3(...STORM_SUNLIT)),
@@ -136,7 +144,7 @@ export function createSky(view: View, bolt: boolean) {
     dir: Vec3Node,
     meters: FloatNode
   ): Vec3Node => {
-    const T = exp(seaLevelExtinction.mul(meters).mul(-0.001));
+    const T = exp(seaLevelExtinction.mul(meters).mul(-KILOMETERS));
     const d = view.toSky(dir);
     const glow = skyRadiance(normalize(vec3(d.x, max(d.y, 0), d.z)), skySun);
     return color.mul(T).add(glow.mul(float(1).sub(T)));
@@ -144,20 +152,23 @@ export function createSky(view: View, bolt: boolean) {
 
   const hazeColor = (dir: Vec3Node): Vec3Node => {
     const d = view.toSky(dir);
-    const horizon = skyRadiance(normalize(vec3(d.x, 0.02, d.z)), skySun);
+    const horizon = skyRadiance(
+      normalize(vec3(d.x, HORIZON_LIFT, d.z)),
+      skySun
+    );
     const forward = henyeyGreenstein(
       dot(normalize(vec3(d.x, max(d.y, 0), d.z)), skySun),
       HAZE_G
     );
     return horizon
       .mul(vec3(...HAZE))
-      .add(sunAtSea.mul(max(rise, 0.05)).mul(forward).mul(HAZE_SUN));
+      .add(sunAtSea.mul(max(rise, LOWEST_RISE)).mul(forward).mul(HAZE_SUN));
   };
   const meanDensity = (a: FloatNode, b: FloatNode): FloatNode => {
     const ea = exp(max(a, 0).div(-HAZE_HEIGHT)),
       eb = exp(max(b, 0).div(-HAZE_HEIGHT));
     return select(
-      abs(a.sub(b)).lessThan(0.05),
+      abs(a.sub(b)).lessThan(SAME_WITHIN),
       ea,
       ea.sub(eb).mul(HAZE_HEIGHT).div(b.sub(a))
     );
@@ -202,7 +213,7 @@ export function createSky(view: View, bolt: boolean) {
     const peak = henyeyGreenstein(c, PEAK_G);
     const mieDepth = haze
       .mul(MIE_SCATTERING * MIE_SCALE_HEIGHT * PEAK_SHARE)
-      .div(max(d.y, 0.03));
+      .div(max(d.y, LOWEST_LOOK));
     return sky.add(T.mul(disc.add(peak.mul(mieDepth))));
   })();
 

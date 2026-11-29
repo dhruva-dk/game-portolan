@@ -21,6 +21,16 @@ import {
 } from 'three/tsl';
 import { MathNode, type Node } from 'three/webgpu';
 
+const LCG_MULTIPLIER = 1664525;
+const LCG_INCREMENT = 1013904223;
+const HALF_WORD = 16;
+const WORD_BITS = 32;
+const NEAR_POLE = 0.9;
+const SPHERE_FOURS = 4;
+const PHASE_POWER = 1.5;
+const NARROWEST = 1e-4;
+const NARROWEST_STEP = 1e-6;
+
 export type FloatNode = Node<'float'>;
 export type IntNode = Node<'int'>;
 export type UintNode = Node<'uint'>;
@@ -34,7 +44,7 @@ export const toFloat = (x: FloatNode | number): FloatNode =>
 
 const pcg3 = Fn(([c]: [Vec3Node]) => {
   const [x, y, z] = [c.x, c.y, c.z].map((k) =>
-    uint(int(k)).mul(1664525).add(1013904223).toVar()
+    uint(int(k)).mul(LCG_MULTIPLIER).add(LCG_INCREMENT).toVar()
   );
   const stir = () => {
     x.addAssign(y.mul(z));
@@ -42,9 +52,9 @@ const pcg3 = Fn(([c]: [Vec3Node]) => {
     z.addAssign(x.mul(y));
   };
   stir();
-  for (const v of [x, y, z]) v.assign(v.bitXor(v.shiftRight(16)));
+  for (const v of [x, y, z]) v.assign(v.bitXor(v.shiftRight(HALF_WORD)));
   stir();
-  return vec3(float(x), float(y), float(z)).mul(1 / 2 ** 32);
+  return vec3(float(x), float(y), float(z)).mul(1 / 2 ** WORD_BITS);
 }).setLayout({
   name: 'pcg3',
   type: 'vec3',
@@ -53,34 +63,38 @@ const pcg3 = Fn(([c]: [Vec3Node]) => {
 export const hash3 = (c: Vec3Node): Vec3Node => pcg3(c);
 
 export function tangentFrame(up: Vec3Node): { e1: Vec3Node; e2: Vec3Node } {
-  const ref = select(abs(up.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0));
+  const ref = select(
+    abs(up.y).lessThan(NEAR_POLE),
+    vec3(0, 1, 0),
+    vec3(1, 0, 0)
+  );
   const e1 = normalize(cross(ref, up));
   return { e1, e2: cross(up, e1) };
 }
 
 export const henyeyGreenstein = (c: FloatNode, g: number): FloatNode =>
-  float((1 - g * g) / (4 * Math.PI)).div(
-    pow(float(1 + g * g).sub(c.mul(2 * g)), 1.5)
+  float((1 - g * g) / (SPHERE_FOURS * Math.PI)).div(
+    pow(float(1 + g * g).sub(c.mul(2 * g)), PHASE_POWER)
   );
 
 export const ramp = (
   x: FloatNode,
   a: FloatNode,
   b: FloatNode | number
-): FloatNode => clamp(x.sub(a).div(max(toFloat(b).sub(a), 1e-4)), 0, 1);
+): FloatNode => clamp(x.sub(a).div(max(toFloat(b).sub(a), NARROWEST)), 0, 1);
 
 export const cut = (x: FloatNode, at: FloatNode | number): FloatNode =>
   saturate(
     x
       .sub(at)
-      .div(max(fwidth(x), 1e-6))
+      .div(max(fwidth(x), NARROWEST_STEP))
       .add(0.5)
   );
 
 export const line = (t: FloatNode, every: number): FloatNode => {
   const f = t.mul(every),
     w = fwidth(f);
-  const d = min(fract(f), float(1).sub(fract(f))).div(max(w, 1e-4));
+  const d = min(fract(f), float(1).sub(fract(f))).div(max(w, NARROWEST));
   return float(1)
     .sub(clamp(d, 0, 1))
     .mul(clamp(float(1).sub(w.mul(2)), 0, 1));

@@ -1,5 +1,12 @@
 import { FACES, R, faceDir, horizonDip, type Vec3 } from '../../math/sphere.ts';
 
+const CUBE_FACES = 6;
+const AXIS_WORDS = 9;
+const SPHERE_WORDS = 4;
+const XYZ = 3;
+const QUARTERS = 4;
+const QUAD_SHADE = 0.1;
+
 export const LOD = { P: 16, LEAF: 6, RANGE: 10, MORPH: 0.75 } as const;
 
 export const STRIDE = 15;
@@ -9,7 +16,7 @@ const size = (level: number) => SIDE / 2 ** level;
 const range = (level: number) => LOD.RANGE * size(level);
 
 function axesOf(): Float32Array {
-  const axes = new Float32Array(6 * 9);
+  const axes = new Float32Array(CUBE_FACES * AXIS_WORDS);
   FACES.forEach((face, f) =>
     [face.across, face.u, face.v].forEach(
       ([axis, sign], m) => (axes[9 * f + 3 * m + axis] = sign)
@@ -29,15 +36,15 @@ type InView = (x: number, y: number, z: number, radius: number) => boolean;
 export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
   const levels = Array.from({ length: LOD.LEAF + 1 }, (_, L) => {
     const n = 2 ** L;
-    const nodes = 6 * n * n;
+    const nodes = CUBE_FACES * n * n;
     const lo = new Float32Array(nodes),
       hi = new Float32Array(nodes);
     return {
       n,
       lo,
       hi,
-      sphere: new Float32Array(4 * nodes),
-      dir: new Float32Array(3 * nodes),
+      sphere: new Float32Array(SPHERE_WORDS * nodes),
+      dir: new Float32Array(XYZ * nodes),
     };
   });
   levels[LOD.LEAF].lo.set(bounds.lo);
@@ -45,12 +52,12 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
   for (let L = LOD.LEAF - 1; L >= 0; L--) {
     const a = levels[L],
       b = levels[L + 1];
-    for (let f = 0; f < 6; f++)
+    for (let f = 0; f < CUBE_FACES; f++)
       for (let j = 0; j < a.n; j++)
         for (let i = 0; i < a.n; i++) {
           let lo = Infinity,
             hi = -Infinity;
-          for (let q = 0; q < 4; q++) {
+          for (let q = 0; q < QUARTERS; q++) {
             const k = (f * b.n + 2 * j + (q >> 1)) * b.n + 2 * i + (q & 1);
             lo = Math.min(lo, b.lo[k]);
             hi = Math.max(hi, b.hi[k]);
@@ -60,7 +67,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
         }
   }
   for (const { n, lo, hi, sphere, dir } of levels) {
-    for (let f = 0; f < 6; f++)
+    for (let f = 0; f < CUBE_FACES; f++)
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
           const k = (f * n + j) * n + i,
@@ -74,7 +81,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
           const cx = d[0] * mid,
             cy = d[1] * mid,
             cz = d[2] * mid;
-          dir.set(d, 3 * k);
+          dir.set(d, XYZ * k);
           let r = 0;
           for (let b = 0; b <= 2; b++)
             for (let a = 0; a <= 2; a++) {
@@ -85,7 +92,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
                   Math.hypot(e[0] * h - cx, e[1] * h - cy, e[2] * h - cz)
                 );
             }
-          sphere.set([cx, cy, cz, r], 4 * k);
+          sphere.set([cx, cy, cz, r], SPHERE_WORDS * k);
         }
   }
 
@@ -117,7 +124,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
     if (!inView(cx, cy, cz, r)) return;
     const near = Math.hypot(cx - ex, cy - ey, cz - ez) - r;
     if (L < LOD.LEAF && near < range(L + 1)) {
-      for (let q = 0; q < 4; q++)
+      for (let q = 0; q < QUARTERS; q++)
         visit(L + 1, f, 2 * i + (q & 1), 2 * j + (q >> 1));
       return;
     }
@@ -127,10 +134,10 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
     out[o] = -1 + i * s;
     out[o + 1] = -1 + j * s;
     out[o + 2] = s;
-    out[o + 3] = 0.5 + 0.1 * quad;
+    out[o + 3] = 0.5 + QUAD_SHADE * quad;
     out[o + 4] = LOD.MORPH * range(L);
     out[o + 5] = range(L);
-    for (let m = 0; m < 9; m++) out[o + 6 + m] = AXES[9 * f + m];
+    for (let m = 0; m < AXIS_WORDS; m++) out[o + 6 + m] = AXES[9 * f + m];
   }
 
   return {
@@ -144,7 +151,7 @@ export function createLod(bounds: { lo: Float32Array; hi: Float32Array }) {
       out = into;
       max = Math.floor(into.length / STRIDE);
       count = 0;
-      for (let f = 0; f < 6; f++) visit(0, f, 0, 0);
+      for (let f = 0; f < CUBE_FACES; f++) visit(0, f, 0, 0);
       return count;
     },
   };

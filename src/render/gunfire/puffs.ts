@@ -64,6 +64,25 @@ import {
   SHADE,
 } from './tuning.ts';
 
+const XYZW = 4;
+const NEAREST_DEPTH = 1e-3;
+const TURN = 6.283;
+const LOBES_MAJOR = 5;
+const LOBES_MAJOR_TWIST = 40;
+const LOBES_MINOR = 3;
+const LOBES_MINOR_TWIST = 17;
+const BLOB_FALL = 2.5;
+const BLOB_EDGE = 0.55;
+const SHORTEST_RISE = 1e-3;
+const FADE_CURVE = 1.5;
+const LOBE_DEPTH = 0.12;
+const DRAW_SALT = 0x6a11;
+const PUFFS_PER_ID = 3;
+const WORN_WINDOW = 0.25;
+const DRAWN_WINDOW = 0.25;
+const SLOWEST = 1e-3;
+const TRAIL_STRIDE = 997;
+
 const STRIDE = 20;
 
 type Vec3 = sphere.Vec3;
@@ -91,7 +110,10 @@ function puffMesh(light: Light, now: FloatNode) {
   );
   ['puffAt', 'puffWay', 'puffForm', 'puffInk', 'puffLook'].forEach(
     (name, i) => {
-      g.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, i * 4));
+      g.setAttribute(
+        name,
+        new InterleavedBufferAttribute(buffer, XYZW, i * XYZW)
+      );
     }
   );
   g.instanceCount = 0;
@@ -105,7 +127,7 @@ function puffMesh(light: Light, now: FloatNode) {
     t = age.div(w.w);
   const alive = age.greaterThanEqual(0).and(t.lessThan(1));
   const up = normalize(o.xyz),
-    k = max(f.z, 1e-3);
+    k = max(f.z, NEAREST_DEPTH);
   const center = o.xyz
     .add(
       w.xyz.mul(
@@ -126,7 +148,7 @@ function puffMesh(light: Light, now: FloatNode) {
   const right = normalize(cross(up, eye)),
     upward = cross(eye, right);
   const local = attribute('position', 'vec3');
-  const a = look.y.mul(6.283),
+  const a = look.y.mul(TURN),
     c = cos(a),
     s = sin(a);
   const turned = vec3(
@@ -145,18 +167,22 @@ function puffMesh(light: Light, now: FloatNode) {
     near = varying(seen);
   const lobes = (uvv: Vec2Node) => {
     const angle = atan(uvv.y, uvv.x);
-    return sin(angle.mul(5).add(look.y.mul(40)))
+    return sin(angle.mul(LOBES_MAJOR).add(look.y.mul(LOBES_MAJOR_TWIST)))
       .mul(0.5)
-      .add(sin(angle.mul(3).sub(look.y.mul(17))).mul(0.5));
+      .add(
+        sin(angle.mul(LOBES_MINOR).sub(look.y.mul(LOBES_MINOR_TWIST))).mul(0.5)
+      );
   };
   const billowed = (r: FloatNode): FloatNode =>
     r.mul(float(1).sub(lobes(uv).mul(look.z).mul(SCALLOP)));
   const shapeOf = (r: FloatNode): FloatNode =>
     smoothstep(SHAPE, SHAPE - CRISP, billowed(r));
   const glowOf = (r: FloatNode): FloatNode =>
-    exp(r.mul(r).mul(-2.5)).mul(smoothstep(1, 0.55, r));
+    exp(r.mul(r).mul(-BLOB_FALL)).mul(smoothstep(1, BLOB_EDGE, r));
   const fade = (tt: FloatNode) =>
-    smoothstep(0, max(look.w, 1e-3), tt).mul(pow(float(1).sub(tt).max(0), 1.5));
+    smoothstep(0, max(look.w, SHORTEST_RISE), tt).mul(
+      pow(float(1).sub(tt).max(0), FADE_CURVE)
+    );
   const alpha = Fn(() =>
     shapeOf(uv.length())
       .mul(look.x.mul(fade(tv)).mul(SOLID).min(1))
@@ -167,7 +193,7 @@ function puffMesh(light: Light, now: FloatNode) {
     const under = smoothstep(
       UNDER + CRISP,
       UNDER - CRISP,
-      upright.add(lobes(uv).mul(0.12))
+      upright.add(lobes(uv).mul(LOBE_DEPTH))
     );
     const tone = ink.rgb.mul(mix(vec3(1), vec3(...SHADE), under));
     return tone
@@ -225,7 +251,7 @@ export function createPuffs(light: Light, now: FloatNode) {
   let head = 0,
     laid = 0,
     fresh = 0;
-  const draw = random(0x6a11);
+  const draw = random(DRAW_SALT);
   const u = (lo: number, hi: number) => lo + (hi - lo) * draw();
   const any = (out?: [number, number, number]): sphere.Vec3 => {
     const z = u(-1, 1),
@@ -234,7 +260,7 @@ export function createPuffs(light: Light, now: FloatNode) {
     return sphere.put(out, s * Math.cos(a), s * Math.sin(a), z);
   };
   const owe = (id: number, j: number, rate: number, since: number) => {
-    const key = id * 3 + j,
+    const key = id * PUFFS_PER_ID + j,
       due = (owed.get(key) ?? draw()) + rate * since,
       k = Math.floor(due);
     owed.set(key, due - k);
@@ -544,7 +570,7 @@ export function createPuffs(light: Light, now: FloatNode) {
     },
     worn(time: number, ships: readonly ShipDraw[], eye: Vec3) {
       const since =
-        time - wornAt > 0 && time - wornAt < 0.25 ? time - wornAt : 0;
+        time - wornAt > 0 && time - wornAt < WORN_WINDOW ? time - wornAt : 0;
       wornAt = time;
       if (!since) return;
       const n = smokers(ships, eye, smoking),
@@ -582,14 +608,15 @@ export function createPuffs(light: Light, now: FloatNode) {
       }
     },
     draw(time: number, flying: readonly BallDraw[], n: number) {
-      const since = time - drawn > 0 && time - drawn < 0.25 ? time - drawn : 0;
+      const since =
+        time - drawn > 0 && time - drawn < DRAWN_WINDOW ? time - drawn : 0;
       for (let i = 0; i < n; i++) {
         const { at, way, gun } = flying[i],
           shot = SHOT[gun];
         if (!shot.trail) continue;
-        const speed = Math.max(1e-3, Math.hypot(way[0], way[1], way[2]));
+        const speed = Math.max(SLOWEST, Math.hypot(way[0], way[1], way[2]));
         for (
-          let d = (time * 997) % shot.trail;
+          let d = (time * TRAIL_STRIDE) % shot.trail;
           d < speed * since;
           d += shot.trail
         ) {

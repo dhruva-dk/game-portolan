@@ -3,6 +3,9 @@ import type { ShipDraw } from '../snapshot.ts';
 import * as sphere from '../../math/sphere.ts';
 import { clamp } from '../../math/scalar.ts';
 
+const SMOKE_LIFT = 6;
+const VANISHING = 1e-6;
+
 type Vec3 = sphere.Vec3;
 
 export const WORN = [
@@ -50,7 +53,9 @@ export interface Smoker {
 }
 
 function overHorizon(eye: Vec3, p: Vec3) {
-  const k = (sphere.R + SMOKING.over + 6) / Math.max(1e-6, sphere.length(p));
+  const k =
+    (sphere.R + SMOKING.over + SMOKE_LIFT) /
+    Math.max(VANISHING, sphere.length(p));
   const dx = p[0] * k - eye[0],
     dy = p[1] * k - eye[1],
     dz = p[2] * k - eye[2];

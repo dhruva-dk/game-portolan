@@ -39,6 +39,15 @@ import {
   type Vec3Node,
 } from '../tsl.ts';
 
+const VANISHING = 1e-7;
+const EYE_HEIGHT = 10;
+const FIRST_PIXEL = 0.001;
+const FLATTEST = 1e-6;
+const XYZ = 3;
+const SPOKE_CORNERS = 3;
+const RING_CORNERS = 6;
+const HALF_TURN_DEGREES = 360;
+
 export interface Eye {
   position: Vec3;
   frame: Frame;
@@ -66,7 +75,7 @@ export function chartNodes(A: Vec3Node, a1: Vec3Node, a2: Vec3Node) {
     const c = dot(u, A);
     const d = u.sub(A.mul(c));
     const s = length(d);
-    const dir = select(s.greaterThan(1e-7), d.div(max(s, 1e-7)), a1);
+    const dir = select(s.greaterThan(VANISHING), d.div(max(s, VANISHING)), a1);
     const theta = atan(s, c);
     const cp = dot(dir, a1),
       sp = dot(dir, a2);
@@ -115,18 +124,18 @@ export interface View {
 }
 
 export function createView(): View {
-  const position = uniform(new Vector3(0, R + 10, 0));
+  const position = uniform(new Vector3(0, R + EYE_HEIGHT, 0));
   const up0 = uniform(new Vector3(0, 1, 0));
   const east = uniform(new Vector3(1, 0, 0));
   const south = uniform(new Vector3(0, 0, 1));
-  const height = uniform(10);
+  const height = uniform(EYE_HEIGHT);
   const dip = uniform(0);
   const eye: Eye = {
-    position: [0, R + 10, 0],
+    position: [0, R + EYE_HEIGHT, 0],
     frame: frameAt([0, 1, 0]),
-    height: 10,
+    height: EYE_HEIGHT,
     dip: 0,
-    pixel: 0.001,
+    pixel: FIRST_PIXEL,
     frustum: new Frustum(),
     projection: new Matrix4(),
     projectionInverse: new Matrix4(),
@@ -150,7 +159,7 @@ export function createView(): View {
       .add(dip)
       .div(dip.mul(2 / Math.PI).add(1));
     const h = vec2(x, z);
-    const flat = h.div(max(length(h), 1e-6));
+    const flat = h.div(max(length(h), FLATTEST));
     return vec3(flat.x.mul(cos(e)), sin(e), flat.y.mul(cos(e)));
   };
 
@@ -159,7 +168,7 @@ export function createView(): View {
       .mul(frame.dip.mul(2 / Math.PI).add(1))
       .sub(frame.dip);
     const h = vec2(d.x, d.z);
-    const flat = h.div(max(length(h), 1e-6)).mul(cos(e));
+    const flat = h.div(max(length(h), FLATTEST)).mul(cos(e));
     return frame.east
       .mul(flat.x)
       .add(frame.south.mul(flat.y))
@@ -193,7 +202,10 @@ export function createView(): View {
         );
       }
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute(
+      'position',
+      new Float32BufferAttribute(positions, XYZ)
+    );
     geometry.setIndex(index);
 
     const arc = positionGeometry.x;
@@ -211,7 +223,10 @@ export function createView(): View {
         );
         let k = 1;
         while (k < radii.length - 1 && radii[k] < reach) k++;
-        geometry.setDrawRange(0, 3 * spokes + 6 * spokes * k);
+        geometry.setDrawRange(
+          0,
+          SPOKE_CORNERS * spokes + RING_CORNERS * spokes * k
+        );
         return radii[Math.min(k + 1, radii.length - 1)];
       },
     };
@@ -237,7 +252,11 @@ export function createView(): View {
     update(camera: PerspectiveCamera, screen: number) {
       const p = camera.getWorldPosition(at);
       eye.pixel =
-        (2 * Math.tan(((camera.fov / camera.zoom) * Math.PI) / 360)) / screen;
+        (2 *
+          Math.tan(
+            ((camera.fov / camera.zoom) * Math.PI) / HALF_TURN_DEGREES
+          )) /
+        screen;
       eye.projection.copy(camera.projectionMatrix);
       eye.projectionInverse.copy(camera.projectionMatrixInverse);
       eye.world.copy(camera.matrixWorld);

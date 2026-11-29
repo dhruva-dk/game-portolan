@@ -62,12 +62,48 @@ import {
   ROPE_PIXELS,
 } from './tuning.ts';
 
+const FOOT_INSET = 0.7;
+const BYTE = 255;
+const PIVOTED = 1.5;
+const CLEW_FROM = 0.7;
+const CLEW_EDGE = 0.25;
+const LATEEN_FOOT = 0.75;
+const RIPPLE_DEPTH = 0.045;
+const RIPPLE_SLANT = 0.8;
+const RIPPLE_PACE = 9;
+const RIPPLE_LEAST_PACE = 4;
+const LUFF_SLANT = 1.3;
+const LUFF_PACE = 13;
+const LUFF_LEAST_PACE = 5;
+const LUFF_PHASE = 1.7;
+const LUFF_SHAKE = 0.22;
+const SECOND_WAVE = 0.45;
+const FIRST_TILT = 0.8;
+const PENNANT_DROOP = 0.15;
+const PENNANT_STRENGTH = 1.4;
+const PENNANT_SAG = 1.2;
+const OFF_AXIS = 1e-4;
+const PENNANT_LEAST = 0.4;
+const PENNANT_WAVE = 0.12;
+const LEAST_LEAN = 0.05;
+const SNORM8 = 127;
+const CLOTH_LINES = 0.12;
+const SIDE_EDGE = 0.02;
+const FOOT_EDGE = 0.03;
+const EDGE_SHADE = 0.25;
+const BAND_SOFT = 0.01;
+const NARROWEST = 1e-4;
+const STRIPED = 1.5;
+const NARROWEST_FIELD = 1e-3;
+const DARKEST_DYE = 0.05;
+const ROPE_FACING = 0.6;
+
 export const THROUGH = 0.55;
 const { device: DEVICE } = SAIL_MARKS,
   PAINTED = 0.35;
 const { stripes: STRIPES, fringe: FRINGE, band: BAND } = SAIL_MARKS;
 const widthOf = (yard: Yard) =>
-  (yard.len - 0.7 + yard.sail.foot) / 2 / yard.sail.drop;
+  (yard.len - FOOT_INSET + yard.sail.foot) / 2 / yard.sail.drop;
 
 interface ShipMaterials {
   body: MeshBasicNodeMaterial;
@@ -102,13 +138,13 @@ export function createShipMaterials(
   const local = attribute('position', 'vec3');
   const nrm = attribute('nrm', 'vec4');
   const part = attribute('part', 'vec4');
-  const kind = part.x.mul(255).round();
-  const pivot = part.y.mul(255).round();
+  const kind = part.x.mul(BYTE).round();
+  const pivot = part.y.mul(BYTE).round();
   const angle = ship.brace
     .mul(part.z)
     .mul(select(pivot.greaterThan(0.5), float(1), float(0)));
   const pivotZ = select(
-    pivot.greaterThan(1.5),
+    pivot.greaterThan(PIVOTED),
     float(PIVOT_Z[2]),
     float(PIVOT_Z[1])
   );
@@ -153,57 +189,61 @@ export function createShipMaterials(
   const a = select(isLateen, local.z, local.x),
     b = local.y;
   const lee = select(isLateen, sign(wind.y).negate(), sign(wind.x).negate());
-  const clew = smoothstep(0.7, 1, uvCloth.y).mul(
-    smoothstep(0.25, 0, min(uvCloth.x, float(1).sub(uvCloth.x)))
+  const clew = smoothstep(CLEW_FROM, 1, uvCloth.y).mul(
+    smoothstep(CLEW_EDGE, 0, min(uvCloth.x, float(1).sub(uvCloth.x)))
   );
   const free = smoothstep(0, 0.5, uvCloth.y).mul(
-    select(isLateen, smoothstep(1, 0.75, uvCloth.y), float(1).sub(clew))
+    select(isLateen, smoothstep(1, LATEEN_FOOT, uvCloth.y), float(1).sub(clew))
   );
   const luff = strength.sub(abs(fill)).max(0).mul(free);
-  const ripple = belly.mul(abs(fill)).mul(0.045);
+  const ripple = belly.mul(abs(fill)).mul(RIPPLE_DEPTH);
   const [k1, k2] = RIPPLES.map((l) => (2 * Math.PI) / l);
   const w1 = a
     .mul(lee)
     .mul(k1)
-    .add(b.mul(0.8))
-    .sub(canvas.clock.mul(strength.mul(9).add(4)))
+    .add(b.mul(RIPPLE_SLANT))
+    .sub(canvas.clock.mul(strength.mul(RIPPLE_PACE).add(RIPPLE_LEAST_PACE)))
     .add(phase);
   const w2 = a
     .mul(lee)
     .mul(k2)
-    .sub(b.mul(1.3))
-    .sub(canvas.clock.mul(strength.mul(13).add(5)))
-    .add(phase.mul(1.7));
-  const shake = luff.mul(0.22).add(ripple);
-  const lift = sin(w1).mul(shake).add(sin(w2).mul(shake).mul(0.45));
+    .sub(b.mul(LUFF_SLANT))
+    .sub(canvas.clock.mul(strength.mul(LUFF_PACE).add(LUFF_LEAST_PACE)))
+    .add(phase.mul(LUFF_PHASE));
+  const shake = luff.mul(LUFF_SHAKE).add(ripple);
+  const lift = sin(w1).mul(shake).add(sin(w2).mul(shake).mul(SECOND_WAVE));
   const liftA = cos(w1)
     .mul(k1)
-    .add(cos(w2).mul(k2 * 0.45))
+    .add(cos(w2).mul(k2 * SECOND_WAVE))
     .mul(shake)
     .mul(lee);
   const liftB = cos(w1)
-    .mul(0.8)
-    .sub(cos(w2).mul(1.3 * 0.45))
+    .mul(FIRST_TILT)
+    .sub(cos(w2).mul(LUFF_SLANT * SECOND_WAVE))
     .mul(shake);
   const sail = local.add(out.mul(belly.mul(fill.sub(1)).add(lift)));
   const along = uvCloth.x.mul(PENNANT_LENGTH);
   const blow = normalize(
     vec3(
       wind.x,
-      float(-0.15).sub(float(1).sub(strength.mul(1.4)).max(0).mul(1.2)),
+      float(-PENNANT_DROOP).sub(
+        float(1).sub(strength.mul(PENNANT_STRENGTH)).max(0).mul(PENNANT_SAG)
+      ),
       wind.y
     )
   );
-  const across = normalize(cross(vec3(0, 1, 0), blow).add(vec3(1e-4, 0, 0)));
+  const across = normalize(
+    cross(vec3(0, 1, 0), blow).add(vec3(OFF_AXIS, 0, 0))
+  );
   const flap = sin(
     canvas.clock
       .mul(FLAP * 2 * Math.PI)
-      .mul(strength.add(0.4))
+      .mul(strength.add(PENNANT_LEAST))
       .sub(uvCloth.x.mul(WAVES * 2 * Math.PI))
       .add(phase)
   )
     .mul(uvCloth.x)
-    .mul(0.12 * PENNANT_LENGTH);
+    .mul(PENNANT_WAVE * PENNANT_LENGTH);
   const pennant = local
     .add(vec3(0, 0, along))
     .add(blow.mul(along))
@@ -214,7 +254,7 @@ export function createShipMaterials(
   const filled = n0
     .sub(out.mul(lean))
     .mul(fill)
-    .add(out.mul(sign(lean).mul(max(abs(lean), 0.05))))
+    .add(out.mul(sign(lean).mul(max(abs(lean), LEAST_LEAN))))
     .sub(
       plane
         .mul(liftA)
@@ -222,7 +262,7 @@ export function createShipMaterials(
         .mul(sign(lean))
     );
   const share = ship.share;
-  const g = canvas.grids.element(int(nrm.w.mul(127).round()));
+  const g = canvas.grids.element(int(nrm.w.mul(SNORM8).round()));
   const fu = clamp(uvCloth.x, 0, 1).mul(g.y),
     fv = clamp(uvCloth.y, 0, 1).mul(g.z);
   const i0 = min(fu.floor(), g.y.sub(1)),
@@ -257,34 +297,34 @@ export function createShipMaterials(
     turn(direction(mix(drawnNormal, simulatedNormal, share)))
   );
   const clothKind = varying(kind);
-  const sheet = varying(nrm.w.mul(127).round()),
+  const sheet = varying(nrm.w.mul(SNORM8).round()),
     device = varying(ship.emblem),
     inked = varying(ship.ink);
   clothMaterial.colorNode = Fn(() => {
     const uvs = attribute('uv', 'vec2').mul(UV_RANGE);
     const seams = select(
       clothKind.lessThan(CLOTH.lateen + 0.5),
-      line(uvs.x, CLOTHS).mul(0.12),
+      line(uvs.x, CLOTHS).mul(CLOTH_LINES),
       float(0)
     );
     const edge = max(
-      smoothstep(0.02, 0, min(uvs.x, float(1).sub(uvs.x))),
-      smoothstep(0.03, 0, min(uvs.y, float(1).sub(uvs.y)))
-    ).mul(0.25);
+      smoothstep(SIDE_EDGE, 0, min(uvs.x, float(1).sub(uvs.x))),
+      smoothstep(FOOT_EDGE, 0, min(uvs.y, float(1).sub(uvs.y)))
+    ).mul(EDGE_SHADE);
     const banded = select(
       abs(ship.pattern.sub(1)).lessThan(0.5),
       float(1),
       float(0)
     );
     const band = banded
-      .mul(smoothstep(BAND[0], BAND[0] + 0.01, uvs.y))
-      .mul(smoothstep(BAND[1], BAND[1] - 0.01, uvs.y));
+      .mul(smoothstep(BAND[0], BAND[0] + BAND_SOFT, uvs.y))
+      .mul(smoothstep(BAND[1], BAND[1] - BAND_SOFT, uvs.y));
     const s = uvs.x.sub(0.5).mul(STRIPES),
       wave = abs(fract(s.mul(0.5).add(0.5)).sub(0.5)).mul(2),
-      ws = max(fwidth(s), 1e-4);
+      ws = max(fwidth(s), NARROWEST);
     const square = clothKind.lessThan(CLOTH.lateen - 0.5);
     const stripe = select(
-      ship.pattern.greaterThan(1.5).and(square),
+      ship.pattern.greaterThan(STRIPED).and(square),
       smoothstep(ws.negate(), ws, float(0.5).sub(wave)),
       float(0)
     );
@@ -313,7 +353,7 @@ export function createShipMaterials(
         .mul(2 * ATLAS.spread),
       float(ATLAS.spread)
     ).sub(inked.sub(1).mul(BLEED));
-    const aa = max(fwidth(field), 1e-3);
+    const aa = max(fwidth(field), NARROWEST_FIELD);
     const inside = (grow: number) =>
       float(1).sub(smoothstep(aa.negate(), aa, field.sub(grow)));
     const mark = inside(0).mul(inked);
@@ -338,7 +378,7 @@ export function createShipMaterials(
     );
     const n = normalize(clothNormal).mul(faceDirection);
     const side = light.sides(positionWorld, n);
-    const dyed = albedo.mul(albedo).div(max(luminance(albedo), 0.05));
+    const dyed = albedo.mul(albedo).div(max(luminance(albedo), DARKEST_DYE));
     const glow = mix(albedo, dyed, DYE_GLOW.deepen).mul(
       mix(float(DYE_GLOW.gain), float(DYE_GLOW.gain * PAINTED), marked)
     );
@@ -368,7 +408,7 @@ export function createShipMaterials(
   const facing = abs(
     dot(normalize(ropeN), normalize(cameraPosition.sub(positionWorld)))
   );
-  ropes.opacityNode = cover.mul(smoothstep(0, 0.6, facing));
+  ropes.opacityNode = cover.mul(smoothstep(0, ROPE_FACING, facing));
 
   return { body, cloth: clothMaterial, ropes };
 }

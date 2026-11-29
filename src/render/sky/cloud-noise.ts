@@ -46,6 +46,32 @@ import {
   RAGGED_PERIODS,
 } from './tuning.ts';
 
+const FARTHEST_CELL = 4;
+const QUINTIC_A = 6;
+const QUINTIC_B = 15;
+const QUINTIC_C = 10;
+const HEIGHT_GAIN = 0.9;
+const HEIGHT_FLOOR = 0.1;
+const SHAPE_PERIODS = 4;
+const SHAPE_OCTAVES = 3;
+const SHAPE_PERLIN_GAIN = 1.1;
+const COARSE_CELLS = 4;
+const MIDDLE_CELLS = 8;
+const FINE_CELLS = 16;
+const COARSE_SHARE = 0.625;
+const MIDDLE_SHARE = 0.25;
+const FINE_SHARE = 0.125;
+const CUBE = 3;
+const WORKGROUP = 64;
+const WARP_X_SLICE = 0.1;
+const WARP_OCTAVES = 3;
+const WARP_Y_SLICE = 0.7;
+const RAGGED_SLICE = 0.3;
+const RAGGED_OCTAVES = 3;
+const FIELD_EDGE = 0.35;
+const FIELD_PERIODS = 3;
+const FIELD_OCTAVES = 3;
+
 function volume(n: number): Storage3DTexture {
   const t = new Storage3DTexture(n, n, n);
   t.wrapS = t.wrapT = t.wrapR = RepeatWrapping;
@@ -57,7 +83,7 @@ function volume(n: number): Storage3DTexture {
 const worley = Fn(([p, period]: [Vec3Node, FloatNode]) => {
   const cell = floor(p),
     f = fract(p);
-  let near: FloatNode = float(4);
+  let near: FloatNode = float(FARTHEST_CELL);
   for (let z = -1; z <= 1; z++)
     for (let y = -1; y <= 1; y++)
       for (let x = -1; x <= 1; x++) {
@@ -80,7 +106,7 @@ const perlin = Fn(([p, period]: [Vec3Node, FloatNode]) => {
   const u = f
     .mul(f)
     .mul(f)
-    .mul(f.mul(f.mul(6).sub(15)).add(10));
+    .mul(f.mul(f.mul(QUINTIC_A).sub(QUINTIC_B)).add(QUINTIC_C));
   const g = (x: number, y: number, z: number): FloatNode => {
     const o = vec3(x, y, z);
     return dot(
@@ -120,7 +146,7 @@ const cells = Fn(([p, period]: [Vec2Node, FloatNode]) => {
     for (let x = -1; x <= 1; x++) {
       const o = vec2(x, y);
       const h = hash3(vec3(mod(cell.add(o), period), period));
-      const v = h.z.mul(h.z).mul(0.9).add(0.1);
+      const v = h.z.mul(h.z).mul(HEIGHT_GAIN).add(HEIGHT_FLOOR);
       const c = v.sub(length(o.add(h.xy).sub(f)));
       best.assign(select(c.greaterThan(best.x), vec2(c, v), best));
     }
@@ -152,14 +178,23 @@ function texel3(n: number) {
 const shapeKernel = (shapeVolume: Storage3DTexture) =>
   Fn(() => {
     const { at, uvw } = texel3(SHAPE_N);
-    const pn = clamp(perlinFbm(uvw, 4, 3).mul(1.1).add(0.5), 0, 1);
-    const w4 = worley(uvw.mul(4), float(4)),
-      w8 = worley(uvw.mul(8), float(8)),
-      w16 = worley(uvw.mul(16), float(16));
-    const wf = w4.mul(0.625).add(w8.mul(0.25)).add(w16.mul(0.125));
+    const pn = clamp(
+      perlinFbm(uvw, SHAPE_PERIODS, SHAPE_OCTAVES)
+        .mul(SHAPE_PERLIN_GAIN)
+        .add(0.5),
+      0,
+      1
+    );
+    const w4 = worley(uvw.mul(COARSE_CELLS), float(COARSE_CELLS)),
+      w8 = worley(uvw.mul(MIDDLE_CELLS), float(MIDDLE_CELLS)),
+      w16 = worley(uvw.mul(FINE_CELLS), float(FINE_CELLS));
+    const wf = w4
+      .mul(COARSE_SHARE)
+      .add(w8.mul(MIDDLE_SHARE))
+      .add(w16.mul(FINE_SHARE));
     const pw = ramp(pn, wf.sub(1), 1);
     textureStore(shapeVolume, at, vec4(pw, w4, w8, w16));
-  })().compute(SHAPE_N ** 3, [64]);
+  })().compute(SHAPE_N ** CUBE, [WORKGROUP]);
 
 const detailKernel = (detailVolume: Storage3DTexture) =>
   Fn(() => {
@@ -168,13 +203,13 @@ const detailKernel = (detailVolume: Storage3DTexture) =>
       detailVolume,
       at,
       vec4(
-        worley(uvw.mul(4), float(4)),
-        worley(uvw.mul(8), float(8)),
-        worley(uvw.mul(16), float(16)),
+        worley(uvw.mul(COARSE_CELLS), float(COARSE_CELLS)),
+        worley(uvw.mul(MIDDLE_CELLS), float(MIDDLE_CELLS)),
+        worley(uvw.mul(FINE_CELLS), float(FINE_CELLS)),
         1
       )
     );
-  })().compute(DETAIL_N ** 3, [64]);
+  })().compute(DETAIL_N ** CUBE, [WORKGROUP]);
 
 export const WEATHER_TILE = 40;
 export const POTENTIAL_DECILES = [
@@ -187,8 +222,8 @@ const weatherKernel = (weatherMap: StorageTexture) =>
       y = instanceIndex.div(WEATHER_N);
     const uv0 = vec2(x, y).add(0.5).div(WEATHER_N);
     const warp = vec2(
-      perlinFbm(vec3(uv0, 0.1), WARP_PERIODS, 3),
-      perlinFbm(vec3(uv0, 0.7), WARP_PERIODS, 3)
+      perlinFbm(vec3(uv0, WARP_X_SLICE), WARP_PERIODS, WARP_OCTAVES),
+      perlinFbm(vec3(uv0, WARP_Y_SLICE), WARP_PERIODS, WARP_OCTAVES)
     );
     const uv = uv0.add(warp.mul(WARP / WEATHER_TILE));
     const potential = float(0).toVar();
@@ -196,14 +231,22 @@ const weatherKernel = (weatherMap: StorageTexture) =>
       const n = WEATHER_TILE / size;
       potential.assign(max(potential, cells(uv.mul(n), float(n)).x.mul(size)));
     }
-    const ragged = perlinFbm(vec3(uv0, 0.3), RAGGED_PERIODS, 3).mul(RAGGED);
-    const field = smoothstep(-0.35, 0.35, perlinFbm(vec3(uv0, 0.5), 3, 3));
+    const ragged = perlinFbm(
+      vec3(uv0, RAGGED_SLICE),
+      RAGGED_PERIODS,
+      RAGGED_OCTAVES
+    ).mul(RAGGED);
+    const field = smoothstep(
+      -FIELD_EDGE,
+      FIELD_EDGE,
+      perlinFbm(vec3(uv0, 0.5), FIELD_PERIODS, FIELD_OCTAVES)
+    );
     textureStore(
       weatherMap,
       uvec2(x, y),
       vec4(max(potential.add(ragged), 0), field, 0, 1)
     );
-  })().compute(WEATHER_N * WEATHER_N, [64]);
+  })().compute(WEATHER_N * WEATHER_N, [WORKGROUP]);
 
 export interface CloudNoise {
   shape: Storage3DTexture;

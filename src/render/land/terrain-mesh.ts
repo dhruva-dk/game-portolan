@@ -27,6 +27,13 @@ import type { Sand } from './sand.ts';
 import { LOD, STRIDE, createLod } from './terrain-lod.ts';
 import { MOST } from './tuning.ts';
 
+const XYZ = 3;
+const MORPH_AT = 3;
+const ACROSS_AT = 6;
+const FACE_U_AT = 9;
+const FACE_V_AT = 12;
+const QUARTERS = 4;
+
 function patchGeometry(): InstancedBufferGeometry {
   const P = LOD.P,
     positions: number[] = [],
@@ -50,7 +57,7 @@ function patchGeometry(): InstancedBufferGeometry {
   for (let k = 0; k < P; k++) edge.push([P, k]);
   for (let k = P; k > 0; k--) edge.push([k, P]);
   for (let k = P; k > 0; k--) edge.push([0, k]);
-  const first = positions.length / 3;
+  const first = positions.length / XYZ;
   for (const [i, j] of edge) positions.push(i / P, j / P, 1);
   edge.forEach(([i, j], k) => {
     const next = (k + 1) % edge.length,
@@ -62,7 +69,7 @@ function patchGeometry(): InstancedBufferGeometry {
     index.push(a, c, b, b, c, d, a, b, c, b, d, c);
   });
   const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, XYZ));
   geometry.setIndex(index);
   return geometry;
 }
@@ -80,13 +87,13 @@ export function createTerrainMesh(
   const field = (name: string, offset: number) =>
     geometry.setAttribute(
       name,
-      new InterleavedBufferAttribute(patches, 3, offset)
+      new InterleavedBufferAttribute(patches, XYZ, offset)
     );
   field('tile', 0);
-  field('morph', 3);
-  field('across', 6);
-  field('faceU', 9);
-  field('faceV', 12);
+  field('morph', MORPH_AT);
+  field('across', ACROSS_AT);
+  field('faceU', FACE_U_AT);
+  field('faceV', FACE_V_AT);
   geometry.instanceCount = 0;
 
   const material = new MeshBasicNodeMaterial();
@@ -97,7 +104,7 @@ export function createTerrainMesh(
       faceU = attribute('faceU', 'vec3'),
       faceV = attribute('faceV', 'vec3');
     const onFace = (g: Vec2Node) => {
-      const uv = patch.xy.add(g.mul(patch.z)).mul(Math.PI / 4);
+      const uv = patch.xy.add(g.mul(patch.z)).mul(Math.PI / QUARTERS);
       return normalize(
         across.add(faceU.mul(tan(uv.x))).add(faceV.mul(tan(uv.y)))
       );

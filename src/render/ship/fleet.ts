@@ -34,6 +34,10 @@ import {
 import { trim } from '../../sim/read.ts';
 import { MIDDLE, RADIUS, FULL } from './tuning.ts';
 
+const GOLDEN_ANGLE = 2.399;
+const XYZ = 3;
+const XYZW = 4;
+
 const PATTERNS: Record<Look['pattern'], number> = {
   plain: 0,
   band: 1,
@@ -43,7 +47,7 @@ const PARTS = ['body', 'cloth', 'ropes'] as const;
 
 const levels = DETAILS.length;
 
-const phaseOf = (i: number) => (i * 2.399) % (2 * Math.PI);
+const phaseOf = (i: number) => (i * GOLDEN_ANGLE) % (2 * Math.PI);
 
 function drawOf(
   name: string,
@@ -52,15 +56,15 @@ function drawOf(
   material: Material
 ) {
   const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(p.position, 3));
-  geometry.setAttribute('nrm', new BufferAttribute(p.normal, 4, true));
+  geometry.setAttribute('position', new BufferAttribute(p.position, XYZ));
+  geometry.setAttribute('nrm', new BufferAttribute(p.normal, XYZW, true));
   if (p.uv) geometry.setAttribute('uv', new BufferAttribute(p.uv, 2, true));
-  geometry.setAttribute('part', new BufferAttribute(p.part, 4, true));
+  geometry.setAttribute('part', new BufferAttribute(p.part, XYZW, true));
   geometry.setIndex(new BufferAttribute(p.index, 1));
   SLOTS.forEach((slot, i) =>
     geometry.setAttribute(
       slot,
-      new InterleavedBufferAttribute(instances, 4, i * 4)
+      new InterleavedBufferAttribute(instances, XYZW, i * XYZW)
     )
   );
   geometry.instanceCount = 0;

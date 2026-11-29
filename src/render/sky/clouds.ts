@@ -60,6 +60,23 @@ import {
   SHADOW_STEPS,
 } from './tuning.ts';
 
+const CUBIC_HIGH = 1.5;
+const CUBIC_LOW = 2.5;
+const JITTER_FRAMES = 4;
+const JITTER_PERIOD = 4096;
+const PLASTIC_X = 0.7548777;
+const PLASTIC_Y = 0.5698403;
+const GOLDEN = 0.618034;
+const WORKGROUP = 64;
+const FARTHEST = 1e4;
+const MARGIN = 0.1;
+const LOWEST_SUN = 0.05;
+const KILOMETERS = 0.001;
+const SHADOW_DEPTH = 0.4;
+const METERS = 1000;
+const DRIFT_RISE = 0.002;
+const SHADOW_EVERY = 4;
+
 const LATTICE = [
   [0, 0],
   [1, 1],
@@ -76,8 +93,8 @@ function catmullRom(
   const t1 = floor(s.sub(0.5)).add(0.5);
   const f = s.sub(t1);
   const w0 = f.mul(f.mul(f.mul(-0.5).add(1)).sub(0.5));
-  const w1 = f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1);
-  const w2 = f.mul(f.mul(f.mul(-1.5).add(2)).add(0.5));
+  const w1 = f.mul(f).mul(f.mul(CUBIC_HIGH).sub(CUBIC_LOW)).add(1);
+  const w2 = f.mul(f.mul(f.mul(-CUBIC_HIGH).add(2)).add(0.5));
   const w3 = f.mul(f).mul(f.mul(0.5).sub(0.5));
   const w12 = w1.add(w2);
   const t0 = t1.sub(1).div(size),
@@ -163,20 +180,20 @@ function createPasses(
     const x = instanceIndex.mod(MW),
       y = instanceIndex.div(MW);
     const px = vec2(x, y).mul(2).add(cell.xy);
-    const f = float(cam.frameIndex.div(4).mod(4096));
+    const f = float(cam.frameIndex.div(JITTER_FRAMES).mod(JITTER_PERIOD));
     const d = rayAt(
       px
-        .add(fract(vec2(f.mul(0.7548777), f.mul(0.5698403)).add(0.5)))
+        .add(fract(vec2(f.mul(PLASTIC_X), f.mul(PLASTIC_Y)).add(0.5)))
         .div(vec2(HW, HH))
     );
     const distance = float(0).toVar();
     const start = fract(
-      interleavedGradientNoise(px).add(float(cam.frameIndex).mul(0.618034))
+      interleavedGradientNoise(px).add(float(cam.frameIndex).mul(GOLDEN))
     );
     const result = field.march(d, MAX_STEPS, start, distance, true);
     textureStore(marched, uvec2(x, y), result);
     textureStore(marchedDistance, uvec2(x, y), vec4(distance, 0, 0, 1));
-  })().compute(MW * MH, [64]);
+  })().compute(MW * MH, [WORKGROUP]);
 
   const spread = (p: Vec2Node): Vec4Node => {
     const q = p.sub(cell.xy).mul(0.5),
@@ -221,8 +238,8 @@ function createPasses(
         .and(clip.w.greaterThan(0));
       If(onScreen, () => {
         const old = catmullRom(history[read], prev, vec2(HW, HH));
-        const lo = vec4(1e4).toVar(),
-          hi = vec4(-1e4).toVar();
+        const lo = vec4(FARTHEST).toVar(),
+          hi = vec4(-FARTHEST).toVar();
         for (let j = -1; j <= 1; j++)
           for (let i = -1; i <= 1; i++) {
             const s = textureLoad(
@@ -232,7 +249,7 @@ function createPasses(
             lo.assign(min(lo, s));
             hi.assign(max(hi, s));
           }
-        const margin = hi.sub(lo).mul(0.1);
+        const margin = hi.sub(lo).mul(MARGIN);
         const held = clamp(old, lo.sub(margin), hi.add(margin));
         out.assign(select(fresh, mix(held, current, BLEND), held));
       });
@@ -242,7 +259,7 @@ function createPasses(
         uvec2(x, y),
         vec4(outDistance, 0, 0, 1)
       );
-    })().compute(HW * HH, [64]);
+    })().compute(HW * HH, [WORKGROUP]);
   });
 
   return {
@@ -282,7 +299,7 @@ function createShadow(view: View, field: CloudField) {
       eye.y.negate(),
       ground.y.add(center.z).sub(eye.z)
     );
-    const up = max(sunDir.y, 0.05);
+    const up = max(sunDir.y, LOWEST_SUN);
     const t0 = float(BASE).div(up),
       t1 = float(TOP).div(up);
     const dt = t1.sub(t0).div(SHADOW_STEPS);
@@ -300,7 +317,7 @@ function createShadow(view: View, field: CloudField) {
       uvec2(x, y),
       vec4(float(1).div(tau.mul(DIFFUSION).add(1)), 0, 0, 1)
     );
-  })().compute(SHADOW_N * SHADOW_N, [64]);
+  })().compute(SHADOW_N * SHADOW_N, [WORKGROUP]);
 
   return {
     kernel,
@@ -308,14 +325,14 @@ function createShadow(view: View, field: CloudField) {
     at: (p: Vec3Node): FloatNode => {
       const uv = view
         .local(p)
-        .mul(0.001)
+        .mul(KILOMETERS)
         .add(eye.xz)
         .sub(center.xz)
         .div(SHADOW_EXTENT)
         .add(0.5);
       const edge = smoothstep(
         0.5,
-        0.4,
+        SHADOW_DEPTH,
         max(abs(uv.x.sub(0.5)), abs(uv.y.sub(0.5)))
       );
       return mix(float(1), texture(map).sample(uv).level(float(0)).r, edge);
@@ -356,7 +373,7 @@ export function createClouds(view: View, tables: Tables) {
     at(uv: Vec2Node): { color: Vec4Node; meters: FloatNode } {
       return {
         color: historyTexture.sample(uv),
-        meters: historyDistanceTexture.sample(uv).x.mul(1000),
+        meters: historyDistanceTexture.sample(uv).x.mul(METERS),
       };
     },
     shadow: shadow.at,
@@ -378,11 +395,11 @@ export function createClouds(view: View, tables: Tables) {
         frame = 0;
       }
       coverage.set(inputs.coverage);
-      const carryX = (inputs.wind.x * dt) / 1000,
-        carryZ = (inputs.wind.y * dt) / 1000;
+      const carryX = (inputs.wind.x * dt) / METERS,
+        carryZ = (inputs.wind.y * dt) / METERS;
       drift.value.x += carryX;
       drift.value.z += carryZ;
-      drift.value.y += dt * 0.002;
+      drift.value.y += dt * DRIFT_RISE;
       sunDir.value.copy(inputs.sunDirection);
       const { position, frame: f, height: h } = view.eye;
       let stepX = 0,
@@ -391,13 +408,13 @@ export function createClouds(view: View, tables: Tables) {
         const sx = position[0] - last[0],
           sy = position[1] - last[1],
           sz = position[2] - last[2];
-        stepX = (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) / 1000;
-        stepZ = -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) / 1000;
+        stepX = (sx * f.east[0] + sy * f.east[1] + sz * f.east[2]) / METERS;
+        stepZ = -(sx * f.north[0] + sy * f.north[1] + sz * f.north[2]) / METERS;
       }
       eye.value.x += stepX;
       eye.value.z += stepZ;
-      const climb = h / 1000 - eye.value.y;
-      eye.value.y = h / 1000;
+      const climb = h / METERS - eye.value.y;
+      eye.value.y = h / METERS;
       last = position;
       cam.shift.value.set(stepX - carryX, climb, stepZ - carryZ);
       cam.projectionInverse.value.copy(view.eye.projectionInverse);
@@ -423,7 +440,7 @@ export function createClouds(view: View, tables: Tables) {
       historyTexture.value = passes.history[write];
       historyDistanceTexture.value = passes.historyDistance[write];
 
-      if (frame % 4 === 0) {
+      if (frame % SHADOW_EVERY === 0) {
         shadow.center.value.set(
           Math.round(eye.value.x),
           0,

@@ -38,6 +38,16 @@ import {
   STREAK_LIGHT,
 } from './tuning.ts';
 
+const DISCRIMINANT = 4;
+const FLATTEST = 1e-7;
+const UNDER_FROM = 0.6;
+const STREAK_FROM = 0.45;
+const STREAK_TO = 0.8;
+const FARTHEST = 1e5;
+const VEIL = 0.3;
+const VANISHING = 1e-6;
+const SHY_OF_HALF = 0.01;
+
 export interface StormLight {
   air: Vec3Node;
   sun: Vec3Node;
@@ -91,8 +101,8 @@ export function createStormLook(
     const A = b.mul(b).sub(k2),
       B = a.mul(b).sub(k2.mul(od)).mul(2),
       C = a.mul(a).sub(k2.mul(oo));
-    const disc = B.mul(B).sub(A.mul(C).mul(4));
-    const A2 = select(abs(A).lessThan(1e-7), float(1e-7), A).mul(2),
+    const disc = B.mul(B).sub(A.mul(C).mul(DISCRIMINANT));
+    const A2 = select(abs(A).lessThan(FLATTEST), float(FLATTEST), A).mul(2),
       root = sqrt(max(disc, 0));
     const r1 = B.negate().sub(root).div(A2),
       r2 = B.negate().add(root).div(A2);
@@ -156,8 +166,8 @@ export function createStormLook(
       .mul(STREAK_LONG)
       .add(clock.mul(STREAK_FALL));
     const fall = mx_noise_float(vec3(d.x.mul(STREAK), down, d.z.mul(STREAK)));
-    const under = smoothstep(BASE, BASE * 0.6, view.height);
-    const streaks = smoothstep(0.45, 0.8, fall)
+    const under = smoothstep(BASE, BASE * UNDER_FROM, view.height);
+    const streaks = smoothstep(STREAK_FROM, STREAK_TO, fall)
       .mul(depth(view.position))
       .mul(under)
       .mul(STREAK_LIGHT);
@@ -167,10 +177,10 @@ export function createStormLook(
   };
 
   const dim = (c: Vec3Node, dir: Vec3Node, light: StormLight): Vec3Node => {
-    const { enter, leave } = span(dir, float(1e5));
+    const { enter, leave } = span(dir, float(FARTHEST));
     const deep = max(
       depth(view.position.add(dir.mul(leave.add(enter).mul(0.5)))),
-      0.3
+      VEIL
     );
     const T = exp(leave.sub(enter).mul(deep).mul(-MIRROR_SIGMA));
     return c.mul(T).add(light.air.mul(MIRROR_LIGHT).mul(float(1).sub(T)));
@@ -187,12 +197,12 @@ export function createStormLook(
       radius.value = cap.radius;
       const [one, two] = across;
       one.value.set(0, 1, 0).cross(center.value);
-      if (one.value.lengthSq() < 1e-6)
+      if (one.value.lengthSq() < VANISHING)
         one.value.set(1, 0, 0).cross(center.value);
       one.value.normalize();
       two.value.crossVectors(center.value, one.value);
-      size.value = R * Math.sin(Math.min(cap.radius, Math.PI - 0.01));
-      const all = cap.radius >= Math.PI - 0.01;
+      size.value = R * Math.sin(Math.min(cap.radius, Math.PI - SHY_OF_HALF));
+      const all = cap.radius >= Math.PI - SHY_OF_HALF;
       whole.value = all ? 1 : 0;
       outerCosine.value = Math.cos(
         Math.max(0, Math.min(Math.PI, cap.radius + field.OUTERMOST / R))

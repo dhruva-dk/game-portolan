@@ -29,7 +29,7 @@ test('a type the engine hands on is named, never derived from the maker that mak
   ]);
 });
 
-test('a tuned number in the engine is named at the top of its module, and only the structural numbers and indexes are written bare', async () => {
+test('a tuned number in the engine is named at the top of its module or sits in a tuning.ts, only the structural numbers and indexes are written bare, and a recipe on RECIPES_IN keeps its numbers in place', async () => {
   const code = [
     'const RATE = 0.3;',
     'export const TUNE = { reach: 40, sides: [3, 4] };',
@@ -45,6 +45,8 @@ test('a tuned number in the engine is named at the top of its module, and only t
     '3 boxes/tuning',
     '6 boxes/tuning',
   ]);
+  assert.deepEqual(await found('src/render/sky/tuning.ts', code), []);
+  assert.deepEqual(await found('src/render/ship/hull.ts', code), []);
   assert.deepEqual(await found('src/ui/made.ts', code), []);
 });
 

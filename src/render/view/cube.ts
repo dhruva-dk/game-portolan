@@ -3,6 +3,8 @@ import type { Node } from 'three/webgpu';
 import { FACES, type Axis } from '../../math/sphere.ts';
 import type { FloatNode, IntNode, Vec2Node, Vec3Node } from '../tsl.ts';
 
+const QUARTERS = 4;
+
 const faceAcross = (axis: number, sign: number) =>
   FACES.findIndex((f) => f.across[0] === axis && f.across[1] === sign);
 const along = (q: Vec3Node, [axis, sign]: Axis): FloatNode => {
@@ -32,5 +34,5 @@ export function gnomonic(p: Vec3Node) {
 
 export function faceUV(p: Vec3Node): { face: IntNode; uv: Vec2Node } {
   const { face, top, bottom } = gnomonic(p);
-  return { face, uv: atan(top(p).div(bottom(p))).mul(4 / Math.PI) };
+  return { face, uv: atan(top(p).div(bottom(p))).mul(QUARTERS / Math.PI) };
 }

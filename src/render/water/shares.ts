@@ -1,6 +1,12 @@
 import { N, beyond, columnOf, faceOf, rowOf } from '../../planet/cells.ts';
 import { MIN_SHARE, SIGMA, FLAT, WIN } from './tuning.ts';
 
+const WHOLE_SHARE = 255;
+const MOST_SHARE = 254;
+const BYTE = 255;
+const RGBA = 4;
+const NEIGHBOURS = 8;
+
 function smoothing(): Float64Array {
   const weights = new Float64Array(WIN * WIN);
   let sum = 0;
@@ -16,7 +22,9 @@ function smoothing(): Float64Array {
 const SMOOTH = smoothing();
 const FLAT_SUM = 1 - SMOOTH[0] / 2;
 const shareOf = (s: number) =>
-  s > FLAT_SUM ? 255 : Math.min(254, Math.round(Math.max(s, MIN_SHARE) * 255));
+  s > FLAT_SUM
+    ? WHOLE_SHARE
+    : Math.min(MOST_SHARE, Math.round(Math.max(s, MIN_SHARE) * BYTE));
 const NBI = [1, -1, 0, 0, 1, -1, 1, -1];
 const NBJ = [0, 0, 1, -1, 1, 1, -1, -1];
 
@@ -35,9 +43,9 @@ const edged = (c: number) => {
 };
 
 export function createShares(cells: Uint8Array) {
-  const sums = new Float64Array(cells.length / 4).fill(1);
+  const sums = new Float64Array(cells.length / RGBA).fill(1);
   const win = new Int32Array(WIN * WIN),
-    nb = new Int32Array(8);
+    nb = new Int32Array(NEIGHBOURS);
 
   const windowOf = (c: number) => {
     const inner = !edged(c);
@@ -55,8 +63,9 @@ export function createShares(cells: Uint8Array) {
       const i = columnOf(c),
         j = rowOf(c);
       if (i > 0 && j > 0 && i < N - 1 && j < N - 1)
-        for (let s = 0; s < 8; s++) nb[s] = c + NBJ[s] * N + NBI[s];
-      else for (let s = 0; s < 8; s++) nb[s] = offset(c, NBI[s], NBJ[s]);
+        for (let s = 0; s < NEIGHBOURS; s++) nb[s] = c + NBJ[s] * N + NBI[s];
+      else
+        for (let s = 0; s < NEIGHBOURS; s++) nb[s] = offset(c, NBI[s], NBJ[s]);
       return nb;
     },
     count(c: number) {

@@ -54,6 +54,56 @@ import {
 } from './tuning.ts';
 import type { Detail } from './tuning.ts';
 
+const LEAN_EASE = 0.75;
+const TRUNK_THIN = 0.16;
+const TRUNK_TAPER = 0.06;
+const TRUNK_FLARE = 0.18;
+const FLARE_FALL = 30;
+const NUTS = 7;
+const NUT_RING = 0.24;
+const NUT_DROP = 0.35;
+const NUT_DROP_SPREAD = 0.25;
+const XYZ = 3;
+const FROND_SALT = 131;
+const GOLDEN_ANGLE = 2.39996;
+const AZIMUTH_SPREAD = 0.4;
+const FROND_RISE = 1.2;
+const FROND_DIP = 0.25;
+const FROND_DROOP = 1.1;
+const FROND_LENGTH = 5.2;
+const FROND_YOUNG = 0.7;
+const FROND_GROWTH = 0.3;
+const FROND_GROWN = 3;
+const FROND_LEAST = 0.9;
+const FROND_SPREAD = 0.2;
+const FROND_ROOT = 0.15;
+const RACHIS_LEAST = 0.85;
+const RACHIS_SPREAD = 0.3;
+const RACHIS_THICK = 0.025;
+const RACHIS_TIP = 0.008;
+const RACHIS_SHADE = 0.8;
+const FAR_REACH = 0.55;
+const FAR_SAG = 0.3;
+const FAR_SAG_AGE = 0.3;
+const FAR_SHADE = 0.35;
+const LEAFLET_FROM = 0.1;
+const LEAFLET_SPAN = 0.9;
+const LEAFLET_LENGTH = 1.15;
+const LEAFLET_ARC_FROM = 0.06;
+const LEAFLET_ARC = 0.9;
+const LEAFLET_SHORTEN = 0.35;
+const LEAFLET_WIDTH = 0.11;
+const LEAFLET_NARROW = 0.4;
+const LEAFLET_OUT = 0.8;
+const LEAFLET_FORWARD = 0.45;
+const LEAFLET_DROP = 0.15;
+const LEAFLET_DROP_AGE = 0.25;
+const LEAFLET_SAG = 0.15;
+const LEAFLET_SAG_AGE = 0.35;
+const LEAFLET_TIP_SAG = 0.3;
+const LEAFLET_NARROWING = 0.8;
+const SHAPE_SALT = 11;
+
 function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const {
     along: ALONG,
@@ -72,7 +122,7 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
     step = fine / ALONG;
   for (let i = 0; i <= fine; i++) {
     const s = i / fine,
-      a = lean * (1 - 0.75 * s);
+      a = lean * (1 - LEAN_EASE * s);
     if (i % step === 0) {
       centers.push(c.clone());
       tangents.push(new Vector3(Math.sin(a), Math.cos(a), 0));
@@ -80,7 +130,10 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
     c.addScaledVector(new Vector3(Math.sin(a), Math.cos(a), 0), HEIGHT / fine);
   }
   const radius = (s: number) =>
-    STOUT * (0.16 + 0.06 * (1 - s) + 0.18 * Math.exp(-s * 30));
+    STOUT *
+    (TRUNK_THIN +
+      TRUNK_TAPER * (1 - s) +
+      TRUNK_FLARE * Math.exp(-s * FLARE_FALL));
   for (let i = 0; i <= ALONG; i++) {
     const s = i / ALONG,
       t = tangents[i],
@@ -111,14 +164,14 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const top = centers[ALONG],
     up = tangents[ALONG];
   const nuts = random(seed);
-  for (let k = 0; k < (detail.nut > 0 ? 7 : 0); k++) {
+  for (let k = 0; k < (detail.nut > 0 ? NUTS : 0); k++) {
     const f = nuts() * 2 * Math.PI;
-    const ring = 0.24 * STOUT;
+    const ring = NUT_RING * STOUT;
     const at = top
       .clone()
-      .addScaledVector(up, -0.35 - nuts() * 0.25)
+      .addScaledVector(up, -NUT_DROP - nuts() * NUT_DROP_SPREAD)
       .add(new Vector3(Math.cos(f) * ring, 0, Math.sin(f) * ring));
-    const base = pos.length / 3,
+    const base = pos.length / XYZ,
       n = detail.nut;
     for (let i = 0; i <= n; i++)
       for (let j = 0; j <= n; j++) {
@@ -164,16 +217,19 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
     }
   };
   for (let i = 0; i < FRONDS; i++) {
-    const rand = random(seed * 131 + i + 1);
-    const azimuth = i * 2.39996 + rand() * 0.4;
+    const rand = random(seed * FROND_SALT + i + 1);
+    const azimuth = i * GOLDEN_ANGLE + rand() * AZIMUTH_SPREAD;
     const age = Math.min(1, (i + rand() * 2) / FRONDS);
-    const rise = (1 - age) * 1.2 - 0.25,
-      droop = 0.5 + 1.1 * age,
-      length = 5.2 * (0.7 + 0.3 * Math.min(age * 3, 1)) * (0.9 + rand() * 0.2);
+    const rise = (1 - age) * FROND_RISE - FROND_DIP,
+      droop = 0.5 + FROND_DROOP * age,
+      length =
+        FROND_LENGTH *
+        (FROND_YOUNG + FROND_GROWTH * Math.min(age * FROND_GROWN, 1)) *
+        (FROND_LEAST + rand() * FROND_SPREAD);
     const out = new Vector3(Math.cos(azimuth), 0, Math.sin(azimuth));
     const spine: Vector3[] = [],
       along: Vector3[] = [];
-    const p = top.clone().addScaledVector(out, 0.15);
+    const p = top.clone().addScaledVector(out, FROND_ROOT);
     for (let k = 0; k <= RACHIS; k++) {
       const u = k / RACHIS,
         e = rise - droop * u * u;
@@ -186,66 +242,72 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
       p.addScaledVector(t, length / RACHIS);
     }
     const shadeOf = (u: number) =>
-      (0.85 + rand() * 0.3) * (HEART + (1 - HEART) * u);
+      (RACHIS_LEAST + rand() * RACHIS_SPREAD) * (HEART + (1 - HEART) * u);
     for (let k = 0; detail.stalk && k < RACHIS; k++) {
       const side = along[k]
         .clone()
         .cross(world)
         .normalize()
-        .multiplyScalar(0.025 * (1 - k / RACHIS) + 0.008);
+        .multiplyScalar(RACHIS_THICK * (1 - k / RACHIS) + RACHIS_TIP);
       const lift = side.clone().cross(along[k]).normalize();
       const a = spine[k].clone().add(side),
         b = spine[k].clone().sub(side);
       const d = spine[k + 1].clone().add(side),
         e = spine[k + 1].clone().sub(side);
-      tri(a, b, d, lift, age, 0.8 * shadeOf(k / RACHIS));
-      tri(b, e, d, lift, age, 0.8 * shadeOf(k / RACHIS));
+      tri(a, b, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
+      tri(b, e, d, lift, age, RACHIS_SHADE * shadeOf(k / RACHIS));
     }
     if (LEAFLETS === 0) {
       const m = spine[RACHIS >> 1],
         t = along[RACHIS >> 1];
       const side = t.clone().cross(world).normalize(),
         lift = side.clone().cross(t).normalize();
-      const reach = 0.55,
-        sag = 0.3 + 0.3 * age;
+      const reach = FAR_REACH,
+        sag = FAR_SAG + FAR_SAG_AGE * age;
       const l = m
           .clone()
           .addScaledVector(side, reach)
           .addScaledVector(lift, -sag),
         r = m.clone().addScaledVector(side, -reach).addScaledVector(lift, -sag);
-      const s = shadeOf(0.35);
+      const s = shadeOf(FAR_SHADE);
       tri(spine[0], r, spine[RACHIS], lift, age, s);
       tri(spine[0], spine[RACHIS], l, lift, age, s);
     }
     for (let l = 0; l < LEAFLETS; l++) {
-      const u = 0.1 + (0.9 * (l + 0.5)) / LEAFLETS,
+      const u = LEAFLET_FROM + (LEAFLET_SPAN * (l + 0.5)) / LEAFLETS,
         k = Math.min(Math.floor(u * RACHIS), RACHIS - 1),
         f = u * RACHIS - k;
       const at = spine[k].clone().lerp(spine[k + 1], f),
         t = along[k];
       const side = t.clone().cross(world).normalize(),
         lift = side.clone().cross(t).normalize();
-      const len = 1.15 * Math.sin(Math.PI * (0.06 + 0.9 * u)) * (1 - 0.35 * u),
-        w = 0.11 * (PALMS_NEAR.leaflets / LEAFLETS) * (1 - 0.4 * u);
+      const len =
+          LEAFLET_LENGTH *
+          Math.sin(Math.PI * (LEAFLET_ARC_FROM + LEAFLET_ARC * u)) *
+          (1 - LEAFLET_SHORTEN * u),
+        w =
+          LEAFLET_WIDTH *
+          (PALMS_NEAR.leaflets / LEAFLETS) *
+          (1 - LEAFLET_NARROW * u);
       for (const sign of [-1, 1]) {
         const dir = side
           .clone()
-          .multiplyScalar(sign * 0.8)
-          .addScaledVector(t, 0.45)
-          .addScaledVector(lift, -0.15 - 0.25 * age)
+          .multiplyScalar(sign * LEAFLET_OUT)
+          .addScaledVector(t, LEAFLET_FORWARD)
+          .addScaledVector(lift, -LEAFLET_DROP - LEAFLET_DROP_AGE * age)
           .normalize();
         const across = t.clone().multiplyScalar(w / 2);
-        const sag = (0.15 + 0.35 * age) * len;
+        const sag = (LEAFLET_SAG + LEAFLET_SAG_AGE * age) * len;
         const mid = at
           .clone()
           .addScaledVector(dir, len * 0.5)
-          .addScaledVector(lift, -sag * 0.3);
+          .addScaledVector(lift, -sag * LEAFLET_TIP_SAG);
         const tip = at
           .clone()
           .addScaledVector(dir, len)
           .addScaledVector(lift, -sag);
         const s = shadeOf(u),
-          narrow = across.clone().multiplyScalar(0.8);
+          narrow = across.clone().multiplyScalar(LEAFLET_NARROWING);
         const foot = at.clone().sub(across),
           midL = mid.clone().sub(narrow),
           midR = mid.clone().add(narrow);
@@ -255,12 +317,12 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
       }
     }
   }
-  const trunks = pos.length / 3,
-    leaves = cp.length / 3;
+  const trunks = pos.length / XYZ,
+    leaves = cp.length / XYZ;
   const none = (n: number): number[] => new Array<number>(n).fill(0);
   const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(pos.concat(cp), 3));
-  g.setAttribute('normal', new Float32BufferAttribute(nrm.concat(cn), 3));
+  g.setAttribute('position', new Float32BufferAttribute(pos.concat(cp), XYZ));
+  g.setAttribute('normal', new Float32BufferAttribute(nrm.concat(cn), XYZ));
   g.setAttribute(
     'uv',
     new Float32BufferAttribute(uvs.concat(none(2 * leaves)), 2)
@@ -369,7 +431,7 @@ export function createPalms(
     return leans.map((lean, k) =>
       createInstances(
         `${name} ${k}`,
-        shape(lean, k + 11, detail),
+        shape(lean, k + SHAPE_SALT, detail),
         material,
         by[k]
       )

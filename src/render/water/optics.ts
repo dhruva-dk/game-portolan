@@ -41,16 +41,47 @@ import {
   MIDDLE,
 } from './tuning.ts';
 
+const SCHLICK_POWER = 5;
+const SURFACE_BAND = 0.03;
+const ABSORPTION_GAIN = 1.2;
+const SURFACE_LOSS = 0.066;
+const DARKEST_DYE = 1e-3;
+const LEAST_CHROMA = 1e-4;
+const GRAZING = 1e-4;
+
+type Row = readonly [number, number, number];
+const CUBE = 3;
+const TO_LMS: readonly Row[] = [
+  [0.4122214708, 0.5363325363, 0.0514459929],
+  [0.2119034982, 0.6806995451, 0.1073969566],
+  [0.0883024619, 0.2817188376, 0.6299787005],
+];
+const LMS_TO_LAB: readonly Row[] = [
+  [0.2104542553, 0.793617785, -0.0040720468],
+  [1.9779984951, -2.428592205, 0.4505937099],
+  [0.0259040371, 0.7827717662, -0.808675766],
+];
+const LAB_TO_LMS: readonly Row[] = [
+  [1, 0.3963377774, 0.2158037573],
+  [1, -0.1055613458, -0.0638541728],
+  [1, -0.0894841775, -1.291485548],
+];
+const LMS_TO_LINEAR: readonly Row[] = [
+  [4.0767416621, -3.3077115913, 0.2309699292],
+  [-1.2684380046, 2.6097574011, -0.3413193965],
+  [-0.0041960863, -0.7034186147, 1.707614701],
+];
+
 export const N_WATER = 1.34;
 
 const absorption = vec3(...ABSORPTION);
 
 const fresnel = (cos: FloatNode): FloatNode =>
-  float(F0).add(pow(float(1).sub(saturate(cos)), 5).mul(1 - F0));
+  float(F0).add(pow(float(1).sub(saturate(cos)), SCHLICK_POWER).mul(1 - F0));
 
 export function createOptics(sky: Sky, view: View) {
   const wet = (p: Vec3Node): FloatNode =>
-    smoothstep(0.03, -0.03, view.altitude(p));
+    smoothstep(SURFACE_BAND, -SURFACE_BAND, view.altitude(p));
 
   const sunBelow = (p: Vec3Node): Vec3Node => {
     const depth = max(view.altitude(p).negate(), 0);
@@ -70,8 +101,10 @@ export function createOptics(sky: Sky, view: View) {
 
   const skyBelow = (p: Vec3Node): Vec3Node => {
     const through = exp(
-      absorption.mul(max(view.altitude(p).negate(), 0).mul(1.2)).negate()
-    ).mul(1 - 0.066);
+      absorption
+        .mul(max(view.altitude(p).negate(), 0).mul(ABSORPTION_GAIN))
+        .negate()
+    ).mul(1 - SURFACE_LOSS);
     return mix(vec3(1), through, wet(p));
   };
 
@@ -108,35 +141,26 @@ interface Held {
 }
 
 const oklab = (c: Vec3Node): Vec3Node => {
-  const l = pow(
-    max(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)), 0),
-    1 / 3
-  );
-  const m = pow(
-    max(dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)), 0),
-    1 / 3
-  );
-  const s = pow(
-    max(dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005)), 0),
-    1 / 3
-  );
+  const l = pow(max(dot(c, vec3(...TO_LMS[0])), 0), 1 / CUBE);
+  const m = pow(max(dot(c, vec3(...TO_LMS[1])), 0), 1 / CUBE);
+  const s = pow(max(dot(c, vec3(...TO_LMS[2])), 0), 1 / CUBE);
   const lms = vec3(l, m, s);
   return vec3(
-    dot(lms, vec3(0.2104542553, 0.793617785, -0.0040720468)),
-    dot(lms, vec3(1.9779984951, -2.428592205, 0.4505937099)),
-    dot(lms, vec3(0.0259040371, 0.7827717662, -0.808675766))
+    dot(lms, vec3(...LMS_TO_LAB[0])),
+    dot(lms, vec3(...LMS_TO_LAB[1])),
+    dot(lms, vec3(...LMS_TO_LAB[2]))
   );
 };
 const linear = (lab: Vec3Node): Vec3Node => {
-  const l = pow(dot(lab, vec3(1, 0.3963377774, 0.2158037573)), 3);
-  const m = pow(dot(lab, vec3(1, -0.1055613458, -0.0638541728)), 3);
-  const s = pow(dot(lab, vec3(1, -0.0894841775, -1.291485548)), 3);
+  const l = pow(dot(lab, vec3(...LAB_TO_LMS[0])), CUBE);
+  const m = pow(dot(lab, vec3(...LAB_TO_LMS[1])), CUBE);
+  const s = pow(dot(lab, vec3(...LAB_TO_LMS[2])), CUBE);
   const lms = vec3(l, m, s);
   return max(
     vec3(
-      dot(lms, vec3(4.0767416621, -3.3077115913, 0.2309699292)),
-      dot(lms, vec3(-1.2684380046, 2.6097574011, -0.3413193965)),
-      dot(lms, vec3(-0.0041960863, -0.7034186147, 1.707614701))
+      dot(lms, vec3(...LMS_TO_LINEAR[0])),
+      dot(lms, vec3(...LMS_TO_LINEAR[1])),
+      dot(lms, vec3(...LMS_TO_LINEAR[2]))
     ),
     0
   );
@@ -150,7 +174,7 @@ function tinted(
   const lab = oklab(c),
     dyed = oklab(color),
     chroma = length(dyed.yz),
-    ratio = chroma.div(max(dyed.x, 1e-3));
+    ratio = chroma.div(max(dyed.x, DARKEST_DYE));
   const light = lab.x.mul(mix(float(1), dyed.x.div(MIDDLE), a.mul(TINT_LIGHT)));
   const strength = mix(
     length(lab.yz).mul(min(ratio.div(TINT_RICH), 1).mul(TINT_CHROMA)),
@@ -160,7 +184,10 @@ function tinted(
   const keep = float(1).sub(a);
   const kept = lab.yz.mul(keep.mul(keep).mul(mix(float(1), keep, far)));
   return linear(
-    vec3(light, kept.add(dyed.yz.div(max(chroma, 1e-4)).mul(strength.mul(a))))
+    vec3(
+      light,
+      kept.add(dyed.yz.div(max(chroma, LEAST_CHROMA)).mul(strength.mul(a)))
+    )
   );
 }
 
@@ -186,7 +213,7 @@ function seaRadiance(
   const { p, v, n, alpha, crest, foam, behind, path, depth } = s;
   const l = sky.sun(p),
     up = view.up(p);
-  const nv = max(n.dot(v), 1e-4);
+  const nv = max(n.dot(v), GRAZING);
   const F = fresnel(nv).mul(MIRROR);
   const sun = sky.sunIlluminance(p).mul(sky.cloudShadow(p)).mul(ships.lit);
 
