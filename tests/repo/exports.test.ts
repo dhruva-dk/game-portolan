@@ -2,8 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { codeIn, exportsOf, takersOf, usedInside } from './tree.ts';
 
-const STILL_UNUSED = ['src/sim/read.ts: Territory'];
-
 test('every name src exports is imported by another file or used in its own', () => {
   const takers = takersOf(codeIn('src', 'tests', 'tools'));
   const unused = codeIn('src')
@@ -14,7 +12,7 @@ test('every name src exports is imported by another file or used in its own', ()
         .filter((name) => !inside.has(name) && takers(file, name).length === 0)
         .map((name) => `${file}: ${name}`);
     });
-  assert.deepEqual(unused, STILL_UNUSED);
+  assert.deepEqual(unused, []);
 });
 
 test('a name counts as used by an import of it or a use in its own file, not by the same word anywhere', () => {

@@ -4,7 +4,6 @@ export type { Mended } from './heal-use.ts';
 export type { Loot, Taken } from './loot.ts';
 export type { Ball } from './shot.ts';
 export type { Sight } from './sight.ts';
-export type { Territory } from './territory.ts';
 export { laid, reloadOf, spreadOf, type Gun, type Laying } from './gun.ts';
 export { charged } from './gust.ts';
 export { progress } from './heal-slots.ts';
