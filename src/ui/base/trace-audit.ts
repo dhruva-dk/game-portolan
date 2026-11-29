@@ -178,6 +178,7 @@ export function touches() {
         }
         return;
       }
+      if (tapped.matches('input, textarea')) return;
       after(TRACE.deadMs, () => {
         if (firedSoFar() !== p.fired) return;
         trace(
