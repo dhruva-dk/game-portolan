@@ -4,6 +4,7 @@ import { dragged } from '../base/touch.ts';
 import { view } from '../base/page.ts';
 import { now } from '../base/clock.ts';
 import { cancel, later, loop } from '../base/timers.ts';
+import { coasted, flung, pulled, resting } from './scroll.ts';
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -19,20 +20,8 @@ type Sample = { dy: number; ms: number };
 const THUMB = { w: 3, inset: 2, least: 18, opacity: 0.4 } as const;
 const EDGE = SPACE.gap;
 
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-
 export function createList(parent: HTMLElement, box: Box, row: number): List {
-  const {
-    glide,
-    rubber,
-    bounce,
-    settle,
-    rest,
-    sampled,
-    margin,
-    to: going,
-    thumb: shown,
-  } = MOTION.list;
+  const { sampled, margin, thumb: shown } = MOTION.list;
   const edge = EDGE;
   const el = document.createElement('div');
   el.className = 'list press';
@@ -65,9 +54,6 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
     hide: number | undefined;
 
   const most = () => Math.max(0, rows.length * row + 2 * EDGE - box.h);
-
-  const stretched = (over: number) =>
-    Math.sign(over) * (1 - 1 / ((Math.abs(over) * rubber) / box.h + 1)) * box.h;
 
   const bounded = (at: number) => Math.min(most(), Math.max(0, at));
 
@@ -103,32 +89,11 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
   }
 
   function step(at: number): boolean {
-    const dt = Math.min(48, at - then);
+    const next = coasted({ y, v, tween }, at, at - then, most());
     then = at;
-    if (tween) {
-      const t = Math.min(1, (at - tween.at) / going.ms);
-      y = tween.from + (tween.to - tween.from) * easeOut(t);
-      if (t >= 1) tween = null;
-    } else {
-      const top = most(),
-        out = y < 0 ? y : y > top ? y - top : 0;
-      if (out !== 0 && Math.abs(v) > rest) {
-        v *= Math.exp(-dt / bounce);
-        y += v * dt;
-      } else if (out !== 0) {
-        v = 0;
-        const target = out < 0 ? 0 : top;
-        y = target + (y - target) * Math.exp(-dt / settle);
-        if (Math.abs(y - target) < 0.2) y = target;
-      } else if (Math.abs(v) > rest) {
-        v *= Math.exp(-dt / glide);
-        y += v * dt;
-      } else v = 0;
-    }
+    ({ y, v, tween } = next);
     place();
-    const top = most();
-    const still = !tween && v === 0 && y >= 0 && y <= top;
-    if (still) {
+    if (resting(next, most())) {
       stopLoop = null;
       sleep();
       return false;
@@ -184,9 +149,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
       from = { x: e.clientX, y: e.clientY };
       last = e.timeStamp;
       raw -= dy;
-      const top = most();
-      y =
-        raw < 0 ? stretched(raw) : raw > top ? top + stretched(raw - top) : raw;
+      y = pulled(raw, most(), box.h);
       samples.push({ dy: -dy, ms });
       if (samples.length > sampled) samples.shift();
       place();
@@ -203,12 +166,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
       return;
     }
     moving = false;
-    const idle = e.timeStamp - last;
-    const span = samples.reduce((a, s) => a + s.ms, 0);
-    v =
-      idle > sampled * 16 || span === 0
-        ? 0
-        : samples.reduce((a, s) => a + s.dy, 0) / span;
+    v = flung(samples, e.timeStamp - last);
     run();
   };
   el.addEventListener('pointerup', lift, true);
