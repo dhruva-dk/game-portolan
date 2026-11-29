@@ -164,6 +164,24 @@ test('paint closes to the ship and a new career closes to settings', () => {
   assert.deepEqual(screens(w), ['settings']);
 });
 
+test('the ship steps between its stops, wrapping round at either end, and keeps its stop under paint', () => {
+  const stop = (stop: number): NavEvent => ({ type: 'Stop', stop });
+  let w = run(worldOf(FIRST), [open('ship', { stop: 2 }), stop(3)]).world;
+  assert.deepEqual(w.nav.stack, [{ screen: 'ship', stop: 3 }]);
+  w = run(w, [stop(-1)]).world;
+  assert.deepEqual(w.nav.stack, [{ screen: 'ship', stop: 6 }]);
+  w = run(w, [stop(7)]).world;
+  assert.deepEqual(w.nav.stack, [{ screen: 'ship', stop: 0 }]);
+  w = run(w, [stop(4), open('paint'), CLOSE]).world;
+  assert.deepEqual(w.nav.stack, [{ screen: 'ship', stop: 4 }]);
+  for (const ignored of [stop(4), stop(1.5)])
+    assert.equal(navigate(w, ignored).world, w);
+  const covered = run(w, [open('paint')]).world;
+  assert.equal(navigate(covered, stop(2)).world, covered);
+  const lobby = worldOf(FIRST);
+  assert.match(navigate(lobby, stop(2)).said, /^SKIPPED/);
+});
+
 test('a screen opens only from where a rule allows, and a refused open changes nothing', () => {
   const lobby = worldOf(FIRST);
   const team = run(lobby, [open('team')]).world;
@@ -586,6 +604,7 @@ function randomEvent(w: World, pick: () => number): NavEvent {
         null,
       ]),
     };
+  if (roll < 0.6) return { type: 'Stop', stop: one([-1, 0, 3, 6, 7, 1.5]) };
   const view = negotiationView(w.career, person);
   const wage = view
     ? view.wage.least + view.wage.step * Math.floor(pick() * 80)

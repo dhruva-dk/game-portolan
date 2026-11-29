@@ -725,17 +725,20 @@ export function createShip(port: LobbyPort) {
   }
 
   function go(index: number) {
-    const to = LINES[(index + LINES.length) % LINES.length];
-    if (!price || to === line) return;
+    if (price) port.stop(index);
+  }
+
+  function moved(to: Line): ShipView | null {
+    if (!price || to === line) return null;
     const from = LINES.indexOf(line),
       ahead = (LINES.indexOf(to) - from + LINES.length) % LINES.length;
     line = to;
     chosen = [null, null];
-    port.scene.stop(LINES.indexOf(to));
     const v = price(to);
     view = v;
     draw(v, ahead <= LINES.length / 2 ? 'next' : 'prev');
     moveStops(v);
+    return v;
   }
 
   function step(by: number) {
@@ -751,8 +754,10 @@ export function createShip(port: LobbyPort) {
       svg = null;
       acted = null;
     },
-    show(pricing: ShipPricing): ShipView {
+    show(stop: number, pricing: ShipPricing): ShipView {
       price = pricing;
+      const went = svg && view ? moved(LINES[stop] ?? line) : null;
+      if (went) return went;
       const v = price(line),
         before = view,
         did = acted;
@@ -776,7 +781,6 @@ export function createShip(port: LobbyPort) {
       }
       return v;
     },
-    stop: () => LINES.indexOf(line),
     reset() {
       svg = null;
       view = null;

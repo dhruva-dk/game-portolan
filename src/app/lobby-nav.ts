@@ -1,6 +1,6 @@
 import { apply } from '../career/apply.ts';
 import type { Command } from '../career/commands.ts';
-import { YOURS, type CareerState, type Role } from '../career/state.ts';
+import { LINES, YOURS, type CareerState, type Role } from '../career/state.ts';
 import { dealView } from '../career/views/deal.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
 import { teamSheetView } from '../career/views/opponents.ts';
@@ -45,6 +45,7 @@ export type NavEvent =
   | { type: 'Open'; screen: ScreenName; argument?: ScreenArgument }
   | { type: 'Close' }
   | { type: 'Enlarge'; card: Role | number | null }
+  | { type: 'Stop'; stop: number }
   | { type: 'Send'; command: Command };
 
 export type Outcome = {
@@ -477,6 +478,16 @@ function step(world: World, event: NavEvent): Outcome {
           `enlarge ${card}`
         );
       return done(world, `SKIPPED: nothing to enlarge as ${card}`);
+    }
+    case 'Stop': {
+      if (top?.screen !== 'ship')
+        return done(world, 'SKIPPED: no ship on top to step round');
+      if (!Number.isInteger(event.stop))
+        return done(world, `SKIPPED: no stop ${event.stop}`);
+      const n = LINES.length,
+        stop = ((event.stop % n) + n) % n;
+      if (stop === top.stop) return done(world, `SKIPPED: at stop ${stop}`);
+      return done(replaceTop(world, { ...top, stop }), `ship stop ${stop}`);
     }
     case 'Send':
       return send(world, event.command);

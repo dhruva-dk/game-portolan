@@ -91,7 +91,7 @@ export function drawLobby(
         break;
       }
       case 'ship': {
-        const v = screens.ship.show((line) => shipView(career, line));
+        const v = screens.ship.show(f.stop, (line) => shipView(career, line));
         if (f === top) hear('ship', v, screens.ship.el);
         break;
       }

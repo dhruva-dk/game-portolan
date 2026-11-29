@@ -130,12 +130,9 @@ export function runLobby(
     },
     close: () => dispatch({ type: 'Close' }),
     enlarge: (card) => dispatch({ type: 'Enlarge', card }),
+    stop: (stop) => dispatch({ type: 'Stop', stop }),
     replay: () => guide.replay(),
     scene: {
-      stop(index) {
-        if (index === null) game.stage(null, true);
-        else atStop(index);
-      },
       wear(livery, emblem) {
         repaint(
           lookOf(
@@ -166,7 +163,7 @@ export function runLobby(
     newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
     forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
   });
-  const { lobby, ship, planet, result, offseason, paper } = screens;
+  const { lobby, planet, result, offseason, paper } = screens;
   const guide = createGuide({
     host: screens.said,
     mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
@@ -221,6 +218,11 @@ export function runLobby(
     });
   }
 
+  const stopOf = (w: World) => {
+    const f = find(w.nav.stack, 'ship');
+    return f?.screen === 'ship' ? f.stop : 0;
+  };
+
   function arrive(before: World, after: World) {
     const was = before.nav.stack,
       now = after.nav.stack;
@@ -247,17 +249,17 @@ export function runLobby(
     lobby.cover(now.length > 0);
     const from = framing(before.nav),
       to = framing(after.nav);
-    if (from !== to)
-      if (to === 'ship') atStop(ship.stop());
-      else
-        game.stage(
-          to === 'lifted'
-            ? { framing: LIFTED }
-            : to === 'beside'
-              ? { framing: BESIDE }
-              : null,
-          true
-        );
+    if (to === 'ship' && (from !== to || stopOf(before) !== stopOf(after)))
+      atStop(stopOf(after));
+    else if (from !== to)
+      game.stage(
+        to === 'lifted'
+          ? { framing: LIFTED }
+          : to === 'beside'
+            ? { framing: BESIDE }
+            : null,
+        true
+      );
   }
 
   function presentFlow(was: Flow | null, now: Flow | null) {
