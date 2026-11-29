@@ -29,16 +29,15 @@ export function seaAlong(s: Sight): number | null {
   return t > 0 ? t : null;
 }
 
-const spans: [number, number][] = [];
 function lookAlong(
   s: Sight,
   end: number,
   rises: readonly Rise[] | undefined
-): number {
-  spans.length = 0;
+): [number, number][] {
+  const spans: [number, number][] = [];
   if (!rises || length(s.from) <= R) {
     spans.push([0, end]);
-    return 1;
+    return spans;
   }
   const [fx, fy, fz] = s.from,
     [dx, dy, dz] = s.dir;
@@ -62,7 +61,8 @@ function lookAlong(
       spans[n - 1][1] = Math.max(spans[n - 1][1], sp[1]);
     else spans[n++] = sp;
   }
-  return n;
+  spans.length = n;
+  return spans;
 }
 
 export function meets(
@@ -76,9 +76,7 @@ export function meets(
     const p = pointOn(s, t);
     return length(p) - R <= -depth(normalize(p));
   };
-  const n = lookAlong(s, end, rises);
-  for (let i = 0; i < n; i++) {
-    const [a, z] = spans[i];
+  for (const [a, z] of lookAlong(s, end, rises)) {
     for (
       let t = Math.max(
         SIGHT_LINE.step,

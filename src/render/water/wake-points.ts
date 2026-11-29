@@ -7,10 +7,9 @@ export interface WakePoint {
   speed: number;
 }
 
-const spare: WakePoint[] = [];
-
 export function lay(
   points: WakePoint[],
+  spare: WakePoint[],
   at: Vec3,
   time: number,
   speed: number

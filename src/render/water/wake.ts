@@ -433,7 +433,8 @@ export function createWake(view: View, sky: Sky, capacity: number) {
     };
   };
 
-  const wakes: WakePoint[][] = [];
+  const wakes: WakePoint[][] = [],
+    spare: WakePoint[] = [];
   const sailed = new Float64Array(capacity);
   const stems: (sphere.Out3 | undefined)[] = [],
     bow: sphere.Out3 = [0, 1, 0];
@@ -512,7 +513,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         sphere.put(stem, bx * bl, by * bl, bz * bl);
         const last = stems[i],
           wake = (wakes[i] ??= []),
-          on = lay(wake, stem, now, speed);
+          on = lay(wake, spare, stem, now, speed);
         sailed[i] =
           on && last ? (sailed[i] + sphere.distance(last, stem)) % 4096 : 0;
         if (last) sphere.put(last, stem[0], stem[1], stem[2]);

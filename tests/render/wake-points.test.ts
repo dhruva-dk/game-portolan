@@ -11,11 +11,12 @@ import {
 } from '../../src/math/sphere.ts';
 
 const start = fromLatLon(0.2, 0.3);
+const spare: WakePoint[] = [];
 const north = frameAt(start).north;
 
 const begun = (at: Vec3, t: number, speed: number): WakePoint[] => {
   const points: WakePoint[] = [];
-  lay(points, at, t, speed);
+  lay(points, spare, at, t, speed);
   return points;
 };
 
@@ -31,7 +32,7 @@ const sail = (
   for (let i = 0; i < Math.round(seconds * 30); i++) {
     t += 1 / 30;
     at = along(at, north, speed / 30).p;
-    assert.ok(lay(points, at, t, speed), 'sailing on, the wake goes on');
+    assert.ok(lay(points, spare, at, t, speed), 'sailing on, the wake goes on');
   }
   return { points, at, t };
 };
@@ -39,12 +40,12 @@ const sail = (
 test('the first point is laid where it is; at rest no more are', () => {
   const points: WakePoint[] = [];
   assert.equal(
-    lay(points, start, 0, 0),
+    lay(points, spare, start, 0, 0),
     false,
     'a wake begun goes on from none'
   );
   assert.equal(points.length, 1);
-  for (let t = 0; t < 5; t += 1 / 30) lay(points, start, t, 0);
+  for (let t = 0; t < 5; t += 1 / 30) lay(points, spare, start, t, 0);
   assert.equal(points.length, 1);
 });
 
@@ -67,7 +68,7 @@ test('points lie newest first, a stretch apart that grows with speed, and are ca
 test("old points are let go, and a stopped ship's wake fades away entirely", () => {
   const { points: still, at, t } = sail(begun(start, 0, 8), start, 0, 8, 5);
   assert.ok(still.length > 10);
-  for (let s = t; s < t + WAKE.life + 1; s += 0.5) lay(still, at, s, 0);
+  for (let s = t; s < t + WAKE.life + 1; s += 0.5) lay(still, spare, at, s, 0);
   assert.ok(still.every((p) => t + WAKE.life + 0.5 - p.time < WAKE.life + 0.5));
   assert.ok(still.length <= 1);
 });
@@ -75,7 +76,7 @@ test("old points are let go, and a stopped ship's wake fades away entirely", () 
 test('a jump starts a fresh wake, and the wake keeps none of the vectors it is handed', () => {
   const { points, t } = sail(begun(start, 0, 8), start, 0, 8, 3);
   const far: [number, number, number] = [...along(start, north, 200).p];
-  assert.equal(lay(points, far, t + 0.1, 0), false);
+  assert.equal(lay(points, spare, far, t + 0.1, 0), false);
   assert.deepEqual(points, [{ at: far, time: t + 0.1, speed: 0 }]);
   far[0] += 1;
   assert.notDeepEqual(points[0].at, far);

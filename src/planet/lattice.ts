@@ -199,8 +199,6 @@ export function anchors(
   return all;
 }
 
-const measured: number[] = [];
-
 export function near(
   all: readonly Anchor[],
   p: Vec3,
@@ -208,13 +206,19 @@ export function near(
   out: number[] = []
 ): number[] {
   out.length = 0;
+  const kept: number[] = [];
   for (let i = 0; i < all.length; i++) {
-    const d = (measured[i] = distance(all[i].at, p));
+    const d = distance(all[i].at, p);
     if (d > reach) continue;
     let k = out.length;
     out.push(i);
-    for (; k > 0 && measured[out[k - 1]] > d; k--) out[k] = out[k - 1];
+    kept.push(d);
+    for (; k > 0 && kept[k - 1] > d; k--) {
+      out[k] = out[k - 1];
+      kept[k] = kept[k - 1];
+    }
     out[k] = i;
+    kept[k] = d;
   }
   return out;
 }
