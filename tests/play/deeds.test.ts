@@ -1,10 +1,9 @@
 import { KEPT_FOR, CAMERA, HIT_STOPS } from '../../src/play/tuning.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Deed, LIFT } from '../../src/play/deed.ts';
+import { type Deed } from '../../src/play/deed.ts';
 import { PLAYER_SHIP } from '../../src/play/status.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
-import { bearingFrom } from '../../src/render/snapshot.ts';
 import {
   NOTHING_DONE,
   NO_LOG,
@@ -12,7 +11,6 @@ import {
   kept,
   logged,
   sankNoted,
-  seenOf,
   unblasted,
   type Done,
 } from '../../src/play/deeds.ts';
@@ -39,7 +37,6 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import { lookAt } from '../../src/math/turn.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 
 const at: Vec3 = [0, 0, 1];
@@ -227,74 +224,6 @@ test('the log: a sinking noted is told at the next keeping, numbered on from the
     ).deeds.at(-1)?.seq,
     3
   );
-});
-
-test('as she sees it: the bearing clockwise from the look, its distance, and on her screen when ahead', () => {
-  const position = scale(at, R + 10),
-    north: Vec3 = [0, 1, 0];
-  const eye = {
-    kind: 'air' as const,
-    position,
-    orientation: lookAt(position, scale(normalize([0, 0.1, 1]), R), at),
-    fov: 50,
-  };
-  const ahead = normalize([0, 0.1, 1]),
-    right = normalize([0.1, 0, 1]),
-    behind = normalize([0, -0.1, 1]);
-  assert.ok(Math.abs(bearingFrom(eye, scale(ahead, R))) < 0.2);
-  assert.ok(
-    Math.abs(bearingFrom(eye, scale(right, R)) - Math.PI / 2) < 0.3,
-    `${bearingFrom(eye, scale(right, R))}`
-  );
-  assert.ok(
-    Math.abs(Math.abs(bearingFrom(eye, scale(behind, R))) - Math.PI) < 0.2
-  );
-  const d: Deed = {
-    seq: 1,
-    time: 0,
-    at: ahead,
-    ship: 3,
-    kind: 'fell',
-    land: false,
-  };
-  const seen = seenOf(d, eye, 956, 440);
-  assert.ok(
-    seen.seen && seen.seen.x > 400 && seen.seen.x < 556,
-    JSON.stringify(seen.seen)
-  );
-  assert.ok(
-    Math.abs(
-      seen.meters -
-        Math.hypot(...[0, 1, 2].map((i) => scale(ahead, R)[i] - position[i]))
-    ) < 1e-6
-  );
-  assert.equal(seenOf({ ...d, at: behind }, eye, 956, 440).seen, null);
-  void north;
-  const blow: Deed = {
-    seq: 2,
-    time: 0,
-    at: ahead,
-    ship: PLAYER_SHIP,
-    kind: 'struck',
-    by: 4,
-    shield: 0,
-    hull: 10,
-    broke: false,
-    ram: false,
-  };
-  for (const by of [ahead, right, behind])
-    assert.ok(
-      Math.abs(
-        (seenOf(blow, eye, 956, 440, by).whence ?? NaN) -
-          bearingFrom(eye, scale(by, R + LIFT.struck))
-      ) < 1e-9
-    );
-  assert.ok(
-    Math.abs(
-      Math.abs(seenOf(blow, eye, 956, 440, behind).whence ?? 0) - Math.PI
-    ) < 0.2
-  );
-  assert.equal(seenOf(blow, eye, 956, 440).whence, null);
 });
 
 test('the match records its deeds: a ship sunk is told once, with a sink blast to draw', () => {

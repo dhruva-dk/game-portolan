@@ -26,7 +26,7 @@ import { createLobbySeat } from './lobby-seat.ts';
 import { arriving } from './arrival-camera.ts';
 import { createChase } from './chase-camera.ts';
 import { endingShot } from './ending-camera.ts';
-import { seenOf } from './deeds.ts';
+import { seenOf } from './moments.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
 import { createState } from './state.ts';

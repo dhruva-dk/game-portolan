@@ -1,9 +1,8 @@
 import { KEPT_FOR } from './tuning.ts';
 import type { Cue, Mended, Shot, Splash, Strike, Taken } from '../sim/read.ts';
-import { bearingFrom, type Blast, type Eye } from '../render/snapshot.ts';
-import { type Deed, LIFT, type Moment } from './deed.ts';
-import { R, normalize, type Vec3 } from '../math/sphere.ts';
-import { placed, type Point, type View } from './projection.ts';
+import type { Blast } from '../render/snapshot.ts';
+import type { Deed } from './deed.ts';
+import { normalize, type Vec3 } from '../math/sphere.ts';
 
 export interface Done {
   shots: readonly Pick<Shot, 'shooter' | 'gun' | 'dirs' | 'from'>[];
@@ -229,46 +228,3 @@ export const NOTHING_DONE = {
   mended: [],
   blew: [],
 } as const;
-
-const where: [number, number, number] = [0, 0, 0];
-
-export function see(
-  m: Moment,
-  eye: Eye,
-  view: View,
-  by: Readonly<Vec3> | null,
-  spot: Point
-): Moment {
-  const p = eye.position;
-  if (by) {
-    const lift = R + LIFT.struck;
-    where[0] = by[0] * lift;
-    where[1] = by[1] * lift;
-    where[2] = by[2] * lift;
-    m.whence = bearingFrom(eye, where);
-  } else m.whence = null;
-  const lift = R + LIFT[m.kind];
-  where[0] = m.at[0] * lift;
-  where[1] = m.at[1] * lift;
-  where[2] = m.at[2] * lift;
-  m.seen = view.width > 0 ? placed(spot, eye, m.at, LIFT[m.kind], view) : null;
-  m.bearing = bearingFrom(eye, where);
-  m.meters = Math.hypot(where[0] - p[0], where[1] - p[1], where[2] - p[2]);
-  return m;
-}
-
-export const seenOf = (
-  d: Deed,
-  eye: Eye,
-  width: number,
-  height: number,
-  by: Readonly<Vec3> | null = null,
-  spot: Point = { x: 0, y: 0 }
-): Moment =>
-  see(
-    { ...d, seen: null, bearing: 0, meters: 0, whence: null },
-    eye,
-    { width, height },
-    by,
-    spot
-  );
