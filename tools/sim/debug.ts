@@ -1,6 +1,5 @@
 import type { Crew } from '../../src/sim/battle.ts';
 import type { Memory } from '../../src/sim/bot/bot.ts';
-import type { Sighter } from '../../src/sim/crew-orders.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import type { Rarity } from '../../src/sim/gun-kinds.ts';
 import { sunk } from '../../src/sim/health.ts';
@@ -86,8 +85,3 @@ export function hurt(s: SimState, id: number, points: number): void {
 
 export const mindOf = (s: SimState, id: number): Readonly<Memory> | null =>
   s.aboard.get(id)?.mind ?? null;
-
-export function handSights(s: SimState, id: number, sights: Sighter): void {
-  const a = s.aboard.get(id);
-  if (a?.mind) a.sights = sights;
-}

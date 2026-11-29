@@ -21,18 +21,13 @@ function advance(s: SimState, helm: Helm, gun: Order, ask: Ask): Stepped {
   const storm = stormAt(s, timeOf(s));
   dropLoot(s, storm);
   const told = commandPhase(s, helm, gun, ask, storm);
-  s.lap?.('command');
   const { wants, met } = sailPhase(s, told.helms, told.asks);
-  s.lap?.('sail');
   const { fought, kept } = fightPhase(s, told.orders, met, storm);
   if (fought.shots.length > 0 || s.gunfire.length > 0)
     s.gunfire = heard(s.gunfire, fought.shots, timeOf(s));
-  s.lap?.('fight');
   s.tick++;
   const did = holdPhase(s, storm);
-  s.lap?.('hold');
   ridePhase(s, met, wants.blew);
-  s.lap?.('ride');
   sinkPhase(s, fought);
   s.tally?.settle(
     fought.shots,
@@ -40,7 +35,6 @@ function advance(s: SimState, helm: Helm, gun: Order, ask: Ask): Stepped {
     () => standingOf(s),
     !s.loose || s.sinkings.length > 0
   );
-  s.lap?.('sink');
   s.happened = { fought, wants, kept };
   return {
     ...did,

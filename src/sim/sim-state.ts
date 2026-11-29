@@ -34,16 +34,6 @@ import { hash } from '../math/random.ts';
 import { remembered } from '../math/remembered.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export const PARTS = [
-  'command',
-  'sail',
-  'fight',
-  'hold',
-  'ride',
-  'sink',
-] as const;
-export type Part = (typeof PARTS)[number];
-
 export interface Course {
   seed: number;
   heals: MatchSetup['heals'] | null;
@@ -133,7 +123,6 @@ export interface SimState {
   readonly sunkNow: SunkNow[];
   happened: Happened | null;
   last: Stepped;
-  lap: ((part: Part) => void) | undefined;
   readonly orders: ReturnType<typeof createOrders>;
   readonly brain: Brain;
   readonly crewsById: (crews: readonly Crew[]) => ReadonlyMap<number, Crew>;
@@ -183,7 +172,6 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     sunkNow: [],
     happened: null,
     last: EMPTY_STEP,
-    lap: undefined,
     orders: createOrders(depth, chart),
     brain: DEFAULT_BRAIN,
     crewsById: indexed<Crew>().of,

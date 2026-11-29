@@ -1,4 +1,4 @@
-import { handSights } from './debug.ts';
+import { lapped, type Sighter } from './step.ts';
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
@@ -160,12 +160,14 @@ export function sail(
   const m = createMatch(setup, waters),
     state = m.view,
     seed = setup.match;
-  const players = new Set<number>();
+  const players = new Set<number>(),
+    sights = new Map<number, Sighter>();
   if (sc.players)
     for (const k of state.ships())
       if ((k.id + (sc.match ?? 1)) % sc.players === 0) {
         players.add(k.id);
-        handSights(m.state, k.id, standIn(hash(seed, k.id), sc.thumb));
+        if (m.state.aboard.get(k.id)?.mind)
+          sights.set(k.id, standIn(hash(seed, k.id), sc.thumb));
       }
   const rules = rulesOf(setup.storm),
     end = sc.seconds ?? closedBy(rules.storm) + MATCH_END.overtime + 60;
@@ -174,14 +176,13 @@ export function sail(
   const seen = watch(state, m.state, waters.depth, players),
     log = record(state, m.state, (p) => -waters.depth(p), events, ships);
   log.start(seed, rules);
-  m.state.lap = log.lap;
   const each = Math.round(1 / STEP);
   let steps = 0;
   const began = performance.now();
   log.second();
   while (!m.done && state.time() < end) {
     log.before();
-    m.step(STILL);
+    lapped(m.state, STILL, log.lap, sights);
     const did = state.last();
     log.after(did);
     seen.step(did);

@@ -1,6 +1,5 @@
 import { CALM } from './tuning.ts';
 import type { Crew, Order } from './battle.ts';
-import type { Sight } from './sight.ts';
 import {
   think,
   type Bot,
@@ -20,13 +19,10 @@ import { NOTHING, type Ask } from './heal-use.ts';
 import type { Cap, Storm } from './storm.ts';
 import { distance, R, type Vec3 } from '../math/sphere.ts';
 
-export type Sighter = (own: Seen, foe: Seen | null) => Sight;
-
 export interface Hand {
   mind: Memory | null;
   bot: Bot | null;
   steady: Helm;
-  sights?: Sighter;
   team?: number;
 }
 
@@ -142,10 +138,7 @@ export function createOrders(depth: (p: Vec3) => number, chart: NavGrid) {
         const r = think(seen[i], others, sea, a.mind, a.bot);
         a.mind = r.memory;
         helms.push(r.helm);
-        if (a.sights) {
-          const foe = others.find((o) => o.id === r.memory.foe) ?? null;
-          orders.push({ aim: a.sights(seen[i], foe), fire: r.order.fire });
-        } else orders.push(r.order);
+        orders.push(r.order);
         if (r.ask !== NOTHING) asks.set(id, r.ask);
       }
     }

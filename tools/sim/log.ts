@@ -1,6 +1,6 @@
 import { mindOf } from './debug.ts';
 import { type Stepped } from '../../src/sim/engine.ts';
-import { PARTS, type Part } from '../../src/sim/sim-state.ts';
+import { PARTS, type Part } from './step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { GUNS } from '../../src/sim/tuning.ts';
 import {
