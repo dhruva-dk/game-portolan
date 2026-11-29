@@ -1,3 +1,4 @@
+import { STEER } from './tuning.ts';
 import { STRIDE } from '../../math/random.ts';
 import {
   add,
@@ -64,9 +65,13 @@ export function deepest(c: Ctx): number {
     const t = rotate(at, heading, (k * Math.PI) / 8);
     let top = -Infinity,
       end = 0;
-    for (let s = 2; s <= c.b.steering.sound; s += 3)
+    for (
+      let s = STEER.soundFrom;
+      s <= c.b.steering.sound;
+      s += STEER.soundEvery
+    )
       top = Math.max(top, (end = -c.sea.depth(along(at, t, s).p)));
-    const score = top + 0.25 * end;
+    const score = top + STEER.endWeight * end;
     if (score < low) [low, best] = [score, (k * Math.PI) / 8];
   }
   return best;
@@ -81,7 +86,10 @@ export function steer(
     ship = c.own.ship,
     { want, distance: toD } = way;
   const order = (turn: number, throttle: number): Helm => ({
-    course: turned(ship, Math.max(-3, Math.min(3, turn))),
+    course: turned(
+      ship,
+      Math.max(-STEER.mostTurn, Math.min(STEER.mostTurn, turn))
+    ),
     throttle,
   });
   let turn = want ? offCourse(ship, want) : 0;
@@ -125,7 +133,9 @@ export function steer(
   const easy =
     way.pace === 'gently' && toD < c.b.steering.near ? c.b.steering.gently : 1;
   const off = Math.abs(course),
-    r = toD / (2 * (off > Math.PI / 2 ? 1 : Math.max(0.05, Math.sin(off))));
+    r =
+      toD /
+      (2 * (off > Math.PI / 2 ? 1 : Math.max(STEER.leastSine, Math.sin(off))));
   const cramped =
     off > c.b.steering.cramp && !probe(c, 0, c.b.steering.feel + ship.speed);
   const tight =
@@ -169,13 +179,13 @@ function answer(c: Ctx, foe: number): number | null {
     const when = -dot(r, rel) / dot(rel, rel);
     if (length(add(r, rel, when)) > c.b.steering.miss) continue;
     const bearing = offCourse(own.ship, t);
-    if (o.id === foe && Math.abs(bearing) < 0.5) continue;
+    if (o.id === foe && Math.abs(bearing) < STEER.dodgeAhead) continue;
     if (
       unitHash(
         c.seed,
         o.id * STRIDE + Math.floor(m.clock / c.b.steering.warn)
       ) >
-      0.2 + 0.75 * c.t.helm
+      STEER.dodgeHelm + STEER.dodgeHelmGain * c.t.helm
     )
       continue;
     return Math.abs(bearing) < Math.PI / 2
@@ -259,7 +269,8 @@ function stuck(
     (crawling || m.backT < 0) &&
     !open(
       c,
-      along(ship.at, ship.heading, 0.4 * SHIP.length + c.b.steering.bow).p
+      along(ship.at, ship.heading, STEER.bowAt * SHIP.length + c.b.steering.bow)
+        .p
     );
   if (held && m.backT > -(c.b.steering.wade + c.b.steering.most)) {
     m.backT -= dt;
@@ -302,7 +313,7 @@ function stuck(
   m.backT = Math.min(
     c.b.steering.most,
     Math.max(
-      between(m, c.b.steering.least, c.b.steering.least * 2.2),
+      between(m, c.b.steering.least, c.b.steering.least * STEER.backFor),
       (round - Math.PI + c.b.steering.slack) / c.b.steering.rate
     )
   );

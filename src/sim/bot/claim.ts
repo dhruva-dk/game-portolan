@@ -1,3 +1,4 @@
+import { CLAIM_PLAN } from './tuning.ts';
 import { distance, along, toward, type Vec3 } from '../../math/sphere.ts';
 import { clearAt } from '../route.ts';
 import { toEdge } from '../storm.ts';
@@ -46,7 +47,7 @@ function plan(c: Ctx, p: Vec3): Vec3[] | null {
     c.b.claiming.depth[0] +
     (c.b.claiming.depth[1] - c.b.claiming.depth[0]) *
       greed *
-      between(c.m, 0.6, 1);
+      between(c.m, CLAIM_PLAN.greed, 1);
   const width = c.t.loop;
   const ch = c.sea.chart,
     kept = (q: Vec3) =>
@@ -115,7 +116,7 @@ function circle(c: Ctx): Vec3 {
     f = c.own.ship.heading,
     side = c.m.rand & 1 ? 1 : -1,
     h = c.sea.holdings!;
-  for (const a of [0.6, 1.1, 1.7, -0.6, -1.1, -1.7, 2.4, -2.4, Math.PI]) {
+  for (const a of CLAIM_PLAN.circling) {
     const way = rotate(p, f, side * a),
       q = along(p, way, c.b.claiming.round).p;
     if (

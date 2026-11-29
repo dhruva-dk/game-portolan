@@ -1,4 +1,4 @@
-import { AIM } from './tuning.ts';
+import { AIM, AIMING } from './tuning.ts';
 import {
   R,
   add,
@@ -70,7 +70,9 @@ export function ring(c: Ctx, foe: Mark, kind: GunKind, dt: number): Vec3 {
   g.circleT -= dt;
   if (g.circleT <= 0) {
     g.circle = -g.circle;
-    g.circleT = between(() => roll(c.m), t.weave) * (1 - 0.6 * c.t.gunnery);
+    g.circleT =
+      between(() => roll(c.m), t.weave) *
+      (1 - AIMING.weaveByGunnery * c.t.gunnery);
   }
   const rush = t.rush[kind],
     pref = t.pref[kind] * c.t.standoff * (rush > 0 && !loaded(c) ? rush : 1),
@@ -130,8 +132,8 @@ export function aimAndFire(
       t = toward(lead, own.at) ?? own.heading;
     g.errTo = scale(add(scale(t, Math.cos(a)), cross(lead, t), Math.sin(a)), k);
   }
-  g.err = add(g.err, add(g.errTo, g.err, -1), Math.min(1, 2 * dt));
-  const miss = AIM.error * (1 - 0.85 * skill) * d;
+  g.err = add(g.err, add(g.errTo, g.err, -1), Math.min(1, AIMING.settle * dt));
+  const miss = AIM.error * (1 - AIMING.missBySkill * skill) * d;
   const mark = normalize(add(lead, g.err, miss / R));
   const aim = sight(mark);
   if (

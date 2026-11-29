@@ -1,3 +1,4 @@
+import { LOOT_URGE, MENDING } from './tuning.ts';
 import { smoothstep } from '../../math/scalar.ts';
 import { R, distance, dot, type Vec3 } from '../../math/sphere.ts';
 import type { Crew } from '../battle.ts';
@@ -28,20 +29,20 @@ export function healSlot(c: Crew): number {
 }
 
 function mendNeed(c: Ctx, crew: Crew): number {
-  const hull = c.t.mend + 20 * c.t.skill,
+  const hull = c.t.mend + MENDING.bySkill * c.t.skill,
     share = (100 * crew.health.hull) / crew.health.most;
-  return ramp(share, hull + 8, hull - 8);
+  return ramp(share, hull + MENDING.band, hull - MENDING.band);
 }
 
 export const healUrge = (c: Ctx) => {
   const crew = c.own.crew;
   if (!crew) return 0;
-  const clear = ramp(c.foeD, 55, 90);
+  const clear = ramp(c.foeD, ...MENDING.clear);
   return healSlot(crew) < 0 ? 0 : utility(mendNeed(c, crew), clear);
 };
 
 const worth = (crew: Crew, l: Loot) =>
-  stowing(crew.hold, l.heal) >= 0 ? 0.5 : 0;
+  stowing(crew.hold, l.heal) >= 0 ? LOOT_URGE.worth : 0;
 
 function nearerTo(others: Ctx['others'], at: Vec3, cos: number): boolean {
   for (let i = 0; i < others.length; i++)
@@ -77,7 +78,7 @@ export function lootUrge(c: Ctx): number {
     )
       continue;
     if (l.id === m.target) kept = l;
-    const score = (w * t.loot) / (1 + d / 60);
+    const score = (w * t.loot) / (1 + d / LOOT_URGE.falloff);
     if (score > bs) {
       bs = score;
       best = l;
@@ -85,14 +86,14 @@ export function lootUrge(c: Ctx): number {
   }
   if (kept && m.mode === 'loot') {
     m.loot = kept.id;
-    return ease(Math.max(bs, 0.1));
+    return ease(Math.max(bs, LOOT_URGE.kept));
   }
   if (bs <= c.b.supplies.least || !best) return 0;
   m.loot = best.id;
   return ease(bs);
 }
 
-const ease = (x: number) => smoothstep(0.05, 0.3, x);
+const ease = (x: number) => smoothstep(...LOOT_URGE.ease, x);
 
 export function lootAct(c: Ctx): Vec3 {
   const { m } = c,

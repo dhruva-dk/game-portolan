@@ -246,6 +246,8 @@ export const LOOT = {
   room: 14,
   ring: 8,
   shore: 240,
+  scatter: 0.4,
+  pair: 4,
 } as const;
 
 export const RIDE = {

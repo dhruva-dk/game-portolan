@@ -1,3 +1,4 @@
+import { AGGRO, EVADING, FIGHT_URGE, LOSING } from './tuning.ts';
 import { along, distance, dot, toward, type Vec3 } from '../../math/sphere.ts';
 import { toEdge } from '../storm.ts';
 import { logistic, ramp, utility } from './utility.ts';
@@ -40,9 +41,12 @@ export function fightUrge(c: Ctx): number {
   const { m, t, foe, own } = c;
   if (!foe) return 0;
   const d = c.foeD;
-  let will = t.fight * (0.6 + 0.4 * aggroOf(c));
+  let will = t.fight * (AGGRO.base + AGGRO.gain * aggroOf(c));
   const strength = (s: Seen) => s.hull + s.shield;
-  will += ((0.1 + 0.5 * t.skill) * (strength(own) - strength(foe))) / 100;
+  will +=
+    ((FIGHT_URGE.edge + FIGHT_URGE.edgeBySkill * t.skill) *
+      (strength(own) - strength(foe))) /
+    100;
   if (m.hitBy === foe.id)
     will +=
       c.b.fighting.roused *
@@ -64,18 +68,24 @@ export function fightUrge(c: Ctx): number {
   will -= restraint;
   const close = ramp(
     d,
-    c.b.fighting.closeFrom - 50 * restraint,
-    c.b.fighting.closeAt - 50 * restraint
+    c.b.fighting.closeFrom - FIGHT_URGE.closeByRestraint * restraint,
+    c.b.fighting.closeAt - FIGHT_URGE.closeByRestraint * restraint
   );
   if (close >= 1) return 1;
   const from = toward(foe.ship.at, own.ship.at),
     off = from ? -dot(foe.ship.heading, from) : 0;
-  const past = ramp(d, c.b.fighting.letGo - 10, c.b.fighting.letGo + 15);
+  const past = ramp(
+    d,
+    c.b.fighting.letGo - FIGHT_URGE.letGoInside,
+    c.b.fighting.letGo + FIGHT_URGE.letGoBeyond
+  );
   const go =
     restraint > 0
       ? 1 -
         past *
-          (m.mode === 'fight' ? ramp(off, 0, 0.35) : ramp(off, -0.45, -0.15))
+          (m.mode === 'fight'
+            ? ramp(off, ...FIGHT_URGE.fightingOff)
+            : ramp(off, ...FIGHT_URGE.passingOff))
       : 1;
   return Math.max(
     close,
@@ -107,7 +117,7 @@ const losing = (c: Ctx) => {
     [above, below] = c.b.fighting.breaking;
   return utility(
     ramp(share, c.t.run + above, c.t.run - below),
-    ramp(c.foeD, 160, 130)
+    ramp(c.foeD, LOSING.far, LOSING.near)
   );
 };
 
@@ -115,12 +125,12 @@ function evading(c: Ctx): number {
   const { m } = c;
   if (
     !c.foe ||
-    c.foeD >= 140 ||
+    c.foeD >= EVADING.far ||
     m.hitBy !== c.foe.id ||
     m.clock - m.hitT > c.b.fighting.fresh
   )
     return 0;
-  return utility(1 - fightUrge(c), 0.3 + 0.7 * c.t.helm);
+  return utility(1 - fightUrge(c), EVADING.helm + EVADING.helmGain * c.t.helm);
 }
 
 export const fleeUrge = (c: Ctx) => Math.max(losing(c), evading(c));

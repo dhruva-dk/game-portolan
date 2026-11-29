@@ -106,7 +106,7 @@ function strewn(seed: number, depth: Depth, spots: number): LootField {
     const p = along(
       spot,
       tangentAt(spot, draw() * 2 * Math.PI),
-      draw() * cell * 0.4
+      draw() * cell * LOOT.scatter
     ).p;
     const at = opened(depth, p);
     const heal = rolled(draw),
@@ -115,7 +115,7 @@ function strewn(seed: number, depth: Depth, spots: number): LootField {
     if (!at) continue;
     pieces.push(lying(pieces.length, at, heal));
     if (twice) {
-      const q = along(at, tangentAt(at, side), 4).p;
+      const q = along(at, tangentAt(at, side), LOOT.pair).p;
       pieces.push(lying(pieces.length, open(depth, q) ? q : at, rolled(draw)));
     }
   }

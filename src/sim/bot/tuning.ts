@@ -223,6 +223,61 @@ const STORMING = {
 
 const RAMMING = { recoil: 3 } as const;
 
+export const AGGRO = { base: 0.6, gain: 0.4 } as const;
+
+export const FIGHT_URGE = {
+  edge: 0.1,
+  edgeBySkill: 0.5,
+  closeByRestraint: 50,
+  letGoInside: 10,
+  letGoBeyond: 15,
+  fightingOff: [0, 0.35] as const,
+  passingOff: [-0.45, -0.15] as const,
+} as const;
+
+export const LOSING = { far: 160, near: 130 } as const;
+
+export const EVADING = { far: 140, helm: 0.3, helmGain: 0.7 } as const;
+
+export const MENDING = {
+  bySkill: 20,
+  band: 8,
+  clear: [55, 90] as const,
+} as const;
+
+export const LOOT_URGE = {
+  worth: 0.5,
+  falloff: 60,
+  kept: 0.1,
+  ease: [0.05, 0.3] as const,
+} as const;
+
+export const ROAM_URGE = 0.15;
+
+export const AIMING = {
+  weaveByGunnery: 0.6,
+  missBySkill: 0.85,
+  settle: 2,
+} as const;
+
+export const STEER = {
+  soundFrom: 2,
+  soundEvery: 3,
+  endWeight: 0.25,
+  mostTurn: 3,
+  leastSine: 0.05,
+  bowAt: 0.4,
+  dodgeAhead: 0.5,
+  dodgeHelm: 0.2,
+  dodgeHelmGain: 0.75,
+  backFor: 2.2,
+} as const;
+
+export const CLAIM_PLAN = {
+  greed: 0.6,
+  circling: [0.6, 1.1, 1.7, -0.6, -1.1, -1.7, 2.4, -2.4, Math.PI],
+} as const;
+
 export const BASE_TEMPER = {
   fight: 3.3 / 6,
   margin: 175 / 6,

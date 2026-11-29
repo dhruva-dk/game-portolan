@@ -1,4 +1,4 @@
-import { HEARD_FOR } from './tuning.ts';
+import { AGGRO, HEARD_FOR } from './tuning.ts';
 import { R, distance, dot, normalize, type Vec3 } from '../../math/sphere.ts';
 import type { Shot } from '../battle.ts';
 import { toEdge } from '../storm.ts';
@@ -82,7 +82,7 @@ export function huntUrge(c: Ctx): number {
   if (!m.hunt) return 0;
   const strength = own.hull + own.shield;
   return utility(
-    t.fight * (0.6 + 0.4 * aggroOf(c)),
+    t.fight * (AGGRO.base + AGGRO.gain * aggroOf(c)),
     ramp(strength, h.weak, h.whole),
     ramp(distance(own.ship.at, m.hunt), h.far, h.near)
   );

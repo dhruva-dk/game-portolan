@@ -1,6 +1,6 @@
 import { distance, type Vec3 } from '../../math/sphere.ts';
 import type { Order } from '../battle.ts';
-import { type Brain, BOT } from './tuning.ts';
+import { type Brain, BOT, ROAM_URGE } from './tuning.ts';
 import type { Temper } from './temper.ts';
 import { STEP } from '../fixed-step.ts';
 import { aimAndFire, aimMemory } from './aim.ts';
@@ -169,7 +169,7 @@ interface Choice extends Option<Ctx> {
 const roam: Omit<Choice, 'weight'> = {
   name: 'roam',
   mode: 'roam',
-  score: () => 0.15,
+  score: () => ROAM_URGE,
   act: (c) => {
     const { m } = c;
     if (
