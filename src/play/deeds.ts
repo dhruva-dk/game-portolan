@@ -7,8 +7,6 @@ import { LIFT, type Deed, type Moment } from './player.ts';
 import { R, normalize, type Vec3 } from '../math/sphere.ts';
 import { placed, type Point, type View } from './projection.ts';
 
-export { bearingFrom } from '../render/snapshot.ts';
-
 export interface Done {
   shots: readonly Pick<Shot, 'shooter' | 'gun' | 'dirs' | 'from'>[];
   cues: readonly Cue[];

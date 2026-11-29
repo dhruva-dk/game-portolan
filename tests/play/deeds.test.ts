@@ -3,13 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAYER_SHIP, LIFT, type Deed } from '../../src/play/player.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
-import {
-  bearingFrom,
-  deedsOf,
-  kept,
-  seenOf,
-  type Done,
-} from '../../src/play/deeds.ts';
+import { bearingFrom } from '../../src/render/snapshot.ts';
+import { deedsOf, kept, seenOf, type Done } from '../../src/play/deeds.ts';
 import {
   answerTo,
   createShake,

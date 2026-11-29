@@ -17,8 +17,8 @@ import {
   type Call,
   type Hearing,
 } from '../../src/audio/listen.ts';
+import { bearingFrom } from '../../src/render/snapshot.ts';
 import {
-  bearingFrom,
   cutoffAt,
   hear,
   heard,

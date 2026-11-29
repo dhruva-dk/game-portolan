@@ -2,8 +2,6 @@ import { SOUND_SPACE } from './tuning.ts';
 import { bearingFrom, type Eye } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-export { bearingFrom } from '../render/snapshot.ts';
-
 export interface Heard {
   audible: boolean;
   delay: number;
