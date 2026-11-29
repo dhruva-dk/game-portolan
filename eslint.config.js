@@ -234,6 +234,7 @@ const ROOT = import.meta.dirname;
 const BUILT_ONCE = {
   'src/app/frames.ts': { createFrames: ['src/app/main.ts'] },
   'src/app/stage.ts': { createStage: ['src/app/main.ts'] },
+  'src/app/frame-meter.ts': { createMeter: ['src/app/stage.ts'] },
   'src/app/save.ts': {
     indexedStore: ['src/app/main.ts'],
     saveQueue: ['src/app/main.ts'],
@@ -281,6 +282,53 @@ const NO_WALL_TIME = {
   ),
 };
 
+const MODULE_STATE_IN = [
+  'src/app/main.ts',
+  'src/planet/cells.ts',
+  'src/planet/land/terrain-grid.ts',
+  'src/play/deeds.ts',
+  'src/play/depths-worker.ts',
+  'src/play/state.ts',
+  'src/render/ship/build.ts',
+  'src/render/ship/canvas.ts',
+  'src/render/water/claimed.ts',
+  'src/sim/bot/bot.ts',
+  'src/sim/engine.ts',
+  'src/ui/base/beats.ts',
+  'src/ui/base/clock.ts',
+  'src/ui/base/page.ts',
+  'src/ui/base/redraw.ts',
+  'src/ui/base/still.ts',
+  'src/ui/base/tap-gate.ts',
+  'src/ui/base/timers.ts',
+  'src/ui/base/trace.ts',
+  'src/ui/draw/ink.ts',
+  'src/ui/draw/word.ts',
+];
+
+const OTHER_SOURCES = {
+  timeStamp: {
+    why: 'Pointer events carry their own time',
+    in: [
+      'src/ui/base/touch.ts',
+      'src/ui/globe/globe.ts',
+      'src/ui/widgets/list.ts',
+    ],
+  },
+  currentTime: {
+    why: 'The audio context keeps the sample clock',
+    in: ['src/audio/audio.ts'],
+  },
+  random: {
+    why: 'Randomness is seeded or handed in by the root',
+    in: [
+      'src/app/lobby-presenters.ts',
+      'src/app/new-career-scene.ts',
+      'src/ui/lobby/new-career.ts',
+    ],
+  },
+};
+
 function boxOf(file) {
   const parts = file.split('/');
   if (parts[0] !== 'src') return null;
@@ -291,8 +339,65 @@ function boxOf(file) {
   };
 }
 
+const HOLDERS = ['Map', 'Set', 'WeakMap', 'WeakSet', 'Array'];
+
 const boxes = {
   rules: {
+    state: {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const file = relative(ROOT, context.filename);
+        if (!file.startsWith('src/') || MODULE_STATE_IN.includes(file))
+          return {};
+        const check = (node) => {
+          if (
+            node.parent.type !== 'Program' &&
+            node.parent.parent?.type !== 'Program'
+          )
+            return;
+          if (
+            node.parent.type !== 'Program' &&
+            node.parent.type !== 'ExportNamedDeclaration'
+          )
+            return;
+          const held = node.declarations.some(
+            (d) =>
+              d.init?.type === 'NewExpression' &&
+              d.init.arguments.length === 0 &&
+              HOLDERS.includes(d.init.callee.name)
+          );
+          if (node.kind === 'let' || held)
+            context.report({
+              node,
+              message:
+                'A module keeps no state of its own: hold it in a value its maker returns (the listed holders are in MODULE_STATE_IN)',
+            });
+        };
+        return { VariableDeclaration: check };
+      },
+    },
+    sources: {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const file = relative(ROOT, context.filename);
+        if (!file.startsWith('src/')) return {};
+        return {
+          MemberExpression(node) {
+            const name = node.property.name,
+              source = Object.hasOwn(OTHER_SOURCES, name)
+                ? OTHER_SOURCES[name]
+                : null;
+            if (!source || node.computed) return;
+            if (name === 'random' && node.object.name !== 'Math') return;
+            if (source.in.some((kept) => file.startsWith(kept))) return;
+            context.report({
+              node,
+              message: `${source.why}: .${name} is read only in ${source.in.join(', ') || 'no file'}`,
+            });
+          },
+        };
+      },
+    },
     imports: {
       meta: { type: 'problem', schema: [] },
       create(context) {
@@ -437,6 +542,8 @@ export default [
     files: ['src/**/*.ts'],
     rules: {
       'boxes/imports': 'error',
+      'boxes/state': 'error',
+      'boxes/sources': 'error',
       '@typescript-eslint/consistent-type-assertions': [
         'error',
         { assertionStyle: 'never' },
