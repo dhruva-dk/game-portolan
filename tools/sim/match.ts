@@ -4,7 +4,7 @@ import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
 import { heldMatch } from './held.ts';
 import type { MatchView } from '../../src/sim/sim-view.ts';
-import { evenSetup } from '../../src/sim/even-setup.ts';
+import { evenSetup } from './even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { rulesOf } from '../../src/sim/rules.ts';

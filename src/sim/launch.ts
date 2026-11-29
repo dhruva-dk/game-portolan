@@ -2,14 +2,12 @@ import { battleOf, crewOf } from './battle.ts';
 import { botAt, freshMemory } from './bot/bot.ts';
 import { driver } from './bot/driver.ts';
 import { afloat } from './collision.ts';
-import type { MatchBerths } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { lootLayout } from './loot.ts';
 import { PLAYER } from './match.ts';
 import { pose, settled } from './ride.ts';
 import type { DriverStats, ShipSpec, ShipValues } from './setup.ts';
 import { shipAt, type Helm, type ShipState } from './ship.ts';
-import { assigned, berths, type Spawn } from './spawn.ts';
 import { createTally } from './tally.ts';
 import { teamsOf } from './teams.ts';
 import { createTerritory } from './territory.ts';
@@ -112,30 +110,6 @@ export function placed(
     teamsOf(ships.slice(0, ids.length))
   );
   at.forEach((p, id) => launch(s, id, p.ship, p.fixedHelm, statsOf(ships[id])));
-}
-
-export function started(
-  s: SimState,
-  ships: readonly ShipSpec[],
-  berthed?: MatchBerths
-): void {
-  s.specs = ships;
-  s.berthed = berthed;
-  const count = ships.length;
-  const open =
-    berthed?.match === s.course.seed && berthed.spawns.length === count
-      ? berthed.spawns
-      : berths(s.water, s.course.seed, count, s.depth);
-  const at: Spawn[] = assigned(open, s.course.seed, ships);
-  placed(
-    s,
-    ships,
-    at.map((b) => ({ ship: shipAt(b.at, b.heading), fixedHelm: null }))
-  );
-  s.territory?.begin(
-    at.map((b, id) => (s.aboard.has(id) ? b.at : null)),
-    s.tick * STEP
-  );
 }
 
 export function anchored(

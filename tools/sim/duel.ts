@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { evenSetup } from '../../src/sim/even-setup.ts';
+import { evenSetup } from './even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import {
   duelFigures,

@@ -7,7 +7,7 @@ import { STILL } from '../../src/sim/controls.ts';
 import { watersAt } from '../../src/sim/depths.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import { simStateOf, timeOf } from '../../src/sim/sim-state.ts';
-import { started } from '../../src/sim/sim-start.ts';
+import { started } from '../../src/sim/race-start.ts';
 import { viewOf } from '../../src/sim/sim-view.ts';
 import { stepSim } from '../../src/sim/step/step.ts';
 import { closings, createStorm } from '../../src/sim/storm.ts';

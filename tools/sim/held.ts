@@ -8,7 +8,7 @@ import type { MatchSetup } from '../../src/sim/setup.ts';
 import { checkedSetup } from '../../src/sim/setup-check.ts';
 import type { Helm, ShipState } from '../../src/sim/ship.ts';
 import { simStateOf, type SimState } from '../../src/sim/sim-state.ts';
-import { started } from '../../src/sim/sim-start.ts';
+import { started } from '../../src/sim/race-start.ts';
 import { standingOf, viewOf } from '../../src/sim/sim-view.ts';
 import { sinkOutright } from '../../src/sim/step/sink.ts';
 import { stepSim } from '../../src/sim/step/step.ts';

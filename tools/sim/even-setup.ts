@@ -1,5 +1,10 @@
-import { EVEN_SETUP } from './tuning.ts';
-import type { DriverStats, MatchSetup, ShipSpec, ShipValues } from './setup.ts';
+import { EVEN_SETUP } from '../../src/sim/tuning.ts';
+import type {
+  DriverStats,
+  MatchSetup,
+  ShipSpec,
+  ShipValues,
+} from '../../src/sim/setup.ts';
 
 export type EvenOptions = {
   planet: string;

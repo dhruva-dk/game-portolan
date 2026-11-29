@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
+import { evenSetup, type EvenOptions } from '../../tools/sim/even-setup.ts';
 import { EVEN_SETUP } from '../../src/sim/tuning.ts';
 import type { DriverStats, ShipValues } from '../../src/sim/setup.ts';
 

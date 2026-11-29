@@ -3,7 +3,7 @@ import { crewOf } from '../../src/sim/battle.ts';
 import { botAt, type Bot, type Own, type Seen } from '../../src/sim/bot/bot.ts';
 import { DEFAULT_BRAIN, type Brain } from '../../src/sim/bot/tuning.ts';
 import { driver } from '../../src/sim/bot/driver.ts';
-import { evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
+import { evenSetup, type EvenOptions } from '../../tools/sim/even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import type {
   DriverStats,

@@ -6,7 +6,7 @@ import {
   type Part,
   type Sighter,
 } from '../../tools/sim/step.ts';
-import { placed } from '../../src/sim/sim-start.ts';
+import { placed } from '../../src/sim/launch.ts';
 import { shipAt } from '../../src/sim/ship.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { along, bearingAt, normalize } from '../../src/math/sphere.ts';

@@ -8,7 +8,8 @@ import type { Ball } from '../../src/sim/shot.ts';
 import { shipAt, type Helm } from '../../src/sim/ship.ts';
 import type { Storm } from '../../src/sim/storm.ts';
 import { type SimState } from '../../src/sim/sim-state.ts';
-import { placed, started } from '../../src/sim/sim-start.ts';
+import { placed } from '../../src/sim/launch.ts';
+import { started } from '../../src/sim/race-start.ts';
 import { bearingAt, type Vec3 } from '../../src/math/sphere.ts';
 
 const HURT = { least: 1 } as const;
