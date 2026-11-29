@@ -14,13 +14,7 @@ import {
   vec3,
 } from 'three/tsl';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../tsl.ts';
-
-const STONE = { cell: 2.4, share: 0.55, radius: [0.12, 0.32], rim: 0.15 };
-const TUFT = { cell: 3.2, share: 0.4, radius: [0.18, 0.38], rim: 0.3 };
-const CRISP = 0.06;
-const NEAR = 50,
-  FAR = 90;
-const SHALLOWEST = 0.3;
+import { STONE, TUFT, CRISP, STREWN_NEAR, FAR, SHALLOWEST } from './tuning.ts';
 
 const ball = (
   p: Vec3Node,
@@ -53,7 +47,7 @@ export function createStrewn() {
       t = tufts.mul(mean(TUFT)).toVar();
     const far = length(p.sub(cameraPosition));
     If(far.lessThan(FAR).and(deep.greaterThan(0)), () => {
-      const fade = smoothstep(NEAR, FAR, far);
+      const fade = smoothstep(STREWN_NEAR, FAR, far);
       const shape = (
         lattice: typeof STONE,
         thick: FloatNode,

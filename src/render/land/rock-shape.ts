@@ -11,8 +11,7 @@ import {
 import { createNoise3 } from '../../math/noise3.ts';
 import { random } from '../../math/random.ts';
 import { smoothstep } from '../../math/scalar.ts';
-
-const CREASE = 0.6;
+import { CREASE } from './tuning.ts';
 
 export function rockShape(
   seed: number,

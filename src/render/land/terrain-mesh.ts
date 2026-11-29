@@ -25,8 +25,7 @@ import { heightBounds, type Terrain } from '../../planet/land/terrain.ts';
 import type { Ground } from './ground.ts';
 import type { Sand } from './sand.ts';
 import { LOD, STRIDE, createLod } from './terrain-lod.ts';
-
-const MOST = 4096;
+import { MOST } from './tuning.ts';
 
 function patchGeometry(): InstancedBufferGeometry {
   const P = LOD.P,

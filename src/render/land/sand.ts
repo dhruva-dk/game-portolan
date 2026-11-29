@@ -18,6 +18,7 @@ import type { Ground } from './ground.ts';
 import type { Light } from '../sky/light.ts';
 import { createStrewn } from './strewn.ts';
 import { cut, type FloatNode, type Vec3Node } from '../tsl.ts';
+import { GRASS, BARE, STRATA, STRATUM_SHARE } from './tuning.ts';
 
 const {
   shore: SHORE,
@@ -27,12 +28,6 @@ const {
   rubble: RUBBLE,
   ragged: RAGGED,
 } = BANDS;
-const GRASS = 0.65;
-const CLIFF = 1.2,
-  SHEER = 2.2,
-  BARE = 1 / Math.hypot(1, CLIFF * SHEER),
-  STRATA = 2.2,
-  STRATUM_SHARE = 0.35;
 
 export type Sand = (p: Vec3Node, n: Vec3Node) => Vec3Node;
 

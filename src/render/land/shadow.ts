@@ -18,12 +18,7 @@ import type { Draw } from '../gpu.ts';
 import { place, type Chart } from '../../math/sphere.ts';
 import type { Instances } from './site.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
-
-const SIZE = 2048;
-const SPAN = 200;
-const OFFSET = 0.12;
-const BIAS = 0.3 / (2 * SPAN);
-const MOVED = 0.002;
+import { SIZE, SPAN, OFFSET, BIAS, MOVED } from './tuning.ts';
 
 export interface Shade {
   chart: Chart;

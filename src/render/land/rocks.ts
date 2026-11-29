@@ -29,16 +29,9 @@ import type { Light } from '../sky/light.ts';
 import { rockShape } from './rock-shape.ts';
 import { createInstances, standing, type Placed } from './site.ts';
 import { cut } from '../tsl.ts';
+import { ROCKS_LEVELS, WET_TO, WET, CAVITY } from './tuning.ts';
 
 export const KINDS = { big: { shapes: 4 }, boulder: { shapes: 4 } };
-const LEVELS = [
-  { name: 'rocks', big: 11, boulder: 4, shapes: 4 },
-  { name: 'rocks far', big: 5, boulder: 2, shapes: 4 },
-  { name: 'rocks distant', big: 3, boulder: 1, shapes: 4 },
-];
-const WET_TO = 0.3,
-  WET = 0.72;
-const CAVITY = 0.5;
 
 export function createRocks(
   rocks: Rock[][],
@@ -81,7 +74,7 @@ export function createRocks(
   const all = rocks.map((on, i) =>
     on.map((r) => ({ ...place(r, charts[i]), big: r.big, shape: r.shape }))
   );
-  return LEVELS.map((level) =>
+  return ROCKS_LEVELS.map((level) =>
     [true, false].flatMap((big) =>
       Array.from({ length: level.shapes }, (_, k) =>
         createInstances(

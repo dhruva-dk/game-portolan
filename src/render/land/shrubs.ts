@@ -28,17 +28,14 @@ import {
   type Placed,
 } from './site.ts';
 import { cut } from '../tsl.ts';
+import { LEAVES, LEAF, VARIED, SHRUBS_SHADED } from './tuning.ts';
 
 export const SHAPES = 4;
-const LEAVES = 450;
 const LEVELS = [
   { name: 'shrubs', leaves: LEAVES, shapes: SHAPES },
   { name: 'shrubs coarse', leaves: 70, shapes: SHAPES },
   { name: 'shrubs far', leaves: 20, shapes: 1 },
 ];
-const LEAF = 0.095;
-const VARIED = 0.3,
-  SHADED = 0.76;
 
 function shape(seed: number, leaves: number): BufferGeometry {
   const rand = random(seed);
@@ -122,7 +119,7 @@ export function createShrubs(
       mix(
         shadow,
         vec3(...SHRUB.lit).mul(own),
-        cut(attribute('depth', 'float'), SHADED)
+        cut(attribute('depth', 'float'), SHRUBS_SHADED)
       ),
       shadow
     );

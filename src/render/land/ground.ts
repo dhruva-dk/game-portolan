@@ -17,8 +17,8 @@ import {
   type Vec3Node,
   type Vec4Node,
 } from '../tsl.ts';
+import { NODES } from './tuning.ts';
 
-const NODES = 768;
 const TEXEL = ((Math.PI / 2) * R) / (NODES - 1);
 
 export interface Ground {

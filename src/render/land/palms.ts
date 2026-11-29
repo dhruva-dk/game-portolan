@@ -39,13 +39,21 @@ import {
   type Placed,
 } from './site.ts';
 import { cut, line, type Vec3Node } from '../tsl.ts';
+import {
+  HEIGHT,
+  STOUT,
+  FRONDS,
+  NUT,
+  PALMS_NEAR,
+  PALMS_LEVELS,
+  RING,
+  SCAR,
+  OLD,
+  HEART,
+  PALMS_SHADED,
+} from './tuning.ts';
 
-const LEANS = [0.08, 0.2, 0.32, 0.46];
-const HEIGHT = 10;
-const STOUT = 1.3;
-const FRONDS = 16,
-  NUT = 0.12;
-interface Detail {
+export interface Detail {
   along: number;
   around: number;
   nut: number;
@@ -53,58 +61,6 @@ interface Detail {
   stalk: boolean;
   leaflets: number;
 }
-const NEAR: Detail = {
-  along: 28,
-  around: 9,
-  nut: 5,
-  rachis: 10,
-  stalk: true,
-  leaflets: 28,
-};
-const LEVELS: { name: string; detail: Detail; leans: readonly number[] }[] = [
-  { name: 'palms', detail: NEAR, leans: LEANS },
-  {
-    name: 'palms coarse',
-    detail: {
-      along: 7,
-      around: 5,
-      nut: 2,
-      rachis: 4,
-      stalk: true,
-      leaflets: 9,
-    },
-    leans: LEANS,
-  },
-  {
-    name: 'palms far',
-    detail: {
-      along: 4,
-      around: 4,
-      nut: 0,
-      rachis: 3,
-      stalk: false,
-      leaflets: 3,
-    },
-    leans: [0.14, 0.39],
-  },
-  {
-    name: 'palms distant',
-    detail: {
-      along: 2,
-      around: 3,
-      nut: 0,
-      rachis: 2,
-      stalk: false,
-      leaflets: 0,
-    },
-    leans: [0.27],
-  },
-];
-const RING = 0.45,
-  SCAR = 0.35;
-const OLD = 0.8;
-const HEART = 0.4,
-  SHADED = 0.62;
 
 function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const {
@@ -120,7 +76,7 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
   const centers: Vector3[] = [],
     tangents: Vector3[] = [];
   const c = new Vector3();
-  const fine = NEAR.along,
+  const fine = PALMS_NEAR.along,
     step = fine / ALONG;
   for (let i = 0; i <= fine; i++) {
     const s = i / fine,
@@ -278,7 +234,7 @@ function shape(lean: number, seed: number, detail: Detail): BufferGeometry {
       const side = t.clone().cross(world).normalize(),
         lift = side.clone().cross(t).normalize();
       const len = 1.15 * Math.sin(Math.PI * (0.06 + 0.9 * u)) * (1 - 0.35 * u),
-        w = 0.11 * (NEAR.leaflets / LEAFLETS) * (1 - 0.4 * u);
+        w = 0.11 * (PALMS_NEAR.leaflets / LEAFLETS) * (1 - 0.4 * u);
       for (const sign of [-1, 1]) {
         const dir = side
           .clone()
@@ -362,7 +318,7 @@ export function createPalms(
     const leafLit = mix(
       leafShadow,
       green((t) => t.lit),
-      cut(leaf.y, SHADED)
+      cut(leaf.y, PALMS_SHADED)
     );
 
     const isCrown = crown.greaterThan(0.5);
@@ -416,7 +372,7 @@ export function createPalms(
       )
     );
   };
-  return LEVELS.map(({ name, detail, leans }) => {
+  return PALMS_LEVELS.map(({ name, detail, leans }) => {
     const by = placed(leans);
     return leans.map((lean, k) =>
       createInstances(

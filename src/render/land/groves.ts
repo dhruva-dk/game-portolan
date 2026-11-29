@@ -9,16 +9,7 @@ import { KINDS, createRocks } from './rocks.ts';
 import type { Shade } from './shadow.ts';
 import { SHAPES, createShrubs } from './shrubs.ts';
 import type { Instances } from './site.ts';
-
-const TOPS = 14,
-  LEANS = 15,
-  FOOT = 5;
-const SHADE = 90;
-const REACH = {
-  palms: [90, 220, 600, Infinity],
-  shrubs: [90, 220, 400],
-  rocks: [160, 600, Infinity],
-};
+import { TOPS, GROVES_LEANS, FOOT, SHADE, REACH } from './tuning.ts';
 
 export function createGroves(
   world: Pick<World, 'land' | 'planet' | 'seed'>,
@@ -64,11 +55,11 @@ export function createGroves(
     }))
   );
   const bounds = tiles.map((t) => {
-    const low = -FOOT - (t.reach + LEANS) ** 2 / (2 * R),
+    const low = -FOOT - (t.reach + GROVES_LEANS) ** 2 / (2 * R),
       high = t.top + TOPS;
     return new Sphere(
       new Vector3(...place(t.chart.at, (low + high) / 2)),
-      Math.hypot(t.reach + LEANS, (high - low) / 2)
+      Math.hypot(t.reach + GROVES_LEANS, (high - low) / 2)
     );
   });
   const shades: Shade[] = tiles.map((t) => ({ chart: t.chart, reach: SHADE }));
@@ -117,7 +108,7 @@ export function createGroves(
         for (let i = 0; i < n; i++)
           if (
             distance(tiles[i].chart.at, center) <
-            SHADE + tiles[i].reach + LEANS
+            SHADE + tiles[i].reach + GROVES_LEANS
           )
             covered[m++] = i;
         for (const c of casters) c.cast(covered, 0, m);
@@ -128,7 +119,7 @@ export function createGroves(
         const i = order[k],
           t = tiles[i];
         if (
-          off[i] - LEANS < horizon + horizonDistance(t.top + TOPS) &&
+          off[i] - GROVES_LEANS < horizon + horizonDistance(t.top + TOPS) &&
           eye.frustum.intersectsSphere(bounds[i])
         ) {
           const d = Math.hypot(Math.max(off[i], 0), eye.height);
