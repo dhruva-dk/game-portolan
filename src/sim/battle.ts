@@ -15,7 +15,7 @@ import {
   spreadOf,
   type Gun,
 } from './gun.ts';
-import { fly, loosed, offHull, type Ball } from './shot.ts';
+import { fly, ballFrom, offHull, type Ball } from './shot.ts';
 import { emptyHealSlots, type HealSlots } from './heal-slots.ts';
 import { gustOf, type Gust } from './gust.ts';
 import type { Sight } from './sight.ts';
@@ -316,7 +316,7 @@ export function stepBattle(
         );
         for (const dir of lay.dirs)
           balls.push(
-            loosed(
+            ballFrom(
               v.id,
               gun.kind,
               lay.from,

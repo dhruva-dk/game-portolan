@@ -20,7 +20,7 @@ import { gunOf, laid } from '../../src/sim/gun.ts';
 import { startMatch, stepMatch, type Report } from '../../src/sim/match.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { shipAt, turned } from '../../src/sim/ship.ts';
-import { loosed, type Ball } from '../../src/sim/shot.ts';
+import { ballFrom, type Ball } from '../../src/sim/shot.ts';
 import type { Cap } from '../../src/sim/storm.ts';
 import { createTerritory } from '../../src/sim/territory.ts';
 import {
@@ -68,7 +68,7 @@ function fired(
     { seed: 7, depth: deep, spread: 0, cone: WORST.assistCone }
   );
   assert.equal(lay.target, on.id, 'laid on it');
-  const ball: Ball = loosed(1, kind, lay.from, lay.dirs[0], lay.speed, 40);
+  const ball: Ball = ballFrom(1, kind, lay.from, lay.dirs[0], lay.speed, 40);
   let b: Battle = {
     ...battleOf(
       fleet.map((v) => crewOf(v.id, EVEN_SHIP)),
@@ -444,7 +444,7 @@ const dropped = (
   round: number
 ): Ball => {
   const p = at(x, y);
-  return loosed(
+  return ballFrom(
     shooter,
     kind,
     scale(p, R + height),

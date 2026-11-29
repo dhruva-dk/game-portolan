@@ -22,7 +22,13 @@ import { GUN, GUNS, SHIP, SHIELD } from '../../src/sim/tuning.ts';
 import { FOOT } from '../../src/render/ship/gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT } from '../../src/render/ship/mount.ts';
 import { harmed, healed, sunk, whole } from '../../src/sim/health.ts';
-import { flown, loosed, reach, thrown, type Ball } from '../../src/sim/shot.ts';
+import {
+  flown,
+  ballFrom,
+  reach,
+  thrown,
+  type Ball,
+} from '../../src/sim/shot.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { offSight, seaAlong, type Sight } from '../../src/sim/sight.ts';
 
@@ -211,7 +217,7 @@ function landing(
 ): { meters: number; seconds: number } {
   const up = normalize(center),
     east = frameAt(center).east;
-  let b: Ball = loosed(
+  let b: Ball = ballFrom(
     0,
     kind,
     scale(up, R + GUN.up),
@@ -325,7 +331,7 @@ test('led with no spread, a ball strikes a ship on a steady course, at any range
         `${meters} m, crossing ${crossing}°: laid on it`
       );
       let balls: Ball[] = [
-          loosed(1, 'cannon', lay.from, lay.dirs[0], lay.speed, 20),
+          ballFrom(1, 'cannon', lay.from, lay.dirs[0], lay.speed, 20),
         ],
         f = fleet,
         struck: number | null = null;
@@ -596,7 +602,7 @@ test('the land is in the way: a ball laid over an island falls on it', () => {
     let b: Battle = {
       ...battleOf([crewOf(1, EVEN_SHIP), crewOf(2, EVEN_SHIP)], 0),
       balls: [
-        loosed(
+        ballFrom(
           1,
           kind,
           from,

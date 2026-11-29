@@ -25,11 +25,11 @@ import {
   cargo,
   drifted,
   healSpots,
-  laying,
-  overboard,
+  lootLayout,
+  castLoot,
   rolled,
   swept,
-  type Flotsam,
+  type LootField,
   type Loot,
 } from '../../src/sim/loot.ts';
 import { asked, crewed, NOTHING, stored } from '../../src/sim/heal-use.ts';
@@ -66,7 +66,7 @@ const piece = (id: number, p: Vec3, heal: Rarity): Loot => ({
   age: 10,
   way: [0, 0, 0],
 });
-const lying = (...pieces: Loot[]): Flotsam => ({ pieces, next: 100 });
+const lying = (...pieces: Loot[]): LootField => ({ pieces, next: 100 });
 const holding = (...items: (Rarity | null)[]): HealSlots => ({
   ...emptyHealSlots(),
   items,
@@ -237,7 +237,7 @@ test('it carries three heals, one a slot, and takes what it sails over while a s
   const r = swept(f, [crewOf(1, EVEN_SHIP)], [vessel(1, c0)]);
   assert.deepEqual(held(r.crews[0]), ['common', 'epic', null]);
   assert.deepEqual(
-    r.flotsam.pieces.map((l) => l.id),
+    r.lootField.pieces.map((l) => l.id),
     [4],
     'out of reach: left'
   );
@@ -257,18 +257,18 @@ test('its slots full, a rarer heal takes the place of its lowest, which goes ove
   };
   const r = swept(lying(piece(5, at(2), 'epic')), [c], [vessel(1, c0)]);
   assert.deepEqual(held(r.crews[0]), ['rare', 'epic', 'epic']);
-  assert.equal(r.flotsam.pieces.length, 1);
-  const dropped = r.flotsam.pieces[0];
+  assert.equal(r.lootField.pieces.length, 1);
+  const dropped = r.lootField.pieces[0];
   assert.equal(dropped.heal, 'common');
   assert.ok(distance(dropped.at, c0) < 1e-6, 'where the ship is');
   assert.equal(dropped.id, 100);
-  const again = swept(r.flotsam, r.crews, [vessel(1, c0)]);
+  const again = swept(r.lootField, r.crews, [vessel(1, c0)]);
   assert.deepEqual(held(again.crews[0]), ['rare', 'epic', 'epic'], 'left');
   assert.deepEqual(again.took, []);
   const same = swept(lying(piece(6, at(2), 'common')), [c], [vessel(1, c0)]);
   assert.deepEqual(held(same.crews[0]), ['rare', 'common', 'epic']);
   assert.deepEqual(
-    same.flotsam.pieces.map((l) => l.id),
+    same.lootField.pieces.map((l) => l.id),
     [6],
     'no rarer than its lowest: left'
   );
@@ -290,7 +290,7 @@ test('the heal in use is never the one replaced: a legendary swept up takes the 
     [['legendary', 1]]
   );
   assert.deepEqual(
-    r.flotsam.pieces.map((l) => l.heal),
+    r.lootField.pieces.map((l) => l.heal),
     ['rare'],
     'the rare goes over'
   );
@@ -317,11 +317,11 @@ test('heals are found in their shares of rarity; a cache’s are never common', 
 test('the heals are strewn evenly over the planet, on open water only, the same for a seed', () => {
   const isle = fromLatLon(0, 0);
   const depth: Depth = (p) => (distance(p, isle) < 120 ? -5 : 20);
-  const f = laying(5, depth, 3).strewn();
-  assert.deepEqual(f, laying(5, depth, 3).strewn());
+  const f = lootLayout(5, depth, 3).strewn();
+  assert.deepEqual(f, lootLayout(5, depth, 3).strewn());
   assert.notDeepEqual(
     f.pieces.map((l) => l.at),
-    laying(6, depth, 3)
+    lootLayout(6, depth, 3)
       .strewn()
       .pieces.map((l) => l.at)
   );
@@ -339,7 +339,7 @@ test('the heals are strewn evenly over the planet, on open water only, the same 
 test('more heal stars strew more heals: as many spots as the race’s heal count factor says', () => {
   assert.equal(healSpots(3), HEAL.spots);
   const counts = ([1, 2, 3, 4, 5] as const).map(
-    (k) => laying(5, deep, k).strewn().pieces.length
+    (k) => lootLayout(5, deep, k).strewn().pieces.length
   );
   for (let k = 1; k < counts.length; k++)
     assert.ok(counts[k] > counts[k - 1], `${counts}`);
@@ -350,13 +350,13 @@ test('a ship sunk spills its unused heals where it lies, gone from it, kicked ou
   const c = { ...crewOf(1, EVEN_SHIP), hold: holding('common', null, 'epic') };
   const s = stored([c], lying(), [vessel(1, c0)], [1], STEP, deep, 9);
   assert.deepEqual(
-    s.flotsam.pieces.map((l) => l.heal),
+    s.lootField.pieces.map((l) => l.heal),
     ['common', 'epic']
   );
   assert.deepEqual(s.crews[0].hold.items, [null, null, null]);
   const heals = cargo(c);
   assert.equal(heals.length, 2);
-  let f = overboard({ pieces: [], next: 0 }, c0, heals, 9);
+  let f = castLoot({ pieces: [], next: 0 }, c0, heals, 9);
   assert.ok(f.pieces.every((l) => Math.hypot(...l.way) >= LOOT.kick));
   for (let t = 0; t < 5; t += STEP) f = drifted(f, STEP, deep);
   const out = f.pieces.map((l) => distance(c0, l.at));

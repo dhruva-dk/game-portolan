@@ -7,7 +7,7 @@ import { STEP } from '../../../src/sim/fixed-step.ts';
 import { gunOf, laid, spreadOf } from '../../../src/sim/gun.ts';
 import { spreadBy } from '../../../src/sim/bot/aim.ts';
 import { GUN } from '../../../src/sim/tuning.ts';
-import { loosed } from '../../../src/sim/shot.ts';
+import { ballFrom } from '../../../src/sim/shot.ts';
 import { offSight, type Sight } from '../../../src/sim/sight.ts';
 import { shipAt, turned } from '../../../src/sim/ship.ts';
 import {
@@ -96,7 +96,7 @@ function rate(
     );
     let battle = {
         ...battleOf([crewOf(1, WORST), crewOf(2, WORST)], 0),
-        balls: [loosed(1, 'cannon', lay.from, lay.dirs[0], lay.speed, 1)],
+        balls: [ballFrom(1, 'cannon', lay.from, lay.dirs[0], lay.speed, 1)],
       },
       struck = false;
     for (let i = 0; i < 300 && battle.balls.length && !struck; i++) {

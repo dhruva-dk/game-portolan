@@ -9,7 +9,7 @@ export interface Spawn {
   heading: Vec3;
 }
 
-export interface Berthing {
+export interface SpawnPoints {
   readonly points: readonly Vec3[];
 }
 
@@ -35,7 +35,7 @@ function open(p: Vec3, depth: Depth): boolean {
   return true;
 }
 
-export function berthing(depth: Depth): Berthing {
+export function spawnPoints(depth: Depth): SpawnPoints {
   const area = 4 * Math.PI * R * R,
     count = Math.round(area / (SPAWN.lattice * SPAWN.lattice));
   return { points: lattice(count).filter((p) => open(p, depth)) };
@@ -102,7 +102,7 @@ export function assigned(
 }
 
 export function berths(
-  water: Berthing,
+  water: SpawnPoints,
   seed: number,
   count: number,
   depth: Depth

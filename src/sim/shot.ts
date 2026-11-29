@@ -91,7 +91,7 @@ export function thrown(kind: GunKind, meters: number): Throw | null {
   return { elevation, speed: g.speed, time: flight(nu, mu, elevation) };
 }
 
-export const loosed = (
+export const ballFrom = (
   shooter: number,
   kind: GunKind,
   from: Vec3,

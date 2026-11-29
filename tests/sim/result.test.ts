@@ -14,7 +14,7 @@ import { startCareer } from '../../tools/career/career.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
 import { EVEN_SHIP, setupOf, valuesAt } from './setups.ts';
 import { OPEN, sail, waters } from './small.ts';
-import { loosed } from '../../src/sim/shot.ts';
+import { ballFrom } from '../../src/sim/shot.ts';
 import { R, along, bearingAt, scale } from '../../src/math/sphere.ts';
 
 interface Watched {
@@ -277,7 +277,7 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
   debug.hurt(V, hull - 25);
   const on = m.view.vessel(V)!.ship.at,
     falling = (shooter: number, round: number) =>
-      loosed(
+      ballFrom(
         shooter,
         setup.ships[shooter].gun,
         scale(on, R + 3),

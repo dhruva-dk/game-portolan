@@ -18,7 +18,7 @@ import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { emptyHealSlots, type HealSlots } from '../../../src/sim/heal-slots.ts';
 import type { Rarity } from '../../../src/sim/gun-kinds.ts';
-import type { Flotsam, Loot } from '../../../src/sim/loot.ts';
+import type { LootField, Loot } from '../../../src/sim/loot.ts';
 import { healSlot } from '../../../src/sim/bot/supplies.ts';
 import { SUPPLIES } from '../../../src/sim/bot/tuning.ts';
 import { shipAt, turned, type Helm } from '../../../src/sim/ship.ts';
@@ -53,7 +53,7 @@ function sail(
   at: Vec3[],
   seeds: number[],
   crews: Crew[],
-  flotsam: Flotsam,
+  lootField: LootField,
   seconds: number,
   deep: Depth = DEEP
 ) {
@@ -62,7 +62,7 @@ function sail(
   );
   const minds: Memory[] = at.map((p, i) => freshMemory(seeds[i], p));
   let battle: Battle = battleOf(crews, 1),
-    f = flotsam;
+    f = lootField;
   const modes: string[][] = at.map(() => []),
     took: number[] = [];
   for (let n = 0; n < Math.round(seconds / STEP); n++) {
@@ -124,10 +124,10 @@ function sail(
       1
     );
     battle = { ...fought.battle, crews: k.crews };
-    f = k.flotsam;
+    f = k.lootField;
     for (const t of k.took) took.push(t.ship);
   }
-  return { fleet, crews: battle.crews, flotsam: f, minds, modes, took };
+  return { fleet, crews: battle.crews, lootField: f, minds, modes, took };
 }
 
 const seeds = (ok: (s: number) => boolean, n: number) => {
@@ -205,7 +205,7 @@ test('bots near one piece do not all pile on it: one takes it, and none goes for
     180
   );
   assert.equal(r.took.length, 1);
-  assert.equal(r.flotsam.pieces.length, 0);
+  assert.equal(r.lootField.pieces.length, 0);
   assert.ok(
     r.minds.every((m) => m.target !== 1 || m.mode !== 'loot'),
     'none still after it'

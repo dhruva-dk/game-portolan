@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SHIP, SPAWN, FLEET_SIZE } from '../../src/sim/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
 import {
-  berthing,
+  spawnPoints,
   assigned,
   berths,
   byStanding,
@@ -28,11 +28,11 @@ function closest(spawns: readonly Spawn[]): number {
 
 const planet = planetOf(SEED, landOf(SEED));
 const depth = (p: readonly [number, number, number]) => -planet.height(p);
-const water = berthing(depth);
+const water = spawnPoints(depth);
 
 test("a match's berths are its seed's alone: the same seed the same berths, to the bit; another seed others", () => {
   const a = berths(water, 1234, FLEET_SIZE.most, depth),
-    b = berths(berthing(depth), 1234, FLEET_SIZE.most, depth),
+    b = berths(spawnPoints(depth), 1234, FLEET_SIZE.most, depth),
     c = berths(water, 1235, FLEET_SIZE.most, depth);
   assert.deepEqual(a, b);
   assert.notDeepEqual(

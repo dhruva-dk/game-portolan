@@ -27,7 +27,7 @@ export interface Loot {
   way: Vec3;
 }
 
-export interface Flotsam {
+export interface LootField {
   pieces: readonly Loot[];
   next: number;
 }
@@ -70,14 +70,14 @@ function opened(depth: Depth, p: Vec3): Vec3 | null {
   return null;
 }
 
-export function laying(
+export function lootLayout(
   seed: number,
   depth: Depth,
   rating: MatchSetup['heals']
 ) {
   return {
     strewn: () => strewn(seed, depth, healSpots(rating)),
-    cached: (f: Flotsam, cap: Cap, phase: number) =>
+    cached: (f: LootField, cap: Cap, phase: number) =>
       cached(f, cap, phase, seed, depth),
   };
 }
@@ -90,7 +90,7 @@ const lying = (id: number, at: Vec3, heal: Rarity): Loot => ({
   way: STILL,
 });
 
-function strewn(seed: number, depth: Depth, spots: number): Flotsam {
+function strewn(seed: number, depth: Depth, spots: number): LootField {
   const draw = random(hash(seed, 0x100f));
   const pieces: Loot[] = [];
   const axis = normalize([draw() - 0.5, draw() - 0.5, draw() - 0.5]),
@@ -123,12 +123,12 @@ function strewn(seed: number, depth: Depth, spots: number): Flotsam {
 }
 
 function cached(
-  f: Flotsam,
+  f: LootField,
   cap: Cap,
   phase: number,
   seed: number,
   depth: Depth
-): Flotsam {
+): LootField {
   const draw = random(hash(seed, 0xcac0 + phase));
   const pieces = [...f.pieces];
   let next = f.next;
@@ -146,12 +146,12 @@ function cached(
   return { pieces, next };
 }
 
-export function overboard(
-  f: Flotsam,
+export function castLoot(
+  f: LootField,
   at: Vec3,
   heals: readonly Rarity[],
   seed: number
-): Flotsam {
+): LootField {
   const draw = random(hash(seed, f.next));
   const thrown = heals.map(
     (heal, k): Loot => ({
@@ -162,7 +162,7 @@ export function overboard(
   return { pieces: [...f.pieces, ...thrown], next: f.next + heals.length };
 }
 
-export function drifted(f: Flotsam, dt: number, depth: Depth): Flotsam {
+export function drifted(f: LootField, dt: number, depth: Depth): LootField {
   if (f.pieces.every((l) => l.way === STILL)) return f;
   const k = Math.max(0, 1 - dt * LOOT.drift);
   const pieces = f.pieces.map((l): Loot => {
@@ -190,10 +190,10 @@ export interface Taken {
 }
 
 export function swept(
-  f: Flotsam,
+  f: LootField,
   crews: readonly Crew[],
   fleet: readonly Vessel[]
-): { flotsam: Flotsam; crews: Crew[]; took: Taken[] } {
+): { lootField: LootField; crews: Crew[]; took: Taken[] } {
   let pieces = f.pieces,
     next = f.next;
   const took: Taken[] = [];
@@ -221,7 +221,7 @@ export function swept(
     by.set(v.id, c);
   }
   return {
-    flotsam: { pieces, next },
+    lootField: { pieces, next },
     crews: crews.map((c) => by.get(c.id)!),
     took,
   };

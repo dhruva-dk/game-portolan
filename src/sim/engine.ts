@@ -30,7 +30,7 @@ import { regain, type Regained } from './territory-regain.ts';
 import { PLAYER, credited, type Cause, type Sunk } from './match.ts';
 import { assigned, berths, type Spawn } from './spawn.ts';
 import { hopped, knocked, pose, ride, settled, type Ride } from './ride.ts';
-import { laying, overboard, type Flotsam, type Taken } from './loot.ts';
+import { lootLayout, castLoot, type LootField, type Taken } from './loot.ts';
 import { asked, crewed, spilled, stored, type Ask } from './heal-use.ts';
 import type { Rarity } from './gun-kinds.ts';
 import type { Berthed, Waters } from './depths.ts';
@@ -169,7 +169,7 @@ function createSea(waters: Waters, first: Course) {
   const { chart, water, sea, rises } = waters;
   const depth = remembered(waters.depth);
   let match = first,
-    lay: ReturnType<typeof laying> | null = null;
+    lay: ReturnType<typeof lootLayout> | null = null;
   let specs: readonly ShipSpec[] | null = null,
     teams: readonly number[] | undefined,
     kept: Berthed | undefined;
@@ -182,7 +182,7 @@ function createSea(waters: Waters, first: Course) {
   const aims = new Map<number, Vec3 | null>();
   const from = new Map<number, Vec3>();
   const born = new Map<number, number>();
-  let flotsam: Flotsam = { pieces: [], next: 0 },
+  let lootField: LootField = { pieces: [], next: 0 },
     dropped = Infinity;
   let gunfire: Report[] = [];
   const sinkings: Sinking[] = [];
@@ -254,9 +254,9 @@ function createSea(waters: Waters, first: Course) {
     loose = false;
     lay =
       loot && match.heals !== null
-        ? laying(match.seed, depth, match.heals)
+        ? lootLayout(match.seed, depth, match.heals)
         : null;
-    flotsam = lay ? lay.strewn() : { pieces: [], next: 0 };
+    lootField = lay ? lay.strewn() : { pieces: [], next: 0 };
     dropped = lay ? 0 : Infinity;
     gunfire = [];
     fleet = [];
@@ -353,10 +353,10 @@ function createSea(waters: Waters, first: Course) {
     lost.length = 0;
     for (const id of fought.sunk) lost.push(id);
     for (const id of worn.sunk) lost.push(id);
-    const before = flotsam.next;
+    const before = lootField.next;
     const kept = stored(
       worn.battle.crews,
-      flotsam,
+      lootField,
       fleet,
       lost,
       STEP,
@@ -365,8 +365,8 @@ function createSea(waters: Waters, first: Course) {
     );
     battle = worn.battle;
     battle.crews = kept.crews;
-    flotsam = kept.flotsam;
-    for (let id = before; id < flotsam.next; id++) born.set(id, tick * STEP);
+    lootField = kept.lootField;
+    for (let id = before; id < lootField.next; id++) born.set(id, tick * STEP);
     return { fought, kept };
   };
 
@@ -442,7 +442,7 @@ function createSea(waters: Waters, first: Course) {
     fleet,
     crews: battle.crews,
     sunk: sinkings,
-    loot: flotsam.pieces.length,
+    loot: lootField.pieces.length,
     share: view.share,
     teamShare: view.teamShare,
     shares: () => territory?.inside(stormAt(time())) ?? [],
@@ -452,9 +452,10 @@ function createSea(waters: Waters, first: Course) {
     founded.length = 0;
     const storm = stormAt(time());
     if (lay && storm.phase > dropped && !storm.final) {
-      const before = flotsam.next;
-      flotsam = lay.cached(flotsam, storm.next, storm.phase);
-      for (let id = before; id < flotsam.next; id++) born.set(id, tick * STEP);
+      const before = lootField.next;
+      lootField = lay.cached(lootField, storm.next, storm.phase);
+      for (let id = before; id < lootField.next; id++)
+        born.set(id, tick * STEP);
       dropped = storm.phase;
     }
     const told = orders(
@@ -462,7 +463,7 @@ function createSea(waters: Waters, first: Course) {
       byId(battle.crews),
       aboard,
       { helm, gun, ask },
-      { storm, loot: flotsam, holdings: territory, gunfire }
+      { storm, loot: lootField, holdings: territory, gunfire }
     );
     for (let i = 0; i < fleet.length; i++)
       aims.set(fleet[i].id, told.orders[i]?.aim?.dir ?? null);
@@ -509,7 +510,7 @@ function createSea(waters: Waters, first: Course) {
       aboard.get(id) ?? null,
     aim: (id: number): Vec3 | null | undefined => aims.get(id),
     balls: (): Battle['balls'] => battle.balls,
-    loot: (): Flotsam => flotsam,
+    loot: (): LootField => lootField,
     born: (id: number): number | undefined => born.get(id),
     territory: (): Territory | null => territory,
     share: (id: number) => territory?.share(id) ?? 0,
@@ -619,19 +620,19 @@ function createSea(waters: Waters, first: Course) {
       if (specs) start(specs, kept);
     },
     strew(at: Vec3, heals: readonly Rarity[]) {
-      const n = flotsam.pieces.length;
-      const f = overboard(flotsam, at, heals, match.seed);
-      const still = (l: Flotsam['pieces'][number], i: number): typeof l =>
+      const n = lootField.pieces.length;
+      const f = castLoot(lootField, at, heals, match.seed);
+      const still = (l: LootField['pieces'][number], i: number): typeof l =>
         i < n ? l : { ...l, way: [0, 0, 0], age: 10 };
-      flotsam = { ...f, pieces: f.pieces.map(still) };
+      lootField = { ...f, pieces: f.pieces.map(still) };
     },
     sink(id: number, by: number | null) {
       if (!aboard.has(id)) return;
       founded.length = 0;
-      const before = flotsam.next,
-        s = spilled(battle.crews, flotsam, fleet, [id], match.seed);
-      for (let n = before; n < s.flotsam.next; n++) born.set(n, tick * STEP);
-      flotsam = s.flotsam;
+      const before = lootField.next,
+        s = spilled(battle.crews, lootField, fleet, [id], match.seed);
+      for (let n = before; n < s.lootField.next; n++) born.set(n, tick * STEP);
+      lootField = s.lootField;
       const gone = (c: Crew): Crew =>
         c.id === id ? { ...c, health: { ...c.health, hull: 0, shield: 0 } } : c;
       battle = { ...battle, crews: s.crews.map(gone) };

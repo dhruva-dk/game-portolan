@@ -22,9 +22,9 @@ import {
   LOOT,
 } from '../../src/sim/tuning.ts';
 import { crewed, stored } from '../../src/sim/heal-use.ts';
-import { healSpots, laying } from '../../src/sim/loot.ts';
+import { healSpots, lootLayout } from '../../src/sim/loot.ts';
 import { toEdge } from '../../src/sim/storm.ts';
-import { loosed } from '../../src/sim/shot.ts';
+import { ballFrom } from '../../src/sim/shot.ts';
 import type { Depth } from '../../src/sim/grounding.ts';
 import { shipAt, turned, type ShipState } from '../../src/sim/ship.ts';
 import {
@@ -261,7 +261,7 @@ test("a mortar's shell bursts over its splash: the ship struck takes all of it, 
   );
   assert.equal(lost(4), 0);
   const by = (m: number) => along(center, frameAt(center).north, m).p;
-  const ball = loosed(
+  const ball = ballFrom(
     1,
     'mortar',
     scale(by(6), R + 15),
@@ -319,7 +319,7 @@ test('the same guns fight the same way, to the bit', () => {
 });
 
 test('the sea is strewn with some 850–950 pieces', () => {
-  const f = laying(5, deep, 3).strewn();
+  const f = lootLayout(5, deep, 3).strewn();
   assert.ok(
     f.pieces.length > 850 &&
       f.pieces.length < 950 &&
@@ -329,11 +329,11 @@ test('the sea is strewn with some 850–950 pieces', () => {
 });
 
 test("a phase's cache is dropped in the heart of the next cap, rare and the same for the same seed", () => {
-  const lay = laying(5, deep, 3),
+  const lay = lootLayout(5, deep, 3),
     f = lay.strewn(),
     cap = { center: [0, 1, 0] as Vec3, radius: 150 / R };
   const a = lay.cached(f, cap, 3),
-    b = laying(5, deep, 3).cached(f, cap, 3);
+    b = lootLayout(5, deep, 3).cached(f, cap, 3);
   assert.deepEqual(a, b);
   assert.notDeepEqual(a, lay.cached(f, cap, 4));
   const drop = a.pieces.slice(f.pieces.length);

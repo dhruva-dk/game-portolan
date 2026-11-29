@@ -7,9 +7,9 @@ import type { Rarity } from './gun-kinds.ts';
 import {
   cargo,
   drifted,
-  overboard,
+  castLoot,
   swept,
-  type Flotsam,
+  type LootField,
   type Taken,
 } from './loot.ts';
 import type { Vessel } from './collision.ts';
@@ -64,14 +64,14 @@ export function crewed(h: Helm, c: Crew | undefined): Helm {
 
 export function stored(
   crews: readonly Crew[],
-  flotsam: Flotsam,
+  lootField: LootField,
   fleet: readonly Vessel[],
   sunkNow: readonly number[],
   dt: number,
   depth: Depth,
   seed: number
-): { crews: Crew[]; flotsam: Flotsam; took: Taken[]; mended: Mended[] } {
-  const f = drifted(flotsam, dt, depth);
+): { crews: Crew[]; lootField: LootField; took: Taken[]; mended: Mended[] } {
+  const f = drifted(lootField, dt, depth);
   const mended: Mended[] = [];
   const stepped = crews.map((c): Crew => {
     if (sunk(c.health)) return c;
@@ -87,7 +87,7 @@ export function stored(
   });
   const s = swept(f, stepped, fleet);
   return {
-    ...spilled(s.crews, s.flotsam, fleet, sunkNow, seed),
+    ...spilled(s.crews, s.lootField, fleet, sunkNow, seed),
     took: s.took,
     mended,
   };
@@ -95,18 +95,18 @@ export function stored(
 
 export function spilled(
   crews: readonly Crew[],
-  flotsam: Flotsam,
+  lootField: LootField,
   fleet: readonly Vessel[],
   sunkNow: readonly number[],
   seed: number
-): { crews: Crew[]; flotsam: Flotsam } {
-  let f = flotsam;
+): { crews: Crew[]; lootField: LootField } {
+  let f = lootField;
   for (const id of sunkNow) {
     const c = crews.find((k) => k.id === id),
       v = fleet.find((k) => k.id === id);
     if (!c || !v) continue;
     const heals = cargo(c);
-    if (heals.length) f = overboard(f, v.ship.at, heals, seed);
+    if (heals.length) f = castLoot(f, v.ship.at, heals, seed);
   }
   const gone = new Set(sunkNow);
   const emptied = (c: Crew): Crew => ({
@@ -115,6 +115,6 @@ export function spilled(
   });
   return {
     crews: crews.map((c) => (gone.has(c.id) ? emptied(c) : c)),
-    flotsam: f,
+    lootField: f,
   };
 }

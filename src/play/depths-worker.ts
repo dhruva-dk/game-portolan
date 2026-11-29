@@ -1,9 +1,9 @@
-import { berths, type Berthing } from '../sim/spawn.ts';
+import { berths, type SpawnPoints } from '../sim/spawn.ts';
 import { sounded } from '../sim/depths.ts';
 import { planetOf, type Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-let kept: { water: Berthing; depth: (p: Vec3) => number } | null = null;
+let kept: { water: SpawnPoints; depth: (p: Vec3) => number } | null = null;
 
 self.onmessage = (
   e: MessageEvent<

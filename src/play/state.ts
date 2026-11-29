@@ -1,4 +1,4 @@
-import { loosed } from '../sim/shot.ts';
+import { ballFrom } from '../sim/shot.ts';
 import type { Crew } from '../sim/battle.ts';
 import {
   createMatch,
@@ -285,7 +285,7 @@ export function createState(
           .find((k) => k !== id && (!sides || sides[k] !== sides[id]));
       if (!on || by === undefined) return;
       debugOfMatch(match).volley([
-        loosed(by, 'cannon', scale(on, R + 3), scale(on, -1), 90, damage, on),
+        ballFrom(by, 'cannon', scale(on, R + 3), scale(on, -1), 90, damage, on),
       ]);
     },
     mindOf: (id: number) => debugOfMatch(match).mindOf(id),
