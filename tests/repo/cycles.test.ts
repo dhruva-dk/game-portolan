@@ -42,7 +42,8 @@ test('no file in src reaches itself through the values it imports', () => {
   );
 });
 
-test('a type-only import is no edge, a value import is', () => {
+test('a type-only import is no edge, a value import is, and so is a dynamic import', () => {
+  assert.ok(valueImportsOf('src/app/main.ts').includes('src/app/demo.ts'));
   assert.ok(
     !valueImportsOf('src/career/guide/lobby.ts').includes(
       'src/career/guide/said.ts'

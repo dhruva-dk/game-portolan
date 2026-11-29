@@ -282,7 +282,19 @@ const typeOnly = (
 
 export function valueImportsOf(file: string): string[] {
   const out: string[] = [];
-  for (const s of parsed(file).statements) {
+  const source = parsed(file);
+  for (const node of nodesOf(source))
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] &&
+      ts.isStringLiteral(node.arguments[0]) &&
+      node.arguments[0].text.startsWith('.')
+    )
+      out.push(
+        normalize(join(dirname(file), node.arguments[0].text.split('?')[0]))
+      );
+  for (const s of source.statements) {
     const from = ts.isImportDeclaration(s)
       ? s.importClause?.isTypeOnly ||
         (!s.importClause?.name && typeOnly(s.importClause?.namedBindings))
