@@ -99,6 +99,9 @@ import {
   PATCH,
   LOW_SUN,
   SOFT,
+  AIR_FADE,
+  ARM_WAVE,
+  CHURN_FOAM,
 } from './tuning.ts';
 
 const LENGTH = WATERLINE.stem - WATERLINE.stern;
@@ -189,7 +192,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const churned = exp(sq(across.div(spread)).negate())
           .mul(smoothstep(LENGTH - 1, LENGTH + 3, run))
           .mul(pace);
-        const worn = age.div(24).add(rough.mul(0.2));
+        const worn = age.div(CHURN_FOAM.worn).add(rough.mul(0.2));
         const churnLeft = smoothstep(
           worn.sub(0.45),
           worn.sub(0.1),
@@ -208,15 +211,19 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         );
         const foam = churned
           .mul(
-            exp(age.div(-3))
-              .mul(0.3)
-              .add(exp(age.div(-12)).mul(0.1).mul(churnLeft))
+            exp(age.div(-CHURN_FOAM.quick))
+              .mul(CHURN_FOAM.quickShare)
+              .add(
+                exp(age.div(-CHURN_FOAM.slow))
+                  .mul(CHURN_FOAM.slowShare)
+                  .mul(churnLeft)
+              )
           )
           .mul(tongues)
           .toVar();
         const behind = max(run.sub(LENGTH), 0);
         const air = churned
-          .mul(exp(age.div(-10)))
+          .mul(exp(age.div(-AIR_FADE)))
           .mul(exp(behind.div(-AIR_REACH * LENGTH)));
         const astern = exp(behind.div(-BOW_REACH * LENGTH));
         const off = abs(across).sub(v.mul(age).mul(KELVIN));
@@ -224,7 +231,7 @@ export function createWake(view: View, sky: Sky, capacity: number) {
         const life = exp(age.div(calm.mul(-ARM_FADE)))
           .mul(smoothstep(calm.mul(ARM_LIFE), calm.mul(ARM_LIFE * 0.5), age))
           .mul(pace);
-        const wavelength = v.mul(0.6).add(3);
+        const wavelength = v.mul(ARM_WAVE.perSpeed).add(ARM_WAVE.least);
         const slant = (along: FloatNode): FloatNode =>
           cos(
             off

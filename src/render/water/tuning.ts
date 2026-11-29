@@ -77,6 +77,15 @@ export const TONGUE = 3.5,
 export const ARM = 0.18,
   ARM_FADE = 10,
   ROUGH = 0.45;
+export const CHURN_FOAM = {
+  quick: 3,
+  quickShare: 0.3,
+  slow: 12,
+  slowShare: 0.1,
+  worn: 24,
+} as const;
+export const AIR_FADE = 10;
+export const ARM_WAVE = { perSpeed: 0.6, least: 3 } as const;
 export const BOW_LIFE = 3,
   BOW_FOAM = 2.4,
   STREAK = 0.12,
