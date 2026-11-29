@@ -18,7 +18,7 @@ const BOXES = {
     math: ALL,
     livery: ALL,
     planet: ALL,
-    sim: ['gun-kinds.ts', 'pose.ts', 'storm.ts', 'wake.ts'],
+    sim: ['gun-kinds.ts', 'pose.ts', 'storm.ts'],
   },
   play: {
     math: ALL,
