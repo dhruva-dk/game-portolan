@@ -20,7 +20,6 @@ import {
   rotateAbout,
   scale,
   tangent,
-  type CourseOut,
   type Out3,
   type Vec3,
 } from '../math/sphere.ts';
@@ -105,13 +104,6 @@ export const eyeOut = (): EyeOut => ({
   size: 1,
 });
 
-const up: Out3 = [0, 0, 0],
-  ahead: Out3 = [0, 0, 0],
-  way: Out3 = [0, 0, 0],
-  at: Out3 = [0, 0, 0];
-const end: CourseOut = { p: [0, 0, 0], t: [0, 0, 0] },
-  pivot: CourseOut = { p: [0, 0, 0], t: [0, 0, 0] };
-
 export function lobbyEye(
   pose: ShipPose,
   on: { orbit: Readonly<Orbit>; focus: Readonly<Focus>; side?: Side },
@@ -121,8 +113,8 @@ export function lobbyEye(
 ): Eye {
   const { orbit: o, focus } = on,
     side = on.side ?? 1;
-  normalize(pose.position, up);
-  normalize(tangent(pose.forward, up, ahead), ahead);
+  const up = normalize(pose.position),
+    ahead = normalize(tangent(pose.forward, up));
   const yaw =
     Math.PI -
     side *
@@ -131,12 +123,11 @@ export function lobbyEye(
     o.yaw;
   const pitch = focus.pitch + o.pitch,
     { boom, height } = focus;
-  const middle = along(up, ahead, focus.ahead, pivot).p;
+  const middle = along(up, ahead, focus.ahead).p;
   const under = along(
     middle,
-    scale(rotateAbout(ahead, up, yaw, way), -1, way),
-    boom * Math.cos(pitch),
-    end
+    scale(rotateAbout(ahead, up, yaw), -1),
+    boom * Math.cos(pitch)
   ).p;
   const position = place(
     under,
@@ -146,12 +137,7 @@ export function lobbyEye(
     ),
     out.position
   );
-  lookAt(
-    position,
-    place(middle, height, at),
-    normalize(position, way),
-    out.orientation
-  );
+  lookAt(position, place(middle, height), normalize(position), out.orientation);
   out.kind = 'air';
   out.fov = AIR_FOV;
   return out;
