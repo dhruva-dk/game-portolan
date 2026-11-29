@@ -8,7 +8,7 @@ import { createFrame, type FrameOptions } from '../render/frame.ts';
 import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
 import { FLEET_SIZE } from '../sim/tuning.ts';
-import { onResize, uiLayer, view } from '../ui/base/page.ts';
+import { onResize, uiLayer, viewport } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
 import { stopwatch, type Frames } from './frames.ts';
 
@@ -88,7 +88,7 @@ export async function createStage(
   void frame.ready.then((ms) => {
     console.info(`ground baked in ${ms.toFixed(0)} ms`);
     uiLayer();
-    const fit = () => frame.resize(view.w, view.h);
+    const fit = () => frame.resize(viewport().w, viewport().h);
     fit();
     onResize(fit);
     frames.each((dt) => {

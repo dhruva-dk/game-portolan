@@ -20,7 +20,7 @@ import {
 import { FAINT, MOTION, SPACE, TYPE } from '../base/tokens.ts';
 import { INK, WASH, alpha, glyph, slip, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
-import { onResize, piece, screen, view as viewport } from '../base/page.ts';
+import { onResize, piece, screen, viewport } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyCalls } from './calls.ts';
 import { trace as note } from '../base/trace.ts';
@@ -167,7 +167,7 @@ export function createPlanet(calls: LobbyCalls) {
     center: [number, number];
   } = { r: 1, f: 1, x: 0, y: 0, center: [0, 0] };
   function layout() {
-    const { w, h, k, dpr } = viewport;
+    const { w, h, k, dpr } = viewport();
     lay.r = h * GLOBE.r;
     lay.f = focal(lay.r);
     lay.x = w / 2 + GLOBE.x * k;
@@ -312,7 +312,7 @@ export function createPlanet(calls: LobbyCalls) {
       const x = e.cx + (e.f * dot(q, e.right)) / z,
         y = e.cy - (e.f * dot(q, e.up)) / z;
       if (Math.hypot(x - e.cx, y - e.cy) < r + 4 * k) continue;
-      if (x < 0 || y < 0 || x > viewport.w || y > viewport.h) continue;
+      if (x < 0 || y < 0 || x > viewport().w || y > viewport().h) continue;
       const big = i % 7 === 0;
       ctx.fillStyle = alpha(INK.white, big ? 0.85 : 0.3 + (i % 5) * 0.1);
       ctx.beginPath();
@@ -338,10 +338,10 @@ export function createPlanet(calls: LobbyCalls) {
   }
 
   function ink(e: Sight) {
-    const k = viewport.k,
-      dpr = canvas.width / Math.max(1, viewport.w);
+    const k = viewport().k,
+      dpr = canvas.width / Math.max(1, viewport().w);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, viewport.w, viewport.h);
+    ctx.clearRect(0, 0, viewport().w, viewport().h);
     heavens(e, k);
     const marks = calls.marks();
     if (!marks || !view) return;
@@ -438,7 +438,7 @@ export function createPlanet(calls: LobbyCalls) {
       }
       if (phase === 'open') orbit.step(dt);
       const sight = sightOf(orbit, lay.f, lay.x, lay.y),
-        sky = spaceEye(sight, viewport.h, lay.center);
+        sky = spaceEye(sight, viewport().h, lay.center);
       if (phase === 'open') ink(sight);
       return t >= 1 ? sky : flight(ground, sky, eased(t));
     },

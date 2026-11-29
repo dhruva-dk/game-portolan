@@ -15,7 +15,7 @@ import { laid, layAt, meters, newLay, place, type LayOnto } from './disc.ts';
 import { createGround } from './land-map.ts';
 import { createHeld } from './territory-map.ts';
 import { BRASS, INK, PAPER, WASH, alpha, dyeOn, svgNode } from '../draw/ink.ts';
-import { view } from '../base/page.ts';
+import { viewport } from '../base/page.ts';
 
 const SPAN = 408;
 const RATE = 30;
@@ -50,7 +50,7 @@ export function createMinimap(
   );
   rim.style.position = 'absolute';
   const canvas = document.createElement('canvas');
-  const dpr = Math.min(view.dpr * view.k, 4);
+  const dpr = Math.min(viewport().dpr * viewport().k, 4);
   canvas.width = canvas.height = Math.round(inner * 2 * dpr);
   canvas.style.cssText = `position:absolute;left:${r - inner}px;top:${r - inner}px;width:${inner * 2}px;height:${inner * 2}px;border-radius:50%`;
   const over = svgNode(

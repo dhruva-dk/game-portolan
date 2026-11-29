@@ -1,6 +1,6 @@
 import type { Thumbs } from '../../play/player.ts';
 import { clamp } from '../../math/scalar.ts';
-import { view } from '../base/page.ts';
+import { viewport } from '../base/page.ts';
 import { aimed } from './aim.ts';
 import { trace } from '../base/trace.ts';
 
@@ -46,8 +46,8 @@ export function createInput(
       throw error;
     }
     const side = hands().leftHanded
-      ? e.clientX > view.w * (1 - LEFT)
-      : e.clientX < view.w * LEFT;
+      ? e.clientX > viewport().w * (1 - LEFT)
+      : e.clientX < viewport().w * LEFT;
     const steering = steers();
     trace(
       'sea',
@@ -64,12 +64,12 @@ export function createInput(
       }
     );
     if (thumb.id < 0 && steering && side) {
-      const reach = STICK * view.k,
+      const reach = STICK * viewport().k,
         within = (v: number, size: number) => clamp(v, reach, size - reach);
       [thumb.id, thumb.x, thumb.y] = [e.pointerId, e.clientX, e.clientY];
       [thumb.cx, thumb.cy] = [
-        within(e.clientX, view.w),
-        within(e.clientY, view.h),
+        within(e.clientX, viewport().w),
+        within(e.clientY, viewport().h),
       ];
     } else looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
@@ -127,7 +127,7 @@ export function createInput(
     read(): Thumbs {
       let stick: Thumbs['stick'] = null;
       if (thumb.id >= 0) {
-        const reach = STICK * view.k;
+        const reach = STICK * viewport().k;
         const x = (thumb.x - thumb.cx) / reach,
           y = (thumb.cy - thumb.y) / reach,
           over = Math.max(1, Math.hypot(x, y));

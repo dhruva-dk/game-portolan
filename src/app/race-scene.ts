@@ -20,7 +20,7 @@ import { onBeats } from '../ui/base/beats.ts';
 import { now } from '../ui/base/clock.ts';
 import { wait } from '../ui/base/timers.ts';
 import { onPressed } from '../ui/base/touch.ts';
-import { fade, uiLayer, view } from '../ui/base/page.ts';
+import { fade, uiLayer, viewport } from '../ui/base/page.ts';
 import { createVeil } from '../ui/widgets/veil.ts';
 import { createAfter } from '../ui/sea/sunk-menu.ts';
 import { createHud, type HudState } from '../ui/sea/hud.ts';
@@ -76,7 +76,7 @@ export async function runRace(
   const globe = createGlobe(shores.coasts);
   const seaFacts = createSeaFacts();
   const hudState = (bubble: HudState['bubble']): HudState => ({
-    ...game.status(view.w, view.h),
+    ...game.status(viewport().w, viewport().h),
     ...game.kit(),
     bubble,
   });

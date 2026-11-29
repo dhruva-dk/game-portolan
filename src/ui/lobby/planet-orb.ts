@@ -2,7 +2,7 @@ import type { Chart } from '../../play/player.ts';
 import { clamp } from '../../math/scalar.ts';
 import { INK, LAND, WASH, alpha } from '../draw/ink.ts';
 import { onDrag } from '../base/touch.ts';
-import { view } from '../base/page.ts';
+import { viewport } from '../base/page.ts';
 import { now } from '../base/clock.ts';
 import { loop } from '../base/timers.ts';
 
@@ -198,8 +198,8 @@ export function createOrb() {
     el,
     place(left: number, top: number, across: number, scaled = false) {
       size = across;
-      unit = scaled ? 1 : view.k;
-      const dpr = Math.min(view.dpr, 2) * (scaled ? view.k : 1);
+      unit = scaled ? 1 : viewport().k;
+      const dpr = Math.min(viewport().dpr, 2) * (scaled ? viewport().k : 1);
       el.width = Math.round(across * dpr);
       el.height = Math.round(across * dpr);
       Object.assign(el.style, {

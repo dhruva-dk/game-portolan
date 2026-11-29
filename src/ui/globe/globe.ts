@@ -43,7 +43,13 @@ import {
 } from '../draw/ink.ts';
 import { rhumbs } from '../draw/marks.ts';
 import { dragged, onTap } from '../base/touch.ts';
-import { insets, onResize, screen, view, type Insets } from '../base/page.ts';
+import {
+  insets,
+  onResize,
+  screen,
+  viewport,
+  type Insets,
+} from '../base/page.ts';
 
 type GlobeState = Pick<
   Status,
@@ -427,7 +433,7 @@ export function createGlobe(coasts: readonly Coast[]) {
   const ahead: Seen = { x: 0, y: 0, facing: 0 };
 
   function lay() {
-    L = layoutFor(view.w, view.h, view.k, insets());
+    L = layoutFor(viewport().w, viewport().h, viewport().k, insets());
     const { w, h, k } = L,
       x = L.x / k,
       y = L.y / k,
@@ -473,7 +479,7 @@ export function createGlobe(coasts: readonly Coast[]) {
     afloat.style.top = storm.style.top = `${L.y}px`;
     shut.style.left = `${L.panel.x + L.panel.w - CLOSE * 0.22 * k}px`;
     shut.style.top = `${L.panel.y + CLOSE * 0.22 * k}px`;
-    const dpr = Math.min(view.dpr, 3);
+    const dpr = Math.min(viewport().dpr, 3);
     for (const el of [canvas, backdrop]) {
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);

@@ -12,7 +12,7 @@ import { createFlash, PICKUP, SCREEN } from './flash.ts';
 import { createHits } from './hits.ts';
 import { LIGHT, glyph, svgNode } from '../draw/ink.ts';
 import type { Glyph } from '../draw/glyphs.ts';
-import { boxOf, view } from '../base/page.ts';
+import { boxOf, viewport } from '../base/page.ts';
 import { MOTION } from '../base/tokens.ts';
 import { INK } from '../draw/ink.ts';
 
@@ -136,7 +136,7 @@ export function createJuice(body: HTMLElement, parts: Parts) {
   ) => {
     const there = boxOf(slot),
       home = boxOf(body),
-      k = view.k;
+      k = viewport().k;
     const to = {
       x: there.left - home.left + there.width / 2,
       y: there.top - home.top + there.height / 2,
@@ -169,7 +169,7 @@ export function createJuice(body: HTMLElement, parts: Parts) {
   };
 
   const answer = (m: Moment) => {
-    const { w, h, k } = view,
+    const { w, h, k } = viewport(),
       middle = { x: w / 2, y: h / 2 },
       above = 18 * k;
     switch (m.kind) {

@@ -1,7 +1,7 @@
 import { MOTION, SPACE } from '../base/tokens.ts';
 import { INK, r2 } from '../draw/ink.ts';
 import { dragged } from '../base/touch.ts';
-import { view } from '../base/page.ts';
+import { viewport } from '../base/page.ts';
 import { now } from '../base/clock.ts';
 import { cancel, later, loop } from '../base/timers.ts';
 import { coasted, flung, pulled, resting } from './scroll.ts';
@@ -144,7 +144,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
         last = e.timeStamp;
         return;
       }
-      const dy = (e.clientY - from.y) / view.k,
+      const dy = (e.clientY - from.y) / viewport().k,
         ms = Math.max(1, e.timeStamp - last);
       from = { x: e.clientX, y: e.clientY };
       last = e.timeStamp;
@@ -177,7 +177,7 @@ export function createList(parent: HTMLElement, box: Box, row: number): List {
     (e) => {
       e.preventDefault();
       stop();
-      y = bounded(y + e.deltaY / view.k);
+      y = bounded(y + e.deltaY / viewport().k);
       place();
       wake();
       sleep();

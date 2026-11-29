@@ -2,7 +2,7 @@ import { bubble, type Side } from '../widgets/speech-bubble.ts';
 import { MOTION } from '../base/tokens.ts';
 import { INK, svg } from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
-import { view } from '../base/page.ts';
+import { viewport } from '../base/page.ts';
 import { now } from '../base/clock.ts';
 import { whenStill } from '../base/still.ts';
 import { loop } from '../base/timers.ts';
@@ -18,7 +18,7 @@ const within = (x: number, y: number, b: DOMRect) =>
   x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
 
 function seen(el: Element, x: number, y: number) {
-  if (x < 0 || y < 0 || x > view.w || y > view.h) return false;
+  if (x < 0 || y < 0 || x > viewport().w || y > viewport().h) return false;
   for (let up = el.parentElement; up; up = up.parentElement)
     if (
       getComputedStyle(up).overflow !== 'visible' &&
@@ -41,7 +41,7 @@ export const named =
         y = r.top + r.height / 2;
       if (r.width === 0 && r.height === 0) continue;
       if (!seen(el, r.left + r.width / 2, y)) continue;
-      return { el, side: y > view.h / 2 ? 'down' : 'up' };
+      return { el, side: y > viewport().h / 2 ? 'down' : 'up' };
     }
     return null;
   };
@@ -135,11 +135,11 @@ export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
     if (!said || !up || !beside) return;
     const r = beside.el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;
-    const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${beside.side},${view.w},${view.h}`;
+    const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${beside.side},${viewport().w},${viewport().h}`;
     if (key === where) return;
     const first = where === '';
     where = key;
-    const p = placeBubble(up.says, r, beside.side, view, beside.aim);
+    const p = placeBubble(up.says, r, beside.side, viewport(), beside.aim);
     said.style.left = `${p.left.toFixed(1)}px`;
     said.style.top = `${p.top.toFixed(1)}px`;
     said.innerHTML = p.html;

@@ -27,7 +27,7 @@ import {
 import { createJuice } from './feedback.ts';
 import { createMinimap, type More } from './minimap.ts';
 import { onHold, onTap } from '../base/touch.ts';
-import { piece, show, view } from '../base/page.ts';
+import { piece, show, viewport } from '../base/page.ts';
 import {
   FIRE,
   GUST,
@@ -221,7 +221,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
       case 'crate':
         return crate.hidden
           ? null
-          : { el: crate, side: crateY > view.h / 2 ? 'down' : 'up' };
+          : { el: crate, side: crateY > viewport().h / 2 ? 'down' : 'up' };
       default:
         return anywhere(at);
     }
@@ -335,7 +335,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         setRing(fire.querySelector('.charge'), coil / 48);
       }
 
-      const k = view.k,
+      const k = viewport().k,
         lock =
           g && s.reticle
             ? g.locked
@@ -392,7 +392,8 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
         lob = !!s.reticle?.lob;
       const away = f
         ? lob ||
-          Math.hypot(f.x - view.w / 2, f.y - view.h / 2) > RETICLE * 1.5 * k
+          Math.hypot(f.x - viewport().w / 2, f.y - viewport().h / 2) >
+            RETICLE * 1.5 * k
         : false;
       const ring = !!f && away && lock !== 'none' && !watching;
       show(fall, ring);

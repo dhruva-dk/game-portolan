@@ -15,7 +15,16 @@ const GUTTER = 16,
 export const size = (width: number, height: number) =>
   Math.min(height / DRAWN.h, width / LEAST);
 
-export const view = { w: 0, h: 0, k: 1, dpr: 1 };
+export type Viewport = {
+  readonly w: number;
+  readonly h: number;
+  readonly k: number;
+  readonly dpr: number;
+};
+
+let current: Viewport = { w: 0, h: 0, k: 1, dpr: 1 };
+
+export const viewport = (): Viewport => current;
 
 export interface Insets {
   top: number;
@@ -433,14 +442,14 @@ export function uiLayer(): HTMLElement {
   layer = el;
   const resized = () => {
     const typing = document.activeElement instanceof HTMLInputElement;
-    if (typing && innerWidth === view.w && innerHeight < view.h) return;
-    [view.w, view.h, view.k, view.dpr] = [
-      innerWidth,
-      innerHeight,
-      size(innerWidth, innerHeight),
-      devicePixelRatio,
-    ];
-    el.style.setProperty('--k', view.k.toFixed(4));
+    if (typing && innerWidth === current.w && innerHeight < current.h) return;
+    current = {
+      w: innerWidth,
+      h: innerHeight,
+      k: size(innerWidth, innerHeight),
+      dpr: devicePixelRatio,
+    };
+    el.style.setProperty('--k', current.k.toFixed(4));
     for (const fn of resizes) fn();
   };
   resized();
@@ -467,7 +476,7 @@ export function insets(): Insets {
   };
 }
 
-export const page = () => pageFor(view.w, view.h, insets());
+export const page = () => pageFor(current.w, current.h, insets());
 
 export function screen(press = false): HTMLDivElement {
   const el = document.createElement('div');

@@ -16,7 +16,7 @@ import { MOTION } from '../../src/ui/base/tokens.ts';
 import { onBeats } from '../../src/ui/base/beats.ts';
 import { now } from '../../src/ui/base/clock.ts';
 import { onPressed } from '../../src/ui/base/touch.ts';
-import { fade, uiLayer, view } from '../../src/ui/base/page.ts';
+import { fade, uiLayer, viewport } from '../../src/ui/base/page.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { createAfter } from '../../src/ui/sea/sunk-menu.ts';
 import { createHud, type HudState } from '../../src/ui/sea/hud.ts';
@@ -99,7 +99,7 @@ export async function bench({
     game.kit()
   );
   const hudState = (): HudState =>
-    Object.assign(status, game.status(view.w, view.h), game.kit(), {
+    Object.assign(status, game.status(viewport().w, viewport().h), game.kit(), {
       bubble: guide.showing,
     });
   const map = () => globe.show(hudState());

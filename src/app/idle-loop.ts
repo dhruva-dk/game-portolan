@@ -2,7 +2,7 @@ import type { Hearing } from '../audio/listen.ts';
 import type { Screen } from '../play/player.ts';
 import type { Eye } from '../render/snapshot.ts';
 import { onBeats } from '../ui/base/beats.ts';
-import { view } from '../ui/base/page.ts';
+import { viewport } from '../ui/base/page.ts';
 import { onPressed } from '../ui/base/touch.ts';
 import type { Services } from './services.ts';
 
@@ -35,7 +35,7 @@ export function idleLoop(
     if (sky) scene.eye = sky;
     hearing = {
       scene,
-      status: { ...game.status(view.w, view.h), ...game.kit() },
+      status: { ...game.status(viewport().w, viewport().h), ...game.kit() },
       screen: o.screen(),
       map: false,
     };
