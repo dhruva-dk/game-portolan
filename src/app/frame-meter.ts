@@ -35,8 +35,10 @@ class Passes extends InspectorBase {
   private readonly stack: Open[] = [];
   private readonly frustum = new Frustum();
   private readonly m = new Matrix4();
-  constructor(private readonly info: WebGPURenderer['info']) {
+  private readonly info: WebGPURenderer['info'];
+  constructor(info: WebGPURenderer['info']) {
     super();
+    this.info = info;
   }
 
   override beginRender(
