@@ -1,4 +1,4 @@
-import { GALE } from './tuning.ts';
+import { BED, BED_LOOPS, BED_OUT, GALE, type BedLayer } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import type { Bed } from './listen.ts';
 
@@ -100,19 +100,11 @@ export function createBed(
   noise: AudioBuffer,
   out: AudioNode
 ) {
-  const open = new BiquadFilterNode(ctx, {
-    type: 'lowpass',
-    frequency: 18000,
-    Q: 0.5,
-  });
-  const tilt = new BiquadFilterNode(ctx, {
-    type: 'highshelf',
-    frequency: 3000,
-    gain: -8,
-  });
+  const open = new BiquadFilterNode(ctx, BED_OUT.open);
+  const tilt = new BiquadFilterNode(ctx, BED_OUT.tilt);
   const presence = new GainNode(ctx, { gain: 0 });
   open.connect(tilt).connect(presence).connect(out);
-  const loops = [1, 0.83, 1.13].map((rate, i) => {
+  const loops = BED_LOOPS.map((rate, i) => {
     const src = new AudioBufferSourceNode(ctx, {
       buffer: noise,
       loop: true,
@@ -121,11 +113,7 @@ export function createBed(
     src.start(0, i * 2);
     return src;
   });
-  const layer = (
-    from: number,
-    chain: BiquadFilterOptions[],
-    moves: boolean
-  ): Layer => {
+  const layer = ({ loop: from, chain, moves }: BedLayer): Layer => {
     const gain = new GainNode(ctx, { gain: 0 });
     const filters = chain.map((o) => new BiquadFilterNode(ctx, o));
     let node: AudioNode = loops[from];
@@ -133,67 +121,15 @@ export function createBed(
     node.connect(gain).connect(open);
     return { gain, moving: moves ? filters[0] : null };
   };
-  const swell = layer(
-    0,
-    [
-      { type: 'lowpass', frequency: 320, Q: 0.5 },
-      { type: 'peaking', frequency: 180, Q: 1, gain: 4 },
-      { type: 'highpass', frequency: 60 },
-    ],
-    true
-  );
-  const wash = layer(
-    0,
-    [
-      { type: 'bandpass', frequency: 700, Q: 0.6 },
-      { type: 'lowpass', frequency: 2500, Q: 0.5 },
-    ],
-    true
-  );
-  const hiss = layer(
-    0,
-    [
-      { type: 'highpass', frequency: 1800, Q: 0.6 },
-      { type: 'peaking', frequency: 3800, Q: 0.8, gain: 3 },
-      { type: 'lowpass', frequency: 8000 },
-    ],
-    false
-  );
-  const wind = layer(1, [{ type: 'bandpass', frequency: 400, Q: 0.8 }], true);
-  const rig = layer(1, [{ type: 'bandpass', frequency: 1100, Q: 3 }], true);
-  const surf = layer(
-    2,
-    [
-      { type: 'lowpass', frequency: 600, Q: 0.6 },
-      { type: 'highpass', frequency: 70 },
-    ],
-    true
-  );
-  const gale = layer(
-    1,
-    [
-      { type: 'lowpass', frequency: 400, Q: 0.6 },
-      { type: 'peaking', frequency: 300, Q: 0.9, gain: 6 },
-      { type: 'highpass', frequency: 70 },
-    ],
-    true
-  );
-  const rain = layer(
-    2,
-    [
-      { type: 'bandpass', frequency: 5200, Q: 0.5 },
-      { type: 'peaking', frequency: 2400, Q: 1, gain: 3 },
-    ],
-    false
-  );
-  const strain = layer(
-    2,
-    [
-      { type: 'bandpass', frequency: 270, Q: 6 },
-      { type: 'peaking', frequency: 540, Q: 4, gain: 6 },
-    ],
-    false
-  );
+  const swell = layer(BED.swell);
+  const wash = layer(BED.wash);
+  const hiss = layer(BED.hiss);
+  const wind = layer(BED.wind);
+  const rig = layer(BED.rig);
+  const surf = layer(BED.surf);
+  const gale = layer(BED.gale);
+  const rain = layer(BED.rain);
+  const strain = layer(BED.strain);
 
   const asked = new Map<AudioParam, number>();
   const glide = (p: AudioParam, v: number, at: number, tau: number) => {
@@ -220,17 +156,17 @@ export function createBed(
 
   return {
     steer(v: Levels, at: number) {
-      set(swell, v.swell, v.swellHz, at, 0.4);
-      set(wash, v.wash, v.washHz, at, 0.5);
-      set(hiss, v.hiss, null, at, 0.25);
-      set(wind, v.wind, v.windHz, at, 0.6);
-      set(rig, v.rig, v.rigHz, at, 0.8);
-      set(surf, v.surf, v.surfHz, at, 0.35);
-      set(gale, v.gale, v.galeHz, at, 1.2);
-      set(rain, v.rain, null, at, 1.2);
-      set(strain, v.strain, null, at, 0.6);
-      glide(presence.gain, v.presence, at, 0.5);
-      glide(open.frequency, v.open, at, 0.25);
+      set(swell, v.swell, v.swellHz, at, BED.swell.glide);
+      set(wash, v.wash, v.washHz, at, BED.wash.glide);
+      set(hiss, v.hiss, null, at, BED.hiss.glide);
+      set(wind, v.wind, v.windHz, at, BED.wind.glide);
+      set(rig, v.rig, v.rigHz, at, BED.rig.glide);
+      set(surf, v.surf, v.surfHz, at, BED.surf.glide);
+      set(gale, v.gale, v.galeHz, at, BED.gale.glide);
+      set(rain, v.rain, null, at, BED.rain.glide);
+      set(strain, v.strain, null, at, BED.strain.glide);
+      glide(presence.gain, v.presence, at, BED_OUT.presenceGlide);
+      glide(open.frequency, v.open, at, BED_OUT.openGlide);
     },
   };
 }
