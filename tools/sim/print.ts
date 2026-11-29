@@ -1,4 +1,4 @@
-import { EVEN } from '../../src/sim/tuning.ts';
+import { EVEN_SETUP } from '../../src/sim/tuning.ts';
 import { RARITIES } from '../../src/sim/gun-kinds.ts';
 import type { Duel, DuelScenario } from './duel.ts';
 import {
@@ -66,7 +66,7 @@ export function figureLines(f: MatchFigures): string[] {
 export function printMatch(sc: MatchScenario, s: Summary, dir: string) {
   const fleet = sc.career
     ? 'race one of a career'
-    : `even race of ${sc.teams ?? EVEN.teams.most}×${sc.perTeam ?? 2}`;
+    : `even race of ${sc.teams ?? EVEN_SETUP.teams.most}×${sc.perTeam ?? 2}`;
   console.log(
     `match ${sc.match ?? 1} on planet ${sc.planet ?? 'default'} · ${fleet} · ${sc.sea ?? 'flat'} sea · seed ${s.seed}`
   );

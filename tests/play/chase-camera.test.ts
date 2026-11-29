@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createChase, PITCH } from '../../src/play/chase-camera.ts';
 import { finale } from '../../src/play/ending-camera.ts';
 import { placed } from '../../src/play/projection.ts';
-import { toEdge } from '../../src/sim/storm.ts';
-import { CLOUD, GUNS } from '../../src/sim/tuning.ts';
+import { toEdge, STORM_CLOUD } from '../../src/sim/storm.ts';
+import { GUNS } from '../../src/sim/tuning.ts';
 import { offSight } from '../../src/sim/sight.ts';
 import { shipAt } from '../../src/sim/ship.ts';
 import type { Eye } from '../../src/render/snapshot.ts';
@@ -220,12 +220,15 @@ test("by the storm, looked as low as it goes or in the ship's sunk shot, the eye
     settle(chase, cap, y, shot);
     const inside = toEdge(chase.eye().position, cap);
     assert.ok(
-      height(chase) < CLOUD.lowest || inside > CLOUD.out,
+      height(chase) < STORM_CLOUD.lowest || inside > STORM_CLOUD.out,
       `${height(chase).toFixed(1)} m up, ${inside.toFixed(1)} m into the calm`
     );
   }
   const far = createChase(flat, calm);
   far.reset(pose(up, north), 0);
   settle(far, calmOf(400, 0), 5000);
-  assert.ok(height(far) > CLOUD.lowest + 10, `${height(far).toFixed(1)} m up`);
+  assert.ok(
+    height(far) > STORM_CLOUD.lowest + 10,
+    `${height(far).toFixed(1)} m up`
+  );
 });

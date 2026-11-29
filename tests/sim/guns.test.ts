@@ -14,7 +14,13 @@ import { afloat, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { damageOf, falloff } from '../../src/sim/gun.ts';
 import { KINDS, type GunKind } from '../../src/sim/gun-kinds.ts';
-import { FALLOFF, GUNS, RIGGING, HEAL, PIECE } from '../../src/sim/tuning.ts';
+import {
+  FALLOFF,
+  GUNS,
+  CUT_RIGGING_SPEED,
+  HEAL,
+  LOOT,
+} from '../../src/sim/tuning.ts';
 import { crewed, stored } from '../../src/sim/heal-use.ts';
 import { healSpots, laying } from '../../src/sim/loot.ts';
 import { toEdge } from '../../src/sim/storm.ts';
@@ -115,7 +121,7 @@ test('each gun sinks a ship at its best range in a band: 1–5 s against its hul
   assert.ok(Math.max(...both) / Math.min(...both) < 3.5);
 });
 
-test("a scatter's grape cuts the rigging of the ship it strikes: it sails at RIGGING of the speed it asks till it is mended; a cannon's ball cuts none", () => {
+test("a scatter's grape cuts the rigging of the ship it strikes: it sails at CUT_RIGGING_SPEED of the speed it asks till it is mended; a cannon's ball cuts none", () => {
   const struck = (kind: GunKind) =>
     fight(
       [crewOf(1, valuesAt(20, kind)), crewOf(2, EVEN_SHIP)],
@@ -129,7 +135,7 @@ test("a scatter's grape cuts the rigging of the ship it strikes: it sails at RIG
   const c = struck('scatter');
   assert.ok(c.cut > 0 && c.cut <= GUNS.scatter.cuts, `${c.cut}`);
   const helm = { course: null, throttle: 0.8 };
-  assert.equal(crewed(helm, c).throttle, 0.8 * RIGGING);
+  assert.equal(crewed(helm, c).throttle, 0.8 * CUT_RIGGING_SPEED);
   let crews = [c];
   for (let i = 0; i < Math.ceil(GUNS.scatter.cuts / STEP); i++)
     crews = stored(crews, { pieces: [], next: 0 }, [], [], STEP, deep, 1).crews;
@@ -317,7 +323,7 @@ test('the sea is strewn with some 850–950 pieces', () => {
   assert.ok(
     f.pieces.length > 850 &&
       f.pieces.length < 950 &&
-      f.pieces.length < (1 + PIECE.second + 0.1) * healSpots(3),
+      f.pieces.length < (1 + LOOT.second + 0.1) * healSpots(3),
     `${f.pieces.length}`
   );
 });
@@ -338,7 +344,7 @@ test("a phase's cache is dropped in the heart of the next cap, rare and the same
     drop.map((_, i) => f.next + i)
   );
   for (const l of drop) {
-    assert.ok(toEdge(l.at, cap) >= (1 - PIECE.within) * 150 - 1e-6);
+    assert.ok(toEdge(l.at, cap) >= (1 - LOOT.within) * 150 - 1e-6);
     assert.notEqual(l.heal, 'common');
   }
 });

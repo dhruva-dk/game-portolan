@@ -1,8 +1,9 @@
 import type { GunKind, Rarity } from '../../src/sim/gun-kinds.ts';
 import { debugOf, type Stepped } from '../../src/sim/engine.ts';
 import type { Memory } from '../../src/sim/bot/bot.ts';
-import { BOT, type Mode } from '../../src/sim/bot/context.ts';
-import { GUNS, SHIP, PIECE } from '../../src/sim/tuning.ts';
+import type { Mode } from '../../src/sim/bot/context.ts';
+import { BOT } from '../../src/sim/bot/tuning.ts';
+import { GUNS, SHIP, LOOT } from '../../src/sim/tuning.ts';
 import { distance, type Vec3 } from '../../src/math/sphere.ts';
 import { bandOf, type Band, type Fired, type Sunk } from './figures.ts';
 import type { State } from './match.ts';
@@ -204,7 +205,7 @@ export function watch(
   const pieces = state.loot().pieces;
   const loot: Omit<MatchResult['loot'], 'end'> = {
     start: pieces.length,
-    shallow: pieces.filter((l) => depth(l.at) < SHIP.draft + PIECE.open).length,
+    shallow: pieces.filter((l) => depth(l.at) < SHIP.draft + LOOT.open).length,
     taken: { first: flow(), later: flow() },
     kinds: {},
   };

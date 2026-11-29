@@ -4,18 +4,6 @@ import { fieldAt, openAt } from '../route.ts';
 import { toEdge, type Cap } from '../storm.ts';
 import { open, rotate, unitHash, type Ctx } from './context.ts';
 
-export const PLACING = {
-  looks: 12,
-  each: 2,
-  keep: 1.2,
-  round: 50,
-  deep: 1,
-  near: 0.6,
-  open: 0.2,
-  shun: 1,
-  early: 30,
-} as const;
-
 export interface PlaceMemory {
   place: Vec3 | null;
   placeFor: number;

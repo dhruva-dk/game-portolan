@@ -10,7 +10,7 @@ import {
 import type { Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { RARITIES, rankOf, type Rarity } from '../../src/sim/gun-kinds.ts';
-import { SHIP, SHIELD, HEAL, PIECE } from '../../src/sim/tuning.ts';
+import { SHIP, SHIELD, HEAL, LOOT } from '../../src/sim/tuning.ts';
 import {
   begun,
   emptyHold,
@@ -325,7 +325,7 @@ test('the heals are strewn evenly over the planet, on open water only, the same 
       .strewn()
       .pieces.map((l) => l.at)
   );
-  assert.ok(f.pieces.every((l) => depth(l.at) >= SHIP.draft + PIECE.open));
+  assert.ok(f.pieces.every((l) => depth(l.at) >= SHIP.draft + LOOT.open));
   assert.ok(f.pieces.some((l) => distance(l.at, isle) < 140));
   const cell = Math.sqrt((4 * Math.PI * R * R) / healSpots(3));
   const draw = random(3);
@@ -357,7 +357,7 @@ test('a ship sunk spills its unused heals where it lies, gone from it, kicked ou
   const heals = cargo(c);
   assert.equal(heals.length, 2);
   let f = overboard({ pieces: [], next: 0 }, c0, heals, 9);
-  assert.ok(f.pieces.every((l) => Math.hypot(...l.way) >= PIECE.kick));
+  assert.ok(f.pieces.every((l) => Math.hypot(...l.way) >= LOOT.kick));
   for (let t = 0; t < 5; t += STEP) f = drifted(f, STEP, deep);
   const out = f.pieces.map((l) => distance(c0, l.at));
   assert.ok(

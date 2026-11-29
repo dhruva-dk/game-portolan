@@ -1,11 +1,10 @@
+import { HEARD_FOR } from './tuning.ts';
 import { R, distance, dot, normalize, type Vec3 } from '../../math/sphere.ts';
 import type { Shot } from '../battle.ts';
 import { toEdge } from '../storm.ts';
 import { ramp, utility } from './utility.ts';
 import { aggroOf, type Ctx } from './context.ts';
 import { prey, shunned } from './sightings.ts';
-
-const RINGS = 6;
 
 export interface Report {
   at: Vec3;
@@ -19,7 +18,7 @@ export function heard(
   now: number
 ): Report[] {
   const out = was.filter(
-    (r) => now - r.t < RINGS && !shots.some((s) => s.shooter === r.by)
+    (r) => now - r.t < HEARD_FOR && !shots.some((s) => s.shooter === r.by)
   );
   for (const s of shots) {
     if (out.some((r) => r.by === s.shooter)) continue;
@@ -27,18 +26,6 @@ export function heard(
   }
   return out;
 }
-
-export const HUNTING = {
-  earshot: 500,
-  far: 450,
-  near: 150,
-  weak: 70,
-  whole: 140,
-  keep: 20,
-  arrive: 45,
-  rest: 15,
-  edge: 20,
-} as const;
 
 export interface HuntMemory {
   hunt: Vec3 | null;

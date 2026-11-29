@@ -114,7 +114,7 @@ export const GUST = {
   gravity: 9.8,
 } as const;
 
-interface Bore {
+interface GunTuning {
   damage: number;
   pellets: number;
   interval: number;
@@ -132,9 +132,9 @@ interface Bore {
   cuts: number;
 }
 
-export const RIGGING = 0.5;
+export const CUT_RIGGING_SPEED = 0.5;
 
-export const GUNS: Readonly<Record<GunKind, Bore>> = {
+export const GUNS: Readonly<Record<GunKind, GunTuning>> = {
   cannon: {
     damage: 20,
     pellets: 1,
@@ -236,7 +236,7 @@ export const GUN = {
 
 export const SMOKE = { light: 0.4, heavy: 0.25 } as const;
 
-export const PIECE = {
+export const LOOT = {
   second: 0.4,
   within: 0.5,
   reach: 9.5,
@@ -274,7 +274,7 @@ export const SPAWN = {
   step: 8,
 } as const;
 
-export interface Phase {
+export interface StormPhase {
   readonly wait: number;
   readonly close: number;
   readonly radius: number;
@@ -290,15 +290,13 @@ export const STORM = {
     { wait: 25, close: 20, radius: 150, damage: 0.07 },
     { wait: 20, close: 16, radius: 110, damage: 0.09 },
     { wait: 15, close: 14, radius: 75, damage: 0.12 },
-  ] satisfies readonly Phase[],
+  ] satisfies readonly StormPhase[],
   rise: 0.04,
   every: 10,
   open: 4,
   wander: 0.9,
   tries: 400,
 } as const;
-
-export const CLOUD = { base: 58, lowest: 40, out: 50 } as const;
 
 export const TERRITORY = {
   home: 30,
@@ -307,14 +305,6 @@ export const TERRITORY = {
   grace: 8,
   sweep: 15,
   kept: 8,
-} as const;
-
-export const WAKE = {
-  spacing: 1.5,
-  every: 0.25,
-  life: 24,
-  most: 64,
-  jump: 40,
 } as const;
 
 export const ROUTE = {
@@ -336,7 +326,7 @@ export const ROUTE = {
   wide: 2,
 } as const;
 
-export const EVEN = {
+export const EVEN_SETUP = {
   teams: { least: 2, most: 40 },
   standing: { best: 1, worst: 40 },
 } as const;

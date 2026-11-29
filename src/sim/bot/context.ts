@@ -1,3 +1,4 @@
+import { BOT, type Brain } from './tuning.ts';
 import { add, cross, scale, type Vec3 } from '../../math/sphere.ts';
 import { random } from '../../math/random.ts';
 import { STEP } from '../fixed-step.ts';
@@ -8,7 +9,6 @@ import type { Chart, Field } from '../route.ts';
 import type { Depth } from '../grounding.ts';
 import type { Cap, Storm } from '../storm.ts';
 import type { Temper } from './temper.ts';
-import type { Brain } from './brain.ts';
 import type { Crew } from '../battle.ts';
 import type { Loot } from '../loot.ts';
 import type { ClaimMemory, Holdings } from './claim.ts';
@@ -22,8 +22,6 @@ import type { PlaceMemory } from './placing.ts';
 import type { LogMemory } from './sightings.ts';
 import type { PurseMemory } from './supplies.ts';
 import type { TacticMemory } from './ram.ts';
-
-export const BOT = { every: 6, open: 0.3 } as const;
 
 export interface Seen {
   id: number;

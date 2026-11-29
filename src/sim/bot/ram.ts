@@ -9,8 +9,6 @@ export interface TacticMemory {
 
 export const tacticMemory = (): TacticMemory => ({ recoil: 0 });
 
-export const RAMMING = { recoil: 3 } as const;
-
 export type Pace = 'ram' | 'turn' | 'gently';
 
 export interface Mark {

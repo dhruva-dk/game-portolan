@@ -1,4 +1,4 @@
-import { EVEN } from './tuning.ts';
+import { EVEN_SETUP } from './tuning.ts';
 import type { DriverStats, MatchSetup, ShipSpec, ShipValues } from './setup.ts';
 
 export type EvenOptions = {
@@ -24,9 +24,9 @@ function checked(
   perTeam: number,
   standings: readonly number[] | undefined
 ): void {
-  if (!isWhole(teams, EVEN.teams.least, EVEN.teams.most)) {
+  if (!isWhole(teams, EVEN_SETUP.teams.least, EVEN_SETUP.teams.most)) {
     throw new RangeError(
-      `teams must be a whole number from ${EVEN.teams.least} to ${EVEN.teams.most}, not ${teams}`
+      `teams must be a whole number from ${EVEN_SETUP.teams.least} to ${EVEN_SETUP.teams.most}, not ${teams}`
     );
   }
   if (perTeam !== 1 && perTeam !== 2) {
@@ -39,11 +39,11 @@ function checked(
     );
   }
   const wrong = standings.find(
-    (s) => !isWhole(s, EVEN.standing.best, EVEN.standing.worst)
+    (s) => !isWhole(s, EVEN_SETUP.standing.best, EVEN_SETUP.standing.worst)
   );
   if (wrong !== undefined) {
     throw new RangeError(
-      `a standing is a whole number from ${EVEN.standing.best} to ${EVEN.standing.worst}, not ${wrong}`
+      `a standing is a whole number from ${EVEN_SETUP.standing.best} to ${EVEN_SETUP.standing.worst}, not ${wrong}`
     );
   }
 }
@@ -82,7 +82,7 @@ export function evenSetup(options: EvenOptions): MatchSetup {
     match,
     storm,
     heals,
-    teams = EVEN.teams.most,
+    teams = EVEN_SETUP.teams.most,
     perTeam = 2,
     values,
     stats,
@@ -97,7 +97,7 @@ export function evenSetup(options: EvenOptions): MatchSetup {
   });
   const ships: ShipSpec[] = [];
   for (let team = 0; team < teams; team++) {
-    const standing = standings?.[team] ?? team + EVEN.standing.best;
+    const standing = standings?.[team] ?? team + EVEN_SETUP.standing.best;
     for (const slot of SLOTS.slice(0, perTeam)) {
       const ship = ships.length;
       const hands = player && ship === 0 ? 'player' : statsOf(ship);

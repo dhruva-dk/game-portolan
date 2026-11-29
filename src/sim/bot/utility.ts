@@ -1,3 +1,4 @@
+import { UTILITY } from './tuning.ts';
 import { clamp } from '../../math/scalar.ts';
 
 export const ramp = (x: number, lo: number, hi: number): number =>
@@ -25,13 +26,8 @@ export interface Option<C> {
   score(ctx: C): number;
 }
 
-const REASON = {
-  momentum: { fresh: 1.45, held: 1.12, settle: 3 },
-  band: 0.22,
-} as const;
-
 export const momentum = (since: number): number => {
-  const m = REASON.momentum;
+  const m = UTILITY.momentum;
   return m.held + (m.fresh - m.held) * ramp(since, m.settle, 0);
 };
 
@@ -41,14 +37,14 @@ export function choose<C>(
   current: number,
   skill: number,
   roll: () => number,
-  held: number = REASON.momentum.held
+  held: number = UTILITY.momentum.held
 ): number {
   const scores = options.map(
     (o, k) => o.weight * o.score(ctx) * (k === current ? held : 1)
   );
   const best = Math.max(0, ...scores);
   if (best <= 0) return -1;
-  const floor = best * (1 - REASON.band * (1 - clamp(skill)));
+  const floor = best * (1 - UTILITY.band * (1 - clamp(skill)));
   if (current >= 0 && scores[current] >= floor) return current;
   let total = 0;
   for (const s of scores) if (s >= floor) total += s;

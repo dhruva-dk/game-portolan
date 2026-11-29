@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crewOf } from '../../../src/sim/battle.ts';
-import { DEFAULT_BRAIN, type Brain } from '../../../src/sim/bot/brain.ts';
+import { DEFAULT_BRAIN, type Brain } from '../../../src/sim/bot/tuning.ts';
 import {
   mind,
   think,
@@ -102,7 +102,7 @@ test('a bot running from a foe makes for cover behind an island off its bow, out
   const hid = run(isle, DEFAULT_BRAIN, 16),
     plain = run(
       isle,
-      { ...DEFAULT_BRAIN, mind: { ...DEFAULT_BRAIN.mind, cover: 0 } },
+      { ...DEFAULT_BRAIN, fighting: { ...DEFAULT_BRAIN.fighting, cover: 0 } },
       16
     ),
     told = `hidden ${hid.hidden.toFixed(1)} s (${hid.modes.join(' ')}) vs ${plain.hidden.toFixed(1)} s (${plain.modes.join(' ')})`;
@@ -111,10 +111,10 @@ test('a bot running from a foe makes for cover behind an island off its bow, out
 });
 
 test("a bot routed round an island's shoulder keeps its bow off it: it is never pinned on it, by either way round", () => {
-  for (const cover of [DEFAULT_BRAIN.mind.cover, 0]) {
+  for (const cover of [DEFAULT_BRAIN.fighting.cover, 0]) {
     const r = run(
       isle,
-      { ...DEFAULT_BRAIN, mind: { ...DEFAULT_BRAIN.mind, cover } },
+      { ...DEFAULT_BRAIN, fighting: { ...DEFAULT_BRAIN.fighting, cover } },
       16
     );
     assert.equal(r.pinned, 0, `cover ${cover}: ${r.modes.join(' ')}`);

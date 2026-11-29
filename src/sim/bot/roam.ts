@@ -11,16 +11,6 @@ import { deepest } from './steer.ts';
 import { placeNow } from './placing.ts';
 import { inward, late, reach } from './storm.ts';
 
-export const ROAMING = {
-  roam: 9,
-  arrive: 20,
-  near: 60,
-  far: 160,
-  drift: 600,
-  drawn: 0.4,
-  home: 50,
-} as const;
-
 export function roamGoal(c: Ctx): Vec3 {
   const p = c.own.ship.at,
     f = c.own.ship.heading,

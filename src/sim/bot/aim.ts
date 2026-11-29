@@ -1,3 +1,4 @@
+import { AIM } from './tuning.ts';
 import {
   R,
   add,
@@ -18,57 +19,6 @@ import { GUNS } from '../tuning.ts';
 import type { ShipState } from '../ship.ts';
 import { thrown } from '../shot.ts';
 import type { Sight } from '../sight.ts';
-
-const GUNNER = {
-  error: 0.2,
-  wander: [0.6, 1.4] as const,
-  unsteady: 6,
-  shake: {
-    cannon: 1,
-    scatter: 1 / 3,
-    repeater: 1,
-    harpoon: 1,
-    mortar: 1,
-  } satisfies Record<GunKind, number>,
-  aloft: 20,
-} as const;
-
-export const GUNNERY = {
-  pref: {
-    cannon: 95,
-    scatter: 35,
-    repeater: 70,
-    harpoon: 170,
-    mortar: 140,
-  } satisfies Record<GunKind, number>,
-  inside: 0.6,
-  out: 1.2,
-  swing: 0.5,
-  rush: {
-    cannon: 0,
-    scatter: 0,
-    repeater: 0,
-    harpoon: 0,
-    mortar: 0,
-  } satisfies Record<GunKind, number>,
-  weave: [4, 9] as const,
-  reach: {
-    cannon: 0.95,
-    scatter: 0.95,
-    repeater: 0.95,
-    harpoon: 0.95,
-    mortar: 0.95,
-  } satisfies Record<GunKind, number>,
-  burst: [1.5, 4] as const,
-  pause: [0.8, 2.2] as const,
-  pauses: {
-    cannon: true,
-    scatter: false,
-    repeater: true,
-    harpoon: true,
-    mortar: true,
-  } satisfies Record<GunKind, boolean>,
-} as const;
 
 export interface Gunner {
   react: number;
@@ -99,7 +49,7 @@ const between = (draw: () => number, [lo, hi]: readonly [number, number]) =>
   lo + (hi - lo) * draw();
 
 export const spreadBy = (skill: number, kind: GunKind = 'cannon') =>
-  1 + GUNNER.unsteady * GUNNER.shake[kind] * (1 - skill) ** 2;
+  1 + AIM.unsteady * AIM.shake[kind] * (1 - skill) ** 2;
 
 export const sighted = (g: Gunner, clock: number, react: number) => {
   g.react = clock + react;
@@ -151,7 +101,7 @@ export function aimAndFire(
     skill = c.t.gunnery,
     clock = c.m.clock,
     draw = () => roll(c.m);
-  const eye = place(own.at, GUNNER.aloft),
+  const eye = place(own.at, AIM.aloft),
     bore = GUNS[kind];
   const sight = (p: Vec3): Sight => ({
     from: eye,
@@ -174,14 +124,14 @@ export function aimAndFire(
       : foe.ship.at;
   g.errT -= dt;
   if (g.errT <= 0) {
-    g.errT = between(draw, GUNNER.wander);
+    g.errT = between(draw, AIM.wander);
     const a = 2 * Math.PI * draw(),
       k = draw(),
       t = toward(lead, own.at) ?? own.heading;
     g.errTo = scale(add(scale(t, Math.cos(a)), cross(lead, t), Math.sin(a)), k);
   }
   g.err = add(g.err, add(g.errTo, g.err, -1), Math.min(1, 2 * dt));
-  const miss = GUNNER.error * (1 - 0.85 * skill) * d;
+  const miss = AIM.error * (1 - 0.85 * skill) * d;
   const mark = normalize(add(lead, g.err, miss / R));
   const aim = sight(mark);
   if (

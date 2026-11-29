@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { debugOf, type Match } from '../../../src/sim/engine.ts';
+import { debugOf, type Match, createMatch } from '../../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../../src/sim/controls.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import { calm, type Storm } from '../../../src/sim/storm.ts';
 import { RETURN_FIRE, TRICKS } from '../../../src/sim/tuning.ts';
-import { MIND } from '../../../src/sim/bot/fight.ts';
+import { FIGHTING } from '../../../src/sim/bot/tuning.ts';
 import {
   R,
   add,
@@ -22,7 +22,6 @@ import {
 } from '../../../src/math/sphere.ts';
 import { EVEN_SHIP, setupOf, statsWith, valuesAt } from '../setups.ts';
 import { OPEN, fighting, sail, waters } from '../small.ts';
-import { createMatch } from '../../../src/sim/engine.ts';
 
 const SEEDS = [1, 2, 3];
 const BOT = 1;
@@ -180,7 +179,7 @@ const dodging = (m: Match, id: number) => {
   return (
     !!mind &&
     !SPRINTS.has(mind.mode) &&
-    mind.clock - mind.shotT < MIND.shotFresh
+    mind.clock - mind.shotT < FIGHTING.shotFresh
   );
 };
 

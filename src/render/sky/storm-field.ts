@@ -20,7 +20,7 @@ import {
   vec3,
 } from 'three/tsl';
 import type { Storage3DTexture } from 'three/webgpu';
-import { CLOUD } from '../../sim/tuning.ts';
+import { STORM_CLOUD } from '../../sim/storm.ts';
 import { R } from '../../math/sphere.ts';
 import {
   henyeyGreenstein,
@@ -29,7 +29,7 @@ import {
   type Vec3Node,
 } from '../tsl.ts';
 
-export const BASE = CLOUD.base;
+export const BASE = STORM_CLOUD.base;
 const ROLL = 9,
   ROLL_WIDTH = 26,
   BASE_BILLOW = 5;

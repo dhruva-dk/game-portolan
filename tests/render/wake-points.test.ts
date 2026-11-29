@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lay, type WakePoint } from '../../src/sim/wake.ts';
-import { WAKE } from '../../src/sim/tuning.ts';
+import { lay, type WakePoint } from '../../src/render/water/wake-points.ts';
+import { WAKE } from '../../src/render/water/tuning.ts';
 import {
   along,
   distance,

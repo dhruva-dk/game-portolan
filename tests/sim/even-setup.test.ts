@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
-import { EVEN } from '../../src/sim/tuning.ts';
+import { EVEN_SETUP } from '../../src/sim/tuning.ts';
 import type { DriverStats, ShipValues } from '../../src/sim/setup.ts';
 
 const values = (topSpeed: number): ShipValues => ({
@@ -40,13 +40,13 @@ const base: EvenOptions = {
 
 test('the defaults give 40 teams of two ships, team t slot s at index 2t + s', () => {
   const setup = evenSetup(base);
-  assert.equal(setup.ships.length, EVEN.teams.most * 2);
+  assert.equal(setup.ships.length, EVEN_SETUP.teams.most * 2);
   setup.ships.forEach((ship, i) => {
     assert.equal(i, 2 * ship.team + ship.slot);
   });
   assert.deepEqual(
     [...new Set(setup.ships.map((s) => s.team))],
-    Array.from({ length: EVEN.teams.most }, (_, t) => t)
+    Array.from({ length: EVEN_SETUP.teams.most }, (_, t) => t)
   );
 });
 
@@ -60,7 +60,7 @@ test('the race fields pass through', () => {
 
 test('every count of teams and ships per team numbers teams without gaps', () => {
   for (const perTeam of [1, 2] as const) {
-    for (const teams of [EVEN.teams.least, 7, EVEN.teams.most]) {
+    for (const teams of [EVEN_SETUP.teams.least, 7, EVEN_SETUP.teams.most]) {
       const { ships } = evenSetup({ ...base, teams, perTeam });
       assert.equal(ships.length, teams * perTeam);
       ships.forEach((ship, i) => {
@@ -129,8 +129,8 @@ test('with player, ship 0 alone has the player at its helm', () => {
 
 test('out-of-range arguments throw a RangeError', () => {
   for (const teams of [
-    EVEN.teams.least - 1,
-    EVEN.teams.most + 1,
+    EVEN_SETUP.teams.least - 1,
+    EVEN_SETUP.teams.most + 1,
     2.5,
     Number.NaN,
   ]) {
@@ -146,7 +146,11 @@ test('out-of-range arguments throw a RangeError', () => {
     () => evenSetup({ ...base, teams: 3, standings: [1, 2] }),
     RangeError
   );
-  for (const bad of [EVEN.standing.best - 1, EVEN.standing.worst + 1, 1.5]) {
+  for (const bad of [
+    EVEN_SETUP.standing.best - 1,
+    EVEN_SETUP.standing.worst + 1,
+    1.5,
+  ]) {
     assert.throws(
       () => evenSetup({ ...base, teams: 2, standings: [1, bad] }),
       RangeError

@@ -11,17 +11,6 @@ import type { Ctx } from './context.ts';
 import { underFire } from './perceive.ts';
 import { clearAt } from '../route.ts';
 
-export const PURSER = {
-  least: 0.04,
-  edge: 10,
-  room: 2,
-  clear: 60,
-  take: 9,
-  far: 120,
-  ceded: 0.7,
-  patience: 30,
-} as const;
-
 export function healSlot(c: Crew): number {
   if (!useful(c.health)) return -1;
   const missing = c.health.most - c.health.hull;
@@ -66,7 +55,7 @@ export function lootUrge(c: Ctx): number {
     pieces = c.sea.loot;
   m.loot = -1;
   if (!crew || !pieces) return 0;
-  if (m.mode === 'loot' && m.target >= 0 && m.lootT > c.b.purser.patience)
+  if (m.mode === 'loot' && m.target >= 0 && m.lootT > c.b.supplies.patience)
     [m.shun, m.target] = [m.target, -1];
   const p = own.ship.at,
     within = Math.cos(t.notice / R),
@@ -77,14 +66,14 @@ export function lootUrge(c: Ctx): number {
     kept: Loot | null = null;
   for (const l of pieces) {
     if (dot(p, l.at) < within || l.id === m.shun) continue;
-    if (s && toEdge(l.at, s) < c.b.purser.edge) continue;
-    if (ch && clearAt(ch, l.at) < c.b.purser.room) continue;
+    if (s && toEdge(l.at, s) < c.b.supplies.edge) continue;
+    if (ch && clearAt(ch, l.at) < c.b.supplies.room) continue;
     const w = worth(crew, l);
     if (w <= 0) continue;
     const d = distance(p, l.at);
     if (
-      d > c.b.purser.take &&
-      nearerTo(c.others, l.at, Math.cos((c.b.purser.ceded * d) / R))
+      d > c.b.supplies.take &&
+      nearerTo(c.others, l.at, Math.cos((c.b.supplies.ceded * d) / R))
     )
       continue;
     if (l.id === m.target) kept = l;
@@ -98,7 +87,7 @@ export function lootUrge(c: Ctx): number {
     m.loot = kept.id;
     return ease(Math.max(bs, 0.1));
   }
-  if (bs <= c.b.purser.least || !best) return 0;
+  if (bs <= c.b.supplies.least || !best) return 0;
   m.loot = best.id;
   return ease(bs);
 }
@@ -116,7 +105,7 @@ export function lootAct(c: Ctx): Vec3 {
 export const healAct = (c: Ctx, clearOf: (meters: number) => Vec3): Vec3 =>
   (c.own.crew && healSlot(c.own.crew) < 0) || !c.foe
     ? c.own.ship.at
-    : clearOf(c.b.purser.clear);
+    : clearOf(c.b.supplies.clear);
 
 export interface PurseMemory {
   loot: number;
@@ -153,7 +142,7 @@ export function purse(c: Ctx): Ask {
     m.mode === 'flee' ||
     (m.mode === 'storm' && c.t.tricks.outrun) ||
     (fire && c.t.tricks.dodge) ||
-    (m.mode === 'fight' && distance(c.own.ship.at, m.goal) > c.b.purser.far);
+    (m.mode === 'fight' && distance(c.own.ship.at, m.goal) > c.b.supplies.far);
   if (wants !== crew.gust.on) gust = true;
   return heal === null && !gust ? NOTHING : { heal, gust };
 }

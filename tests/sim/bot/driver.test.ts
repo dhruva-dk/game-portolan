@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STEADY, driver } from '../../../src/sim/bot/driver.ts';
+import { driver } from '../../../src/sim/bot/driver.ts';
+import { BASE_TEMPER } from '../../../src/sim/bot/tuning.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
 import type { Temper } from '../../../src/sim/bot/temper.ts';
 import { TRICKS } from '../../../src/sim/tuning.ts';
@@ -117,7 +118,7 @@ test('each trick is off one below its stat level and on at it, whatever the othe
 
 test('what the tables do not name is one fixed value, the mean of the six old styles, for every driver', () => {
   assert.deepEqual(
-    { ...STEADY },
+    { ...BASE_TEMPER },
     {
       fight: 3.3 / 6,
       margin: 175 / 6,
@@ -131,7 +132,7 @@ test('what the tables do not name is one fixed value, the mean of the six old st
   );
   for (const n of [1, 10, 20]) {
     const t = driver(all(n));
-    for (const [k, v] of Object.entries(STEADY))
-      assert.equal(t[k as keyof typeof STEADY], v, `${k} at ${n}`);
+    for (const [k, v] of Object.entries(BASE_TEMPER))
+      assert.equal(t[k as keyof typeof BASE_TEMPER], v, `${k} at ${n}`);
   }
 });

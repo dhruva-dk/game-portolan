@@ -6,35 +6,6 @@ import { ranFromShip } from './sightings.ts';
 import { answers, hidden, underFire } from './perceive.ts';
 import { keptInside } from './storm.ts';
 
-export const MIND = {
-  grudge: 5,
-  roused: 0.4,
-  cool: 3,
-  fresh: 3,
-  crowd: 150,
-  crowding: 0.25,
-  beaten: 0.25,
-  will: 0.35,
-  willWidth: 0.1,
-  closeFrom: 50,
-  closeAt: 35,
-  letGo: 90,
-  run: 120,
-  cover: 180,
-  rings: 3,
-  wide: Math.PI / 3,
-  gain: 0.6,
-  restraint: [0.5, 0.5, 0.45, 0.35, 0.25, 0.1, 0, 0] as const,
-  lastFew: 3,
-  more: 0.4,
-  shotFresh: 5,
-  breaking: [0.08, 0.04] as const,
-  won: 0.2,
-  hurt: 0.45,
-  settle: 45,
-  band: 0.5,
-} as const;
-
 export interface MoodMemory {
   heat: number;
   hurt: number;
@@ -54,7 +25,7 @@ export const sank = <M extends MoodMemory>(m: M): M => ({
 
 export function mood(c: Ctx, dt: number): void {
   const { m } = c,
-    k = c.b.mind;
+    k = c.b.fighting;
   if (m.heat === 0 && m.hurt === 0 && m.won === 0) return;
   const heat =
     m.heat * Math.pow(0.5, dt / k.settle) +
@@ -74,28 +45,32 @@ export function fightUrge(c: Ctx): number {
   will += ((0.1 + 0.5 * t.skill) * (strength(own) - strength(foe))) / 100;
   if (m.hitBy === foe.id)
     will +=
-      c.b.mind.roused *
-      ramp(m.clock - m.hitT, c.b.mind.grudge + c.b.mind.cool, c.b.mind.cool);
+      c.b.fighting.roused *
+      ramp(
+        m.clock - m.hitT,
+        c.b.fighting.grudge + c.b.fighting.cool,
+        c.b.fighting.cool
+      );
   for (const o of c.others)
     if (
       o.id !== foe.id &&
       !mate(c, o) &&
-      distance(own.ship.at, o.ship.at) < c.b.mind.crowd
+      distance(own.ship.at, o.ship.at) < c.b.fighting.crowd
     )
-      will -= c.b.mind.crowding * t.skill;
+      will -= c.b.fighting.crowding * t.skill;
   if (strength(foe) >= strength(own) && ranFromShip(c, foe.id))
-    will -= c.b.mind.beaten;
+    will -= c.b.fighting.beaten;
   const restraint = holdBack(c);
   will -= restraint;
   const close = ramp(
     d,
-    c.b.mind.closeFrom - 50 * restraint,
-    c.b.mind.closeAt - 50 * restraint
+    c.b.fighting.closeFrom - 50 * restraint,
+    c.b.fighting.closeAt - 50 * restraint
   );
   if (close >= 1) return 1;
   const from = toward(foe.ship.at, own.ship.at),
     off = from ? -dot(foe.ship.heading, from) : 0;
-  const past = ramp(d, c.b.mind.letGo - 10, c.b.mind.letGo + 15);
+  const past = ramp(d, c.b.fighting.letGo - 10, c.b.fighting.letGo + 15);
   const go =
     restraint > 0
       ? 1 -
@@ -104,17 +79,21 @@ export function fightUrge(c: Ctx): number {
       : 1;
   return Math.max(
     close,
-    utility(logistic(will, c.b.mind.will, c.b.mind.willWidth), go)
+    utility(logistic(will, c.b.fighting.will, c.b.fighting.willWidth), go)
   );
 }
 
 function holdBack(c: Ctx): number {
   const s = c.sea.storm;
   const by = s
-    ? c.b.mind.restraint[Math.min(s.phase, c.b.mind.restraint.length - 1)]
+    ? c.b.fighting.restraint[
+        Math.min(s.phase, c.b.fighting.restraint.length - 1)
+      ]
     : 0;
   if (by <= 0) return 0;
-  return c.others.length + 1 <= c.b.mind.lastFew ? by + c.b.mind.more : by;
+  return c.others.length + 1 <= c.b.fighting.lastFew
+    ? by + c.b.fighting.more
+    : by;
 }
 
 export const holdsFire = (c: Ctx) =>
@@ -125,7 +104,7 @@ export const holdsFire = (c: Ctx) =>
 const losing = (c: Ctx) => {
   if (!c.foe) return 0;
   const share = c.own.hull / c.own.crew.health.most,
-    [above, below] = c.b.mind.breaking;
+    [above, below] = c.b.fighting.breaking;
   return utility(
     ramp(share, c.t.run + above, c.t.run - below),
     ramp(c.foeD, 160, 130)
@@ -138,7 +117,7 @@ function evading(c: Ctx): number {
     !c.foe ||
     c.foeD >= 140 ||
     m.hitBy !== c.foe.id ||
-    m.clock - m.hitT > c.b.mind.fresh
+    m.clock - m.hitT > c.b.fighting.fresh
   )
     return 0;
   return utility(1 - fightUrge(c), 0.3 + 0.7 * c.t.helm);
@@ -147,7 +126,7 @@ function evading(c: Ctx): number {
 export const fleeUrge = (c: Ctx) => Math.max(losing(c), evading(c));
 
 export const fleeGoal = (c: Ctx): Vec3 =>
-  keptInside(c, cover(c, c.m.last) ?? away(c, c.m.last, c.b.mind.run));
+  keptInside(c, cover(c, c.m.last) ?? away(c, c.m.last, c.b.fighting.run));
 
 export function away(c: Ctx, from: Vec3, d: number): Vec3 {
   const p = c.own.ship.at,
@@ -169,8 +148,8 @@ function cover(c: Ctx, from: Vec3): Vec3 | null {
   const { m } = c,
     p = c.own.ship.at,
     s = c.sea.storm,
-    most = c.b.mind.cover,
-    rings = c.b.mind.rings,
+    most = c.b.fighting.cover,
+    rings = c.b.fighting.rings,
     now = distance(from, p);
   if (most <= 0) return null;
   const good = (q: Vec3, gain: number) =>
@@ -185,9 +164,9 @@ function cover(c: Ctx, from: Vec3): Vec3 | null {
     const d = (r * most) / rings;
     for (let k = 0; k < 12; k++) {
       const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
-      if (Math.abs(a) > c.b.mind.wide + 1e-9) break;
+      if (Math.abs(a) > c.b.fighting.wide + 1e-9) break;
       const q = along(p, rotate(p, off, a), d).p;
-      if (good(q, d * c.b.mind.gain)) return q;
+      if (good(q, d * c.b.fighting.gain)) return q;
     }
   }
   return null;

@@ -4,18 +4,6 @@ import { toEdge, type Cap, type Storm } from '../storm.ts';
 import { ramp } from './utility.ts';
 import { open, rotate, type Ctx } from './context.ts';
 
-export const STORMING = {
-  ease: [0.55, 0.3] as const,
-  inNext: 0.5,
-  nearEdge: 0.4,
-  inward: 0.6,
-  shore: 136,
-  ring: 6.8,
-  deeper: 0.5,
-  ahead: 40,
-  most: 40,
-} as const;
-
 export const reach = (cap: Cap) => cap.radius * R;
 
 export const late = (c: Ctx) =>

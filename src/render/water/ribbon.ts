@@ -1,4 +1,4 @@
-import type { WakePoint } from '../../sim/wake.ts';
+import type { WakePoint } from './wake-points.ts';
 import * as sphere from '../../math/sphere.ts';
 
 export const KELVIN = Math.tan((19.47 * Math.PI) / 180);

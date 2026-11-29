@@ -1,6 +1,6 @@
 import type { Crew } from './battle.ts';
 import { stepGust, toggled } from './gust.ts';
-import { RIGGING, HEAL } from './tuning.ts';
+import { CUT_RIGGING_SPEED, HEAL } from './tuning.ts';
 import { sunk } from './health.ts';
 import { begun, stepUse } from './heal-slots.ts';
 import type { Rarity } from './gun-kinds.ts';
@@ -56,7 +56,9 @@ export function crewed(h: Helm, c: Crew | undefined): Helm {
   if (!c) return h;
   const gust = c.gust.on;
   const throttle =
-    h.throttle * (c.hold.using ? HEAL.using : 1) * (c.cut > 0 ? RIGGING : 1);
+    h.throttle *
+    (c.hold.using ? HEAL.using : 1) *
+    (c.cut > 0 ? CUT_RIGGING_SPEED : 1);
   return gust || throttle !== h.throttle ? { ...h, throttle, gust } : h;
 }
 

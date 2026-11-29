@@ -1,7 +1,7 @@
 import { shipValues } from '../../src/career/fit.ts';
 import { crewOf } from '../../src/sim/battle.ts';
 import type { Bot, Own, Seen } from '../../src/sim/bot/bot.ts';
-import { DEFAULT_BRAIN, type Brain } from '../../src/sim/bot/brain.ts';
+import { DEFAULT_BRAIN, type Brain } from '../../src/sim/bot/tuning.ts';
 import { driver } from '../../src/sim/bot/driver.ts';
 import { evenSetup, type EvenOptions } from '../../src/sim/even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';

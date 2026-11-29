@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mind, think, type Memory } from '../../src/sim/bot/bot.ts';
-import { ROAMING } from '../../src/sim/bot/roam.ts';
+import { ROAMING } from '../../src/sim/bot/tuning.ts';
 import { afloat, stepFleet, type Vessel } from '../../src/sim/collision.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import {

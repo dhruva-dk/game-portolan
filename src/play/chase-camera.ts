@@ -1,5 +1,4 @@
-import { toEdge, type Cap } from '../sim/storm.ts';
-import { CLOUD } from '../sim/tuning.ts';
+import { toEdge, type Cap, STORM_CLOUD } from '../sim/storm.ts';
 import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import { smoother } from '../math/scalar.ts';
@@ -66,8 +65,8 @@ export function createChase(
   const clouded = (eye: Vec3) =>
     !!storm &&
     storm.radius < Math.PI &&
-    length(eye) - R > CLOUD.lowest &&
-    toEdge(eye, storm) < CLOUD.out;
+    length(eye) - R > STORM_CLOUD.lowest &&
+    toEdge(eye, storm) < STORM_CLOUD.out;
 
   const view = () => rotateAbout(facing, at, spin);
 

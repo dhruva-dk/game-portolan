@@ -1,18 +1,8 @@
+import { BASE_TEMPER } from './tuning.ts';
 import { clamp } from '../../math/scalar.ts';
 import type { DriverStats } from '../setup.ts';
 import type { Temper, Trick } from './temper.ts';
 import { DRIVER, TRICKS } from '../tuning.ts';
-
-export const STEADY = {
-  fight: 3.3 / 6,
-  margin: 175 / 6,
-  standoff: 1,
-  loot: 3.35 / 6,
-  mend: 60,
-  claim: 3.45 / 6,
-  skill: 3.65 / 6,
-  aggro: 0.6,
-} as const;
 
 export const byStat = (
   [atLeast, atMost]: readonly [number, number],
@@ -29,7 +19,7 @@ export function driver(stats: DriverStats): Temper {
   const { nerve, territory } = stats,
     on = (t: Trick) => stats[TRICKS[t].stat] >= TRICKS[t].needs;
   return {
-    ...STEADY,
+    ...BASE_TEMPER,
     gunnery: byStat(DRIVER.aim, stats.gunnery),
     react: byStat(DRIVER.react, stats.gunnery),
     helm: byStat(DRIVER.helm, stats.helm),

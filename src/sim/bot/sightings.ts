@@ -3,14 +3,6 @@ import type { GunKind } from '../gun-kinds.ts';
 import { eye, hidden } from './perceive.ts';
 import { mate, type Ctx } from './context.ts';
 
-export const LOGBOOK = {
-  fade: 60,
-  most: 8,
-  wounded: 0.5,
-  prey: 350,
-  shun: 150,
-} as const;
-
 interface Sighting {
   readonly id: number;
   readonly at: Vec3;
@@ -30,7 +22,7 @@ const strengthOf = (c: Ctx) => c.own.hull + c.own.shield;
 
 export function note(c: Ctx): void {
   const { m, own } = c,
-    lb = c.b.logbook,
+    lb = c.b.sightings,
     far = eye(c.t);
   const fresh = m.log.filter(
     (s) => m.clock - s.t <= lb.fade && c.others.some((o) => o.id === s.id)
@@ -64,7 +56,7 @@ export const ranFromShip = (c: Ctx, id: number) =>
   c.m.log.some((s) => s.id === id && ranFrom(s));
 
 export function prey(c: Ctx): Sighting | null {
-  const lb = c.b.logbook,
+  const lb = c.b.sightings,
     p = c.own.ship.at,
     mine = strengthOf(c);
   let best: Sighting | null = null,
@@ -79,6 +71,6 @@ export function prey(c: Ctx): Sighting | null {
 }
 
 export function shunned(c: Ctx, q: Vec3): boolean {
-  const within = Math.cos(c.b.logbook.shun / R);
+  const within = Math.cos(c.b.sightings.shun / R);
   return c.m.log.some((s) => ranFrom(s) && dot(q, s.at) > within);
 }

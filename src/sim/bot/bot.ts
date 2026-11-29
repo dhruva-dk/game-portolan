@@ -1,13 +1,12 @@
 import { distance, type Vec3 } from '../../math/sphere.ts';
 import type { Order } from '../battle.ts';
-import type { Brain } from './brain.ts';
+import { type Brain, BOT } from './tuning.ts';
 import type { Temper } from './temper.ts';
 import { STEP } from '../fixed-step.ts';
 import { aimAndFire, gunner } from './aim.ts';
 import type { Helm } from '../ship.ts';
 import { choose, momentum, type Option } from './utility.ts';
 import {
-  BOT,
   inSight,
   roll,
   type Ctx,
@@ -49,25 +48,8 @@ import { roamGoal } from './roam.ts';
 import { keptInside, stormGoal, stormUrge } from './storm.ts';
 import { NOTHING, type Ask } from '../heal-use.ts';
 
-export const CHOICE = {
-  storm: 6,
-  heal: 3.5,
-  flee: 3.3,
-  fight: 2.6,
-  hunt: 2,
-  loot: 1.8,
-  claim: 1.5,
-  roam: 1,
-} as const satisfies Record<Mode, number>;
-
-export {
-  BOT,
-  type Memory,
-  type Mode,
-  type Own,
-  type Sea,
-  type Seen,
-} from './context.ts';
+export type { Memory, Mode, Own, Sea, Seen } from './context.ts';
+export { BOT } from './tuning.ts';
 export { sank } from './fight.ts';
 
 export interface Bot {

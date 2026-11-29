@@ -1,4 +1,4 @@
-import { STORM, type Phase } from './tuning.ts';
+import { STORM, type StormPhase } from './tuning.ts';
 import {
   R,
   add,
@@ -15,7 +15,7 @@ import type { Depth } from './grounding.ts';
 import type { Widen } from './tables.ts';
 
 export type StormTable = Omit<Widen<typeof STORM>, 'phases'> & {
-  readonly phases: readonly Phase[];
+  readonly phases: readonly StormPhase[];
 };
 
 export interface Cap {
@@ -187,3 +187,5 @@ export const toEdge = (p: Vec3, cap: Cap) =>
   (cap.radius - between(normalize(p), cap.center)) * R;
 
 export const outside = (p: Vec3, cap: Cap) => toEdge(p, cap) < 0;
+
+export const STORM_CLOUD = { base: 58, lowest: 40, out: 50 } as const;

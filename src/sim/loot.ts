@@ -1,4 +1,4 @@
-import { PIECE, SHIP, HEAL, HEAL_COUNT } from './tuning.ts';
+import { LOOT, SHIP, HEAL, HEAL_COUNT } from './tuning.ts';
 import { random, hash } from '../math/random.ts';
 import {
   R,
@@ -48,20 +48,20 @@ export const rolled = (
     )
   ];
 
-const open = (depth: Depth, p: Vec3) => depth(p) >= SHIP.draft + PIECE.open;
+const open = (depth: Depth, p: Vec3) => depth(p) >= SHIP.draft + LOOT.open;
 
 function roomy(depth: Depth, p: Vec3): boolean {
   if (!open(depth, p)) return false;
   for (let k = 0; k < 8; k++)
-    if (!open(depth, along(p, tangentAt(p, (k * Math.PI) / 4), PIECE.room).p))
+    if (!open(depth, along(p, tangentAt(p, (k * Math.PI) / 4), LOOT.room).p))
       return false;
   return true;
 }
 
 function opened(depth: Depth, p: Vec3): Vec3 | null {
   if (roomy(depth, p)) return p;
-  for (let d = PIECE.ring; d <= PIECE.shore; d += PIECE.ring) {
-    const n = Math.max(8, Math.round((2 * Math.PI * d) / (2 * PIECE.ring)));
+  for (let d = LOOT.ring; d <= LOOT.shore; d += LOOT.ring) {
+    const n = Math.max(8, Math.round((2 * Math.PI * d) / (2 * LOOT.ring)));
     for (let k = 0; k < n; k++) {
       const q = along(p, tangentAt(p, (2 * Math.PI * k) / n), d).p;
       if (roomy(depth, q)) return q;
@@ -110,7 +110,7 @@ function strewn(seed: number, depth: Depth, spots: number): Flotsam {
     ).p;
     const at = opened(depth, p);
     const heal = rolled(draw),
-      twice = draw() < PIECE.second,
+      twice = draw() < LOOT.second,
       side = draw() * 2 * Math.PI;
     if (!at) continue;
     pieces.push(lying(pieces.length, at, heal));
@@ -136,7 +136,7 @@ function cached(
     const p = along(
       cap.center,
       tangentAt(cap.center, draw() * 2 * Math.PI),
-      R * cap.radius * PIECE.within * Math.sqrt(draw())
+      R * cap.radius * LOOT.within * Math.sqrt(draw())
     ).p;
     const heal = rolled(draw, HEAL.cache.found);
     const at = opened(depth, p);
@@ -156,7 +156,7 @@ export function overboard(
   const thrown = heals.map(
     (heal, k): Loot => ({
       ...lying(f.next + k, at, heal),
-      way: scale(tangentAt(at, draw() * 2 * Math.PI), PIECE.kick + k),
+      way: scale(tangentAt(at, draw() * 2 * Math.PI), LOOT.kick + k),
     })
   );
   return { pieces: [...f.pieces, ...thrown], next: f.next + heals.length };
@@ -164,7 +164,7 @@ export function overboard(
 
 export function drifted(f: Flotsam, dt: number, depth: Depth): Flotsam {
   if (f.pieces.every((l) => l.way === STILL)) return f;
-  const k = Math.max(0, 1 - dt * PIECE.drift);
+  const k = Math.max(0, 1 - dt * LOOT.drift);
   const pieces = f.pieces.map((l): Loot => {
     if (l.way === STILL) return l;
     const speed = Math.hypot(...l.way);
@@ -177,7 +177,7 @@ export function drifted(f: Flotsam, dt: number, depth: Depth): Flotsam {
   return { ...f, pieces };
 }
 
-export const REACH = Math.cos(PIECE.reach / R);
+export const REACH = Math.cos(LOOT.reach / R);
 
 export const within = (p: Vec3, l: Loot) => dot(p, l.at) > REACH;
 

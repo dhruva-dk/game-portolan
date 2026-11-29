@@ -1,4 +1,10 @@
-import { HURT, FLEET_SIZE, EVEN, HEAL_COUNT, STORM_FACTOR } from './tuning.ts';
+import {
+  HURT,
+  FLEET_SIZE,
+  EVEN_SETUP,
+  HEAL_COUNT,
+  STORM_FACTOR,
+} from './tuning.ts';
 import {
   battleOf,
   crewOf,
@@ -13,7 +19,7 @@ import {
   type Strike,
 } from './battle.ts';
 import { bruised, mind, rammed, sank, shot, type Memory } from './bot/bot.ts';
-import { DEFAULT_BRAIN, type Brain } from './bot/brain.ts';
+import { DEFAULT_BRAIN, type Brain } from './bot/tuning.ts';
 import { mates, teamsOf } from './teams.ts';
 import { afloat, stepFleet, type Vessel } from './collision.ts';
 import { STEP } from './fixed-step.ts';
@@ -175,7 +181,7 @@ function checkedShip(s: ShipSpec, id: number): void {
     throw new RangeError(`ship ${id}'s team is ${s.team}`);
   if (s.slot !== 0 && s.slot !== 1)
     throw new RangeError(`ship ${id}'s slot is ${s.slot}`);
-  const { best, worst } = EVEN.standing;
+  const { best, worst } = EVEN_SETUP.standing;
   if (!isWhole(s.standing, best, worst))
     throw new RangeError(
       `ship ${id}'s standing is ${s.standing}, not ${best} to ${worst}`

@@ -19,7 +19,8 @@ import { STEP } from '../../../src/sim/fixed-step.ts';
 import { emptyHold, type Hold } from '../../../src/sim/heal-slots.ts';
 import type { Rarity } from '../../../src/sim/gun-kinds.ts';
 import type { Flotsam, Loot } from '../../../src/sim/loot.ts';
-import { healSlot, PURSER } from '../../../src/sim/bot/supplies.ts';
+import { healSlot } from '../../../src/sim/bot/supplies.ts';
+import { SUPPLIES } from '../../../src/sim/bot/tuning.ts';
 import { shipAt, turned, type Helm } from '../../../src/sim/ship.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { asked, crewed, stored, type Ask } from '../../../src/sim/heal-use.ts';
@@ -223,7 +224,7 @@ test('a piece it can not come to it gives up after a while, and leaves be', () =
       [seed],
       [crewOf(0, HANDY)],
       { pieces: [piece(1, lagoon, 'common')], next: 2 },
-      PURSER.patience + 15,
+      SUPPLIES.patience + 15,
       reef
     );
     assert.equal(r.minds[0].shun, 1, `${seed}: ${r.modes[0]}`);
