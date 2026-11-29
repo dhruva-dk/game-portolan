@@ -1,0 +1,18 @@
+{
+  "orb": [
+    "made | fb3550fc07b5aac0 | ink 1992c791ff119a5f | opacity ",
+    "waiting unplaced | fb3550fc07b5aac0 | ink 1992c791ff119a5f | opacity 0.3",
+    "placed | 535c1c5030529020 | ink d3d5b1b1340c645d | opacity 0.3",
+    "placed scaled | 98a13709ae87f13c | ink 82a88f5c781876af | opacity 0.3",
+    "shown | 98a13709ae87f13c | ink 7512eea692d0127b | opacity 1",
+    "same chart | 98a13709ae87f13c | ink 7512eea692d0127b | opacity 1",
+    "waiting again | 98a13709ae87f13c | ink 7512eea692d0127b | opacity 0.3",
+    "dragging | 98a13709ae87f13c | ink 944185f89c147e0a | opacity 0.3",
+    "dragged | 98a13709ae87f13c | ink ef2791ee0f33cbb6 | opacity 0.3",
+    "new chart while held | 98a13709ae87f13c | ink 932aad0ac7cb2a50 | opacity 1",
+    "coasting | 98a13709ae87f13c | ink 8c6f05c2039d3e19 | opacity 1",
+    "rested | 98a13709ae87f13c | ink 5c4287ec75fd2e9f | opacity 1",
+    "slow lift | 98a13709ae87f13c | ink 96a120b3eeb1d4f0 | opacity 1",
+    "back to one | 98a13709ae87f13c | ink 6b701b2a9e02f682 | opacity 1"
+  ]
+}
