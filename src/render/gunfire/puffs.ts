@@ -44,6 +44,7 @@ import {
   type Smoker,
 } from './smoking.ts';
 import {
+  PUFF,
   PUFFS,
   TRAIL_GROW,
   TRAIL_LIFE,
@@ -208,14 +209,14 @@ export function createPuffs(light: Light, now: FloatNode) {
     way: [0, 0, 0],
     size: 0,
     grow: TRAIL_GROW,
-    drag: 1,
-    pull: -0.2,
+    drag: PUFF.trail.drag,
+    pull: PUFF.trail.pull,
     life: TRAIL_LIFE,
     ink: TRAIL_INK,
     glow: 0,
     opacity: TRAIL_OPACITY,
     soft: 1,
-    fadeIn: 0.02,
+    fadeIn: PUFF.trail.fadeIn,
   };
   let head = 0,
     laid = 0,
@@ -290,15 +291,15 @@ export function createPuffs(light: Light, now: FloatNode) {
     at,
     way,
     size,
-    grow: 1.6,
-    drag: 2.2,
-    pull: -0.5,
+    grow: PUFF.smoke.grow,
+    drag: PUFF.smoke.drag,
+    pull: PUFF.smoke.pull,
     life,
     ink,
     glow: 0,
     opacity,
     soft: 1,
-    fadeIn: 0.05,
+    fadeIn: PUFF.smoke.fadeIn,
   });
   const flash = (
     at: Vec3,
@@ -309,12 +310,12 @@ export function createPuffs(light: Light, now: FloatNode) {
     at,
     way,
     size,
-    grow: 12,
-    drag: 8,
+    grow: PUFF.flash.grow,
+    drag: PUFF.flash.drag,
     pull: 0,
-    life: u(0.08, 0.14),
+    life: u(...PUFF.flash.life),
     ink,
-    glow: 6,
+    glow: PUFF.flash.glow,
     opacity: 0,
     soft: 1,
     fadeIn: 0,
@@ -322,27 +323,27 @@ export function createPuffs(light: Light, now: FloatNode) {
   const shard = (at: Vec3, speed: number): Puff => ({
     at,
     way: sphere.scale(any(), u(speed / 2, speed)),
-    size: u(0.18, 0.34),
+    size: u(...PUFF.shard.size),
     grow: 0,
-    drag: 1.6,
-    pull: 2,
-    life: u(0.35, 0.7),
+    drag: PUFF.shard.drag,
+    pull: PUFF.shard.pull,
+    life: u(...PUFF.shard.life),
     ink: AZURE,
-    glow: 4,
+    glow: PUFF.shard.glow,
     opacity: 0,
-    soft: 0.2,
+    soft: PUFF.shard.soft,
     fadeIn: 0,
   });
   const splinter = (at: Vec3, up: Vec3): Puff => {
-    const d = sphere.normalize(sphere.add(any(), up, 1.2));
+    const d = sphere.normalize(sphere.add(any(), up, PUFF.splinter.rise));
     return {
       at,
-      way: sphere.scale(d, u(4, 13)),
-      size: u(0.12, 0.22),
+      way: sphere.scale(d, u(...PUFF.splinter.speed)),
+      size: u(...PUFF.splinter.size),
       grow: 0,
-      drag: 0.4,
-      pull: 9.8,
-      life: u(1, 1.8),
+      drag: PUFF.splinter.drag,
+      pull: PUFF.splinter.pull,
+      life: u(...PUFF.splinter.life),
       ink: TIMBER.shadow,
       glow: 0,
       opacity: 1,
@@ -363,12 +364,12 @@ export function createPuffs(light: Light, now: FloatNode) {
     size,
     grow,
     drag,
-    pull: 9.8,
+    pull: PUFF.spray.pull,
     life,
     ink: FOAM,
     glow: 0,
-    opacity: 0.9,
-    soft: 0.3,
+    opacity: PUFF.spray.opacity,
+    soft: PUFF.spray.soft,
     fadeIn: 0,
   });
 
@@ -520,7 +521,7 @@ export function createPuffs(light: Light, now: FloatNode) {
           q.ink = w.ink;
           q.opacity = w.opacity;
           q.soft = 1;
-          q.fadeIn = 0.12;
+          q.fadeIn = PUFF.worn.fadeIn;
           lay(time - u(0, since), q);
         }
       }

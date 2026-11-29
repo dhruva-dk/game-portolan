@@ -27,6 +27,29 @@ export const FIRING: Record<
   harpoon: [0, 0, 5, 1.5, 0.22],
   mortar: [3, 1.3, 18, 2, 0.6],
 };
+export const PUFF = {
+  trail: { drag: 1, pull: -0.2, fadeIn: 0.02 },
+  worn: { fadeIn: 0.12 },
+  smoke: { grow: 1.6, drag: 2.2, pull: -0.5, fadeIn: 0.05 },
+  flash: { grow: 12, drag: 8, life: [0.08, 0.14], glow: 6 },
+  shard: {
+    size: [0.18, 0.34],
+    drag: 1.6,
+    pull: 2,
+    life: [0.35, 0.7],
+    glow: 4,
+    soft: 0.2,
+  },
+  splinter: {
+    rise: 1.2,
+    speed: [4, 13],
+    size: [0.12, 0.22],
+    drag: 0.4,
+    pull: 9.8,
+    life: [1, 1.8],
+  },
+  spray: { pull: 9.8, opacity: 0.9, soft: 0.3 },
+} as const;
 export const EYE = [3, 12] as const;
 export const SHAPE = 0.86,
   CRISP = 0.04,
