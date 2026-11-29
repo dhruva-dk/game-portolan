@@ -36,6 +36,10 @@ export async function settle(): Promise<void> {
 
 export async function frame(ms = 16): Promise<void> {
   clock.t += ms;
+  if (page.document.hidden) {
+    await settle();
+    return;
+  }
   page.document.advance(clock.t);
   await settle();
   tick(clock.t);
@@ -94,8 +98,13 @@ export function tapped(name: string): Element {
   return el;
 }
 
+const pathOf = (el: Element): string =>
+  el.parentElement
+    ? `${pathOf(el.parentElement)}/${nameOf(el)}${[...el.parentElement.children].indexOf(el)}`
+    : nameOf(el);
+
 export function spot(el: Element): { clientX: number; clientY: number } {
-  const name = el.getAttribute('data-tap') ?? nameOf(el);
+  const name = el.getAttribute('data-tap') ?? pathOf(el);
   let h = 7;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { clientX: 20 + (h % 29) * 40, clientY: 20 + ((h >>> 8) % 20) * 40 };

@@ -123,11 +123,15 @@ export async function lobbyOn(
 ) {
   const scene = await sceneOn(planetSeed(career), { two: true, kept: true });
   const raced: string[] = [],
+    racers: CareerState[] = [],
     started: Begun[] = [];
   const lobby = runLobby(scene.services, career, {
     queue: saveQueue(memoryStore()),
     ready: async () => undefined,
-    racing: (state) => void raced.push(state.phase),
+    racing: (state) => {
+      raced.push(state.phase);
+      racers.push(state);
+    },
     started: (b) => void started.push(b),
   });
   if (o.settle ?? true) {
@@ -135,7 +139,7 @@ export async function lobbyOn(
     await lobby.settled;
     await quiet();
   }
-  return { scene, lobby, raced, started };
+  return { scene, lobby, raced, racers, started };
 }
 
 export async function shut(): Promise<string> {

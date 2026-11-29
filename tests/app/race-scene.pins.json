@@ -1,0 +1,29 @@
+{
+  "begun": [
+    "sailing | svg,div | taps pause,fire,heal-1,heal-2,heal-3 | said  | timers [] | moving 0 | left  | e109be6a5a1432ae",
+    "canvas 81945 7fb554e6d31cc9ac"
+  ],
+  "pause": [
+    "paused | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 5b07ca1145c194f8",
+    "settings | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | a089a9ce1efd4722",
+    "left handed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | ca067550109d9b48",
+    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 9fc62f46df6f21a1",
+    "resumed | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | fc41278ae167c97a"
+  ],
+  "map": [
+    "map | svg,div,div,div | taps  | said sea.steer | timers [] | moving 0 | left  | 3db7e09cd9c8ae4b",
+    "canvas 208416 118720365e66470f",
+    "canvas 65556 4677c94c740d7dc3",
+    "closed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 0586cd52ff46c34f"
+  ],
+  "hidden": [
+    "back from hidden | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | f2b7236bb2c80e65",
+    "resumed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 842cf999322c08fe"
+  ],
+  "forfeit": [
+    "armed | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | a599ff7ebc192e10",
+    "forfeited | svg,div,div | taps pause | said  | timers [] | moving 0 | left  | 86192d97214bbf79",
+    "offered | svg,div,div,div | taps pause,watch,settle | said  | timers [] | moving 2 | left  | 05e51b36b9f00dc1",
+    "ended | svg,div,div | taps  | said  | timers [] | left  | e769330364c786bf"
+  ]
+}
