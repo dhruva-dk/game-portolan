@@ -357,7 +357,9 @@ interface Debug {
 
 const DEBUG = new WeakMap<object, Debug>();
 
-export function debugOf(state: ReturnType<typeof createState>): Debug {
+export type PlayState = ReturnType<typeof createState>;
+
+export function debugOf(state: PlayState): Debug {
   const d = DEBUG.get(state);
   if (!d) throw new Error('not a match state');
   return d;
