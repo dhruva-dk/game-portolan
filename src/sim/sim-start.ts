@@ -18,17 +18,17 @@ import { bearingAt, type Vec3 } from '../math/sphere.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };
 
-export interface Rules {
+interface Rules {
   loot: boolean;
   held: boolean;
 }
-export const MATCH_RULES: Rules = { loot: true, held: true };
+const MATCH_RULES: Rules = { loot: true, held: true };
 const LOBBY_RULES: Rules = { loot: false, held: false };
 
-export const statsOf = (spec: ShipSpec): DriverStats | null =>
+const statsOf = (spec: ShipSpec): DriverStats | null =>
   spec.hands === 'player' ? null : spec.hands;
 
-export function launch(
+function launch(
   s: SimState,
   id: number,
   ship: ShipState,
@@ -56,7 +56,7 @@ export function launch(
   });
 }
 
-export function cleared(
+function cleared(
   s: SimState,
   ids: readonly number[],
   { loot, held }: Rules,
@@ -97,6 +97,27 @@ export function cleared(
   s.quiet = false;
 }
 
+export interface Placed {
+  ship: ShipState;
+  fixedHelm: Helm | null;
+}
+
+export function placed(
+  s: SimState,
+  ships: readonly ShipSpec[],
+  at: readonly Placed[]
+): void {
+  const ids = at.map((_, id) => id);
+  cleared(
+    s,
+    ids,
+    MATCH_RULES,
+    (id) => ships[id],
+    teamsOf(ships.slice(0, ids.length))
+  );
+  at.forEach((p, id) => launch(s, id, p.ship, p.fixedHelm, statsOf(ships[id])));
+}
+
 export function started(
   s: SimState,
   ships: readonly ShipSpec[],
@@ -104,16 +125,17 @@ export function started(
 ): void {
   s.specs = ships;
   s.berthed = berthed;
-  const count = ships.length,
-    ids = ships.map((_, id) => id);
-  cleared(s, ids, MATCH_RULES, (id) => ships[id], teamsOf(ships));
+  const count = ships.length;
   const open =
     berthed?.match === s.course.seed && berthed.spawns.length === count
       ? berthed.spawns
       : berths(s.water, s.course.seed, count, s.depth);
   const at: Spawn[] = assigned(open, s.course.seed, ships);
-  for (const id of ids)
-    launch(s, id, shipAt(at[id].at, at[id].heading), null, statsOf(ships[id]));
+  placed(
+    s,
+    ships,
+    at.map((b) => ({ ship: shipAt(b.at, b.heading), fixedHelm: null }))
+  );
   s.territory?.begin(
     at.map((b, id) => (s.aboard.has(id) ? b.at : null)),
     s.tick * STEP

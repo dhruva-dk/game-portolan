@@ -5,19 +5,11 @@ import { STEP } from '../../src/sim/fixed-step.ts';
 import type { Rarity } from '../../src/sim/gun-kinds.ts';
 import { sunk } from '../../src/sim/health.ts';
 import { scatterLoot, type LootField } from '../../src/sim/loot.ts';
-import { PLAYER } from '../../src/sim/match.ts';
 import type { Ball } from '../../src/sim/shot.ts';
 import { shipAt, type Helm } from '../../src/sim/ship.ts';
 import type { Storm } from '../../src/sim/storm.ts';
-import { teamsOf } from '../../src/sim/teams.ts';
-import { valuesOf, type SimState } from '../../src/sim/sim-state.ts';
-import {
-  MATCH_RULES,
-  cleared,
-  launch,
-  started,
-  statsOf,
-} from '../../src/sim/sim-start.ts';
+import { type SimState } from '../../src/sim/sim-state.ts';
+import { placed, started } from '../../src/sim/sim-start.ts';
 import { bearingAt, type Vec3 } from '../../src/math/sphere.ts';
 
 const HURT = { least: 1 } as const;
@@ -37,35 +29,24 @@ export function placeAtSea(
   start: { at: Vec3; bearing: number },
   others: readonly Mooring[]
 ): void {
-  const ids = [PLAYER, ...others.map((_, i) => i + 1)],
+  const count = others.length + 1,
     given = s.specs;
-  if (!given || given.length < ids.length)
-    throw new RangeError(`${ids.length} ships at sea need as many specs`);
-  cleared(
-    s,
-    ids,
-    MATCH_RULES,
-    (id) => given[id],
-    teamsOf(given.slice(0, ids.length))
-  );
+  if (!given || given.length < count)
+    throw new RangeError(`${count} ships at sea need as many specs`);
+  placed(s, given, [
+    {
+      ship: shipAt(start.at, bearingAt(start.at, start.bearing)),
+      fixedHelm: null,
+    },
+    ...others.map((o, i) => ({
+      ship: {
+        ...shipAt(o.at, o.heading),
+        speed: (o.fixedHelm?.throttle ?? 0) * given[i + 1].topSpeed,
+      },
+      fixedHelm: o.fixedHelm,
+    })),
+  ]);
   s.loose = true;
-  launch(
-    s,
-    PLAYER,
-    shipAt(start.at, bearingAt(start.at, start.bearing)),
-    null,
-    statsOf(given[PLAYER])
-  );
-  others.forEach((o, i) => {
-    const way = (o.fixedHelm?.throttle ?? 0) * valuesOf(s, i + 1).topSpeed;
-    launch(
-      s,
-      i + 1,
-      { ...shipAt(o.at, o.heading), speed: way },
-      o.fixedHelm,
-      statsOf(given[i + 1])
-    );
-  });
   s.territory?.begin(
     s.fleet.map((v) => v.ship.at),
     s.tick * STEP
