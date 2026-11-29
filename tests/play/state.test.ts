@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, debugOf } from '../../src/play/state.ts';
+import { createState } from '../../src/play/state.ts';
+import { atSea } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { COLORS, EMBLEMS, LIVERY, liveryAt } from '../../src/livery/livery.ts';
 import { STILL } from '../../src/sim/controls.ts';
@@ -31,7 +32,7 @@ const deadly =
         };
 
 function loop(at: number, state = createState(waters, start, EVEN_SHIP)) {
-  debugOf(state).atSea(race, start, [], { storm: deadly(at) });
+  atSea(state, race, [], { storm: deadly(at) });
   const legs: [number, number][] = [
     [180, 5],
     [90, 4],

@@ -12,7 +12,8 @@ import {
   noise,
 } from '../../src/play/camera-shake.ts';
 import { createStops, stopFor } from '../../src/play/hit-stops.ts';
-import { createState, debugOf } from '../../src/play/state.ts';
+import { createState } from '../../src/play/state.ts';
+import { atSea } from '../../tools/play/debug.ts';
 import { lookOf } from '../../src/play/livery-look.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { watersAt } from '../../src/sim/depths.ts';
@@ -242,9 +243,9 @@ test('the match records its deeds: a ship sunk is told once, with a sink blast t
   const state = createState(watersAt(planet), start, EVEN_SHIP);
   const before = state.deeds().at(-1)?.seq ?? 0;
   const there = normalize([start.at[0] + 0.05, start.at[1], start.at[2]]);
-  debugOf(state).atSea(
+  atSea(
+    state,
     setupOf(1, { perTeam: 1, player: true }),
-    start,
     [
       {
         at: there,
@@ -256,7 +257,7 @@ test('the match records its deeds: a ship sunk is told once, with a sink blast t
     { storm: () => calm(start.at) }
   );
   const other = state.vessels().find((v) => v.id !== PLAYER)!.id;
-  debugOf(state).sink(other, PLAYER);
+  state.sink(other, PLAYER);
   const sank = state.deeds().filter((d) => d.seq > before && d.kind === 'sank');
   assert.equal(sank.length, 1);
   assert.ok(

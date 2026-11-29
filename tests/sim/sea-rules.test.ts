@@ -1,6 +1,7 @@
+import { placeAtSea, rigged, strewn } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, debugOf, type Match } from '../../src/sim/engine.ts';
+import { createMatch, type Match } from '../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import type { ShipValues } from '../../src/sim/setup.ts';
@@ -38,7 +39,7 @@ function duel(values: ShipValues = EVEN_SHIP, hurt = 0): Match {
     setupOf(SEED, { teams: 2, perTeam: 1, player: true, values }),
     waters
   );
-  if (hurt > 0) debugOf(m).rig({ storm: stormy(hurt) });
+  if (hurt > 0) rigged(m.state, { storm: stormy(hurt) });
   return m;
 }
 
@@ -52,7 +53,7 @@ test('Hands.heal uses the heal in that slot: the hull mends once its heal time i
   const hurt = () => {
     const m = duel(EVEN_SHIP, 2);
     sail(m, 2.5);
-    debugOf(m).strew(m.view.mine()!.ship.at, ['epic']);
+    strewn(m.state, m.view.mine()!.ship.at, ['epic']);
     m.step(STILL);
     assert.deepEqual(crew(m).hold.items, ['epic', null, null]);
     return m;
@@ -120,8 +121,8 @@ test('a cache of eight heals drops at the start of each storm phase after the fi
     heart = planStorm(setup.match, waters.depth, table).at(-1)!,
     rim = 0.9 * table.phases.at(-1)!.radius,
     berth = (a: number) => along(heart, bearingAt(heart, a), rim).p;
-  const debug = debugOf(m);
-  debug.atSea({ at: berth(0), bearing: Math.PI / 2 }, [
+  const debug = m;
+  placeAtSea(debug.state, { at: berth(0), bearing: Math.PI / 2 }, [
     {
       at: berth(Math.PI),
       heading: bearingAt(berth(Math.PI), Math.PI / 2),
@@ -129,7 +130,7 @@ test('a cache of eight heals drops at the start of each storm phase after the fi
     },
   ]);
   const full: Rarity[] = Array.from({ length: HEAL.slots }, () => 'legendary');
-  for (const a of [0, Math.PI]) debug.strew(berth(a), full);
+  for (const a of [0, Math.PI]) strewn(debug.state, berth(a), full);
   m.step(STILL);
   assert.deepEqual(
     m.view.crews().map((c) => c.hold.items),

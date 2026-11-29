@@ -1,5 +1,6 @@
+import { mindOf } from './debug.ts';
 import type { GunKind, Rarity } from '../../src/sim/gun-kinds.ts';
-import { debugOf, type Stepped } from '../../src/sim/engine.ts';
+import { type Stepped } from '../../src/sim/engine.ts';
 import type { Memory } from '../../src/sim/bot/bot.ts';
 import type { Mode } from '../../src/sim/bot/context.ts';
 import { BOT } from '../../src/sim/bot/tuning.ts';
@@ -7,6 +8,7 @@ import { GUNS, SHIP, LOOT } from '../../src/sim/tuning.ts';
 import { distance, type Vec3 } from '../../src/math/sphere.ts';
 import { bandOf, type Band, type Fired, type Sunk } from './figures.ts';
 import type { State } from './match.ts';
+import type { SimState } from '../../src/sim/sim-state.ts';
 
 export const STUCK = 15,
   WINDOW = 30,
@@ -153,6 +155,7 @@ export const FOUGHT = 150;
 
 export function watch(
   state: State,
+  sim: SimState,
   depth: (p: Vec3) => number,
   players: ReadonlySet<number> = new Set()
 ) {
@@ -367,7 +370,7 @@ export function watch(
       for (const v of state.vessels()) {
         const w = ships.get(v.id);
         if (!w) continue;
-        const mind = debugOf(state).mindOf(v.id),
+        const mind = mindOf(sim, v.id),
           mode = mind?.mode ?? 'roam';
         w.afloat++;
         w.speedSum += v.ship.speed;

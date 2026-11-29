@@ -4,7 +4,7 @@ import { fixedClock, STEP } from '../sim/fixed-step.ts';
 import { RIDE } from '../sim/tuning.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { Helm, ShipState } from '../sim/ship.ts';
-import type { Snapshot, StormDraw } from '../render/snapshot.ts';
+import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
 import type { ShipPose } from '../sim/pose.ts';
@@ -18,7 +18,7 @@ import { endingShot } from './ending-camera.ts';
 import { seenOf } from './deeds.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
-import { createState, debugOf, type Berth } from './state.ts';
+import { createState } from './state.ts';
 import { createKit } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
 import { leaderOf, nearestRival, raceOf } from './others.ts';
@@ -40,13 +40,11 @@ import {
   touched,
   unanswering,
   viewed,
-  withDebugDamage,
-  type DebugDamage,
   type GameState,
   type View,
 } from './game-state.ts';
 import { createStatusReport } from './status-report.ts';
-import type { Rig } from '../sim/engine.ts';
+import type { Match } from '../sim/engine.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import {
   watersFrom,
@@ -56,8 +54,6 @@ import {
 import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
-
-export type { DebugDamage };
 
 export function createGame(
   world: World,
@@ -214,9 +210,6 @@ export function createGame(
       storm.radius = st.radius;
       storm.closing = st.closing && g.view.end !== 'won';
       drawn.ships = state.drawn(g.between);
-      const damage = g.debugDamage;
-      if (damage)
-        for (const d of drawn.ships) if (d.afloat) d.wear = damage.wear;
       drawn.balls = state.balls(g.between);
       drawn.blasts = state.blasts();
       drawn.sea = state.sea(g.between);
@@ -236,7 +229,9 @@ export function createGame(
         height
       ),
     sinkings: state.sinkings,
-    forfeit: () => debugOf(state).sink(PLAYER, null),
+    forfeit: () => state.sink(PLAYER, null),
+    sink: state.sink,
+    match: state.match,
     share: () => state.share(PLAYER),
     ships: state.ships,
     alive: state.alive,
@@ -258,10 +253,21 @@ export function createGame(
     start(
       setup: MatchSetup,
       liveries: readonly Livery[],
-      berthed?: MatchBerths
+      berthed?: MatchBerths,
+      place?: (m: Match) => void
     ) {
-      restart(state.start(setup, liveries, berthed));
+      restart(state.start(setup, liveries, berthed, place));
       g = launched(g);
+    },
+    startPlaced(
+      setup: MatchSetup,
+      place: (m: Match, from: { at: Vec3; bearing: number }) => void,
+      looks: readonly Look[]
+    ) {
+      restart(state.startPlaced(setup, place, looks));
+    },
+    holdHelm(helm: (s: ShipState) => Helm) {
+      g = withHeldHelm(g, helm);
     },
     anchor() {
       restart(state.anchor(start), true);
@@ -276,25 +282,6 @@ export function createGame(
     view(next: View) {
       if (next.watch !== g.view.watch) chase.fly();
       g = viewed(g, next);
-    },
-    debug: {
-      atSea(setup: MatchSetup, others: readonly Berth[], rig?: Rig) {
-        restart(debugOf(state).atSea(setup, start, others, rig));
-      },
-      rig(rig: Rig, setup: MatchSetup, liveries: readonly Livery[]) {
-        restart(debugOf(state).rig(rig, setup, liveries));
-        g = launched(g);
-      },
-      holdHelm(helm: (s: ShipState) => Helm) {
-        g = withHeldHelm(g, helm);
-      },
-      sink: debugOf(state).sink,
-      shoot: debugOf(state).shoot,
-      strew: debugOf(state).strew,
-      hurt: debugOf(state).hurt,
-      wear(w: DebugDamage | null) {
-        g = withDebugDamage(g, w);
-      },
     },
   };
 }

@@ -1,6 +1,7 @@
+import { placeAtSea } from '../../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { debugOf, type Match } from '../../../src/sim/engine.ts';
+import { type Match } from '../../../src/sim/engine.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import { STILL } from '../../../src/sim/controls.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
@@ -146,7 +147,7 @@ test('Helm 20 takes less from a ship that rams it than Helm 1', () => {
       });
       const a = (from * 2 * Math.PI) / 3,
         rammer = along(OPEN, bearingAt(OPEN, a), 70).p;
-      debugOf(m).atSea({ at: rammer, bearing: a + Math.PI }, [
+      placeAtSea(m.state, { at: rammer, bearing: a + Math.PI }, [
         {
           at: OPEN,
           heading: bearingAt(OPEN, a + Math.PI / 2),

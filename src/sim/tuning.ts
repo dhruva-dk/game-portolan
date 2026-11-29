@@ -335,8 +335,6 @@ export const EVEN_SETUP = {
 
 export const FLEET_SIZE = { least: 2, most: 80 } as const;
 
-export const HURT = { least: 1 } as const;
-
 export const SIGHT_LINE = { far: 600, step: 2 } as const;
 
 export const COLLISION = { passes: 8, slide: 0.25 } as const;

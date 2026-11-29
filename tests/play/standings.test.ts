@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
-import { createState, debugOf } from '../../src/play/state.ts';
+import { createState } from '../../src/play/state.ts';
 import type { Race } from '../../src/play/player.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
@@ -64,7 +64,7 @@ test('as a race begins: its team, its mate whole', () => {
 test('a mate sunk: no hull, and placed last', () => {
   const { race, state } = begun();
   state.step(STILL);
-  debugOf(state).sink(1, 5);
+  state.sink(1, 5);
   state.step(STILL);
   const r = state.race(PLAYER);
   assert.ok(r);

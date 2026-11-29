@@ -1,29 +1,23 @@
-import { ballFrom } from '../sim/shot.ts';
 import type { Crew } from '../sim/battle.ts';
 import {
   createMatch,
   createMooring,
-  debugOf as debugOfMatch,
   type Match,
-  type Mooring,
-  type Rig,
   type Stepped,
 } from '../sim/engine.ts';
 import { STEP, blendPose } from '../sim/fixed-step.ts';
 import type { Hands } from '../sim/controls.ts';
 import { wearOf } from '../sim/health.ts';
 import { indexed } from '../sim/indexed.ts';
-import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
+import type { GunKind } from '../sim/gun-kinds.ts';
 import { PLAYER } from '../sim/match.ts';
-import type { Memory } from '../sim/bot/bot.ts';
-import type { Sighter } from '../sim/crew-orders.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import type { MatchBerths, Waters } from '../sim/depths.ts';
 import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import type { ShipPose } from '../sim/pose.ts';
 import { hash } from '../math/random.ts';
-import { R, add, scale, type Vec3 } from '../math/sphere.ts';
+import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';
 import type { Race } from './player.ts';
 import { createDrawing } from './draw-list.ts';
@@ -33,10 +27,6 @@ import { createStandings } from './standings.ts';
 import { createWrecks } from './wrecks.ts';
 import { createTeammate } from './teammate.ts';
 import { createDressing } from './dressing.ts';
-
-export interface Berth extends Mooring {
-  look: Look;
-}
 
 const later =
   (sea: Hull, by: number): Hull =>
@@ -195,14 +185,35 @@ export function createState(
     sinkings: () => view().sinkings(),
     sinking: (id: number) => view().sinking(id),
     ships: () => view().ships(),
+    match: () => match,
     start(
       setup: MatchSetup,
       liveries: readonly Livery[],
-      berthed?: MatchBerths
+      berthed?: MatchBerths,
+      place?: (m: Match) => void
     ): ShipPose {
       next((w) => createMatch(setup, { ...w, berthed }));
+      place?.(match);
       dressed(setup, liveries);
       return view().after(PLAYER)!;
+    },
+    startPlaced(
+      setup: MatchSetup,
+      place: (m: Match, from: { at: Vec3; bearing: number }) => void,
+      looks: readonly Look[]
+    ): ShipPose {
+      next((w) => createMatch(setup, w));
+      place(match, start);
+      cleared(false);
+      dressing.dress(PLAYER, dressing.own());
+      looks.forEach((look, i) => dressing.dress(i + 1, look));
+      return view().after(PLAYER)!;
+    },
+    sink(id: number, by: number | null) {
+      if (!view().poses(id)) return;
+      match.sink(id, by);
+      markSunk();
+      log.keep(NOTHING_DONE, NOTHING_DONE, NOTHING_DONE, null, clock(1));
     },
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
       next((w) => createMooring(w, start, moored));
@@ -233,75 +244,7 @@ export function createState(
       teammate.dress(() => look);
     },
   };
-  DEBUG.set(state, {
-    atSea(
-      setup: MatchSetup,
-      start: { at: Vec3; bearing: number },
-      others: readonly Berth[],
-      rig?: Rig
-    ): ShipPose {
-      next((w) => createMatch(setup, w));
-      if (rig) debugOfMatch(match).rig(rig);
-      debugOfMatch(match).atSea(start, others);
-      cleared(false);
-      dressing.dress(PLAYER, dressing.own());
-      others.forEach((o, i) => dressing.dress(i + 1, o.look));
-      return view().after(PLAYER)!;
-    },
-    rig(rig: Rig, setup: MatchSetup, liveries: readonly Livery[]): ShipPose {
-      debugOfMatch(match).rig(rig);
-      dressed(setup, liveries);
-      return view().after(PLAYER)!;
-    },
-    strew: (at: Vec3, heals: readonly Rarity[]) =>
-      debugOfMatch(match).strew(at, heals),
-    sink(id: number, by: number | null) {
-      if (!view().poses(id)) return;
-      debugOfMatch(match).sink(id, by);
-      markSunk();
-      log.keep(NOTHING_DONE, NOTHING_DONE, NOTHING_DONE, null, clock(1));
-    },
-    hurt: (id: number, points: number) => debugOfMatch(match).hurt(id, points),
-    shoot(id: number, damage: number) {
-      const on = view().vessel(id)?.ship.at,
-        sides = view().teams(),
-        by = view()
-          .alive()
-          .find((k) => k !== id && (!sides || sides[k] !== sides[id]));
-      if (!on || by === undefined) return;
-      debugOfMatch(match).volley([
-        ballFrom(by, 'cannon', scale(on, R + 3), scale(on, -1), 90, damage, on),
-      ]);
-    },
-    mindOf: (id: number) => debugOfMatch(match).mindOf(id),
-    standIn: (id: number, sights: Sighter) =>
-      debugOfMatch(match).standIn(id, sights),
-  });
   return state;
 }
 
-interface Debug {
-  atSea(
-    setup: MatchSetup,
-    start: { at: Vec3; bearing: number },
-    others: readonly Berth[],
-    rig?: Rig
-  ): ShipPose;
-  rig(rig: Rig, setup: MatchSetup, liveries: readonly Livery[]): ShipPose;
-  strew(at: Vec3, heals: readonly Rarity[]): void;
-  sink(id: number, by: number | null): void;
-  hurt(id: number, points: number): void;
-  shoot(id: number, damage: number): void;
-  mindOf(id: number): Readonly<Memory> | null;
-  standIn(id: number, sights: Sighter): void;
-}
-
-const DEBUG = new WeakMap<object, Debug>();
-
 export type PlayState = ReturnType<typeof createState>;
-
-export function debugOf(state: PlayState): Debug {
-  const d = DEBUG.get(state);
-  if (!d) throw new Error('not a match state');
-  return d;
-}

@@ -1,4 +1,5 @@
-import { debugOf, type Stepped } from '../../src/sim/engine.ts';
+import { mindOf } from './debug.ts';
+import { type Stepped } from '../../src/sim/engine.ts';
 import { PARTS, type Part } from '../../src/sim/sim-state.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { GUNS } from '../../src/sim/tuning.ts';
@@ -13,6 +14,7 @@ import {
 } from '../../src/math/sphere.ts';
 import type { Lines } from '../out.ts';
 import type { State } from './match.ts';
+import type { SimState } from '../../src/sim/sim-state.ts';
 
 const r1 = (x: number) => Math.round(x * 10) / 10,
   r2 = (x: number) => Math.round(x * 100) / 100,
@@ -64,6 +66,7 @@ export interface Break {
 
 export function record(
   state: State,
+  sim: SimState,
   height: (p: Vec3) => number,
   events: Lines | null,
   ships: Lines | null
@@ -148,7 +151,7 @@ export function record(
           range: v && to ? r1(distance(v.ship.at, to.ship.at)) : null,
           bearing:
             v && to ? offBow(v.ship.at, v.ship.heading, to.ship.at) : null,
-          mode: debugOf(state).mindOf(s.shooter)?.mode ?? null,
+          mode: mindOf(sim, s.shooter)?.mode ?? null,
         });
       }
       for (const s of did.strikes) {
@@ -287,7 +290,7 @@ export function record(
       }
 
       for (const v of state.vessels()) {
-        const m = debugOf(state).mindOf(v.id);
+        const m = mindOf(sim, v.id);
         if (!m) continue;
         const was = minds.get(v.id),
           now = { mode: m.mode, foe: m.foe, loot: m.target };
@@ -364,7 +367,7 @@ export function record(
       const now = t();
       for (const v of state.vessels()) {
         const c = state.crew(v.id),
-          m = debugOf(state).mindOf(v.id);
+          m = mindOf(sim, v.id);
         ships.write({
           t: now,
           id: v.id,

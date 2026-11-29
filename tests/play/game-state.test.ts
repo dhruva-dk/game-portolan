@@ -17,7 +17,6 @@ import {
   touched,
   unanswering,
   viewed,
-  withDebugDamage,
 } from '../../src/play/game-state.ts';
 import { IDLE, type Thumbs } from '../../src/play/player.ts';
 import { UNPRESSED, stopped } from '../../src/play/orders.ts';
@@ -107,12 +106,11 @@ test('touching the stick lets go of a held helm and holds the presses until they
   assert.equal(g.last, pose);
 });
 
-test('a new ending starts its shot from naught; the same ending keeps its time; the debug wear is kept', () => {
+test('a new ending starts its shot from naught; the same ending keeps its time', () => {
   const end = { watch: 0, hands: false, look: true, end: 'won' as const };
   let g = viewed(endedBy(gameStateAt(start), 2), end);
   assert.equal(g.ended, 0);
   g = viewed(endedBy(g, 1.5), { ...end, watch: 3 });
   assert.equal(g.ended, 1.5);
   assert.equal(g.view.watch, 3);
-  assert.deepEqual(withDebugDamage(g, { wear: 2 }).debugDamage, { wear: 2 });
 });

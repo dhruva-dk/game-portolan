@@ -10,18 +10,19 @@ import { createTally } from './tally.ts';
 import { simStateOf, type Course, type SimState } from './sim-state.ts';
 import { anchored, started } from './sim-start.ts';
 import { standingOf, viewOf, type MatchView } from './sim-view.ts';
-import { debugFor, type Debug } from './sim-debug.ts';
+import { sinkOutright } from './step/sink.ts';
 import { stepSim } from './step/step.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
 export type { Stepped } from './sim-state.ts';
-export type { Mooring, Rig } from './sim-debug.ts';
 
 export type Match = {
   step(hands: Hands): void;
+  sink(id: number, by: number | null): void;
   readonly done: boolean;
   result(): MatchResult;
   readonly view: MatchView;
+  readonly state: SimState;
 };
 
 function courseOf(setup: MatchSetup, depth: (p: Vec3) => number): Course {
@@ -34,8 +35,6 @@ function courseOf(setup: MatchSetup, depth: (p: Vec3) => number): Course {
   };
 }
 
-const DEBUG = new WeakMap<object, Debug>();
-
 function played(
   waters: Waters,
   course: Course,
@@ -47,6 +46,9 @@ function played(
     step(hands: Hands) {
       stepSim(s, hands);
     },
+    sink(id: number, by: number | null) {
+      sinkOutright(s, id, by);
+    },
     get done() {
       return s.tally?.made() != null;
     },
@@ -55,10 +57,8 @@ function played(
       return (s.tally ?? createTally(by, [])).result(standingOf(s));
     },
     view,
+    state: s,
   };
-  const debug = debugFor(s);
-  DEBUG.set(match, debug);
-  DEBUG.set(view, debug);
   begin(s);
   return match;
 }
@@ -80,10 +80,4 @@ export function createMooring(
     { seed: 0, heals: null, storm: () => calm(at.at), closed: [] },
     (s) => anchored(s, at, values)
   );
-}
-
-export function debugOf(of: Match | MatchView): Debug {
-  const d = DEBUG.get(of);
-  if (!d) throw new Error('not a match');
-  return d;
 }

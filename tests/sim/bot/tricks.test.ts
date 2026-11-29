@@ -1,6 +1,7 @@
+import { mindOf, placeAtSea, rigged, strewn } from '../../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { debugOf, type Match, createMatch } from '../../../src/sim/engine.ts';
+import { type Match, createMatch } from '../../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../../src/sim/controls.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
@@ -48,13 +49,13 @@ function duel(
     }),
     waters
   );
-  debugOf(m).rig({ storm: o.storm ?? (() => calm(OPEN)) });
+  rigged(m.state, { storm: o.storm ?? (() => calm(OPEN)) });
   return m;
 }
 
 function facing(m: Match, meters: number, bearing = 0): Match {
   const shooter = along(OPEN, bearingAt(OPEN, bearing), meters).p;
-  debugOf(m).atSea({ at: shooter, bearing: bearing + Math.PI }, [
+  placeAtSea(m.state, { at: shooter, bearing: bearing + Math.PI }, [
     {
       at: OPEN,
       heading: bearingAt(OPEN, bearing + Math.PI / 2),
@@ -75,7 +76,7 @@ test('a bot leads its shots from Gunnery 8; below, every shot goes where its tar
           storm: fighting,
         }),
         from = along(OPEN, bearingAt(OPEN, seed), 90).p;
-      debugOf(m).atSea({ at: from, bearing: seed + Math.PI / 2 }, [
+      placeAtSea(m.state, { at: from, bearing: seed + Math.PI / 2 }, [
         { at: OPEN, heading: bearingAt(OPEN, seed), fixedHelm: null },
       ]);
       sail(
@@ -139,7 +140,7 @@ test('a bot holding back returns fire beyond 90 m from Lookout 10, never below i
             .shots.filter((s) => s.shooter === BOT).length;
           if (
             fired &&
-            debugOf(k).mindOf(BOT)?.mode !== 'fight' &&
+            mindOf(k.state, BOT)?.mode !== 'fight' &&
             apart(k) > RETURN_FIRE.beyond
           )
             shots += fired;
@@ -179,7 +180,7 @@ function gusted(
 }
 
 const dodging = (m: Match, id: number) => {
-  const mind = debugOf(m).mindOf(id);
+  const mind = mindOf(m.state, id);
   return (
     !!mind &&
     !SPRINTS.has(mind.mode) &&
@@ -244,7 +245,7 @@ test('a bot outruns the storm on Gust from Stormcraft 10, never below it', () =>
               }),
               waters
             );
-            debugOf(m).rig({ storm });
+            rigged(m.state, { storm });
             return m;
           })(),
           40
@@ -272,10 +273,9 @@ test('a bot sets out on loops to claim sea from Territory 8; below, it never doe
         }),
         waters
       );
-      debugOf(m).rig({ storm: () => calm(OPEN) });
+      rigged(m.state, { storm: () => calm(OPEN) });
       sail(m, 60, (k) => {
-        for (const id of [0, 1])
-          if (debugOf(k).mindOf(id)?.mode === 'claim') n++;
+        for (const id of [0, 1]) if (mindOf(k.state, id)?.mode === 'claim') n++;
       });
     }
     return n;
@@ -322,9 +322,9 @@ test('a bot uses a heal while under fire from Nerve 12, never below it', () => {
         (k) => {
           if (k.view.time() > 4 && k.view.time() < 4 + 1.5 / 30) {
             const it = k.view.vessel(BOT);
-            if (it) debugOf(k).strew(it.ship.at, ['rare', 'rare', 'rare']);
+            if (it) strewn(k.state, it.ship.at, ['rare', 'rare', 'rare']);
           }
-          const mind = debugOf(k).mindOf(BOT),
+          const mind = mindOf(k.state, BOT),
             now = !!k.view.crew(BOT).hold.using;
           if (now && !using && mind && mind.clock - mind.shotT < 5) n++;
           using = now;

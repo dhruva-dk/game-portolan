@@ -1,6 +1,7 @@
+import { placeAtSea, rigged } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, debugOf, type Match } from '../../src/sim/engine.ts';
+import { createMatch, type Match } from '../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { clearance, under } from '../../src/sim/grounding.ts';
@@ -43,8 +44,8 @@ function aground(pose: Pose, player: boolean, match = 1): Match {
     setupOf(match, { teams: 2, perTeam: 1, player }),
     waters
   );
-  debugOf(m).rig({ storm: () => calm(OPEN) });
-  debugOf(m).atSea(pose, [
+  rigged(m.state, { storm: () => calm(OPEN) });
+  placeAtSea(m.state, pose, [
     { at: OPEN, heading: bearingAt(OPEN, 0), fixedHelm: null },
   ]);
   return m;
@@ -241,8 +242,8 @@ function fouled(pose: Pose, off: number, meters: number, match: number): Match {
       waters
     ),
     at = along(pose.at, bearingAt(pose.at, pose.bearing + off), meters).p;
-  debugOf(m).rig({ storm: () => calm(OPEN) });
-  debugOf(m).atSea(pose, [
+  rigged(m.state, { storm: () => calm(OPEN) });
+  placeAtSea(m.state, pose, [
     {
       at,
       heading: bearingAt(at, pose.bearing),
@@ -321,8 +322,8 @@ function locked(player: boolean, fixedHelm: Helm | null): Match {
   const m = createMatch(setupOf(1, { teams: 2, player }), narrow),
     sea = offshore(),
     [a, b] = LOCKED;
-  debugOf(m).rig({ storm: () => calm(sea) });
-  debugOf(m).atSea({ at: a.at, bearing: bearingOf(a) }, [
+  rigged(m.state, { storm: () => calm(sea) });
+  placeAtSea(m.state, { at: a.at, bearing: bearingOf(a) }, [
     { at: b.at, heading: b.heading, fixedHelm },
     ...[0, 1].map((k) => {
       const at = along(sea, bearingAt(sea, k * Math.PI), 60).p;

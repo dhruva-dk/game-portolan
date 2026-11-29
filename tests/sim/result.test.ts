@@ -1,8 +1,9 @@
+import { hurt, placeAtSea, rigged, volleyed } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../../src/career/apply.ts';
 import { fieldsValid } from '../../src/career/fields.ts';
-import { createMatch, debugOf } from '../../src/sim/engine.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { sealed, type MatchResult } from '../../src/sim/result.ts';
@@ -234,7 +235,7 @@ test('the same setup gives the same result and hash; any field of the result cha
 
 test('places, arranged: sinkings first, then the team’s sea, then the ship id; the sunk last sunk first', () => {
   const m = sail(createMatch(setupOf(31, { teams: 4 }), waters), 3),
-    debug = debugOf(m);
+    debug = m;
   debug.sink(7, 2);
   debug.sink(6, null);
   const r = m.result(),
@@ -263,10 +264,11 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
       values: (ship) => valuesAt(50, ship === 1 ? 'scatter' : 'cannon'),
     }),
     m = createMatch(setup, waters),
-    debug = debugOf(m),
+    debug = m,
     [V, A, B] = [0, 1, 2];
-  debug.rig({ storm: () => calm(OPEN) });
-  debug.atSea(
+  rigged(debug.state, { storm: () => calm(OPEN) });
+  placeAtSea(
+    debug.state,
     { at: OPEN, bearing: 0 },
     [80, -80].map((x) => {
       const at = along(OPEN, bearingAt(OPEN, Math.PI / 2), x).p;
@@ -274,7 +276,7 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
     })
   );
   const hull = setup.ships[V].hullPoints;
-  debug.hurt(V, hull - 25);
+  hurt(debug.state, V, hull - 25);
   const on = m.view.vessel(V)!.ship.at,
     falling = (shooter: number, round: number) =>
       ballFrom(
@@ -287,7 +289,7 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
         on,
         round
       );
-  debug.volley([falling(A, 0), falling(B, 0), falling(A, 0)]);
+  volleyed(debug.state, [falling(A, 0), falling(B, 0), falling(A, 0)]);
   m.step(STILL);
   assert.deepEqual(
     m.view.last().strikes.map((s) => [s.shooter, s.hull]),
@@ -314,7 +316,7 @@ test('a match always ends: where nobody can sink anybody, 180 s after the last p
       values: { ...EVEN_SHIP, hullPoints: 1e9 },
     }),
     m = createMatch(setup, waters);
-  debugOf(m).rig({ storm: () => calm(OPEN) });
+  rigged(m.state, { storm: () => calm(OPEN) });
   const closed = closings(rulesOf(setup.storm).storm),
     end = closed.at(-1)! + MATCH_END.overtime;
   while (!m.done && m.view.time() < end + 1) m.step(STILL);

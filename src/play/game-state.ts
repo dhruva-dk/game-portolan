@@ -13,10 +13,6 @@ export interface View {
   end: Ending | null;
 }
 
-export interface DebugDamage {
-  wear: 0 | 1 | 2;
-}
-
 export interface GameState {
   readonly down: Pressed;
   readonly between: number;
@@ -27,7 +23,6 @@ export interface GameState {
   readonly held: ((s: ShipState) => Helm) | null;
   readonly anchored: boolean;
   readonly answered: number;
-  readonly debugDamage: DebugDamage | null;
 }
 
 const AT_HELM = (): View => ({
@@ -54,7 +49,6 @@ export const gameStateAt = (start: {
   held: null,
   anchored: false,
   answered: 0,
-  debugDamage: null,
 });
 
 export const restarted = (
@@ -135,8 +129,3 @@ export const withHeldHelm = (
   g: GameState,
   helm: (s: ShipState) => Helm
 ): GameState => ({ ...g, held: helm });
-
-export const withDebugDamage = (
-  g: GameState,
-  debugDamage: DebugDamage | null
-): GameState => ({ ...g, debugDamage });

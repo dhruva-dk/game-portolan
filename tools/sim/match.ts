@@ -1,7 +1,8 @@
+import { handSights } from './debug.ts';
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
-import { createMatch, debugOf } from '../../src/sim/engine.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 import type { MatchView } from '../../src/sim/sim-view.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
@@ -164,16 +165,16 @@ export function sail(
     for (const k of state.ships())
       if ((k.id + (sc.match ?? 1)) % sc.players === 0) {
         players.add(k.id);
-        debugOf(m).standIn(k.id, standIn(hash(seed, k.id), sc.thumb));
+        handSights(m.state, k.id, standIn(hash(seed, k.id), sc.thumb));
       }
   const rules = rulesOf(setup.storm),
     end = sc.seconds ?? closedBy(rules.storm) + MATCH_END.overtime + 60;
   const events = dir ? lines(join(dir, 'events.jsonl')) : null,
     ships = dir ? lines(join(dir, 'ships.jsonl')) : null;
-  const seen = watch(state, waters.depth, players),
-    log = record(state, (p) => -waters.depth(p), events, ships);
+  const seen = watch(state, m.state, waters.depth, players),
+    log = record(state, m.state, (p) => -waters.depth(p), events, ships);
   log.start(seed, rules);
-  debugOf(m).lap(log.lap);
+  m.state.lap = log.lap;
   const each = Math.round(1 / STEP);
   let steps = 0;
   const began = performance.now();

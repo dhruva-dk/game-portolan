@@ -1,4 +1,5 @@
-import { createMatch, debugOf, type Match } from '../../src/sim/engine.ts';
+import { placeAtSea, rigged } from '../../tools/sim/debug.ts';
+import { createMatch, type Match } from '../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import type { DriverStats } from '../../src/sim/setup.ts';
 import { calm, type Storm } from '../../src/sim/storm.ts';
@@ -58,7 +59,7 @@ export function smallSea(
     }),
     waters
   );
-  if (o.storm) debugOf(m).rig({ storm: o.storm });
+  if (o.storm) rigged(m.state, { storm: o.storm });
   return m;
 }
 
@@ -77,7 +78,8 @@ export function sail(
 
 export function crowded(m: Match, reach = 80): Match {
   const n = m.result().ships.length;
-  debugOf(m).atSea(
+  placeAtSea(
+    m.state,
     { at: OPEN, bearing: 0 },
     Array.from({ length: n - 1 }, (_, k) => {
       const a = (2 * Math.PI * k) / (n - 1),
