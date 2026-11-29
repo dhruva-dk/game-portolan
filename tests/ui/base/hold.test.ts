@@ -114,3 +114,23 @@ test('a value that asks for frames gets a Frame event each frame until it stops 
   at(64);
   assert.deepEqual(h.state.seen, ['frame 16', 'frame 32', 'frame 64']);
 });
+
+test('a sense turns each clock event into the view event it stands for, reading the value as it is then', () => {
+  const at = clocked();
+  const h = hold<S, E>(
+    start,
+    reduce,
+    () => undefined,
+    (e, s) => (e.type === 'Frame' && s.n === 0 ? { type: 'Add' } : e)
+  );
+  h.send({ type: 'Run', on: true });
+  at(16);
+  at(32);
+  h.send({ type: 'Wait', name: 'w', at: 40 });
+  at(40);
+  assert.deepEqual(
+    [h.state.n, h.state.seen],
+    [1, ['frame 32', 'frame 40', 'woke w 40']]
+  );
+  h.send({ type: 'Run', on: false });
+});
