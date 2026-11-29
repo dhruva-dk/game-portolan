@@ -43,38 +43,25 @@ import {
   smokers,
   type Smoker,
 } from './smoking.ts';
+import {
+  PUFFS,
+  TRAIL_GROW,
+  TRAIL_LIFE,
+  TRAIL_INK,
+  TRAIL_OPACITY,
+  FIRING,
+  EYE,
+  SHAPE,
+  CRISP,
+  SCALLOP,
+  UNDER,
+  SOLID,
+  SHADE,
+} from './tuning.ts';
 
-const PUFFS = 4096;
 const STRIDE = 20;
-const TRAIL_GROW = 1.4,
-  TRAIL_LIFE = 1.6,
-  TRAIL_INK: sphere.Vec3 = SMOKE.lit,
-  TRAIL_OPACITY = 0.26;
-const FIRING: Record<
-  GunKind,
-  readonly [number, number, number, number, number]
-> = {
-  cannon: [3, 0.9, 12, 1.2, 0.5],
-  scatter: [4, 1.2, 14, 3, 0.5],
-  repeater: [1, 0.55, 2, 0.6, 0.35],
-  harpoon: [0, 0, 5, 1.5, 0.22],
-  mortar: [3, 1.3, 18, 2, 0.6],
-};
 
 type Vec3 = sphere.Vec3;
-
-const EYE = [3, 12] as const;
-
-const SHAPE = 0.86,
-  CRISP = 0.04,
-  SCALLOP = 0.2,
-  UNDER = -0.18,
-  SOLID = 2.5;
-const SHADE: sphere.Vec3 = [
-  SMOKE.shadow[0] / SMOKE.lit[0],
-  SMOKE.shadow[1] / SMOKE.lit[1],
-  SMOKE.shadow[2] / SMOKE.lit[2],
-];
 
 interface Puff {
   at: sphere.Vec3;

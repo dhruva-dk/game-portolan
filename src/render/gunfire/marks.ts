@@ -25,11 +25,9 @@ import type { BallDraw } from '../snapshot.ts';
 import * as sphere from '../../math/sphere.ts';
 import { additive, quad } from '../gpu.ts';
 import { tangentFrame, type FloatNode } from '../tsl.ts';
+import { MARKS, MARK_PIXELS, FLIGHT } from './tuning.ts';
 
-const MARKS = 64;
 export const MARK = 11;
-const MARK_PIXELS = 2;
-const FLIGHT = 5;
 
 export function createMarks(pixel: FloatNode, now: FloatNode) {
   const g = quad(new InstancedBufferGeometry());

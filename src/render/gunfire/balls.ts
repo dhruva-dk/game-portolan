@@ -28,8 +28,8 @@ import { BALL_IRON, BALL_SPARK, TRACER } from '../palette.ts';
 import type { BallDraw } from '../snapshot.ts';
 import { additive, quad } from '../gpu.ts';
 import type { FloatNode } from '../tsl.ts';
+import { BALLS, STREAK, RIM, TRACER_WIDE, TRACER_PIXELS } from './tuning.ts';
 
-const BALLS = 512;
 interface Shot {
   size: number;
   pixels: number;
@@ -92,10 +92,6 @@ export const SHOT: Record<GunKind, Shot> = {
     puff: 0.55,
   },
 };
-const STREAK = 0.02,
-  RIM = 0.55;
-const TRACER_WIDE = 0.22,
-  TRACER_PIXELS = 3;
 
 const byKind = (k: FloatNode, f: (s: Shot) => number): FloatNode =>
   KINDS.slice(0, -1).reduceRight<FloatNode>(
