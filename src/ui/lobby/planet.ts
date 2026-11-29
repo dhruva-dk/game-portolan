@@ -41,7 +41,7 @@ const GUSTS = sphere(SKY.swirls, 0.2);
 const SLIP = { h: 96, rows: [24, 54, 78], gap: 1.02 } as const;
 const BANDS = 6;
 const WEATHER = { reach: 0.3, swirl: 0.25, ripple: 1.9, pulse: 2.6 } as const;
-const BERTH = { r: 7, ripple: 15 } as const;
+const START = { r: 7, ripple: 15 } as const;
 const PIN = 8,
   SHOWN = 0.3;
 
@@ -151,7 +151,7 @@ export function createPlanet(calls: LobbyCalls) {
     el.append(at);
     return at;
   };
-  const pins = { ring: pin('ring'), berths: pin('berths') };
+  const pins = { ring: pin('ring'), starts: pin('berths') };
   const pinAt = (at: HTMLElement, shown: boolean, x: number, y: number) => {
     at.hidden = !shown;
     if (!shown) return;
@@ -262,7 +262,7 @@ export function createPlanet(calls: LobbyCalls) {
     ctx.setLineDash([]);
   }
 
-  function berths(e: Sight, marks: PlanetMarks, k: number, dye: string) {
+  function drawStarts(e: Sight, marks: PlanetMarks, k: number, dye: string) {
     const beat = (clock % WEATHER.pulse) / WEATHER.pulse,
       swell = 1 + 0.12 * Math.sin(beat * Math.PI * 2);
     const mid = project(
@@ -270,7 +270,7 @@ export function createPlanet(calls: LobbyCalls) {
       normalize(add(normalize(marks.berths[0]), normalize(marks.berths[1]))),
       seen
     );
-    pinAt(pins.berths, mid.facing > SHOWN, mid.x, mid.y);
+    pinAt(pins.starts, mid.facing > SHOWN, mid.x, mid.y);
     marks.berths.forEach((at, i) => {
       const p = project(e, at, seen);
       if (p.facing <= 0) return;
@@ -279,7 +279,7 @@ export function createPlanet(calls: LobbyCalls) {
       ctx.arc(
         p.x,
         p.y,
-        (BERTH.r + (BERTH.ripple - BERTH.r) * ripple) * k,
+        (START.r + (START.ripple - START.r) * ripple) * k,
         0,
         Math.PI * 2
       );
@@ -287,7 +287,7 @@ export function createPlanet(calls: LobbyCalls) {
       ctx.lineWidth = 2 * k;
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(p.x, p.y, BERTH.r * swell * k, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, START.r * swell * k, 0, Math.PI * 2);
       ctx.strokeStyle = alpha(INK.white, 0.9);
       ctx.lineWidth = 6 * k;
       ctx.stroke();
@@ -351,7 +351,7 @@ export function createPlanet(calls: LobbyCalls) {
     ctx.clip();
     ctx.lineJoin = 'round';
     weather(e, marks, k);
-    berths(e, marks, k, liveryColors(view.livery)[0]);
+    drawStarts(e, marks, k, liveryColors(view.livery)[0]);
     ctx.restore();
   }
 

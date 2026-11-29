@@ -10,7 +10,7 @@ import type { Services } from './services.ts';
 export function runNewCareer(
   services: Services,
   existing: CareerState | null,
-  o: { ready(): Promise<void>; started(founded: Begun): void; closed(): void }
+  o: { ready(): Promise<void>; started(begun: Begun): void; closed(): void }
 ) {
   const { stage: s, play } = services,
     { game } = play;
