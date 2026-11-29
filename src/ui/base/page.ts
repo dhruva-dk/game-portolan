@@ -15,7 +15,7 @@ const GUTTER = 16,
 export const size = (width: number, height: number) =>
   Math.min(height / DRAWN.h, width / LEAST);
 
-export type Viewport = {
+type Viewport = {
   readonly w: number;
   readonly h: number;
   readonly k: number;

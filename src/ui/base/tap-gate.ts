@@ -30,7 +30,7 @@ export function landed(
 
 type Down<E> = Spot & { el: E };
 
-export type Gate<E> = {
+type Gate<E> = {
   downs: ReadonlyMap<number, Down<E>>;
   swallowed: ReadonlySet<number>;
   last: Fired | null;
