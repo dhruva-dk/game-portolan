@@ -1,5 +1,5 @@
-import { port, type ShipPose } from '../../sim/pose.ts';
-import { add, type Out3, type Vec3 } from '../../math/sphere.ts';
+import type { ShipPose } from '../../sim/pose.ts';
+import { put, type Out3, type Vec3 } from '../../math/sphere.ts';
 import { LEVELS, MOUNT_S, PLINTH, SCALE, levelDeck, zAt } from './lines.ts';
 
 export const GUN_MOUNT: Vec3 = [
@@ -10,16 +10,17 @@ export const GUN_MOUNT: Vec3 = [
 
 export const GUN_DRAWN = { scale: 1.7, lift: 0.3 } as const;
 
-const side: Out3 = [0, 0, 0];
-
 export function toWorld(pose: ShipPose, local: Vec3, out?: Out3): Vec3 {
   const x = local[0],
     y = local[1],
     z = local[2];
-  return add(
-    add(add(pose.position, port(pose, side), x, out), pose.up, y, out),
-    pose.forward,
-    z,
-    out
+  const p = pose.position,
+    u = pose.up,
+    f = pose.forward;
+  return put(
+    out,
+    p[0] + (u[1] * f[2] - u[2] * f[1]) * x + u[0] * y + f[0] * z,
+    p[1] + (u[2] * f[0] - u[0] * f[2]) * x + u[1] * y + f[1] * z,
+    p[2] + (u[0] * f[1] - u[1] * f[0]) * x + u[2] * y + f[2] * z
   );
 }
