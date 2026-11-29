@@ -26,7 +26,8 @@ const NONE: Waits = {};
 export function hold<S extends Held, E>(
   start: S,
   reduce: (state: S, event: E | Clocked) => S,
-  draw: (before: S, after: S) => void
+  draw: (before: S, after: S) => void,
+  sense: (event: Clocked, state: S) => E | Clocked = (event) => event
 ): Hold<S, E> {
   let state = start,
     busy = false,
@@ -45,14 +46,14 @@ export function hold<S extends Held, E>(
       if (timers.has(name)) continue;
       const id = later(name, at - now(), () => {
         timers.delete(name);
-        send({ type: 'Woke', name, at: now() });
+        send(sense({ type: 'Woke', name, at: now() }, state));
       });
       timers.set(name, { at, id });
     }
     if (state.frames !== true || framing) return;
     framing = true;
     loop((at) => {
-      if (state.frames === true) send({ type: 'Frame', at });
+      if (state.frames === true) send(sense({ type: 'Frame', at }, state));
       framing = state.frames === true;
       return framing;
     });

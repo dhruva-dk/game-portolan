@@ -5,6 +5,7 @@ import { page } from './installed.ts';
 import { animating, fingerprint, pointer, tree, type Element } from './dom.ts';
 import { createFrames, type FrameHost } from '../../../src/ui/base/frames.ts';
 import { snapshot, trace, traced } from '../../../src/ui/base/trace.ts';
+import { settling } from '../../../src/ui/base/still.ts';
 import '../../../src/ui/base/timers.ts';
 
 export const TRANSIENT = [
@@ -118,13 +119,7 @@ export async function run(ms: number, step = 16): Promise<void> {
   if (until > clock.t) await frame(until - clock.t);
 }
 
-const moving = () =>
-  animating().filter(
-    (a) =>
-      !(
-        'transitionProperty' in a && a.effect.target.closest('.beckon') !== null
-      )
-  );
+const moving = () => animating().filter(settling);
 
 export async function quiet(most = 10000): Promise<number> {
   const from = clock.t;

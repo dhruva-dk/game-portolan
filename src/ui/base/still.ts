@@ -1,7 +1,11 @@
 type Moving = {
   playState: AnimationPlayState;
-  effect: { getComputedTiming(): ComputedEffectTiming } | null;
+  effect: {
+    getComputedTiming(): ComputedEffectTiming;
+    target?: object | null;
+  } | null;
   finished: Promise<unknown>;
+  transitionProperty?: string;
 };
 
 type Moves = { getAnimations(o?: { subtree?: boolean }): readonly Moving[] };
@@ -11,12 +15,30 @@ const ends = (a: Moving) => {
   return typeof end === 'number' && Number.isFinite(end);
 };
 
-const running = (a: Moving) => a.playState === 'running' && ends(a);
+const effects = new WeakMap<object, string>();
+
+export function endless(el: Element, property: string | null): void {
+  if (property === null) effects.delete(el);
+  else effects.set(el, property);
+}
+
+const effect = (a: Moving) => {
+  const target = a.effect?.target;
+  return (
+    a.transitionProperty !== undefined &&
+    target !== undefined &&
+    target !== null &&
+    effects.get(target) === a.transitionProperty
+  );
+};
+
+export const settling = (a: Moving) =>
+  a.playState === 'running' && ends(a) && !effect(a);
 
 export const still = (el: Element) =>
   !el.ownerDocument.getAnimations().some((a) => {
     const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
-    return running(a) && !!target?.contains(el);
+    return settling(a) && !!target?.contains(el);
   });
 
 type Turn = { readonly dropped?: () => void };
@@ -43,7 +65,7 @@ export function whenStill(
     turns.set(el, {});
     act();
   };
-  const ending = moving.filter(running);
+  const ending = moving.filter(settling);
   if (ending.length === 0) return settle();
   void Promise.all(ending.map((a) => a.finished.catch(() => undefined))).then(
     settle

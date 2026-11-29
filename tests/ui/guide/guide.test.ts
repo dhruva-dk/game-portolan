@@ -1,10 +1,20 @@
 import { page } from '../base/installed.ts';
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { frame, pinsFor, run, tap } from '../base/drive.ts';
 import { traced } from '../../../src/ui/base/trace.ts';
 import { uiLayer } from '../../../src/ui/base/page.ts';
-import { createGuide } from '../../../src/ui/guide/guide.ts';
-import { named } from '../../../src/ui/guide/bubble-host.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
+import {
+  createGuide,
+  guiding,
+  looking,
+  replaying,
+  unguided,
+  type GuidingEvent,
+  type Sights,
+} from '../../../src/ui/guide/guide.ts';
+import { named, type Box } from '../../../src/ui/guide/bubble-host.ts';
 import type { Line } from '../../../src/ui/guide/guide-state.ts';
 
 const pin = pinsFor(import.meta.url);
@@ -132,4 +142,108 @@ test('a lingering guide closes its line by itself after the linger, while its an
   log.push(seen('rested'));
   box.remove();
   pin('linger', log);
+});
+
+const CHAIN = MOTION.guide.chain;
+
+const box = (left: number): Box => ({
+  left,
+  top: 100,
+  width: 80,
+  height: 40,
+  w: 960,
+  h: 640,
+  k: 1,
+});
+
+const sighted = (el: Element, at: number, still = true): Sights =>
+  new Map([['sail', { by: { el, side: 'up' as const }, box: box(at), still }]]);
+
+const looked = (
+  at: number,
+  sights: Sights | null,
+  seen: Box | null = null
+): GuidingEvent => ({ type: 'Looked', at, sights, box: seen });
+
+test('the guide view opens a line on a due look with the box it sighted, follows the anchor between looks, and folds it on a tap', () => {
+  const el = page.document.createElement('div') as unknown as Element;
+  const heard = guiding(unguided(), {
+    type: 'Heard',
+    screen: 'lobby',
+    lines: [line('one', 'sail')],
+    seen: [],
+    at: 0,
+    anchor: () => null,
+  });
+  assert.equal(heard.frames, true);
+  assert.equal(guiding(heard, looked(CHAIN - 16, null)), heard);
+  const open = guiding(heard, looked(CHAIN, sighted(el, 10)));
+  assert.deepEqual(
+    [open.said?.key, open.said?.box?.left, open.said?.lit, open.going],
+    ['one', 10, CHAIN, null]
+  );
+  const kept = guiding(open, looked(CHAIN + 16, null, box(10.2)));
+  assert.equal(kept.said?.box, open.said?.box);
+  assert.equal(kept.said?.t, CHAIN + 16);
+  const moved = guiding(kept, looked(CHAIN + 32, null, box(30)));
+  assert.equal(moved.said?.box?.left, 30);
+  const hidden = guiding(
+    moved,
+    looked(CHAIN + 48, null, { ...box(0), width: 0, height: 0 })
+  );
+  assert.equal(hidden.said?.box?.left, 30);
+  const tapped = guiding(hidden, { type: 'Tapped', at: CHAIN + 60 });
+  assert.deepEqual(
+    [tapped.said, tapped.going?.key, tapped.marked?.key],
+    [null, 'one', 'one']
+  );
+  assert.equal(guiding(tapped, { type: 'Tapped', at: CHAIN + 70 }), tapped);
+});
+
+test('a look that finds the line at another element folds the bubble where it last stood and opens a new one there', () => {
+  const first = page.document.createElement('div') as unknown as Element,
+    second = page.document.createElement('div') as unknown as Element;
+  const heard = guiding(unguided(), {
+    type: 'Heard',
+    screen: 'lobby',
+    lines: [line('one', 'sail')],
+    seen: [],
+    at: 0,
+    anchor: () => null,
+  });
+  const open = guiding(heard, looked(CHAIN, sighted(first, 10)));
+  const next = open.guide.next ?? 0;
+  const same = guiding(open, looked(next, sighted(first, 10), box(50)));
+  assert.equal(same.going, null);
+  assert.equal(same.said?.box?.left, 50);
+  const swapped = guiding(
+    same,
+    looked(same.guide.next ?? 0, sighted(second, 90), box(60))
+  );
+  assert.equal(swapped.going?.by.el, first);
+  assert.equal(swapped.going?.box?.left, 60);
+  assert.equal(swapped.said?.by.el, second);
+  assert.equal(swapped.said?.box?.left, 90);
+  const lost = guiding(
+    swapped,
+    looked(swapped.guide.next ?? 0, new Map([['sail', null]]))
+  );
+  assert.deepEqual(
+    [lost.said, lost.going?.by.el, lost.guide.up],
+    [null, second, null]
+  );
+});
+
+test('what the guide looks at is the line up, or every unseen line, and only when a look is due', () => {
+  const heard = guiding(unguided(), {
+    type: 'Heard',
+    screen: 'lobby',
+    lines: [line('one', 'sail'), line('two', 'team'), line('three', 'ship')],
+    seen: ['two'],
+    at: 0,
+    anchor: () => null,
+  });
+  assert.deepEqual(looking(heard.guide, CHAIN - 1), []);
+  assert.deepEqual(looking(heard.guide, CHAIN), ['sail', 'ship']);
+  assert.deepEqual(replaying(heard.guide), ['sail', 'team', 'ship']);
 });

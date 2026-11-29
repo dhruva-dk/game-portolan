@@ -3,9 +3,7 @@ import { MOTION } from '../base/tokens.ts';
 import { INK, svg } from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
 import { viewport } from '../base/page.ts';
-import { now } from '../base/clock.ts';
-import { whenStill } from '../base/still.ts';
-import { loop } from '../base/timers.ts';
+import { endless, whenStill } from '../base/still.ts';
 import { trace } from '../base/trace.ts';
 
 export type Beside = { el: Element; side: Side; aim?: number };
@@ -100,12 +98,41 @@ function placeBubble(
   return { left, top, html: svg(b.w, b.h, b.svg) };
 }
 
-type Saying = { key: string; says: string };
+export type Box = {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly w: number;
+  readonly h: number;
+  readonly k: number;
+};
+
+export function measured(el: Element): Box {
+  const r = el.getBoundingClientRect(),
+    { w, h, k } = viewport();
+  return {
+    left: r.left,
+    top: r.top,
+    width: r.width,
+    height: r.height,
+    w,
+    h,
+    k,
+  };
+}
+
+export const empty = (b: Box) => b.width === 0 && b.height === 0;
+
+const spot = (b: Box) =>
+  `${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)},${Math.round(b.height)},${b.w},${b.h}`;
+
+export const sameSpot = (a: Box, b: Box) => spot(a) === spot(b);
 
 const styled = (el: Element) =>
   el instanceof HTMLElement || el instanceof SVGElement ? el : null;
 
-function glow(el: Element, t: number) {
+export function glow(el: Element, t: number) {
   const s = styled(el);
   if (!s) return;
   const shine = (1 - Math.cos((2 * Math.PI * t) / MOTION.beckon.ms)) / 2,
@@ -119,80 +146,69 @@ function glow(el: Element, t: number) {
       : `drop-shadow(0 0 ${r.toFixed(2)}px ${INK.gold}${a}) drop-shadow(0 0 ${(r / 3).toFixed(2)}px ${INK.gold}${a})`;
 }
 
-function unlit(el: Element) {
-  el.classList.remove('beckon');
-  const s = styled(el);
-  if (s) s.style.filter = '';
+export const bubbleIn = (host: Element): HTMLElement | null =>
+  Array.from(host.children).find(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement &&
+      el.dataset.said !== undefined &&
+      !el.classList.contains('folding')
+  ) ?? null;
+
+export function placeOn(
+  el: HTMLElement,
+  says: string,
+  by: Beside,
+  box: Box,
+  again: boolean
+) {
+  const p = placeBubble(
+    says,
+    {
+      left: box.left,
+      top: box.top,
+      right: box.left + box.width,
+      bottom: box.top + box.height,
+    },
+    by.side,
+    box,
+    by.aim
+  );
+  el.style.left = `${p.left.toFixed(1)}px`;
+  el.style.top = `${p.top.toFixed(1)}px`;
+  el.innerHTML = p.html;
+  if (again) el.querySelector('.said')?.classList.add('settled');
 }
 
-export function createSaid(host: HTMLElement, tapped: (key: string) => void) {
-  let up: Saying | null = null,
-    said: HTMLDivElement | null = null,
-    beside: Beside | null = null,
-    where = '';
+export function openBubble(
+  host: HTMLElement,
+  key: string,
+  tapped: () => void
+): HTMLElement {
+  trace('guide', `says ${key}`);
+  const el = document.createElement('div');
+  el.className = 'press';
+  el.style.cssText = `position:absolute;transform-origin:0 0;scale:var(--k)`;
+  el.setAttribute('data-tap', 'bubble');
+  el.dataset.said = key;
+  onTap(el, () => {
+    if (!el.classList.contains('folding')) tapped();
+  });
+  host.appendChild(el);
+  return el;
+}
 
-  const place = () => {
-    if (!said || !up || !beside) return;
-    const r = beside.el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
-    const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${beside.side},${viewport().w},${viewport().h}`;
-    if (key === where) return;
-    const first = where === '';
-    where = key;
-    const p = placeBubble(up.says, r, beside.side, viewport(), beside.aim);
-    said.style.left = `${p.left.toFixed(1)}px`;
-    said.style.top = `${p.top.toFixed(1)}px`;
-    said.innerHTML = p.html;
-    if (!first) said.querySelector('.said')?.classList.add('settled');
-  };
+export function beckon(el: Element) {
+  el.classList.add('beckon');
+  endless(el, 'filter');
+}
 
-  const fold = () => {
-    const going = said;
-    if (up) trace('guide', `folds ${up.key}`);
-    if (beside) unlit(beside.el);
-    said = null;
-    up = null;
-    beside = null;
-    where = '';
-    if (!going) return;
-    going.classList.add('folding');
-    whenStill(going, () => going.remove(), { subtree: true });
-  };
-
-  const open = (next: Saying, by: Beside) => {
-    trace('guide', `says ${next.key}`);
-    up = next;
-    beside = by;
-    const el = document.createElement('div');
-    el.className = 'press';
-    el.style.cssText = `position:absolute;transform-origin:0 0;scale:var(--k)`;
-    el.setAttribute('data-tap', 'bubble');
-    el.dataset.said = next.key;
-    onTap(el, () => {
-      if (said === el) tapped(next.key);
-    });
-    host.appendChild(el);
-    said = el;
-    place();
-    by.el.classList.add('beckon');
-    const lit = now();
-    loop((t) => {
-      if (said !== el) return false;
-      place();
-      glow(by.el, t - lit);
-      return true;
-    });
-  };
-
-  return {
-    say(next: Saying | null, by: Beside | null) {
-      const same = next?.key === up?.key && by?.el === beside?.el;
-      if (same) return;
-      if (said) fold();
-      if (next !== null && by) open(next, by);
-    },
-    get showing() {
-      return up?.key ?? null;
-    },
-  };
+export function foldBubble(going: HTMLElement | null, key: string, by: Beside) {
+  trace('guide', `folds ${key}`);
+  by.el.classList.remove('beckon');
+  endless(by.el, null);
+  const s = styled(by.el);
+  if (s) s.style.filter = '';
+  if (!going) return;
+  going.classList.add('folding');
+  whenStill(going, () => going.remove(), { subtree: true });
 }

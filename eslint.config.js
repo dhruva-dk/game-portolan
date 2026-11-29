@@ -546,8 +546,6 @@ const CAPTURED_LEFT = [
   'src/ui/draw/rose.ts',
   'src/ui/globe/globe.ts',
   'src/ui/globe/storm-rings.ts',
-  'src/ui/guide/bubble-host.ts',
-  'src/ui/guide/guide.ts',
   'src/ui/lobby/candidate.ts',
   'src/ui/lobby/deal.ts',
   'src/ui/lobby/landing.ts',
