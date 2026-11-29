@@ -11,7 +11,9 @@ import {
   type Happening,
 } from '../../src/audio/cues.ts';
 import {
-  createListen,
+  listened,
+  listeningOf,
+  type Bed,
   type Call,
   type Hearing,
 } from '../../src/audio/listen.ts';
@@ -38,6 +40,18 @@ import { R, scale, type Vec3 } from '../../src/math/sphere.ts';
 import { inverse, lookAt, rotate } from '../../src/math/turn.ts';
 
 const at: Vec3 = [0, 0, 1];
+
+function createListen(ground: (p: Vec3) => number) {
+  let now = listeningOf();
+  return {
+    listen(h: Hearing, dt: number, out: Call[]): Bed {
+      const heard = listened(now, h, dt, ground);
+      now = heard.now;
+      out.push(...heard.calls);
+      return now.bed;
+    },
+  };
+}
 const each = (ship: number, gun: GunKind = 'cannon'): Happening[] =>
   DEEDS.map((kind): Happening => {
     const base = { seq: 1, time: 0, at, ship };

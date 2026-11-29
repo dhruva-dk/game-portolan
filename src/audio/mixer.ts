@@ -3,7 +3,7 @@ import { clamp } from '../math/scalar.ts';
 import { db } from './dsp.ts';
 import type { Bus } from './tuning.ts';
 import type { Heard } from './space.ts';
-import { claim, clear, pool } from './voices.ts';
+import { claim, clear, pool, type Pool } from './voices.ts';
 
 const FLOOR_HZ = 40;
 const FLOOR_Q = 0.6;
@@ -33,7 +33,18 @@ interface Slot {
   src: AudioBufferSourceNode | null;
 }
 
-export function createMixer(ctx: BaseAudioContext) {
+export interface Mixer {
+  readonly ctx: BaseAudioContext;
+  readonly bed: GainNode;
+  readonly level: GainNode;
+  readonly buses: Record<Bus, GainNode>;
+  readonly ducks: readonly (readonly [GainNode, number])[];
+  readonly slots: Slot[];
+  readonly voices: Pool;
+  was: number;
+}
+
+export function createMixer(ctx: BaseAudioContext): Mixer {
   const level = new GainNode(ctx, { gain: 1 });
   const floor = new BiquadFilterNode(ctx, {
     type: 'highpass',
@@ -91,64 +102,70 @@ export function createMixer(ctx: BaseAudioContext) {
     air.connect(pan).connect(gain);
     return { air, pan, gain, bus: null, src: null };
   });
-  const voices = pool();
-  let was = 1;
-
   return {
+    ctx,
     bed: buses.bed,
-    level(v: number, at: number) {
-      const g = clamp(v) ** 2 * db(MIXER.gain);
-      if (g === was) return;
-      was = g;
-      level.gain.setTargetAtTime(g, at, LEVEL_GLIDE);
-    },
-    play(
-      buffer: AudioBuffer,
-      b: Bus,
-      heard: Heard,
-      gain: number,
-      rate: number,
-      priority: number,
-      at: number
-    ): boolean {
-      const when = at + heard.delay,
-        slot = claim(voices, at, priority, when, when + buffer.duration / rate);
-      if (slot < 0) return false;
-      const s = slots[slot];
-      if (s.src) {
-        s.src.stop(at);
-        s.src.disconnect();
-      }
-      if (s.bus !== b) {
-        if (s.bus) s.gain.disconnect();
-        s.gain.connect(buses[b]);
-        s.bus = b;
-      }
-      const src = new AudioBufferSourceNode(ctx, {
-        buffer,
-        playbackRate: rate,
-      });
-      src.connect(s.air);
-      s.air.frequency.setValueAtTime(heard.cutoff, when);
-      s.pan.pan.setValueAtTime(heard.pan, when);
-      s.gain.gain.setValueAtTime(heard.gain * gain, when);
-      src.start(when);
-      s.src = src;
-      return true;
-    },
-    duck(at: number) {
-      for (const [g, depth] of ducks) {
-        g.gain.cancelScheduledValues(at);
-        g.gain.setTargetAtTime(depth, at, DUCK_IN);
-        g.gain.setTargetAtTime(1, at + DUCK_HOLD, DUCK_OUT);
-      }
-    },
-    hush(at: number) {
-      for (const s of slots) {
-        s.src?.stop(at);
-        s.src = null;
-      }
-      clear(voices);
-    },
+    level,
+    buses,
+    ducks,
+    slots,
+    voices: pool(),
+    was: 1,
   };
+}
+
+export function mixerLevel(m: Mixer, v: number, at: number): void {
+  const g = clamp(v) ** 2 * db(MIXER.gain);
+  if (g === m.was) return;
+  m.was = g;
+  m.level.gain.setTargetAtTime(g, at, LEVEL_GLIDE);
+}
+
+export function mixerPlay(
+  m: Mixer,
+  buffer: AudioBuffer,
+  b: Bus,
+  heard: Heard,
+  gain: number,
+  rate: number,
+  priority: number,
+  at: number
+): boolean {
+  const when = at + heard.delay,
+    slot = claim(m.voices, at, priority, when, when + buffer.duration / rate);
+  if (slot < 0) return false;
+  const s = m.slots[slot];
+  if (s.src) {
+    s.src.stop(at);
+    s.src.disconnect();
+  }
+  if (s.bus !== b) {
+    if (s.bus) s.gain.disconnect();
+    s.gain.connect(m.buses[b]);
+    s.bus = b;
+  }
+  const src = new AudioBufferSourceNode(m.ctx, { buffer, playbackRate: rate });
+  src.connect(s.air);
+  s.air.frequency.setValueAtTime(heard.cutoff, when);
+  s.pan.pan.setValueAtTime(heard.pan, when);
+  s.gain.gain.setValueAtTime(heard.gain * gain, when);
+  src.start(when);
+  s.src = src;
+  return true;
+}
+
+export function mixerDuck(m: Mixer, at: number): void {
+  for (const [g, depth] of m.ducks) {
+    g.gain.cancelScheduledValues(at);
+    g.gain.setTargetAtTime(depth, at, DUCK_IN);
+    g.gain.setTargetAtTime(1, at + DUCK_HOLD, DUCK_OUT);
+  }
+}
+
+export function mixerHush(m: Mixer, at: number): void {
+  for (const s of m.slots) {
+    s.src?.stop(at);
+    s.src = null;
+  }
+  clear(m.voices);
 }

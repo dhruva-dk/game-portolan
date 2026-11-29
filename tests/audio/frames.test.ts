@@ -1,12 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine } from '../../src/audio/audio.ts';
-import { DEEDS, type Happening } from '../../src/audio/cues.ts';
 import {
-  createListen,
-  type Call,
-  type Hearing,
-} from '../../src/audio/listen.ts';
+  createEngine,
+  engineAsked,
+  enginePlay,
+  engineTap,
+  engineTook,
+  engineUpdate,
+} from '../../src/audio/audio.ts';
+import {
+  createMixer,
+  mixerHush,
+  mixerLevel,
+  mixerPlay,
+} from '../../src/audio/mixer.ts';
+import { close, heard } from '../../src/audio/space.ts';
+import { DEEDS, type Happening } from '../../src/audio/cues.ts';
+import { listened, listeningOf, type Hearing } from '../../src/audio/listen.ts';
 import type { Moment } from '../../src/play/deed.ts';
 import type { Kit, Screen, Status } from '../../src/play/status.ts';
 import type {
@@ -15,6 +25,7 @@ import type {
   Snapshot,
 } from '../../src/render/snapshot.ts';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
+import { MIXER } from '../../src/audio/tuning.ts';
 import { R, normalize, scale, type Vec3 } from '../../src/math/sphere.ts';
 
 const log: string[] = [];
@@ -269,12 +280,12 @@ function hearingAt(f: number): Hearing {
 const ground = (p: Vec3): number => (p[0] > 0.3 ? 1 : -1);
 
 test('listen frame by frame: the screens, the map, the generations, the closing, the slot in hand, the whistles, the heave, the roll and the coast it scans', () => {
-  const l = createListen(ground);
   const lines: string[] = [];
+  let now = listeningOf();
   for (let f = 0; f < 200; f++) {
-    const out: Call[] = [];
-    const bed = l.listen(hearingAt(f), f % 17 === 5 ? 0 : DT, out);
-    lines.push(JSON.stringify(out), JSON.stringify(bed));
+    const heard = listened(now, hearingAt(f), f % 17 === 5 ? 0 : DT, ground);
+    now = heard.now;
+    lines.push(JSON.stringify(heard.calls), JSON.stringify(now.bed));
   }
   assert.equal(hash(lines), '233118a1');
 });
@@ -283,17 +294,41 @@ test('the engine frame by frame: the takes it asks for, the deeds and calls it p
   log.length = 0;
   const ctx = fakeContext();
   const engine = createEngine(ctx as unknown as BaseAudioContext, ground);
-  const takes = engine.asked();
+  const takes = engineAsked(engine);
   log.push(`asked ${takes.map((t) => `${t.name}:${t.seed}`).join(' ')}`);
   for (const [i, t] of takes.entries())
-    engine.took(t.name, new Float32Array(40 + (i % 9) * 17).fill(i % 5));
+    engineTook(engine, t.name, new Float32Array(40 + (i % 9) * 17).fill(i % 5));
   for (let f = 0; f < 200; f++) {
     const at = f * DT,
       h = hearingAt(f);
-    engine.update(h, 0.4 + 0.3 * Math.sin(f / 9), at, DT, f % 29 !== 13);
-    if (f % 19 === 0) engine.tap(h.screen, h.scene.eye, at);
-    if (f % 31 === 0) engine.cue({ cue: 'ready', at: null, gain: 1 }, null, at);
-    if (f % 41 === 0) engine.level(f / 200, at);
+    engineUpdate(engine, h, 0.4 + 0.3 * Math.sin(f / 9), at, DT, f % 29 !== 13);
+    if (f % 19 === 0) engineTap(engine, h.screen, h.scene.eye, at);
+    if (f % 31 === 0)
+      enginePlay(engine, { cue: 'ready', at: null, gain: 1 }, null, at);
+    if (f % 41 === 0) mixerLevel(engine.mixer, f / 200, at);
   }
   assert.equal(hash(log), '893cddec');
+});
+
+test('a hush stops every voice at once and frees them all, so the next sound takes the first', () => {
+  log.length = 0;
+  const ctx = fakeContext();
+  const m = createMixer(ctx as unknown as BaseAudioContext);
+  const buffer = ctx.createBuffer(1, 800, ctx.sampleRate);
+  const h = close(heard());
+  const sound = () =>
+    mixerPlay(m, buffer as unknown as AudioBuffer, 'ui', h, 1, 1, 0, 0);
+  for (let i = 0; i < MIXER.voices; i++) assert.ok(sound());
+  assert.ok(m.slots.every((s) => s.src !== null));
+  log.length = 0;
+  mixerHush(m, 0.05);
+  assert.equal(log.length, MIXER.voices);
+  assert.equal(new Set(log).size, MIXER.voices);
+  assert.ok(log.every((line) => line.endsWith(' stop 0.05')));
+  assert.ok(m.slots.every((s) => s.src === null));
+  assert.ok(sound());
+  assert.deepEqual(
+    m.slots.map((s) => s.src !== null),
+    m.slots.map((_, i) => i === 0)
+  );
 });

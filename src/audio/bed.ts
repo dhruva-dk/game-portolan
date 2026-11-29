@@ -56,7 +56,7 @@ const OPEN_HZ = 18000;
 const MUFFLED_HZ = 450;
 const SAME_WITHIN = 0.01;
 
-interface Levels {
+export interface Levels {
   swell: number;
   swellHz: number;
   wash: number;
@@ -160,11 +160,26 @@ interface Layer {
   moving: BiquadFilterNode | null;
 }
 
+export interface BedGraph {
+  readonly open: BiquadFilterNode;
+  readonly presence: GainNode;
+  readonly swell: Layer;
+  readonly wash: Layer;
+  readonly hiss: Layer;
+  readonly wind: Layer;
+  readonly rig: Layer;
+  readonly surf: Layer;
+  readonly gale: Layer;
+  readonly rain: Layer;
+  readonly strain: Layer;
+  readonly asked: Map<AudioParam, number>;
+}
+
 export function createBed(
   ctx: BaseAudioContext,
   noise: AudioBuffer,
   out: AudioNode
-) {
+): BedGraph {
   const open = new BiquadFilterNode(ctx, BED_OUT.open);
   const tilt = new BiquadFilterNode(ctx, BED_OUT.tilt);
   const presence = new GainNode(ctx, { gain: 0 });
@@ -196,42 +211,62 @@ export function createBed(
   const rain = layer(BED.rain);
   const strain = layer(BED.strain);
 
-  const asked = new Map<AudioParam, number>();
-  const glide = (p: AudioParam, v: number, at: number, tau: number) => {
-    const was = asked.get(p);
-    if (
-      was !== undefined &&
-      Math.abs(v - was) <= SAME_WITHIN * Math.abs(was) &&
-      (v === 0) === (was === 0)
-    )
-      return;
-    asked.set(p, v);
-    p.setTargetAtTime(v, at, tau);
-  };
-  const set = (
-    l: Layer,
-    g: number,
-    hz: number | null,
-    at: number,
-    tau: number
-  ) => {
-    glide(l.gain.gain, g, at, tau);
-    if (l.moving && hz !== null) glide(l.moving.frequency, hz, at, tau);
-  };
-
   return {
-    steer(v: Levels, at: number) {
-      set(swell, v.swell, v.swellHz, at, BED.swell.glide);
-      set(wash, v.wash, v.washHz, at, BED.wash.glide);
-      set(hiss, v.hiss, null, at, BED.hiss.glide);
-      set(wind, v.wind, v.windHz, at, BED.wind.glide);
-      set(rig, v.rig, v.rigHz, at, BED.rig.glide);
-      set(surf, v.surf, v.surfHz, at, BED.surf.glide);
-      set(gale, v.gale, v.galeHz, at, BED.gale.glide);
-      set(rain, v.rain, null, at, BED.rain.glide);
-      set(strain, v.strain, null, at, BED.strain.glide);
-      glide(presence.gain, v.presence, at, BED_OUT.presenceGlide);
-      glide(open.frequency, v.open, at, BED_OUT.openGlide);
-    },
+    open,
+    presence,
+    swell,
+    wash,
+    hiss,
+    wind,
+    rig,
+    surf,
+    gale,
+    rain,
+    strain,
+    asked: new Map<AudioParam, number>(),
   };
+}
+
+function glide(
+  b: BedGraph,
+  p: AudioParam,
+  v: number,
+  at: number,
+  tau: number
+): void {
+  const was = b.asked.get(p);
+  if (
+    was !== undefined &&
+    Math.abs(v - was) <= SAME_WITHIN * Math.abs(was) &&
+    (v === 0) === (was === 0)
+  )
+    return;
+  b.asked.set(p, v);
+  p.setTargetAtTime(v, at, tau);
+}
+
+function set(
+  b: BedGraph,
+  l: Layer,
+  g: number,
+  hz: number | null,
+  at: number,
+  tau: number
+): void {
+  glide(b, l.gain.gain, g, at, tau);
+  if (l.moving && hz !== null) glide(b, l.moving.frequency, hz, at, tau);
+}
+
+export function bedSteer(b: BedGraph, v: Levels, at: number): void {
+  set(b, b.swell, v.swell, v.swellHz, at, BED.swell.glide);
+  set(b, b.wash, v.wash, v.washHz, at, BED.wash.glide);
+  set(b, b.hiss, v.hiss, null, at, BED.hiss.glide);
+  set(b, b.wind, v.wind, v.windHz, at, BED.wind.glide);
+  set(b, b.rig, v.rig, v.rigHz, at, BED.rig.glide);
+  set(b, b.surf, v.surf, v.surfHz, at, BED.surf.glide);
+  set(b, b.gale, v.gale, v.galeHz, at, BED.gale.glide);
+  set(b, b.rain, v.rain, null, at, BED.rain.glide);
+  set(b, b.strain, v.strain, null, at, BED.strain.glide);
+  glide(b, b.presence.gain, v.presence, at, BED_OUT.presenceGlide);
+  glide(b, b.open.frequency, v.open, at, BED_OUT.openGlide);
 }
