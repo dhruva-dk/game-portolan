@@ -33,7 +33,7 @@ import type {
 } from '../tsl.ts';
 import { gnomonic } from '../view/cube.ts';
 import { N } from '../../planet/cells.ts';
-import { HOLD, SIDE, WORDS, createClaimed } from './claimed.ts';
+import { HOLD, SIDE, WORDS, claimedOf, follow, work } from './claimed.ts';
 import {
   TINT,
   OWN_TINT,
@@ -97,7 +97,7 @@ interface Field {
 }
 
 export function createClaims(ships: number) {
-  const claimed = createClaimed();
+  const claimed = claimedOf();
   const cellsAttr = new StorageBufferAttribute(claimed.gpuCells, 1),
     revealAttr = new StorageBufferAttribute(claimed.gpuReveal, 1);
   const cellBuf = storage(cellsAttr, 'uint', WORDS).toReadOnly(),
@@ -400,8 +400,8 @@ export function createClaims(ships: number) {
     },
 
     update(sea: Sea | undefined, now: number, own: number | null) {
-      claimed.follow(sea);
-      const ranges = claimed.work(now);
+      follow(claimed, sea);
+      const ranges = work(claimed, now);
       for (let f = 0; f < ranges.length; f++) {
         const a = ranges[f][0],
           b = ranges[f][1];

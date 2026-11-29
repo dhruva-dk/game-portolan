@@ -8,7 +8,15 @@ import {
   rowOf,
   wrapped,
 } from '../../src/planet/cells.ts';
-import { SIDE, createClaimed } from '../../src/render/water/claimed.ts';
+import {
+  SIDE,
+  claimedOf,
+  follow,
+  idle,
+  ownerOf,
+  shareAt,
+  work,
+} from '../../src/render/water/claimed.ts';
 import type { Sea } from '../../src/render/snapshot.ts';
 import { random } from '../../src/math/random.ts';
 import { halfLoop, match } from './seas.ts';
@@ -19,10 +27,10 @@ const slotOf = (c: number) =>
 
 test('a loaded sea copies each edge cell into the apron of the face beside it', () => {
   const owner = Uint8Array.from({ length: CELLS }, (_, c) => (c * 7) % 5);
-  const claimed = createClaimed();
-  claimed.follow({ generation: 1, owner, seq: 0, changes: [], colors: [] });
-  for (let i = 0; i < 10_000 && !claimed.idle(); i++) claimed.work(i);
-  assert.ok(claimed.idle());
+  const claimed = claimedOf();
+  follow(claimed, { generation: 1, owner, seq: 0, changes: [], colors: [] });
+  for (let i = 0; i < 10_000 && !idle(claimed); i++) work(claimed, i);
+  assert.ok(idle(claimed));
   let checked = 0;
   for (let f = 0; f < 6; f++)
     for (let k = -1; k <= N; k++)
@@ -46,13 +54,13 @@ test("the water's copy, frame by frame to the bit: what each frame sends, its sl
   const word = (n: number) => (h = Math.imul(h ^ (n >>> 0), 0x01000193) >>> 0);
   const f32 = new Float32Array(1),
     u32 = new Uint32Array(f32.buffer);
-  const claimed = createClaimed(),
+  const claimed = claimedOf(),
     draw = random(29);
   const frame = (sea: Sea | undefined, time: number) => {
-    word(claimed.follow(sea) ? 1 : 0);
-    const ranges = claimed.work(time);
-    word(claimed.used());
-    word(claimed.idle() ? 1 : 0);
+    word(follow(claimed, sea) ? 1 : 0);
+    const ranges = work(claimed, time);
+    word(claimed.used);
+    word(idle(claimed) ? 1 : 0);
     for (const [start, end] of ranges) {
       word(start);
       word(end);
@@ -73,18 +81,18 @@ test("the water's copy, frame by frame to the bit: what each frame sends, its sl
     wait = draw() < 0.01 ? 40 : draw() < 0.5 ? 1 : 0;
     frame(sea, time);
   });
-  for (let f = 0; f < 200 && !claimed.idle(); f++) frame(last, clock + f / 60);
+  for (let f = 0; f < 200 && !idle(claimed); f++) frame(last, clock + f / 60);
   const { before, after, time } = halfLoop();
   frame({ ...before, generation: 2 }, time);
   frame({ ...after, generation: 2 }, time);
-  for (let f = 1; f < 200 && !claimed.idle(); f++)
+  for (let f = 1; f < 200 && !idle(claimed); f++)
     frame({ ...after, generation: 2 }, time + f / 60);
   frame(undefined, time + 4);
-  for (let f = 0; f < 200 && !claimed.idle(); f++)
+  for (let f = 0; f < 200 && !idle(claimed); f++)
     frame(undefined, time + 4 + f / 60);
   for (let c = 0; c < CELLS; c++) {
-    word(claimed.ownerOf(c));
-    word(claimed.shareAt(c));
+    word(ownerOf(claimed, c));
+    word(shareAt(claimed, c));
   }
   assert.equal(h.toString(16).padStart(8, '0'), '43aad0a5');
 });

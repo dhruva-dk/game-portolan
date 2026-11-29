@@ -9,8 +9,16 @@ import {
   changesOf,
 } from '../../src/sim/territory.ts';
 import type { Sea } from '../../src/render/snapshot.ts';
-import { SLICES, createClaimed } from '../../src/render/water/claimed.ts';
-import { createCursor } from '../../src/render/water/cursor.ts';
+import {
+  SLICES,
+  claimedOf,
+  follow,
+  idle,
+  ownerOf,
+  shareAt,
+  work,
+} from '../../src/render/water/claimed.ts';
+import { cursorOf, readSea } from '../../src/render/water/cursor.ts';
 import {
   CELLS,
   N,
@@ -70,15 +78,15 @@ function sail(t: Territory, path: readonly Vec3[], time: number): number {
 
 test("a new match's changes are read from its first: its loops closed are not taken for ones already read", () => {
   const home: Vec3 = [0, 1, 0],
-    cursor = createCursor();
+    cursor = cursorOf();
   const first = territoryOf(1);
   let time = 0;
   beginTerritory(first, [home], time);
-  cursor.read(seaOf(first, 1));
+  readSea(cursor, seaOf(first, 1));
   for (let k = 0; k < 12; k++) {
     time = sail(first, bite(k), time);
     const sea = seaOf(first, 1),
-      { fresh, from } = cursor.read(sea);
+      { fresh, from } = readSea(cursor, sea);
     assert.equal(fresh, false);
     assert.ok(
       sea.changes.slice(from).some((c) => c.kind === 'claim'),
@@ -88,10 +96,10 @@ test("a new match's changes are read from its first: its loops closed are not ta
   assert.ok(changesOf(first).at(-1)!.seq > 10);
   const second = territoryOf(1);
   beginTerritory(second, [home], 0);
-  assert.equal(cursor.read(seaOf(second, 2)).fresh, true);
+  assert.equal(readSea(cursor, seaOf(second, 2)).fresh, true);
   sail(second, bite(0), 0);
   const sea = seaOf(second, 2),
-    { fresh, from } = cursor.read(sea);
+    { fresh, from } = readSea(cursor, sea);
   assert.equal(fresh, false);
   assert.deepEqual(
     sea.changes
@@ -101,15 +109,15 @@ test("a new match's changes are read from its first: its loops closed are not ta
     ['claim'],
     'its strips painted, and one loop closed'
   );
-  assert.equal(cursor.read(sea).from, sea.changes.length);
-  assert.equal(cursor.read(undefined).fresh, true);
-  assert.equal(cursor.read(undefined).fresh, false);
+  assert.equal(readSea(cursor, sea).from, sea.changes.length);
+  assert.equal(readSea(cursor, undefined).fresh, true);
+  assert.equal(readSea(cursor, undefined).fresh, false);
 });
 
 test("a match's whole fleet painting is drawn in the frame it is read, every frame past the match's start, within its budget", () => {
   const ships = 80,
     t = territoryOf(ships),
-    claimed = createClaimed();
+    claimed = claimedOf();
   const homes = Array.from({ length: ships }, (_, i): Vec3 => {
     const y = 1 - (2 * (i + 0.5)) / ships,
       r = Math.sqrt(1 - y * y),
@@ -138,10 +146,10 @@ test("a match's whole fleet painting is drawn in the frame it is read, every fra
     });
     moves.forEach((m) => (at[m.id] = m.to));
     stepTerritory(t, moves, s / 30, WHOLE);
-    claimed.follow(seaOf(t, 1));
-    claimed.work(s / 30);
-    most = Math.max(most, claimed.used());
-    if (s > 45 && !claimed.idle()) behind++;
+    follow(claimed, seaOf(t, 1));
+    work(claimed, s / 30);
+    most = Math.max(most, claimed.used);
+    if (s > 45 && !idle(claimed)) behind++;
   }
   assert.ok(
     changesOf(t).filter((c) => c.kind === 'paint').length > 1000,
@@ -149,22 +157,22 @@ test("a match's whole fleet painting is drawn in the frame it is read, every fra
   );
   assert.equal(behind, 0, 'frames that ended with strips left to draw');
   assert.ok(most <= SLICES, `${most} slices in a frame`);
-  const fresh = createClaimed();
-  fresh.follow(seaOf(t, 2));
-  for (let f = 0; f < 600 && !fresh.idle(); f++) fresh.work(10 + f);
+  const fresh = claimedOf();
+  follow(fresh, seaOf(t, 2));
+  for (let f = 0; f < 600 && !idle(fresh); f++) work(fresh, 10 + f);
   const edge = (c: number) =>
     Math.min(columnOf(c), rowOf(c), N - 1 - columnOf(c), N - 1 - rowOf(c)) < 4;
   let off = 0;
   for (let c = 0; c < CELLS; c++) {
-    if (claimed.ownerOf(c) !== t.owner[c])
+    if (ownerOf(claimed, c) !== t.owner[c])
       assert.fail(
-        `cell ${c} is ${claimed.ownerOf(c)}, the sea's ${t.owner[c]}`
+        `cell ${c} is ${ownerOf(claimed, c)}, the sea's ${t.owner[c]}`
       );
     if (edge(c)) continue;
-    const d = Math.abs(claimed.shareAt(c) - fresh.shareAt(c));
+    const d = Math.abs(shareAt(claimed, c) - shareAt(fresh, c));
     if (d > 1)
       assert.fail(
-        `cell ${c}'s share ${claimed.shareAt(c)}, counted afresh ${fresh.shareAt(c)}`
+        `cell ${c}'s share ${shareAt(claimed, c)}, counted afresh ${shareAt(fresh, c)}`
       );
     off += d;
   }
@@ -172,7 +180,7 @@ test("a match's whole fleet painting is drawn in the frame it is read, every fra
 });
 
 test("the water's copy of the cells keeps up with the sea: loops, drains, the storm, frames missed and a new match", () => {
-  const claimed = createClaimed(),
+  const claimed = claimedOf(),
     draw = random(17);
   let wait = 0,
     frames = 0,
@@ -183,17 +191,17 @@ test("the water's copy of the cells keeps up with the sea: loops, drains, the st
   const kinds = new Set<string>();
   const same = (owner: ReadCells, label: string) => {
     for (let c = 0; c < CELLS; c++) {
-      if (claimed.ownerOf(c) !== owner[c])
+      if (ownerOf(claimed, c) !== owner[c])
         assert.fail(
-          `${label}: cell ${c} is ${claimed.ownerOf(c)}, the sea's ${owner[c]}`
+          `${label}: cell ${c} is ${ownerOf(claimed, c)}, the sea's ${owner[c]}`
         );
     }
     checked++;
   };
   const frame = (sea: Sea | undefined, time = clock) => {
-    if (claimed.follow(sea)) whole++;
-    claimed.work((clock = time));
-    most = Math.max(most, claimed.used());
+    if (follow(claimed, sea)) whole++;
+    work(claimed, (clock = time));
+    most = Math.max(most, claimed.used);
     frames++;
   };
   for (const generation of [1, 2]) {
@@ -204,15 +212,15 @@ test("the water's copy of the cells keeps up with the sea: loops, drains, the st
       if (wait-- > 0) return;
       wait = draw() < 0.004 ? 300 : draw() < 0.5 ? 1 : 0;
       frame(sea, time);
-      if (claimed.idle() && (frames % 8 === 0 || wait === 300))
+      if (idle(claimed) && (frames % 8 === 0 || wait === 300))
         same(sea.owner, `match ${generation}, ${time.toFixed(1)} s`);
     });
     frame(last);
-    for (let f = 0; f < 600 && !claimed.idle(); f++)
-      claimed.work(clock + f / 60);
+    for (let f = 0; f < 600 && !idle(claimed); f++)
+      work(claimed, clock + f / 60);
     same(last!.owner, `match ${generation}'s end`);
     frame(undefined);
-    for (let f = 0; f < 600 && !claimed.idle(); f++) frame(undefined);
+    for (let f = 0; f < 600 && !idle(claimed); f++) frame(undefined);
     same(new Uint8Array(CELLS), 'the lobby');
   }
   assert.deepEqual([...kinds].sort(), ['claim', 'drain', 'home', 'paint']);
@@ -224,19 +232,19 @@ test("the water's copy of the cells keeps up with the sea: loops, drains, the st
 test('a loop round half the planet is drawn over some frames, none over its budget', () => {
   const { territory: t, before, after, time } = halfLoop();
   assert.ok(shareOf(t, 0) > 0.45, `it holds ${shareOf(t, 0)}`);
-  const claimed = createClaimed();
-  claimed.follow(before);
-  claimed.follow(after);
+  const claimed = claimedOf();
+  follow(claimed, before);
+  follow(claimed, after);
   let frames = 0;
-  for (; frames < 600 && !claimed.idle(); frames++) {
-    claimed.work(time + frames / 60);
-    assert.ok(claimed.used() <= SLICES, `${claimed.used()} slices in a frame`);
+  for (; frames < 600 && !idle(claimed); frames++) {
+    work(claimed, time + frames / 60);
+    assert.ok(claimed.used <= SLICES, `${claimed.used} slices in a frame`);
   }
   for (let c = 0; c < CELLS; c++) {
-    if (claimed.ownerOf(c) !== t.owner[c])
+    if (ownerOf(claimed, c) !== t.owner[c])
       assert.fail(
-        `cell ${c} is ${claimed.ownerOf(c)}, the sea's ${t.owner[c]}`
+        `cell ${c} is ${ownerOf(claimed, c)}, the sea's ${t.owner[c]}`
       );
   }
-  assert.ok(claimed.idle() && frames > 3 && frames < 60, `${frames} frames`);
+  assert.ok(idle(claimed) && frames > 3 && frames < 60, `${frames} frames`);
 });
