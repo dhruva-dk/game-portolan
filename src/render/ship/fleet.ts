@@ -33,15 +33,13 @@ import {
   trim,
   type FeelingOut,
 } from './motion.ts';
+import { MIDDLE, RADIUS, FULL } from './tuning.ts';
 
 const PATTERNS: Record<Look['pattern'], number> = {
   plain: 0,
   band: 1,
   stripes: 2,
 };
-const MIDDLE = 9,
-  RADIUS = 18;
-const FULL = 8;
 const PARTS = ['body', 'cloth', 'ropes'] as const;
 
 const levels = DETAILS.length;

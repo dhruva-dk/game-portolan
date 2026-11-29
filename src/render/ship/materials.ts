@@ -51,21 +51,23 @@ import { ATLAS, ATLAS_ROWS, emblemAtlas } from './emblems.ts';
 import { YARDS, type Yard } from './sails.ts';
 import { createWood, shaded } from './wood.ts';
 import { line, type FloatNode, type Vec3Node } from '../tsl.ts';
+import {
+  CLOTHS,
+  UNSEEN,
+  BLEED,
+  ABACK,
+  FLAP,
+  WAVES,
+  RIPPLES,
+  ROPE_PIXELS,
+} from './tuning.ts';
 
 export const THROUGH = 0.55;
 const { device: DEVICE } = SAIL_MARKS,
   PAINTED = 0.35;
-const CLOTHS = 26;
 const { stripes: STRIPES, fringe: FRINGE, band: BAND } = SAIL_MARKS;
-const UNSEEN = 0.06;
-const BLEED = 1.5;
 const widthOf = (yard: Yard) =>
   (yard.len - 0.7 + yard.sail.foot) / 2 / yard.sail.drop;
-const ABACK = 0.3;
-const FLAP = 2.2,
-  WAVES = 1.6;
-const RIPPLES = [2.6, 1.7] as const;
-const ROPE_PIXELS = 0.75;
 
 interface ShipMaterials {
   body: MeshBasicNodeMaterial;

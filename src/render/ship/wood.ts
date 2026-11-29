@@ -1,14 +1,5 @@
 import { float, mix, positionWorld, select, vec3 } from 'three/tsl';
-import {
-  CREAM,
-  DECK,
-  DYE_SHADE,
-  GILDING,
-  TAR,
-  TIMBER,
-  type Rgb,
-  type Tones,
-} from '../palette.ts';
+import { CREAM, DYE_SHADE, type Rgb, type Tones } from '../palette.ts';
 import type { Light } from '../sky/light.ts';
 import {
   cut,
@@ -18,20 +9,8 @@ import {
   type Vec3Node,
 } from '../tsl.ts';
 import { KIND } from './kit.ts';
+import { STRAKES, SEAM, WET_TO, WET, TONES } from './tuning.ts';
 
-const STRAKES = 4,
-  SEAM = 0.4;
-const WET_TO = 0.3,
-  WET = 0.72;
-const TONES: Record<keyof typeof KIND, Tones | null> = {
-  planks: TIMBER,
-  paint: null,
-  dark: TAR,
-  deck: DECK,
-  spar: TIMBER,
-  gilt: GILDING,
-  iron: TAR,
-};
 const ORDER = (
   [
     'planks',

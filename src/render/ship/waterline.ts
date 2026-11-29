@@ -1,7 +1,5 @@
 import { SCALE, halfAt, zOf } from './lines.ts';
-
-const POINTS = 33;
-const FINE = 2000;
+import { POINTS, FINE } from './tuning.ts';
 
 const fine = Array.from({ length: FINE + 1 }, (_, i) => {
   const s = i / FINE;

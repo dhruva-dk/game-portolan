@@ -1,6 +1,6 @@
 import { AIR_FOV } from '../snapshot.ts';
+import { SCREEN } from './tuning.ts';
 
-const SCREEN = 820;
 export const PIXEL = (2 * Math.tan((AIR_FOV * Math.PI) / 360)) / SCREEN;
 
 export interface Detail {

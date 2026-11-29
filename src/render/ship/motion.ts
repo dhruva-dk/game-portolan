@@ -18,12 +18,18 @@ import {
 } from '../../math/sphere.ts';
 import { clamp, smoothstep } from '../../math/scalar.ts';
 import { port } from './mount.ts';
+import {
+  EASE,
+  MOST_ACCEL,
+  MOST_SPINNING,
+  JUMP,
+  HAUL,
+  QUARTER,
+  STIR,
+  FILLS,
+} from './tuning.ts';
 
 const G = 9.81;
-const EASE = 0.2;
-const MOST_ACCEL = 20,
-  MOST_SPINNING = 4;
-const JUMP = 20;
 
 export interface Motion {
   pose: PoseOut;
@@ -132,11 +138,7 @@ export function feeling(m: Motion, out?: FeelingOut): Feeling {
 }
 
 export const BRACED = 0.6;
-const HAUL = 0.3;
 export const WAY = 1.5;
-const QUARTER = 0.8;
-const STIR = 0.4;
-const FILLS = 1.3;
 
 const underWay = (speed: number): number => smoothstep(0, WAY, speed);
 

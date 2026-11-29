@@ -37,15 +37,10 @@ import {
 import { gunSurface } from './gun.ts';
 import { MUZZLE, gunShape } from './gun-shape.ts';
 import { GUN_DRAWN, GUN_MOUNT, toWorld } from './mount.ts';
+import { NEAR, FLOATS, EMIT, RIM, TINT } from './tuning.ts';
 
 export const muzzle = (from: Vec3, dir: Vec3, kind: GunKind): Vec3 =>
   add(from, dir, MUZZLE[kind] * GUN_DRAWN.scale);
-
-const NEAR = 360;
-const FLOATS = 12;
-const EMIT = 1.3,
-  RIM = 0.5;
-const TINT = 0.7;
 
 export function createArms(light: Light, capacity: number) {
   const at = attribute('gunAt', 'vec4'),

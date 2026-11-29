@@ -42,9 +42,8 @@ import {
   squarePoint,
   type Yard,
 } from './sails.ts';
+import { TOP_R, SHROUDS } from './tuning.ts';
 
-const TOP_R: Record<MastName, number> = { main: 2.0, fore: 1.75, mizzen: 1.15 };
-const SHROUDS: Record<MastName, number> = { main: 6, fore: 5, mizzen: 4 };
 export function buildRig(body: Acc, ropes: Acc, D: Detail): void {
   body.with({ kind: KIND.spar }, () => {
     for (const m of MAST_NAMES) mast(body, D, m);

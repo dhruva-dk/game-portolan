@@ -32,10 +32,7 @@ import {
   zAt,
   zOf,
 } from './lines.ts';
-
-const PLANK_TILE = 3.4;
-const DECK_AO = 0.75,
-  INBOARD_AO = 0.8;
+import { PLANK_TILE, DECK_AO, INBOARD_AO } from './tuning.ts';
 
 export function buildHull(body: Acc, D: Detail): void {
   skin(body, D);

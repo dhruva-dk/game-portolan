@@ -1,8 +1,8 @@
+import { KEEP } from './tuning.ts';
 export const BERTHS = 4;
 export const CLOTH_REACH = 130;
 export const SETTLE = 1,
   FADE = 1.5;
-const KEEP = 1.3;
 
 export interface Berth {
   ship: number;

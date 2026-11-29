@@ -1,13 +1,12 @@
 import { Vector3 } from 'three/webgpu';
 import { clamp, smoothstep } from '../../math/scalar.ts';
 import { V } from './kit.ts';
+import { DRAFT, YB, SOLID } from './tuning.ts';
 
 export const SCALE = 0.6;
 
 export const LEN = 30,
   BEAM = 8.6;
-const DRAFT = 3.3;
-const YB = 1.1;
 
 export const zAt = (s: number): number => (s - 0.5) * LEN;
 
@@ -30,7 +29,6 @@ export const levelDeck = (l: Level, s: number): number =>
   mainDeck(s) + l.rise + (l.name === 'fore' ? foreRise(s) : 0);
 export const deckAt = (s: number): number => levelDeck(levelAt(s), s);
 
-const SOLID = 1.15;
 export function sideTop(s: number): number {
   return (
     mainDeck(s) +

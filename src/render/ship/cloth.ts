@@ -33,17 +33,24 @@ import {
   type IntNode,
   type Vec3Node,
 } from '../tsl.ts';
+import {
+  SUBSTEPS,
+  LONGEST,
+  PRESS_SAIL,
+  PRESS_FLAG,
+  DRAG_SAIL,
+  DRAG_FLAG,
+  EDDY,
+  LUFF_SAIL,
+  LUFF_FLAG,
+  EDDY_WAVES,
+  BUCKLE,
+  OMEGA,
+  DAMPING,
+  FASTEST,
+  CLEAR,
+} from './tuning.ts';
 
-const SUBSTEPS = 8,
-  LONGEST = 1 / 20;
-const PRESS_SAIL = 1.1,
-  PRESS_FLAG = 3.2;
-const DRAG_SAIL = 0.02,
-  DRAG_FLAG = 0.22;
-const EDDY = 0.06,
-  LUFF_SAIL = 0.45,
-  LUFF_FLAG = 0.7,
-  EDDY_WAVES = [2.6, 1.5];
 const STENCIL: readonly (readonly [number, number, number, boolean])[] = [
   [1, 0, 1e-8, true],
   [-1, 0, 1e-8, true],
@@ -58,11 +65,6 @@ const STENCIL: readonly (readonly [number, number, number, boolean])[] = [
   [0, 2, 1e-4, false],
   [0, -2, 1e-4, false],
 ];
-const BUCKLE = 400;
-const OMEGA = 1.5;
-const DAMPING = 1.2,
-  FASTEST = 40;
-const CLEAR = 0.06;
 const PARAMS = 5;
 
 export const breath = (clock: FloatNode, phase: FloatNode): FloatNode =>

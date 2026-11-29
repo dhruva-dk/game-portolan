@@ -10,6 +10,7 @@ import {
 import type { Light } from '../sky/light.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import { METAL } from './gun-shape.ts';
+import { SHADE } from './tuning.ts';
 
 export function gunSurface(
   light: Light,
@@ -39,5 +40,3 @@ export function gunSurface(
     select(oak, lit, vec3(...CREAM))
   );
 }
-
-const SHADE = 0.5;
