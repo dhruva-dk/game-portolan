@@ -10,8 +10,6 @@ import {
   type Stepped,
 } from '../sim/engine.ts';
 import { STEP, blendPose } from '../sim/fixed-step.ts';
-import { pose, ride, settled, type Ride } from '../sim/ride.ts';
-import { shipAt, type ShipState } from '../sim/ship.ts';
 import type { Hands } from '../sim/controls.ts';
 import { wearOf } from '../sim/health.ts';
 import { indexed } from '../sim/indexed.ts';
@@ -23,7 +21,7 @@ import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import type { Berthed, Waters } from '../sim/depths.ts';
 import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
 import type { Hull } from '../planet/sea/swell.ts';
-import type { PoseOut, ShipPose } from '../sim/pose.ts';
+import type { ShipPose } from '../sim/pose.ts';
 import { hash } from '../math/random.ts';
 import { R, add, scale, type Vec3 } from '../math/sphere.ts';
 import { EMBLEMS, LIVERY, type Livery } from '../livery/livery.ts';
@@ -33,27 +31,11 @@ import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
 import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
-import { sinking } from './sinking.ts';
+import { createWrecks } from './wrecks.ts';
+import { createTeammate } from './teammate.ts';
 
 export interface Berth extends Mooring {
   look: Look;
-}
-
-interface Teammate {
-  id: number;
-  look: Look;
-  ship: ShipState;
-  ride: Ride;
-  before: ShipPose;
-  after: ShipPose;
-}
-
-interface Wreck {
-  id: number;
-  look: Look;
-  pose: ShipPose;
-  time: number;
-  side: number;
 }
 
 const later =
@@ -73,20 +55,18 @@ export function createState(
   const byId = indexed<Crew>().of;
   const looks = new Map<number, Look>(),
     colors: Vec3[] = [];
-  let wrecks: Wreck[] = [];
+  const wrecks = createWrecks();
   const log = createLog(PLAYER);
   const held = createHeld();
   let livery: Livery = LIVERY,
     anchored = true,
     generation = 0;
   let standings: ReturnType<typeof createStandings> | null = null;
-  let teammate: Teammate | null = null,
-    fitted: { kind: GunKind } | null = null;
+  const teammate = createTeammate(waters.sea, moored.topSpeed);
+  let fitted: { kind: GunKind } | null = null;
   const drawing = createDrawing();
 
   const clock = (between: number) => offset + view().clock(between);
-  const wreckAt = (w: Wreck, now: number, out?: PoseOut) =>
-    sinking(w.pose, now - w.time, w.side, out);
 
   const next = (make: (waters: Waters) => Match) => {
     offset = clock(1);
@@ -96,11 +76,11 @@ export function createState(
   const cleared = (lobby: boolean) => {
     looks.clear();
     colors.length = 0;
-    wrecks = [];
+    wrecks.clear();
     log.clear();
     generation++;
     anchored = lobby;
-    teammate = null;
+    teammate.clear();
     const teams = view().teams();
     standings = teams ? createStandings(teams) : null;
   };
@@ -115,7 +95,7 @@ export function createState(
       log.sank(id, by, at);
       const look = looks.get(id);
       if (look)
-        wrecks.push({
+        wrecks.sank({
           id,
           look,
           pose,
@@ -140,22 +120,10 @@ export function createState(
   const state = {
     step(hands: Hands): Stepped {
       match.step(hands);
-      if (teammate) {
-        const c = teammate;
-        c.ride = ride(
-          c.ride,
-          c.ship,
-          moored.topSpeed,
-          waters.sea,
-          clock(1),
-          STEP
-        );
-        c.before = c.after;
-        c.after = pose(c.ship, c.ride);
-      }
+      teammate.step(clock(1));
       const v = view();
       foundered();
-      while (wrecks.length && !wreckAt(wrecks[0], clock(0))) wrecks.shift();
+      wrecks.settle(clock(0));
       const last = v.happened();
       if (last)
         log.keep(
@@ -194,20 +162,18 @@ export function createState(
           );
         if (c) d.wear = wearOf(c.health);
       }
-      for (const w of wrecks)
-        if (wreckAt(w, now, drawing.slot(n, w.id, w.look, false).pose)) n++;
-      if (teammate) {
-        const d = drawing.slot(n++, teammate.id, teammate.look, true);
-        blendPose(teammate.before, teammate.after, between, d.pose);
-      }
+      n = wrecks.draw(now, n, (k, id, look) =>
+        drawing.slot(k, id, look, false)
+      );
+      n = teammate.draw(n, between, (k, id, look) =>
+        drawing.slot(k, id, look, true)
+      );
       return drawing.ships(n);
     },
     poseOf(id: number, between: number): ShipPose | null {
       const a = view().poses(id);
       if (a) return blendPose(a.before, a.after, between);
-      for (const w of wrecks)
-        if (w.id === id) return wreckAt(w, clock(between));
-      return null;
+      return wrecks.poseOf(id, () => clock(between));
     },
     after: (id: number) => view().after(id),
     balls: (between: number): readonly BallDraw[] =>
@@ -261,26 +227,16 @@ export function createState(
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
       if (!anchored || !berth) {
-        teammate = null;
+        teammate.clear();
         return;
       }
-      const ship = shipAt(berth.at, berth.heading),
-        r = settled(ship, moored.topSpeed, waters.sea, clock(1)),
-        p = pose(ship, r);
-      teammate = {
-        id,
-        look: lookOf(livery, 0),
-        ship,
-        ride: r,
-        before: p,
-        after: p,
-      };
+      teammate.moor(id, berth, lookOf(livery, 0), clock(1));
     },
     wear(l: Livery): Livery {
       livery = worn(l);
       if (anchored && view().poses(PLAYER))
         looks.set(PLAYER, lookOf(livery, 0));
-      if (teammate) teammate.look = lookOf(livery, 0);
+      teammate.dress(() => lookOf(livery, 0));
       return livery;
     },
     worn: (): Livery => livery,
@@ -289,7 +245,7 @@ export function createState(
     },
     paint(look: Look) {
       if (anchored && view().poses(PLAYER)) looks.set(PLAYER, look);
-      if (teammate) teammate.look = look;
+      teammate.dress(() => look);
     },
   };
   DEBUG.set(state, {
