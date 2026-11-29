@@ -55,10 +55,18 @@ export async function run(ms: number, step = 16): Promise<void> {
   if (until > clock.t) await frame(until - clock.t);
 }
 
+const moving = () =>
+  animating().filter(
+    (a) =>
+      !(
+        'transitionProperty' in a && a.effect.target.closest('.beckon') !== null
+      )
+  );
+
 export async function quiet(most = 10000): Promise<number> {
   const from = clock.t;
   await frame();
-  while (animating().length > 0 && clock.t - from < most) await frame();
+  while (moving().length > 0 && clock.t - from < most) await frame();
   return clock.t - from;
 }
 
@@ -66,7 +74,7 @@ export async function rested(most = 10000): Promise<number> {
   const from = clock.t;
   await quiet(most);
   while (
-    (animating().length > 0 ||
+    (moving().length > 0 ||
       ((snapshot(false).timers as string[] | undefined) ?? []).length > 0) &&
     clock.t - from < most
   )
@@ -157,7 +165,7 @@ export function look(): Look {
           `${el.getAttribute('data-said')}${el.classList.contains('folding') ? ' folding' : ''}`
       ),
     timers: snapshot(false).timers,
-    moving: animating().map(
+    moving: moving().map(
       (a) =>
         `${'animationName' in a ? String(a.animationName) : 'transitionProperty' in a ? String(a.transitionProperty) : 'animate'} ${nameOf(a.effect.target)}`
     ),
@@ -203,7 +211,9 @@ export function clean(): string[] {
   const l = look();
   return [
     ...l.leftover.map((x) => `transition class ${x}`),
-    ...l.bubbles.map((x) => `bubble ${x}`),
+    ...l.bubbles
+      .filter((x, i) => x.endsWith(' folding') || i > 0)
+      .map((x) => `bubble ${x}`),
     ...((l.timers as string[] | undefined) ?? []).map((x) => `timer ${x}`),
     ...l.moving.map((x) => `moving ${x}`),
   ];

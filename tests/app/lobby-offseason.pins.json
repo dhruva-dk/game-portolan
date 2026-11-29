@@ -1,13 +1,13 @@
 {
   "pages": [
-    "page 1 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 89fbd8cc002ad3a3",
-    "continued 0 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | f099db73ba4c1c51",
-    "continued 1 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 8bc59ac3f665e3e0",
-    "continued 2 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | 8bc59ac3f665e3e0",
-    "continued 3 | svg,div,offseason | taps offseason,continue | said  | timers [\"landed rest\"] | left  | 29584abe94bd05ce",
-    "continued 4 | svg,div,offseason | taps offseason,continue | said  | timers [] | left  | 98353915475c4e7e",
-    "continued 5 | svg,div,paper | taps link-0,link-1,continue | said  | timers [] | left  | d0605e9ef041283c",
-    "continued 6 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | dc6fb24bed9f3c79",
-    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | dc6fb24bed9f3c79"
+    "page 1 | svg,div,offseason | taps bubble,offseason,continue | said offseason.seasonTable | timers [\"landed rest\"] | left  | f946abe4f4d5a338",
+    "continued 0 | svg,div,offseason | taps bubble,offseason,continue | said offseason.seasonTable | timers [] | left  | 587b374d6ed49fbe",
+    "continued 1 | svg,div,offseason | taps bubble,offseason,continue | said offseason.ageing | timers [\"landed rest\"] | left  | 3ea75f84acfe1915",
+    "continued 2 | svg,div,offseason | taps bubble,offseason,continue | said offseason.ageing | timers [] | left  | 3ea75f84acfe1915",
+    "continued 3 | svg,div,offseason | taps bubble,offseason,continue | said offseason.decay | timers [\"landed rest\"] | left  | 90ba204e193441ee",
+    "continued 4 | svg,div,offseason | taps bubble,offseason,continue | said offseason.decay | timers [] | left  | 1bba64d9c4b925e5",
+    "continued 5 | svg,div,paper | taps bubble,link-0,link-1,continue | said paper.names | timers [] | left  | 96b70269e9619ec7",
+    "continued 6 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | cf8532bbf2af20d4",
+    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 05e2ae533ff0937a"
   ]
 }

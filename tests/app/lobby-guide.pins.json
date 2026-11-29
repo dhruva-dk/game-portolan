@@ -1,0 +1,22 @@
+{
+  "first": [
+    "first line | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 2 | left  | 2c66a22241a055c6"
+  ],
+  "lines": [
+    "tapped 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
+    "tapped 1 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
+    "tapped 2 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
+    "tapped 3 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
+    "silent | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 60eda7abd89c1b0c"
+  ],
+  "away": [
+    "opening team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer | said  | timers [] | moving 13 | left  | 7ebce43d26410ba0",
+    "team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer,bubble | said team.seats | timers [] | left  | 89389fee531b46b8",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 0eb34f2bc884ed05"
+  ],
+  "replay": [
+    "replay | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 0 | left  | d7e9b9e35cc7e9d2",
+    "replayed 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 0eb34f2bc884ed05",
+    "replayed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 0eb34f2bc884ed05"
+  ]
+}

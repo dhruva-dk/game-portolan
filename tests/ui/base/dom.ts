@@ -366,11 +366,13 @@ export class FakeNode extends Target {
     });
   }
   append(...kids: (FakeNode | string)[]) {
-    this.childNodes.push(...this.adopt(kids));
+    const made = this.adopt(kids);
+    this.childNodes.push(...made);
     this.mutated();
   }
   prepend(...kids: (FakeNode | string)[]) {
-    this.childNodes.unshift(...this.adopt(kids));
+    const made = this.adopt(kids);
+    this.childNodes.unshift(...made);
     this.mutated();
   }
   appendChild<T extends FakeNode>(kid: T): T {
@@ -788,8 +790,38 @@ export class InputElement extends HTMLElementish {
   get type(): string {
     return this.getAttribute('type') ?? 'text';
   }
+  set type(v: string) {
+    this.setAttribute('type', v);
+  }
   get maxLength(): number {
     return Number(this.getAttribute('maxlength') ?? -1);
+  }
+  set maxLength(v: number) {
+    this.setAttribute('maxlength', String(v));
+  }
+  get name(): string {
+    return this.getAttribute('name') ?? '';
+  }
+  set name(v: string) {
+    this.setAttribute('name', v);
+  }
+  get spellcheck(): boolean {
+    return this.getAttribute('spellcheck') !== 'false';
+  }
+  set spellcheck(v: boolean) {
+    this.setAttribute('spellcheck', String(v));
+  }
+  get autocomplete(): string {
+    return this.getAttribute('autocomplete') ?? '';
+  }
+  set autocomplete(v: string) {
+    this.setAttribute('autocomplete', v);
+  }
+  get enterKeyHint(): string {
+    return this.getAttribute('enterkeyhint') ?? '';
+  }
+  set enterKeyHint(v: string) {
+    this.setAttribute('enterkeyhint', v);
   }
   select() {
     this.selectionStart = 0;
@@ -1397,7 +1429,7 @@ export class FakeDocument extends FakeNode {
   whole = true;
   time = 0;
   hiddenNow = false;
-  layout: (el: Element) => Rect = () => ({ x: 0, y: 0, width: 0, height: 0 });
+  layout: (el: Element) => Rect = (el) => this.placed(el);
   pointAt: (x: number, y: number) => Element | null = () => null;
   copied: string[] = [];
   sheetText = '';
@@ -1566,6 +1598,31 @@ export class FakeDocument extends FakeNode {
   forget(el: Element) {
     this.cache.delete(el);
     for (const k of el.children) this.forget(k);
+  }
+
+  placed(el: Element): Rect {
+    if (!el.isConnected || !this.shown(el))
+      return { x: 0, y: 0, width: 0, height: 0 };
+    const p = el.parentElement;
+    const box =
+      p && p !== this.documentElement && p !== this.body
+        ? (p.rect ?? this.placed(p))
+        : { x: 0, y: 0, width: VIEW.w, height: VIEW.h };
+    const style = this.styleOf(el);
+    const length = (prop: string, whole: number, fallback: number) => {
+      const v = style(prop) || el.getAttribute(prop) || '';
+      const n = parseFloat(v);
+      if (!Number.isFinite(n)) return fallback;
+      return v.trim().endsWith('%') ? (n / 100) * whole : n;
+    };
+    const width = length('width', box.width, box.width),
+      height = length('height', box.height, box.height);
+    return {
+      x: box.x + length('left', box.width, 0),
+      y: box.y + length('top', box.height, 0),
+      width,
+      height,
+    };
   }
 
   shown(el: Element | null): boolean {

@@ -32,6 +32,18 @@ test('markup parses into elements and serialises back the same', () => {
   assert.equal(host.querySelector('path')?.closest('[data-tap]')?.id, 'a');
 });
 
+test('appending a child it already holds moves it to the end, and prepending to the front', () => {
+  const host = document.createElement('div');
+  host.innerHTML = '<i></i><b></b><u></u>';
+  const names = () => Array.from(host.children, (c) => c.localName);
+  const [i, , u] = Array.from(host.children);
+  host.append(i);
+  assert.deepEqual(names(), ['b', 'u', 'i']);
+  host.prepend(u);
+  assert.deepEqual(names(), ['u', 'b', 'i']);
+  assert.equal(i.parentElement, host);
+});
+
 test('a class with a keyframes animation starts it at the next style flush, and it ends on the timeline', () => {
   const el = document.createElement('div');
   layer.append(el);

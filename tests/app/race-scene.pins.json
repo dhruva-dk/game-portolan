@@ -1,29 +1,29 @@
 {
   "begun": [
-    "sailing | svg,div | taps pause,fire,heal-1,heal-2,heal-3 | said  | timers [] | moving 0 | left  | e109be6a5a1432ae",
+    "sailing | svg,div | taps pause,fire,heal-1,heal-2,heal-3 | said  | timers [] | moving 0 | left  | 16fa7a037bc2c1e3",
     "canvas 81945 7fb554e6d31cc9ac"
   ],
   "pause": [
-    "paused | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 5b07ca1145c194f8",
-    "settings | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | a089a9ce1efd4722",
-    "left handed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | ca067550109d9b48",
-    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 9fc62f46df6f21a1",
-    "resumed | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | fc41278ae167c97a"
+    "paused | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 7725c4f6cd0a81fa",
+    "settings | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | d6fc13c0da6cc66f",
+    "left handed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | 62489d4812ecb644",
+    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | ea1c8e1133a0f354",
+    "resumed | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | e484538bdd8be88e"
   ],
   "map": [
-    "map | svg,div,div,div | taps  | said sea.steer | timers [] | moving 0 | left  | 3db7e09cd9c8ae4b",
+    "map | svg,div,div,div | taps  | said sea.steer | timers [] | moving 0 | left  | 5e37d0ccad981b8c",
     "canvas 208416 118720365e66470f",
     "canvas 65556 4677c94c740d7dc3",
-    "closed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 0586cd52ff46c34f"
+    "closed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | a9ede0f52079c971"
   ],
   "hidden": [
-    "back from hidden | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | f2b7236bb2c80e65",
-    "resumed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 842cf999322c08fe"
+    "back from hidden | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | a802c01058463b17",
+    "resumed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | a9ede0f52079c971"
   ],
   "forfeit": [
-    "armed | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | a599ff7ebc192e10",
-    "forfeited | svg,div,div | taps pause | said  | timers [] | moving 0 | left  | 86192d97214bbf79",
-    "offered | svg,div,div,div | taps pause,watch,settle | said  | timers [] | moving 2 | left  | 05e51b36b9f00dc1",
-    "ended | svg,div,div | taps  | said  | timers [] | left  | e769330364c786bf"
+    "armed | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 996226179993283e",
+    "forfeited | svg,div,div | taps pause | said  | timers [] | moving 0 | left  | 6a88af971c40be9f",
+    "offered | svg,div,div,div | taps pause,watch,settle | said  | timers [] | moving 2 | left  | 53b3376c380b6c67",
+    "ended | svg,div,div | taps  | said  | timers [] | left  | f450d2671f94a477"
   ]
 }
