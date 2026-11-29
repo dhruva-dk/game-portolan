@@ -5,15 +5,41 @@ import { spyglass } from '../draw/marks.ts';
 import { rise } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
 import { word } from '../draw/word.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 
 const LOOK = { w: 236, h: 84, ribbon: 170 } as const;
 const SWITCH = { r: 22, arrow: 22, spread: 64, glass: 46, slip: 72 } as const;
 
-export function createAfter(act: {
+export interface Sunk {
+  readonly on: boolean;
+  readonly watching: boolean;
+  readonly asked: object | null;
+}
+
+export type SunkEvent = {
+  readonly type: 'Show';
+  readonly on: boolean;
+  readonly watching: boolean;
+};
+
+export const unsunk: Sunk = { on: false, watching: false, asked: null };
+
+export const sunk = (s: Sunk, e: SunkEvent | Clocked): Sunk =>
+  e.type === 'Show' ? { on: e.on, watching: e.watching, asked: {} } : s;
+
+export interface AfterActions {
   watch(): void;
   result(): void;
   switch(by: number): void;
-}) {
+}
+
+export interface After {
+  readonly el: HTMLElement;
+  readonly result: SVGGElement | null;
+  show(on: boolean, watching?: boolean): void;
+}
+
+export function createAfter(act: AfterActions): After {
   const el = screen();
   const look = piece(el, 'bottom center', false, true),
     leave = piece(el, 'bottom right', false, true);
@@ -59,18 +85,18 @@ export function createAfter(act: {
   }
   const result = leaving.querySelector<SVGGElement>('#result');
   pressable(result, () => act.result(), 'settle');
-  let shown = false;
+  const draw = (was: Sunk, s: Sunk) => {
+    if (s.asked === was.asked) return;
+    if (watch) watch.style.opacity = s.watching ? '0' : '1';
+    watch?.classList.toggle('gone', s.watching);
+    switcher?.classList.toggle('gone', !s.watching);
+    switcher?.setAttribute('opacity', s.watching ? '1' : '0');
+    if (s.on !== was.on) rise(el, s.on);
+  };
+  const held = hold<Sunk, SunkEvent>(unsunk, sunk, draw);
   return {
     el,
     result,
-    show(on: boolean, watching = false) {
-      if (watch) watch.style.opacity = watching ? '0' : '1';
-      watch?.classList.toggle('gone', watching);
-      switcher?.classList.toggle('gone', !watching);
-      switcher?.setAttribute('opacity', watching ? '1' : '0');
-      if (on === shown) return;
-      shown = on;
-      rise(el, on);
-    },
+    show: (on, watching = false) => held.send({ type: 'Show', on, watching }),
   };
 }

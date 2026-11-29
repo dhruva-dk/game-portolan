@@ -1,4 +1,3 @@
-import { now } from '../base/clock.ts';
 import { clamp } from '../../math/scalar.ts';
 import { INK, LIGHT } from '../draw/ink.ts';
 
@@ -115,6 +114,112 @@ export function lowHull(share: number): { k: number; bpm: number } {
   };
 }
 
+export interface Flashing {
+  readonly big: readonly number[];
+  readonly beat: number;
+  readonly low: number;
+  readonly reached: number;
+  readonly heart: string;
+}
+
+export const unflashed: Flashing = {
+  big: [],
+  beat: 0,
+  low: 0,
+  reached: -1,
+  heart: '0',
+};
+
+export type Lit =
+  | {
+      readonly kind: 'flash';
+      readonly tint: boolean;
+      readonly color: string;
+      readonly alpha: number;
+      readonly offset: number;
+      readonly all: number;
+    }
+  | {
+      readonly kind: 'vignette';
+      readonly background: string;
+      readonly alpha: number;
+      readonly attack: number;
+      readonly hold: number;
+      readonly all: number;
+    };
+
+export function flashOf(
+  f: Flashing,
+  flash: Flash,
+  strength: number,
+  at: number
+): { flashing: Flashing; lit: Lit | null } {
+  const t = at / 1000,
+    big = f.big.filter((b) => b > t - 1);
+  const kept = big.length === f.big.length ? f : { ...f, big };
+  const alpha = capped(flash.alpha * strength, big.length);
+  if (alpha <= 0) return { flashing: kept, lit: null };
+  const hold = flash.hold ?? 0,
+    all = (hold + flash.decay) * 1000;
+  return {
+    flashing: alpha > SAFE ? { ...kept, big: [...big, t] } : kept,
+    lit: {
+      kind: 'flash',
+      tint: flash.mode === 'tint',
+      color: flash.color,
+      alpha,
+      offset: Math.min(HELD_AT_MOST, (hold * 1000) / all),
+      all,
+    },
+  };
+}
+
+export function vignetteOf(v: Vignette, strength = 1, bearing?: number): Lit {
+  const aimed = v.aimed && bearing !== undefined;
+  const cx = aimed ? 50 + Math.sin(bearing) * RIM.aim : 50,
+    cy = aimed ? 50 - Math.cos(bearing) * RIM.aim : 50;
+  const inner = Math.round((1 - v.reach) * 100);
+  const attack = (v.attack ?? RIM.attack) * 1000,
+    hold = (v.hold ?? 0) * 1000;
+  return {
+    kind: 'vignette',
+    background: `radial-gradient(ellipse at ${cx.toFixed(0)}% ${cy.toFixed(0)}%, transparent ${inner}%, ${v.color} 135%)`,
+    alpha: Math.min(1, v.alpha * strength),
+    attack,
+    hold,
+    all: attack + hold + v.decay * 1000,
+  };
+}
+
+export function beating(
+  f: Flashing,
+  dt: number,
+  share: number,
+  shown: boolean
+): Flashing {
+  const { k, bpm } = lowHull(shown ? share : 1);
+  const low =
+    k > f.low
+      ? Math.min(k, f.low + dt * LOW_HULL.rise)
+      : Math.max(k, f.low - dt / LOW_HULL.fade);
+  if (low <= LOW_HULL.gone)
+    return low === f.low && f.heart === '0' ? f : { ...f, low, heart: '0' };
+  const beat = f.beat + dt,
+    b = heartbeat(beat, bpm, LOW_HULL.dub),
+    reach = LOW_HULL.reach[0] + (LOW_HULL.reach[1] - LOW_HULL.reach[0]) * low;
+  const alpha =
+    LOW_HULL.rest[0] +
+    (LOW_HULL.rest[1] - LOW_HULL.rest[0]) * low +
+    (LOW_HULL.beat[0] + (LOW_HULL.beat[1] - LOW_HULL.beat[0]) * low) * b;
+  return {
+    ...f,
+    low,
+    beat,
+    reached: Math.round((1 - reach) * 100),
+    heart: Math.min(1, alpha * low).toFixed(3),
+  };
+}
+
 export function createFlash(parent: HTMLElement) {
   const layer = (css: string) => {
     const el = document.createElement('div');
@@ -126,77 +231,37 @@ export function createFlash(parent: HTMLElement) {
     tint = layer(''),
     rim = layer(''),
     heart = layer('');
-  let big: number[] = [],
-    beat = 0,
-    low = 0,
-    reached = -1;
 
   return {
-    flash(f: Flash, strength = 1) {
-      const t = now() / 1000;
-      big = big.filter((b) => b > t - 1);
-      const alpha = capped(f.alpha * strength, big.length);
-      if (alpha <= 0) return;
-      if (alpha > SAFE) big.push(t);
-      const el = f.mode === 'tint' ? tint : wash,
-        hold = f.hold ?? 0,
-        all = (hold + f.decay) * 1000;
-      el.style.background = f.color;
-      el.animate(
-        [
-          { opacity: alpha },
-          {
-            opacity: alpha,
-            offset: Math.min(HELD_AT_MOST, (hold * 1000) / all),
-          },
-          { opacity: 0 },
-        ],
-        { duration: all, easing: 'ease-out' }
-      );
-    },
-    vignette(v: Vignette, strength = 1, bearing?: number) {
-      const aimed = v.aimed && bearing !== undefined;
-      const cx = aimed ? 50 + Math.sin(bearing) * RIM.aim : 50,
-        cy = aimed ? 50 - Math.cos(bearing) * RIM.aim : 50;
-      const inner = Math.round((1 - v.reach) * 100);
-      rim.style.background = `radial-gradient(ellipse at ${cx.toFixed(0)}% ${cy.toFixed(0)}%, transparent ${inner}%, ${v.color} 135%)`;
-      const attack = (v.attack ?? RIM.attack) * 1000,
-        hold = (v.hold ?? 0) * 1000,
-        all = attack + hold + v.decay * 1000;
-      const a = Math.min(1, v.alpha * strength);
+    light(l: Lit) {
+      if (l.kind === 'flash') {
+        const el = l.tint ? tint : wash;
+        el.style.background = l.color;
+        el.animate(
+          [
+            { opacity: l.alpha },
+            { opacity: l.alpha, offset: l.offset },
+            { opacity: 0 },
+          ],
+          { duration: l.all, easing: 'ease-out' }
+        );
+        return;
+      }
+      rim.style.background = l.background;
       rim.animate(
         [
           { opacity: 0 },
-          { opacity: a, offset: attack / all },
-          { opacity: a, offset: (attack + hold) / all },
+          { opacity: l.alpha, offset: l.attack / l.all },
+          { opacity: l.alpha, offset: (l.attack + l.hold) / l.all },
           { opacity: 0 },
         ],
-        { duration: all, easing: 'ease-out' }
+        { duration: l.all, easing: 'ease-out' }
       );
     },
-    update(dt: number, share: number, shown: boolean) {
-      const { k, bpm } = lowHull(shown ? share : 1);
-      low =
-        k > low
-          ? Math.min(k, low + dt * LOW_HULL.rise)
-          : Math.max(k, low - dt / LOW_HULL.fade);
-      if (low <= LOW_HULL.gone) {
-        if (heart.style.opacity !== '0') heart.style.opacity = '0';
-        return;
-      }
-      beat += dt;
-      const b = heartbeat(beat, bpm, LOW_HULL.dub),
-        reach =
-          LOW_HULL.reach[0] + (LOW_HULL.reach[1] - LOW_HULL.reach[0]) * low;
-      const alpha =
-        LOW_HULL.rest[0] +
-        (LOW_HULL.rest[1] - LOW_HULL.rest[0]) * low +
-        (LOW_HULL.beat[0] + (LOW_HULL.beat[1] - LOW_HULL.beat[0]) * low) * b;
-      const inner = Math.round((1 - reach) * 100),
-        opacity = Math.min(1, alpha * low).toFixed(3);
-      if (inner !== reached)
-        heart.style.background = `radial-gradient(ellipse at 50% 50%, transparent ${(reached = inner)}%, ${LOW_HULL.color} 135%)`;
-      if (heart.style.opacity !== opacity) heart.style.opacity = opacity;
+    draw(was: Flashing, f: Flashing) {
+      if (f.reached !== was.reached)
+        heart.style.background = `radial-gradient(ellipse at 50% 50%, transparent ${f.reached}%, ${LOW_HULL.color} 135%)`;
+      if (f.heart !== was.heart) heart.style.opacity = f.heart;
     },
   };
 }

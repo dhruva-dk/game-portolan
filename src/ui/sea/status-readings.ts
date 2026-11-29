@@ -1,4 +1,3 @@
-import { now } from '../base/clock.ts';
 import type { Race, Status } from '../../play/status.ts';
 import { clamp } from '../../math/scalar.ts';
 import { pressable } from '../widgets/button.ts';
@@ -59,27 +58,116 @@ function layout(wing: boolean) {
   return { x, button, width: button + pause + 2 };
 }
 
-export function createReadings(
-  host: HTMLElement,
-  face: { portrait: number | null },
-  act: { pause(): void }
-) {
-  let svg: SVGSVGElement | null = null,
-    wing: boolean | null = null,
-    second = -1,
-    afloat = -1,
-    closing: boolean | null = null,
-    percent = -1,
-    popped = -Infinity,
-    wingShare = -1,
-    wingSunk: boolean | null = null,
-    heard = 0,
-    mate = -1;
+export interface Readings {
+  readonly portrait: number | null;
+  readonly wing: boolean | null;
+  readonly built: number;
+  readonly second: number;
+  readonly time: string;
+  readonly near: boolean | null;
+  readonly closing: boolean;
+  readonly afloat: number;
+  readonly percent: number;
+  readonly sea: string;
+  readonly popped: number;
+  readonly pops: number;
+  readonly heard: number;
+  readonly flinches: number;
+  readonly mate: number;
+  readonly wingShare: number;
+  readonly wingSunk: boolean | null;
+}
 
+export const unread: Readings = {
+  portrait: null,
+  wing: null,
+  built: 0,
+  second: -1,
+  time: '',
+  near: null,
+  closing: false,
+  afloat: -1,
+  percent: -1,
+  sea: '',
+  popped: -Infinity,
+  pops: 0,
+  heard: 0,
+  flinches: 0,
+  mate: -1,
+  wingShare: -1,
+  wingSunk: null,
+};
+
+const rebuilt = (r: Readings, wing: boolean): Readings => ({
+  ...r,
+  wing,
+  built: r.built + 1,
+  second: -1,
+  afloat: -1,
+  percent: -1,
+  wingShare: -1,
+  near: null,
+  wingSunk: null,
+});
+
+export const portraited = (r: Readings, seed: number | null): Readings =>
+  seed === r.portrait
+    ? r
+    : r.wing === null
+      ? { ...r, portrait: seed }
+      : rebuilt({ ...r, portrait: seed }, r.wing);
+
+export function read(was: Readings, s: Status, at: number): Readings {
+  const w = wingmanOf(s.race);
+  let r =
+    was.wing === null || (w !== null) !== was.wing
+      ? rebuilt(was, w !== null)
+      : was;
+  const t = Math.ceil(s.storm),
+    near = s.closing || s.storm < 30;
+  if (near !== r.near || t !== r.second)
+    r = {
+      ...r,
+      closing: near !== r.near ? s.closing : r.closing,
+      time: clock(s.storm),
+      near,
+      second: t,
+    };
+  if (s.afloat !== r.afloat) r = { ...r, afloat: s.afloat };
+  const p = seaTenths(s.sea);
+  if (p !== r.percent) {
+    const pops =
+      r.percent >= 0 && p > r.percent && at - r.popped > MOTION.sea.apart;
+    r = {
+      ...r,
+      percent: p,
+      sea: seaShown(s.sea),
+      ...(pops && { popped: at, pops: r.pops + 1 }),
+    };
+  }
+  let heard = r.heard,
+    flinches = 0;
+  for (const m of s.moments) {
+    if (m.seq <= heard) continue;
+    heard = m.seq;
+    if (w && m.kind === 'struck' && m.ship === w.id && m.shield + m.hull > 0)
+      flinches++;
+  }
+  if (heard !== r.heard || flinches > 0)
+    r = { ...r, heard, flinches: r.flinches + flinches };
+  if (!w) return r;
+  if (w.id !== r.mate) r = { ...r, mate: w.id, wingSunk: null };
+  const share = r2(w.share);
+  if (share !== r.wingShare) r = { ...r, wingShare: share };
+  if (w.sunk !== r.wingSunk) r = { ...r, wingSunk: w.sunk };
+  return r;
+}
+
+export function createReadings(host: HTMLElement, act: { pause(): void }) {
   const part = <T extends Element>(id: string) =>
-    svg?.querySelector<T>(`#${id}`) ?? null;
+    host.firstElementChild?.querySelector<T>(`#${id}`) ?? null;
 
-  function build(withWing: boolean) {
+  function build(withWing: boolean, seed: number | null) {
     const { x, button, width } = layout(withWing),
       R = READINGS,
       cy = R.h / 2,
@@ -93,7 +181,7 @@ export function createReadings(
       ? `<g id="r-wing">${slip(wx, 2, R.wing, h)}` +
         `<clipPath id="r-wing-clip"><circle cx="${fx}" cy="${cy}" r="${r}"/></clipPath>` +
         `<g id="r-wing-face" class="face"><circle cx="${fx}" cy="${cy}" r="${r}" fill="${WASH.sea}"/>` +
-        `<g clip-path="url(#r-wing-clip)"><g transform="translate(${fx - size / 2} ${cy - size / 2 + 1})">${face.portrait === null ? standInPortrait(size) : portrait(face.portrait, size)}</g></g>` +
+        `<g clip-path="url(#r-wing-clip)"><g transform="translate(${fx - size / 2} ${cy - size / 2 + 1})">${seed === null ? standInPortrait(size) : portrait(seed, size)}</g></g>` +
         `<circle cx="${fx}" cy="${cy}" r="${r}" fill="none" stroke="${INK.iron}" stroke-width="1.2"/></g>` +
         `<rect x="${bar.x}" y="${cy - 4.5}" width="${bar.w}" height="9" fill="${PAPER}" stroke="${INK.iron}" stroke-width=".9"/>` +
         `<rect id="r-wing-fill" class="wing-fill" x="${bar.x + 1.5}" y="${cy - 3}" width="${bar.w - 3}" height="6" fill="${WASH.umber}" opacity=".88"/>` +
@@ -104,32 +192,30 @@ export function createReadings(
       slip(at + 1, 2, w, h) +
       mark +
       `<g id="${id}">${figure(at + R.text, cy, '', R.figure, { anchor: 'start' })}</g>`;
-    svg = svgNode(
-      width,
-      R.h,
-      reading(x.clock, R.clock, '<g id="r-storm"></g>', 'r-time') +
-        reading(
-          x.afloat,
-          R.afloat,
-          glyph('ship', x.afloat + R.at, cy, R.glyph),
-          'r-afloat'
-        ) +
-        reading(
-          x.sea,
-          R.sea,
-          glyph('territory', x.sea + R.at, cy, R.glyph + 1),
-          'r-sea'
-        ) +
-        chip +
-        `<g id="r-pause">${paperDisc(button, cy, R.pause)}${glyph('pause', button, cy, 14)}</g>`
+    host.replaceChildren(
+      svgNode(
+        width,
+        R.h,
+        reading(x.clock, R.clock, '<g id="r-storm"></g>', 'r-time') +
+          reading(
+            x.afloat,
+            R.afloat,
+            glyph('ship', x.afloat + R.at, cy, R.glyph),
+            'r-afloat'
+          ) +
+          reading(
+            x.sea,
+            R.sea,
+            glyph('territory', x.sea + R.at, cy, R.glyph + 1),
+            'r-sea'
+          ) +
+          chip +
+          `<g id="r-pause">${paperDisc(button, cy, R.pause)}${glyph('pause', button, cy, 14)}</g>`
+      )
     );
-    host.replaceChildren(svg);
     host.style.width = `${width}px`;
     host.style.height = `${READINGS.h}px`;
     pressable(part<SVGGElement>('r-pause'), () => act.pause(), 'pause');
-    wing = withWing;
-    second = afloat = percent = wingShare = -1;
-    closing = wingSunk = null;
   }
 
   const text = (id: string, value: string, fill?: string) => {
@@ -158,81 +244,43 @@ export function createReadings(
     );
   };
 
-  return {
-    portrait(seed: number | null) {
-      if (seed === face.portrait) return;
-      face.portrait = seed;
-      if (wing !== null) build(wing);
-    },
-    update(s: Status) {
-      const w = wingmanOf(s.race);
-      if (svg === null || (w !== null) !== wing) build(w !== null);
-      const t = Math.ceil(s.storm),
-        near = s.closing || s.storm < 30;
-      if (near !== closing || t !== second) {
-        if (near !== closing) {
-          const g = part<SVGGElement>('r-storm');
-          if (g)
-            g.innerHTML = glyph(
-              stormMark(s.closing),
-              READINGS.at + 1,
-              READINGS.h / 2,
-              READINGS.glyph + 2,
-              { ink: near ? 'storm' : 'iron' }
-            );
-        }
-        text('r-time', clock(s.storm), near ? INK.storm : INK.iron);
-        closing = near;
-        second = t;
-      }
-      if (s.afloat !== afloat) {
-        afloat = s.afloat;
-        text('r-afloat', String(afloat));
-      }
-      const p = seaTenths(s.sea);
-      if (p !== percent) {
-        const at = now(),
-          gained = percent >= 0 && p > percent;
-        percent = p;
-        text('r-sea', seaShown(s.sea));
-        if (gained && at - popped > MOTION.sea.apart) {
-          popped = at;
-          part<SVGGElement>('r-sea')?.animate(
-            [
-              { transform: 'scale(1)' },
-              { transform: `scale(${MOTION.sea.pop})`, fill: INK.green },
-              { transform: 'scale(1)' },
-            ],
-            { duration: MOTION.sea.ms, easing: MOTION.sea.ease }
+  return (before: Readings, r: Readings) => {
+    const fresh = r.built !== before.built,
+      was = fresh ? rebuilt(before, r.wing ?? false) : before;
+    if (fresh) build(r.wing ?? false, r.portrait);
+    if (r.near !== null && (r.near !== was.near || r.second !== was.second)) {
+      if (r.near !== was.near) {
+        const g = part<SVGGElement>('r-storm');
+        if (g)
+          g.innerHTML = glyph(
+            stormMark(r.closing),
+            READINGS.at + 1,
+            READINGS.h / 2,
+            READINGS.glyph + 2,
+            { ink: r.near ? 'storm' : 'iron' }
           );
-        }
       }
-      for (const m of s.moments) {
-        if (m.seq <= heard) continue;
-        heard = m.seq;
-        if (
-          w &&
-          m.kind === 'struck' &&
-          m.ship === w.id &&
-          m.shield + m.hull > 0
-        )
-          flinch();
-      }
-      if (!w) return;
-      if (w.id !== mate) {
-        mate = w.id;
-        wingSunk = null;
-      }
-      const share = r2(w.share);
-      if (share !== wingShare) {
-        wingShare = share;
-        const fill = part<SVGRectElement>('r-wing-fill');
-        if (fill) fill.style.transform = `scaleX(${share})`;
-      }
-      if (w.sunk !== wingSunk) {
-        part<SVGGElement>('r-wing')?.classList.toggle('sunk', w.sunk);
-        wingSunk = w.sunk;
-      }
-    },
+      text('r-time', r.time, r.near ? INK.storm : INK.iron);
+    }
+    if (r.afloat !== was.afloat) text('r-afloat', String(r.afloat));
+    if (r.percent !== was.percent) {
+      text('r-sea', r.sea);
+      if (r.pops !== was.pops)
+        part<SVGGElement>('r-sea')?.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: `scale(${MOTION.sea.pop})`, fill: INK.green },
+            { transform: 'scale(1)' },
+          ],
+          { duration: MOTION.sea.ms, easing: MOTION.sea.ease }
+        );
+    }
+    for (let i = was.flinches; i < r.flinches; i++) flinch();
+    if (r.wingShare !== was.wingShare && r.wingShare >= 0) {
+      const fill = part<SVGRectElement>('r-wing-fill');
+      if (fill) fill.style.transform = `scaleX(${r.wingShare})`;
+    }
+    if (r.wingSunk !== was.wingSunk && r.wingSunk !== null)
+      part<SVGGElement>('r-wing')?.classList.toggle('sunk', r.wingSunk);
   };
 }

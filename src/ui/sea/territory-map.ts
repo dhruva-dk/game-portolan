@@ -2,7 +2,7 @@ import { linearToSrgb } from '../../math/color.ts';
 import type { Sea } from '../../render/snapshot.ts';
 import { cellOf } from '../../planet/cells.ts';
 import { distance } from '../../math/sphere.ts';
-import { outInto, type Lay, type LayOnto, type Mutable } from './disc.ts';
+import { outInto, type LayOnto, type Mutable, type Spot } from './disc.ts';
 
 const SIDE = 176;
 const REACH = 2,
@@ -20,56 +20,80 @@ const EVERY = 0.25;
 
 const srgb = (v: number) => Math.round(255 * linearToSrgb(v));
 
+export interface Held {
+  readonly since: number;
+  readonly seq: number;
+  readonly spot: Spot | null;
+  readonly ids: Uint8Array | null;
+  readonly any: boolean;
+  readonly me: number;
+  readonly colors: Sea['colors'] | null;
+}
+
+export const unheld: Held = {
+  since: Infinity,
+  seq: -1,
+  spot: null,
+  ids: null,
+  any: false,
+  me: 0,
+  colors: null,
+};
+
+function owned(spot: Spot, owner: Sea['owner'], span: number) {
+  const ids = new Uint8Array(SIDE * SIDE),
+    q: Mutable = [0, 0, 0],
+    reach = span * span;
+  let any = false;
+  for (let j = 0; j < SIDE; j++) {
+    const y = (1 - ((j + 0.5) / SIDE) * 2) * span;
+    for (let i = 0; i < SIDE; i++) {
+      const x = (((i + 0.5) / SIDE) * 2 - 1) * span,
+        k = j * SIDE + i;
+      if (x * x + y * y > reach) continue;
+      ids[k] = owner[cellOf(outInto(q, spot, x, y))];
+      any ||= ids[k] !== 0;
+    }
+  }
+  return { ids, any };
+}
+
+export function heldOn(
+  h: Held,
+  l: Spot,
+  sea: Sea,
+  me: number,
+  dt: number,
+  span: number
+): Held {
+  const since = h.since + dt,
+    last = sea.changes.length ? sea.changes[sea.changes.length - 1].seq : h.seq;
+  if (
+    since >= EVERY &&
+    (last !== h.seq ||
+      h.spot === null ||
+      distance(h.spot.at, l.at) > span / SIDE)
+  ) {
+    const spot: Spot = {
+      at: [l.at[0], l.at[1], l.at[2]],
+      right: [l.right[0], l.right[1], l.right[2]],
+      ahead: [l.ahead[0], l.ahead[1], l.ahead[2]],
+    };
+    const { ids, any } = owned(spot, sea.owner, span);
+    return { since: 0, seq: last, spot, ids, any, me, colors: sea.colors };
+  }
+  return { ...h, since };
+}
+
 export function createHeld(span: number) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIDE;
   const g = canvas.getContext('2d')!;
   const image = g.createImageData(SIDE, SIDE);
-  const ids = new Uint8Array(SIDE * SIDE);
-  const at: Mutable = [0, 0, 1],
-    right: Mutable = [1, 0, 0],
-    ahead: Mutable = [0, 1, 0],
-    spot = { at, right, ahead };
-  let sampled = false,
-    seq = -1,
-    since = Infinity,
-    any = false;
 
-  let inks: number[][] = [],
-    from: Sea['colors'] | null = null;
-  const q: Mutable = [0, 0, 0];
-
-  function sample(l: Lay, sea: Sea, me: number) {
-    for (let m = 0; m < 3; m++) {
-      at[m] = l.at[m];
-      right[m] = l.right[m];
-      ahead[m] = l.ahead[m];
-    }
-    sampled = true;
-    if (sea.colors !== from)
-      [inks, from] = [sea.colors.map((c) => c.map(srgb)), sea.colors];
-    const owner = sea.owner,
-      reach = span * span;
-    any = false;
-    for (let j = 0; j < SIDE; j++) {
-      const y = (1 - ((j + 0.5) / SIDE) * 2) * span;
-      for (let i = 0; i < SIDE; i++) {
-        const x = (((i + 0.5) / SIDE) * 2 - 1) * span,
-          k = j * SIDE + i,
-          rr = x * x + y * y;
-        if (rr > reach) {
-          ids[k] = 0;
-          continue;
-        }
-        ids[k] = owner[cellOf(outInto(q, spot, x, y))];
-        any ||= ids[k] !== 0;
-      }
-    }
-    if (any) paint(me);
-  }
-
-  function paint(me: number) {
-    const d = image.data;
+  function paint(ids: Uint8Array, colors: Sea['colors'], me: number) {
+    const inks = colors.map((c) => c.map(srgb)),
+      d = image.data;
     for (let j = 0; j < SIDE; j++) {
       for (let i = 0; i < SIDE; i++) {
         const k = j * SIDE + i,
@@ -102,33 +126,20 @@ export function createHeld(span: number) {
     g.putImageData(image, 0, 0);
   }
 
-  return {
-    draw(
-      ctx: CanvasRenderingContext2D,
-      l: Lay,
-      sea: Sea,
-      me: number,
-      dt: number,
-      transform: LayOnto
-    ) {
-      since += dt;
-      const last = sea.changes.length
-        ? sea.changes[sea.changes.length - 1].seq
-        : seq;
-      if (
-        since >= EVERY &&
-        (last !== seq || !sampled || distance(at, l.at) > span / SIDE)
-      ) {
-        sample(l, sea, me);
-        seq = last;
-        since = 0;
-      }
-      if (!any) return;
-      ctx.save();
-      transform(at, right, ahead, SIDE, SIDE, (2 * span) / SIDE);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(canvas, 0, 0);
-      ctx.restore();
-    },
+  return (
+    ctx: CanvasRenderingContext2D,
+    was: Held,
+    h: Held,
+    transform: LayOnto
+  ) => {
+    if (h.ids !== was.ids && h.ids && h.any && h.colors)
+      paint(h.ids, h.colors, h.me);
+    const spot = h.spot;
+    if (!h.any || !spot) return;
+    ctx.save();
+    transform(spot.at, spot.right, spot.ahead, SIDE, SIDE, (2 * span) / SIDE);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(canvas, 0, 0);
+    ctx.restore();
   };
 }

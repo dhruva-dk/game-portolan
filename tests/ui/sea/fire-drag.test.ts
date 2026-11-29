@@ -1,6 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRE_DRAG, fireDrag, aimed } from '../../../src/ui/sea/aim.ts';
+import {
+  FIRE_DRAG,
+  aimed,
+  dragged,
+  undragged,
+} from '../../../src/ui/sea/aim.ts';
+
+function fireDrag() {
+  let d = undragged;
+  return {
+    down(x: number, y: number) {
+      d = dragged(d, { type: 'Down', x, y });
+    },
+    move(x: number, y: number) {
+      d = dragged(d, { type: 'Move', x, y });
+      return d.moved;
+    },
+    up() {
+      d = dragged(d, { type: 'Up' });
+    },
+  };
+}
 
 test('a finger held still on Fire moves no aim, however long it rests within the slop', () => {
   const drag = fireDrag();
@@ -40,4 +61,11 @@ test('the aim a drag gives is scaled by Sensitivity, the same for either hand', 
   assert.deepEqual(aimed([10, -4], 1), [10, -4]);
   assert.deepEqual(aimed([10, -4], 2), [20, -8]);
   assert.deepEqual(aimed([10, -4], 0.5), [5, -2]);
+});
+
+test('the drag value is kept while nothing moves the aim', () => {
+  const down = dragged(undragged, { type: 'Down', x: 0, y: 0 });
+  assert.equal(dragged(down, { type: 'Move', x: 2, y: 0 }), down);
+  assert.equal(dragged(undragged, { type: 'Up' }), undragged);
+  assert.equal(dragged(undragged, { type: 'Move', x: 9, y: 9 }), undragged);
 });

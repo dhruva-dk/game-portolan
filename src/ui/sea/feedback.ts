@@ -1,10 +1,27 @@
-import { now } from '../base/clock.ts';
 import { blowOf, felt, type Moment } from '../../play/deed.ts';
 import { PLAYER_SHIP, type Status } from '../../play/status.ts';
 import { rankOf } from '../../sim/gun-kinds.ts';
 import { clamp } from '../../math/scalar.ts';
-import { createFlash, PICKUP, SCREEN } from './flash.ts';
-import { createHits } from './hits.ts';
+import {
+  beating,
+  createFlash,
+  flashOf,
+  unflashed,
+  vignetteOf,
+  PICKUP,
+  SCREEN,
+  type Flashing,
+  type Lit,
+} from './flash.ts';
+import {
+  createHits,
+  figured,
+  hitsShown,
+  struckOn,
+  unhit,
+  type Hit,
+  type Hitting,
+} from './hits.ts';
 import { LIGHT, glyph, svgNode } from '../draw/ink.ts';
 import type { Glyph } from '../draw/glyphs.ts';
 import { boxOf, viewport } from '../base/page.ts';
@@ -28,13 +45,245 @@ const DEALT = {
   shield: { cross: 'shield', look: SCREEN.shieldHit },
 } as const;
 
+export type Cue =
+  | { readonly kind: 'lit'; readonly lit: Lit }
+  | { readonly kind: 'hit'; readonly hit: Hit }
+  | { readonly kind: 'kick' }
+  | { readonly kind: 'jolt' }
+  | {
+      readonly kind: 'pop';
+      readonly part: 'vitals' | 'gust';
+      readonly k: number;
+      readonly ms: number;
+    }
+  | {
+      readonly kind: 'fly';
+      readonly slot: number;
+      readonly from: { readonly x: number; readonly y: number } | null;
+    }
+  | { readonly kind: 'puff'; readonly slot: number };
+
+export interface Juice {
+  readonly heard: number;
+  readonly then: number;
+  readonly fired: number;
+  readonly using: number | null;
+  readonly flashing: Flashing;
+  readonly hitting: Hitting;
+  readonly cues: readonly Cue[];
+}
+
+const NONE: readonly Cue[] = [];
+
+export const unjuiced = (at: number): Juice => ({
+  heard: 0,
+  then: at,
+  fired: -Infinity,
+  using: null,
+  flashing: unflashed,
+  hitting: unhit,
+  cues: NONE,
+});
+
+export interface View {
+  readonly w: number;
+  readonly h: number;
+  readonly k: number;
+}
+
+function answered(j: Juice, m: Moment, view: View, slots: number): Juice {
+  const { w, h, k } = view,
+    middle = { x: w / 2, y: h / 2 },
+    above = 18 * k,
+    at = j.then;
+  const cue = (c: Cue): Juice => ({ ...j, cues: [...j.cues, c] });
+  const flash = (
+    into: Juice,
+    f: Parameters<typeof flashOf>[1],
+    strength = 1
+  ) => {
+    const { flashing, lit } = flashOf(into.flashing, f, strength, at);
+    return {
+      ...into,
+      flashing,
+      cues: lit ? [...into.cues, { kind: 'lit' as const, lit }] : into.cues,
+    };
+  };
+  const vignette = (into: Juice, lit: Lit): Juice => ({
+    ...into,
+    cues: [...into.cues, { kind: 'lit', lit }],
+  });
+  const hit = (into: Juice, h: Hit): Juice => ({
+    ...into,
+    cues: [...into.cues, { kind: 'hit', hit: h }],
+  });
+  const figure = (
+    into: Juice,
+    ship: number,
+    points: number,
+    shield: boolean,
+    kill: boolean,
+    x: number,
+    y: number
+  ): Juice => {
+    const { hitting, hit: h } = figured(
+      into.hitting,
+      ship,
+      points,
+      shield,
+      kill,
+      x,
+      y,
+      at
+    );
+    return h ? hit({ ...into, hitting }, h) : { ...into, hitting };
+  };
+  switch (m.kind) {
+    case 'fired': {
+      if (m.ship !== PLAYER_SHIP || j.then - j.fired < FIRED_APART) return j;
+      const fired = flash({ ...j, fired: j.then }, SCREEN.fire.flash);
+      return { ...fired, cues: [...fired.cues, { kind: 'kick' }] };
+    }
+    case 'struck': {
+      const points = m.shield + m.hull;
+      if (m.by === PLAYER_SHIP && m.ship !== PLAYER_SHIP) {
+        const { cross, look: r } = DEALT[blowOf(m)];
+        let next = hit(j, {
+          kind: 'cross',
+          mark: cross,
+          x: middle.x,
+          y: middle.y,
+        });
+        if (m.seen)
+          next = figure(
+            next,
+            m.ship,
+            points,
+            m.hull <= 0,
+            false,
+            m.seen.x,
+            m.seen.y - above
+          );
+        next = flash(next, r.flash, m.broke ? 1 : felt.dealt(points));
+        return 'vignette' in r ? vignette(next, vignetteOf(r.vignette)) : next;
+      }
+      if (m.ship === PLAYER_SHIP && points > 0) {
+        const r = { broke: SCREEN.shieldLost, hull: SCREEN.hurt, shield: null }[
+          blowOf(m)
+        ];
+        const weight = m.broke ? 1 : felt.taken(points),
+          whence = m.whence ?? m.bearing;
+        let next = m.whence !== null ? hit(j, struckOn(m.whence, weight)) : j;
+        if (r)
+          next = vignette(
+            flash(next, r.flash, weight),
+            vignetteOf(r.vignette, weight, whence)
+          );
+        return { ...next, cues: [...next.cues, { kind: 'jolt' }] };
+      }
+      return j;
+    }
+    case 'sank': {
+      if (m.by !== PLAYER_SHIP || m.ship === PLAYER_SHIP) return j;
+      let next = hit(j, {
+        kind: 'cross',
+        mark: 'kill',
+        x: middle.x,
+        y: middle.y,
+      });
+      if (m.seen)
+        next = figure(
+          next,
+          m.ship,
+          0.0001,
+          false,
+          true,
+          m.seen.x,
+          m.seen.y - above
+        );
+      return flash(next, SCREEN.sink.flash);
+    }
+    case 'took': {
+      if (m.ship !== PLAYER_SHIP) return j;
+      let next =
+        m.slot < slots ? cue({ kind: 'fly', slot: m.slot, from: m.seen }) : j;
+      const r = clamp(rankOf(m.heal) + 1, 0, 4);
+      if (PICKUP.flash[r] > 0)
+        next = flash(next, {
+          color: LIGHT.white,
+          alpha: PICKUP.flash[r],
+          decay: PICKUP.decay[r],
+        });
+      if (PICKUP.vignette[r] > 0)
+        next = vignette(
+          next,
+          vignetteOf({
+            color: LIGHT.gold,
+            alpha: PICKUP.vignette[r],
+            reach: 0.45,
+            decay: PICKUP.fades[r],
+          })
+        );
+      return next;
+    }
+    case 'mended': {
+      if (m.ship !== PLAYER_SHIP) return j;
+      const next = vignette(
+        flash(j, SCREEN.repair.flash),
+        vignetteOf(SCREEN.repair.vignette)
+      );
+      const cues: Cue[] = [
+        ...next.cues,
+        { kind: 'pop', part: 'vitals', k: 1.08, ms: 300 },
+      ];
+      if (j.using !== null && j.using < slots)
+        cues.push({ kind: 'puff', slot: j.using });
+      return { ...next, cues };
+    }
+    case 'gust': {
+      if (m.ship !== PLAYER_SHIP) return j;
+      const next = vignette(j, vignetteOf(SCREEN.gust.vignette));
+      return {
+        ...next,
+        cues: [...next.cues, { kind: 'pop', part: 'gust', k: 1.2, ms: 300 }],
+      };
+    }
+    default:
+      return j;
+  }
+}
+
+export function juiced(
+  was: Juice,
+  s: Status & { using?: { slot: number } | null },
+  shown: boolean,
+  at: number,
+  view: View,
+  slots: number
+): Juice {
+  const dt = Math.min(0.1, (at - was.then) / 1000);
+  let j: Juice = { ...was, then: at, cues: NONE };
+  for (const m of s.moments) {
+    if (m.seq <= j.heard) continue;
+    j = { ...j, heard: m.seq };
+    if (shown) j = answered(j, m, view, slots);
+  }
+  return {
+    ...j,
+    using: s.using?.slot ?? j.using,
+    hitting: hitsShown(j.hitting, shown),
+    flashing: beating(
+      j.flashing,
+      dt,
+      s.hullMax > 0 ? s.hull / s.hullMax : 1,
+      shown && !s.sunk
+    ),
+  };
+}
+
 export function createJuice(body: HTMLElement, parts: Parts) {
   const flash = createFlash(body),
     hits = createHits(body);
-  let heard = 0,
-    then = now(),
-    fired = -Infinity,
-    using: number | null = null;
 
   const pop = (el: HTMLElement, k: number, ms = 260) =>
     el.animate(
@@ -106,7 +355,6 @@ export function createJuice(body: HTMLElement, parts: Parts) {
     );
     el.style.cssText = `position:absolute;left:50%;top:50%;margin:${-c}px 0 0 ${-c}px;pointer-events:none`;
     slot.appendChild(el);
-    let left = motes;
     el.querySelectorAll<SVGCircleElement>('circle').forEach((dot, i) => {
       const [x, y] = away[i];
       dot.animate(
@@ -119,7 +367,7 @@ export function createJuice(body: HTMLElement, parts: Parts) {
         ],
         { duration: ms, easing: ease }
       ).onfinish = () => {
-        if (--left === 0) el.remove();
+        if (i === motes - 1) el.remove();
       };
     });
   };
@@ -163,92 +411,22 @@ export function createJuice(body: HTMLElement, parts: Parts) {
     };
   };
 
-  const answer = (m: Moment) => {
-    const { w, h, k } = viewport(),
-      middle = { x: w / 2, y: h / 2 },
-      above = 18 * k;
-    switch (m.kind) {
-      case 'fired':
-        if (m.ship !== PLAYER_SHIP || then - fired < FIRED_APART) return;
-        fired = then;
-        flash.flash(SCREEN.fire.flash);
-        kick(parts.fire);
-        return;
-      case 'struck': {
-        const points = m.shield + m.hull;
-        if (m.by === PLAYER_SHIP && m.ship !== PLAYER_SHIP) {
-          const { cross, look: r } = DEALT[blowOf(m)];
-          hits.cross(cross, middle.x, middle.y);
-          if (m.seen)
-            hits.figure(
-              m.ship,
-              points,
-              m.hull <= 0,
-              false,
-              m.seen.x,
-              m.seen.y - above
-            );
-          flash.flash(r.flash, m.broke ? 1 : felt.dealt(points));
-          if ('vignette' in r) flash.vignette(r.vignette);
-        } else if (m.ship === PLAYER_SHIP && points > 0) {
-          const r = {
-            broke: SCREEN.shieldLost,
-            hull: SCREEN.hurt,
-            shield: null,
-          }[blowOf(m)];
-          const weight = m.broke ? 1 : felt.taken(points),
-            whence = m.whence ?? m.bearing;
-          if (m.whence !== null) hits.struck(m.whence, weight);
-          if (r) {
-            flash.flash(r.flash, weight);
-            flash.vignette(r.vignette, weight, whence);
-          }
-          jolt(parts.vitals);
-        }
-        return;
-      }
-      case 'sank':
-        if (m.by !== PLAYER_SHIP || m.ship === PLAYER_SHIP) return;
-        hits.cross('kill', middle.x, middle.y);
-        if (m.seen)
-          hits.figure(m.ship, 0.0001, false, true, m.seen.x, m.seen.y - above);
-        flash.flash(SCREEN.sink.flash);
-        return;
-      case 'took': {
-        if (m.ship !== PLAYER_SHIP) return;
-        const slot = parts.slots[m.slot];
-        if (slot) fly('heal', m.seen, slot);
-        const r = clamp(rankOf(m.heal) + 1, 0, 4);
-        if (PICKUP.flash[r] > 0)
-          flash.flash({
-            color: LIGHT.white,
-            alpha: PICKUP.flash[r],
-            decay: PICKUP.decay[r],
-          });
-        if (PICKUP.vignette[r] > 0)
-          flash.vignette({
-            color: LIGHT.gold,
-            alpha: PICKUP.vignette[r],
-            reach: 0.45,
-            decay: PICKUP.fades[r],
-          });
-        return;
-      }
-      case 'mended': {
-        if (m.ship !== PLAYER_SHIP) return;
-        flash.flash(SCREEN.repair.flash);
-        flash.vignette(SCREEN.repair.vignette);
-        pop(parts.vitals, 1.08, 300);
-        if (using !== null && parts.slots[using]) puff(parts.slots[using]);
-        return;
-      }
-      case 'gust':
-        if (m.ship !== PLAYER_SHIP) return;
-        flash.vignette(SCREEN.gust.vignette);
-        pop(parts.gust, 1.2, 300);
-        return;
-      default:
-        return;
+  const cued = (c: Cue) => {
+    switch (c.kind) {
+      case 'lit':
+        return flash.light(c.lit);
+      case 'hit':
+        return hits.hit(c.hit);
+      case 'kick':
+        return kick(parts.fire);
+      case 'jolt':
+        return void jolt(parts.vitals);
+      case 'pop':
+        return void pop(parts[c.part], c.k, c.ms);
+      case 'fly':
+        return fly('heal', c.from, parts.slots[c.slot]);
+      case 'puff':
+        return puff(parts.slots[c.slot]);
     }
   };
 
@@ -256,23 +434,10 @@ export function createJuice(body: HTMLElement, parts: Parts) {
     wake(el: HTMLElement) {
       pop(el, MOTION.wake.swell * 1.1, MOTION.wake.ms);
     },
-    update(s: Status & { using?: { slot: number } | null }, shown: boolean) {
-      const t = now(),
-        dt = Math.min(0.1, (t - then) / 1000);
-      then = t;
-      for (const m of s.moments) {
-        if (m.seq <= heard) continue;
-        heard = m.seq;
-        if (shown) answer(m);
-      }
-      using = s.using?.slot ?? using;
-      if (!shown) hits.clear();
-      hits.show(shown);
-      flash.update(
-        dt,
-        s.hullMax > 0 ? s.hull / s.hullMax : 1,
-        shown && !s.sunk
-      );
+    draw(was: Juice, j: Juice) {
+      if (j.cues !== was.cues) j.cues.forEach(cued);
+      hits.draw(was.hitting, j.hitting);
+      flash.draw(was.flashing, j.flashing);
     },
   };
 }

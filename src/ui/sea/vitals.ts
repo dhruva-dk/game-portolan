@@ -1,4 +1,3 @@
-import { now } from '../base/clock.ts';
 import type { Status } from '../../play/status.ts';
 import { clamp } from '../../math/scalar.ts';
 import { MOTION } from '../base/tokens.ts';
@@ -85,19 +84,98 @@ const DEFS =
   `<stop offset="1" stop-color="${INK.white}" stop-opacity="0"/>` +
   '</linearGradient></defs>';
 
-type Bar = {
-  g: SVGGElement;
-  fill: SVGRectElement;
-  lost: SVGRectElement;
-  text: SVGTextElement;
-  shown: number;
-  from: number;
-  to: number;
-  since: number;
-  share: number;
-  top: number;
-  until: number;
+interface Bar {
+  readonly shown: number;
+  readonly from: number;
+  readonly to: number;
+  readonly since: number;
+  readonly share: number;
+  readonly top: number;
+  readonly until: number;
+  readonly lost: number;
+}
+
+export interface Vitalled {
+  readonly shield: Bar;
+  readonly hull: Bar;
+  readonly low: boolean;
+  readonly refilling: boolean;
+  readonly broken: boolean;
+  readonly cracked: number;
+}
+
+const UNSET: Bar = {
+  shown: NaN,
+  from: 0,
+  to: 0,
+  since: 0,
+  share: -1,
+  top: 0,
+  until: 0,
+  lost: 0,
 };
+
+export const unvitalled: Vitalled = {
+  shield: UNSET,
+  hull: UNSET,
+  low: false,
+  refilling: false,
+  broken: true,
+  cracked: 0,
+};
+
+function barred(b: Bar, value: number, share: number, now: number): Bar {
+  if (Number.isNaN(b.shown))
+    return { ...b, shown: value, from: value, to: value, share };
+  const moved =
+    value !== b.to ? { ...b, from: b.shown, to: value, since: now } : b;
+  if (share === b.share) return moved;
+  if (share < b.share) {
+    const { hold, ms } = MOTION.vitals.lost;
+    return {
+      ...moved,
+      top: now < b.until ? Math.max(b.top, b.share) : b.share,
+      until: now + hold + ms,
+      share,
+      lost: b.lost + 1,
+    };
+  }
+  return { ...moved, share };
+}
+
+function rolled(b: Bar, now: number): Bar {
+  if (b.shown === b.to) return b;
+  const k = clamp((now - b.since) / MOTION.vitals.roll.ms),
+    next = Math.round(b.from + (b.to - b.from) * (1 - (1 - k) ** 3));
+  return next === b.shown ? b : { ...b, shown: next };
+}
+
+export function vitalled(v: Vitalled, s: Status, at: number): Vitalled {
+  const now = vitalsOf(s),
+    shield = rolled(barred(v.shield, now.shield, now.shieldShare, at), at),
+    hull = rolled(barred(v.hull, now.hull, now.hullShare, at), at);
+  const cracks =
+    now.broken !== v.broken &&
+    now.broken &&
+    !Number.isNaN(shield.shown) &&
+    !s.sunk;
+  if (
+    shield === v.shield &&
+    hull === v.hull &&
+    now.broken === v.broken &&
+    now.low === v.low &&
+    now.refilling === v.refilling
+  )
+    return v;
+  return {
+    shield,
+    hull,
+    low: now.low,
+    refilling: now.refilling,
+    broken: now.broken,
+    cracked: v.cracked + (cracks ? 1 : 0),
+  };
+}
 
 export function createVitals(face: HTMLElement) {
   const svg = svgNode(
@@ -112,82 +190,56 @@ export function createVitals(face: HTMLElement) {
   );
   svg.classList.add('vitals');
   face.replaceChildren(svg);
-  const bar = (row: Row): Bar => {
+  const part = (row: Row) => {
     const g = svg.querySelector<SVGGElement>(`#v-${row}`)!;
     return {
       g,
       fill: g.querySelector<SVGRectElement>('.fill')!,
       lost: g.querySelector<SVGRectElement>('.lost')!,
       text: g.querySelector<SVGTextElement>('text')!,
-      shown: NaN,
-      from: 0,
-      to: 0,
-      since: 0,
-      share: -1,
-      top: 0,
-      until: 0,
     };
   };
-  const bars = { shield: bar('shield'), hull: bar('hull') };
-  let low = false,
-    refilling = false,
-    broken = true;
+  const parts = { shield: part('shield'), hull: part('hull') };
 
   const scale = (el: SVGElement, share: number) => {
     el.style.transform = `scaleX(${share.toFixed(4)})`;
   };
 
-  const set = (b: Bar, value: number, share: number, now: number) => {
-    if (Number.isNaN(b.shown)) {
-      b.shown = b.from = b.to = value;
-      b.text.textContent = String(value);
-      b.share = share;
-      scale(b.fill, share);
-      scale(b.lost, share);
+  const bar = (row: Row, was: Bar, b: Bar) => {
+    if (was === b) return;
+    const p = parts[row];
+    if (Number.isNaN(was.shown)) {
+      p.text.textContent = String(b.shown);
+      scale(p.fill, b.share);
+      scale(p.lost, b.share);
       return;
     }
-    if (value !== b.to) {
-      b.from = b.shown;
-      b.to = value;
-      b.since = now;
+    if (b.share !== was.share) {
+      if (b.lost !== was.lost) {
+        const { hold, ms, ease } = MOTION.vitals.lost;
+        p.fill.style.transition = 'none';
+        scale(p.fill, b.share);
+        p.lost.getAnimations().forEach((a) => a.cancel());
+        scale(p.lost, b.share);
+        p.lost.animate(
+          [
+            { transform: `scaleX(${b.top.toFixed(4)})`, opacity: 1 },
+            {
+              transform: `scaleX(${b.top.toFixed(4)})`,
+              opacity: 1,
+              offset: hold / (hold + ms),
+            },
+            { transform: `scaleX(${b.share.toFixed(4)})`, opacity: 0.6 },
+          ],
+          { duration: hold + ms, easing: ease }
+        );
+      } else {
+        p.fill.style.transition = '';
+        scale(p.fill, b.share);
+        scale(p.lost, b.share);
+      }
     }
-    if (share === b.share) return;
-    const { hold, ms, ease } = MOTION.vitals.lost;
-    if (share < b.share) {
-      const top = now < b.until ? Math.max(b.top, b.share) : b.share;
-      b.top = top;
-      b.until = now + hold + ms;
-      b.fill.style.transition = 'none';
-      scale(b.fill, share);
-      b.lost.getAnimations().forEach((a) => a.cancel());
-      scale(b.lost, share);
-      b.lost.animate(
-        [
-          { transform: `scaleX(${top.toFixed(4)})`, opacity: 1 },
-          {
-            transform: `scaleX(${top.toFixed(4)})`,
-            opacity: 1,
-            offset: hold / (hold + ms),
-          },
-          { transform: `scaleX(${share.toFixed(4)})`, opacity: 0.6 },
-        ],
-        { duration: hold + ms, easing: ease }
-      );
-    } else {
-      b.fill.style.transition = '';
-      scale(b.fill, share);
-      scale(b.lost, share);
-    }
-    b.share = share;
-  };
-
-  const roll = (b: Bar, now: number) => {
-    if (b.shown === b.to) return;
-    const k = clamp((now - b.since) / MOTION.vitals.roll.ms),
-      next = Math.round(b.from + (b.to - b.from) * (1 - (1 - k) ** 3));
-    if (next === b.shown) return;
-    b.shown = next;
-    b.text.textContent = String(next);
+    if (b.shown !== was.shown) p.text.textContent = String(b.shown);
   };
 
   const restart = (el: Element, name: string) => {
@@ -198,27 +250,16 @@ export function createVitals(face: HTMLElement) {
 
   return {
     el: svg,
-    update(s: Status) {
-      const v = vitalsOf(s),
-        at = now();
-      set(bars.shield, v.shield, v.shieldShare, at);
-      set(bars.hull, v.hull, v.hullShare, at);
-      roll(bars.shield, at);
-      roll(bars.hull, at);
-      if (v.broken !== broken) {
-        if (v.broken && !Number.isNaN(bars.shield.shown) && !s.sunk)
-          restart(bars.shield.g, 'cracked');
-        broken = v.broken;
+    draw(was: Vitalled, v: Vitalled) {
+      bar('shield', was.shield, v.shield);
+      bar('hull', was.hull, v.hull);
+      if (v.cracked !== was.cracked) restart(parts.shield.g, 'cracked');
+      if (v.low !== was.low) {
+        svg.classList.toggle('low', v.low);
+        parts.hull.text.setAttribute('fill', v.low ? INK.rubric : INK.iron);
       }
-      if (v.low !== low) {
-        low = v.low;
-        svg.classList.toggle('low', low);
-        bars.hull.text.setAttribute('fill', low ? INK.rubric : INK.iron);
-      }
-      if (v.refilling !== refilling) {
-        refilling = v.refilling;
-        svg.classList.toggle('refilling', refilling);
-      }
+      if (v.refilling !== was.refilling)
+        svg.classList.toggle('refilling', v.refilling);
     },
   };
 }

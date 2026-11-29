@@ -1,13 +1,7 @@
 import { hexToLinear, linearToSrgbRgb, type Rgb } from '../../math/color.ts';
 import { lerp } from '../../math/scalar.ts';
 import { distance, type Vec3 } from '../../math/sphere.ts';
-import {
-  outInto,
-  type Lay,
-  type LayOnto,
-  type Mutable,
-  type Spot,
-} from './disc.ts';
+import { outInto, type LayOnto, type Mutable, type Spot } from './disc.ts';
 import { LAND } from '../draw/ink.ts';
 
 const SIDE = 264,
@@ -25,14 +19,63 @@ const PALE = bytes(LAND.apron),
   HIGH = bytes(LAND.high),
   LINE = bytes(LAND.contour);
 
-interface Plate extends Spot {
-  canvas: HTMLCanvasElement;
-  g: CanvasRenderingContext2D;
-  image: ImageData;
-  h: Float32Array;
-  at: Mutable;
-  right: Mutable;
-  ahead: Mutable;
+interface Plate {
+  readonly canvas: HTMLCanvasElement;
+  readonly g: CanvasRenderingContext2D;
+  readonly image: ImageData;
+  readonly h: Float32Array;
+}
+
+type Which = 0 | 1;
+
+export interface Ground {
+  readonly spots: readonly [Spot | null, Spot | null];
+  readonly shown: Which | null;
+  readonly filling: Which | null;
+  readonly row: number;
+  readonly work: {
+    readonly plate: Which;
+    readonly from: number;
+    readonly to: number;
+  } | null;
+}
+
+export const unground: Ground = {
+  spots: [null, null],
+  shown: null,
+  filling: null,
+  row: 0,
+  work: null,
+};
+
+export function grounded(g: Ground, l: Spot): Ground {
+  const shownAt = g.shown === null ? null : g.spots[g.shown];
+  const starts =
+    g.filling === null &&
+    (shownAt === null || distance(shownAt.at, l.at) > MOVE);
+  if (!starts && g.filling === null)
+    return g.work === null ? g : { ...g, work: null };
+  const plate: Which = starts ? (g.shown === 0 ? 1 : 0) : g.filling!;
+  const spot: Spot = {
+    at: [l.at[0], l.at[1], l.at[2]],
+    right: [l.right[0], l.right[1], l.right[2]],
+    ahead: [l.ahead[0], l.ahead[1], l.ahead[2]],
+  };
+  const spots: Ground['spots'] = starts
+    ? plate === 0
+      ? [spot, g.spots[1]]
+      : [g.spots[0], spot]
+    : g.spots;
+  const from = starts ? 0 : g.row,
+    to = Math.min(SIDE, from + (g.shown !== null ? ROWS : SIDE));
+  const done = to >= SIDE;
+  return {
+    spots,
+    shown: done ? plate : g.shown,
+    filling: done ? null : plate,
+    row: to,
+    work: { plate, from, to },
+  };
 }
 
 export function createGround(
@@ -44,29 +87,20 @@ export function createGround(
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIDE;
     const g = canvas.getContext('2d')!;
-    const image = g.createImageData(SIDE, SIDE),
-      h = new Float32Array(SIDE * SIDE);
     return {
       canvas,
       g,
-      image,
-      h,
-      at: [0, 0, 1],
-      right: [1, 0, 0],
-      ahead: [0, 1, 0],
+      image: g.createImageData(SIDE, SIDE),
+      h: new Float32Array(SIDE * SIDE),
     };
   };
-  const plates = [plate(), plate()];
-  let shown: Plate | null = null,
-    filling: Plate | null = null,
-    row = 0;
-  const q: Mutable = [0, 0, 0];
+  const plates = [plate(), plate()] as const;
 
-  function fill(p: Plate, rows: number) {
+  function fill(p: Plate, at: Spot, from: number, to: number) {
     const h = p.h,
-      reach = span * span,
-      end = Math.min(SIDE, row + rows);
-    for (; row < end; row++) {
+      q: Mutable = [0, 0, 0],
+      reach = span * span;
+    for (let row = from; row < to; row++) {
       const y = (1 - ((row + 0.5) / SIDE) * 2) * span;
       for (let i = 0; i < SIDE; i++) {
         const x = (((i + 0.5) / SIDE) * 2 - 1) * span,
@@ -76,42 +110,39 @@ export function createGround(
           h[k] = -Infinity;
           continue;
         }
-        h[k] = height(outInto(q, p, x, y));
+        h[k] = height(outInto(q, at, x, y));
       }
     }
-    if (row < SIDE) return;
+    if (to < SIDE) return;
     paint(h, SIDE, top, p.image.data);
     p.g.putImageData(p.image, 0, 0);
-    [shown, filling] = [p, null];
   }
 
-  return {
-    draw(ctx: CanvasRenderingContext2D, l: Lay, transform: LayOnto) {
-      if (!filling && (!shown || distance(shown.at, l.at) > MOVE)) {
-        const p = (filling = plates[0] === shown ? plates[1] : plates[0]);
-        for (let m = 0; m < 3; m++) {
-          p.at[m] = l.at[m];
-          p.right[m] = l.right[m];
-          p.ahead[m] = l.ahead[m];
-        }
-        row = 0;
-      }
-      if (filling) fill(filling, shown ? ROWS : SIDE);
-      if (!shown) return;
-      ctx.save();
-      transform(
-        shown.at,
-        shown.right,
-        shown.ahead,
-        SIDE,
-        SIDE,
-        (2 * span) / SIDE
-      );
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'medium';
-      ctx.drawImage(shown.canvas, 0, 0);
-      ctx.restore();
-    },
+  return (
+    ctx: CanvasRenderingContext2D,
+    was: Ground,
+    g: Ground,
+    transform: LayOnto
+  ) => {
+    const work = g.work,
+      at = work && g.spots[work.plate];
+    if (work && at && work !== was.work)
+      fill(plates[work.plate], at, work.from, work.to);
+    const shown = g.shown === null ? null : g.spots[g.shown];
+    if (g.shown === null || !shown) return;
+    ctx.save();
+    transform(
+      shown.at,
+      shown.right,
+      shown.ahead,
+      SIDE,
+      SIDE,
+      (2 * span) / SIDE
+    );
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.drawImage(plates[g.shown].canvas, 0, 0);
+    ctx.restore();
   };
 }
 

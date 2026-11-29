@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createChanged } from '../../../src/ui/base/changed.ts';
 import { GLYPHS, stormMark } from '../../../src/ui/draw/glyphs.ts';
 import { RING, glow, sectorOf } from '../../../src/ui/sea/hits.ts';
 
@@ -42,17 +41,4 @@ test("the storm's mark: its bolt hollow while it holds, filled while it closes, 
   assert.ok(held.every((p) => p.k === 's'));
   assert.ok(closing.every((p) => p.k === 'f'));
   assert.equal(held[0]?.d, closing[0]?.d);
-});
-
-test('a piece is drawn again only when what it shows changes (the clock turning its bolt filled)', () => {
-  const changed = createChanged<object>(),
-    clock = {},
-    other = {};
-  assert.equal(changed(clock, 40, 6, false, false), true, 'first drawn');
-  for (let i = 0; i < 5; i++)
-    assert.equal(changed(clock, 40, 6, false, false), false);
-  assert.equal(changed(clock, 40, 6, true, true), true, 'closing: redrawn');
-  assert.equal(changed(clock, 40, 6, true, true), false);
-  assert.equal(changed(other, 40, 6, true, true), true, 'each piece its own');
-  assert.equal(changed(clock, 39, 6, true, true), true);
 });
