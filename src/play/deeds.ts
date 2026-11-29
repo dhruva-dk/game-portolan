@@ -18,19 +18,28 @@ export interface Done {
 
 const AFTER: readonly Cue['kind'][] = ['winding', 'reloading', 'reloaded'];
 
-function cued(
-  out: Deed[],
+export function deedsOf(
   done: Done,
-  kinds: readonly Cue['kind'][],
   me: number,
-  next: () => number,
+  from: number,
   time: number
-) {
+): Deed[] {
+  const out: Deed[] = [];
+  let seq = from;
+  for (const s of done.shots)
+    out.push({
+      seq: ++seq,
+      time,
+      at: normalize(s.from),
+      ship: s.shooter,
+      kind: 'fired',
+      gun: s.gun,
+    });
   for (const c of done.cues) {
-    if (!kinds.includes(c.kind) || (c.kind !== 'winding' && c.ship !== me))
+    if (!AFTER.includes(c.kind) || (c.kind !== 'winding' && c.ship !== me))
       continue;
     out.push({
-      seq: next(),
+      seq: ++seq,
       time,
       at: c.at,
       ship: c.ship,
@@ -38,28 +47,9 @@ function cued(
       gun: c.gun,
     });
   }
-}
-
-export function deedsOf(
-  done: Done,
-  me: number,
-  next: () => number,
-  time: number,
-  out: Deed[] = []
-): Deed[] {
-  for (const s of done.shots)
-    out.push({
-      seq: next(),
-      time,
-      at: normalize(s.from),
-      ship: s.shooter,
-      kind: 'fired',
-      gun: s.gun,
-    });
-  cued(out, done, AFTER, me, next, time);
   for (const s of done.splashes)
     out.push({
-      seq: next(),
+      seq: ++seq,
       time,
       at: s.at,
       ship: s.shooter,
@@ -69,7 +59,7 @@ export function deedsOf(
   for (const s of done.strikes) {
     const { shooter: by, shield, hull, broke, ram } = s;
     out.push({
-      seq: next(),
+      seq: ++seq,
       time,
       at: s.at,
       ship: s.struck,
@@ -83,7 +73,7 @@ export function deedsOf(
   }
   for (const s of done.sunk)
     out.push({
-      seq: next(),
+      seq: ++seq,
       time,
       at: s.at,
       ship: s.id,
@@ -93,7 +83,7 @@ export function deedsOf(
   for (const t of done.took) {
     if (t.ship !== me) continue;
     out.push({
-      seq: next(),
+      seq: ++seq,
       time,
       at: t.at,
       ship: me,
@@ -107,7 +97,7 @@ export function deedsOf(
   for (const m of done.mended)
     if (m.ship === me)
       out.push({
-        seq: next(),
+        seq: ++seq,
         time,
         at: own,
         ship: me,
@@ -115,7 +105,7 @@ export function deedsOf(
         heal: m.heal,
       });
   if (done.blew.includes(me))
-    out.push({ seq: next(), time, at: own, ship: me, kind: 'gust' });
+    out.push({ seq: ++seq, time, at: own, ship: me, kind: 'gust' });
   return out;
 }
 
@@ -192,7 +182,6 @@ export function logged(
   own: Vec3 | null,
   time: number
 ): Log {
-  let seq = log.seq;
   const done: Done = {
     shots: fought.shots,
     splashes: fought.splashes,
@@ -204,15 +193,11 @@ export function logged(
     blew: asked.blew,
     own,
   };
-  const deeds = kept(
-    log.deeds,
-    deedsOf(done, me, () => ++seq, time),
-    time
-  );
+  const fresh = deedsOf(done, me, log.seq, time);
   return {
-    deeds,
+    deeds: kept(log.deeds, fresh, time),
     blasts: blastsOf(log.blasts, done, time),
-    seq,
+    seq: log.seq + fresh.length,
     sunk: log.sunk.length ? [] : log.sunk,
   };
 }

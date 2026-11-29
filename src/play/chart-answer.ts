@@ -17,10 +17,9 @@ export function charted(name: string): {
   const kept: number[] = [],
     runs: number[] = [0];
   for (const line of lines) {
-    line.forEach((p, i) => {
+    for (const [i, p] of line.entries())
       if (i % CHART_PREVIEW.every === 0 || i === line.length - 1)
         kept.push(p[0], p[1], p[2]);
-    });
     runs.push(kept.length / XYZ);
   }
   const dots: number[] = [];

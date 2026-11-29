@@ -62,11 +62,6 @@ const none: Done = {
   cues: [],
   own: at,
 };
-const counter = () => {
-  let n = 0;
-  return () => ++n;
-};
-
 test("its id in the deeds is the match's player", () => {
   assert.equal(PLAYER_SHIP, PLAYER);
 });
@@ -115,7 +110,7 @@ test(
         { ship: 5, at, kind: 'winding', gun: 'mortar' },
       ],
     };
-    const d = deedsOf(done, 0, counter(), 12);
+    const d = deedsOf(done, 0, 0, 12);
     assert.deepEqual(
       d.map((x) => [x.seq, x.kind, x.ship]),
       [
@@ -151,7 +146,7 @@ test(
       stores.kind === 'took' && stores.heal === 'epic' && stores.slot === 1
     );
     assert.deepEqual(
-      deedsOf({ ...done, own: null }, 0, counter(), 12).map((x) => x.kind),
+      deedsOf({ ...done, own: null }, 0, 0, 12).map((x) => x.kind),
       ['fired', 'reloaded', 'winding', 'fell', 'struck', 'sank', 'took']
     );
   }
