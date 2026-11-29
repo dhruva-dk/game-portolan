@@ -215,7 +215,10 @@ const BUILT_ONCE = {
   'src/ui/guide/guide.ts': {
     createGuide: ['src/app/lobby-scene.ts', 'src/app/race-scene.ts'],
   },
-  'src/ui/base/clock.ts': { tick: ['src/app/frames.ts'] },
+  'src/ui/base/clock.ts': {
+    tick: ['src/app/frames.ts'],
+    timeFrom: ['src/app/frames.ts'],
+  },
 };
 
 const WALL_TIME_IN = [
