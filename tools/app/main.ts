@@ -51,10 +51,10 @@ async function run(plan: Plan) {
 }
 
 const release: Setup = { ...RELEASE, hold: null, gun: 'cannon' },
-  screen = params.get('screen'),
+  screen = params().get('screen'),
   career = CAREER_SCREENS.find((c) => c === screen);
 
-if (params.has('saved')) await keep(params.get('saved') ?? 'none');
+if (params().has('saved')) await keep(params().get('saved') ?? 'none');
 else if (screen === 'glyphs') {
   void cover.show(false);
   specimen(number('page', 1));

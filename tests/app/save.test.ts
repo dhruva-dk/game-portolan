@@ -9,7 +9,7 @@ import {
   type Entries,
   type Store,
 } from '../../src/app/save.ts';
-import { memoryStore } from '../../tools/career/saves.ts';
+import { memoryStore } from '../../tools/app/memory-store.ts';
 import { apply, newCareer } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import type { CareerState } from '../../src/career/state.ts';

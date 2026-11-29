@@ -1,4 +1,3 @@
-import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { AIR_FOV, type Eye } from '../../src/render/snapshot.ts';
 import { clamp } from '../../src/math/scalar.ts';
 import {
@@ -11,13 +10,17 @@ import {
   place,
   scale,
   transport,
+  type Vec3,
 } from '../../src/math/sphere.ts';
+import { axisAngle, lookAt, multiply } from '../../src/math/turn.ts';
 import { fromLatLon } from '../math/lat-lon.ts';
 
 const SPEED = 15;
 const FAST = 6;
 const LOWEST = 2;
 const TURN = 0.004;
+const ORIGIN: Vec3 = [0, 0, 0];
+const ACROSS: Vec3 = [1, 0, 0];
 type Keys = readonly [string, string];
 const KEYS: Record<
   'right' | 'left' | 'forward' | 'back' | 'up' | 'down',
@@ -67,13 +70,6 @@ export function createFly(element: HTMLElement, start: Start) {
     pitch = clamp(pitch - e.movementY * TURN, -1.55, 1.55);
   });
 
-  const basis = new Matrix4(),
-    turn = new Quaternion(),
-    orientation = new Quaternion();
-  const x = new Vector3(),
-    y = new Vector3(),
-    z = new Vector3(),
-    axis = new Vector3(1, 0, 0);
   const either = (k: Keys) => held.has(k[0]) || held.has(k[1]);
   const key = (plus: Keys, minus: Keys) =>
     (either(plus) ? 1 : 0) - (either(minus) ? 1 : 0);
@@ -100,19 +96,13 @@ export function createFly(element: HTMLElement, start: Start) {
     }
 
     const up = normalize(at);
-    basis.makeBasis(
-      x.fromArray(cross(heading, up)),
-      y.fromArray(up),
-      z.fromArray(heading).negate()
-    );
-    orientation
-      .setFromRotationMatrix(basis)
-      .multiply(turn.setFromAxisAngle(axis, pitch));
-    const { x: qx, y: qy, z: qz, w: qw } = orientation;
     return {
       kind: 'air',
       position: place(up, height),
-      orientation: [qx, qy, qz, qw],
+      orientation: multiply(
+        lookAt(ORIGIN, heading, up),
+        axisAngle(ACROSS, pitch)
+      ),
       fov: AIR_FOV,
     };
   };

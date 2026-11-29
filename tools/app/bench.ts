@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { settleSlice } from '../../src/app/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
 import { createGame, type Game } from '../../src/play/game.ts';
@@ -61,11 +62,9 @@ export interface Played {
 }
 
 export async function seaParts(s: Sea['stage']): Promise<HeldParts> {
-  const measuring = performance.now();
+  const measuring = stopwatch();
   const { waters } = await watersOf(s.world.seed, s.world.land);
-  console.info(
-    `water sounded in ${(performance.now() - measuring).toFixed(0)} ms`
-  );
+  console.info(`water sounded in ${measuring.took().toFixed(0)} ms`);
   loaded('sounded');
   return heldParts(s.world, s.anchors, waters, s.start, IDLE_SHIP);
 }

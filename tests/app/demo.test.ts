@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DEMO, demoCareer, demoRace, stageDemo } from '../../src/app/demo.ts';
 import { haggled } from '../../tools/career/staging.ts';
 import { BACKUP_KEY, CAREER_KEY } from '../../src/app/save.ts';
-import { memoryStore } from '../../tools/career/saves.ts';
+import { memoryStore } from '../../tools/app/memory-store.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { standings } from '../../src/career/rules/standing.ts';
 import { YOURS } from '../../src/career/state.ts';

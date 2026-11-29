@@ -8,7 +8,7 @@ import { number, params, safeArea, setupOf, type Setup } from './params.ts';
 import type { Plan } from './plan.ts';
 
 export function newCareer(release: Setup): Plan {
-  const seed = params.get('seed'),
+  const seed = params().get('seed'),
     races = Math.max(0, Math.floor(number('races', 0)));
   const existing = seed === null ? null : rehearsed(seed, races);
   const planet = existing === null ? FIXED_PLANET : planetSeed(existing);
@@ -18,7 +18,7 @@ export function newCareer(release: Setup): Plan {
       ...setupOf(release),
       seed: seedOf(planet),
       name: planet,
-      meter: params.has('meter'),
+      meter: params().has('meter'),
     },
     two: false,
     hands: 'right',

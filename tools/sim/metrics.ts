@@ -7,7 +7,7 @@ import { BOT } from '../../src/sim/bot/tuning.ts';
 import { GUNS, SHIP, LOOT } from '../../src/sim/tuning.ts';
 import { distance, type Vec3 } from '../../src/math/sphere.ts';
 import { bandOf, type Band, type Fired, type Sunk } from './figures.ts';
-import type { State } from './match.ts';
+import type { MatchView } from '../../src/sim/match-view.ts';
 import type { SimState } from '../../src/sim/match-state.ts';
 
 export const STUCK = 15,
@@ -154,7 +154,7 @@ const flow = (): Flow => ({ pieces: 0, lay: 0, fought: 0 });
 export const FOUGHT = 150;
 
 export function watch(
-  state: State,
+  state: MatchView,
   sim: SimState,
   depth: (p: Vec3) => number,
   players: ReadonlySet<number> = new Set()

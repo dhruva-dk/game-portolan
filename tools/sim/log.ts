@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { mindOf } from './debug.ts';
 import { type Stepped } from '../../src/sim/engine.ts';
 import { PARTS, type Part } from './step.ts';
@@ -13,7 +14,7 @@ import {
   type Vec3,
 } from '../../src/math/sphere.ts';
 import type { Lines } from '../out.ts';
-import type { State } from './match.ts';
+import type { MatchView } from '../../src/sim/match-view.ts';
 import type { SimState } from '../../src/sim/match-state.ts';
 
 const r1 = (x: number) => Math.round(x * 10) / 10,
@@ -65,7 +66,7 @@ export interface Break {
 }
 
 export function record(
-  state: State,
+  state: MatchView,
   sim: SimState,
   height: (p: Vec3) => number,
   events: Lines | null,
@@ -95,8 +96,7 @@ export function record(
   const parts = new Map<Part | 'step', number[]>(
     [...PARTS, 'step' as const].map((k) => [k, []])
   );
-  let mark = 0,
-    began = 0;
+  let watch = stopwatch();
 
   const fail = (what: string, ship: number | null, detail: string) => {
     broken++;
@@ -126,15 +126,13 @@ export function record(
   return {
     start,
     lap(part: Part) {
-      const now = performance.now();
-      parts.get(part)!.push(now - mark);
-      mark = now;
+      parts.get(part)!.push(watch.lap());
     },
     before() {
-      began = mark = performance.now();
+      watch = stopwatch();
     },
     after(did: Stepped) {
-      parts.get('step')!.push(performance.now() - began);
+      parts.get('step')!.push(watch.took());
       step++;
       const now = state.time();
 

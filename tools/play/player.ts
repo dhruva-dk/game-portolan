@@ -1,4 +1,4 @@
-import type { Sighter } from './step.ts';
+import type { Sighter } from '../sim/step.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { SHIP } from '../../src/sim/tuning.ts';
 import { CHASE_CAMERA } from '../../src/play/tuning.ts';

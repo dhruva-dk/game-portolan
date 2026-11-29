@@ -25,7 +25,7 @@ export function sea(setup: Plan['setup']): Plan {
     async run(at, cover) {
       const s = at.stage;
       const parts = await seaParts(s);
-      if (params.has('livery')) parts.state.wear(asked);
+      if (params().has('livery')) parts.state.wear(asked);
       const others = demoShips(
         s.start.at,
         room() - 1,
@@ -37,25 +37,27 @@ export function sea(setup: Plan['setup']): Plan {
       void s.ready.then(() => cover.show(false));
       safeArea(uiLayer());
       stageSea(p, others, s);
-      if (params.has('left')) p.hand(params.get('left') !== '0');
-      if (params.has('wingman')) p.wingman(number('wingman', 0) || null);
-      const said = params.get('bubble');
+      if (params().has('left')) p.hand(params().get('left') !== '0');
+      if (params().has('wingman')) p.wingman(number('wingman', 0) || null);
+      const said = params().get('bubble');
       if (said) p.say(said);
-      const paused = params.has('pause'),
+      const paused = params().has('pause'),
         slow = number('slow', 1);
-      const swing = params.get('swing')?.split(',').map(Number);
-      const [slot, use] = (params.get('use') ?? '').split(',').map(Number),
-        gusts = params.get('gust')?.split(',').map(Number) ?? [];
-      const [hurt, hurtAt, hurtWho] = (params.get('hurt') ?? '')
+      const swing = params().get('swing')?.split(',').map(Number);
+      const [slot, use] = (params().get('use') ?? '').split(',').map(Number),
+        gusts = params().get('gust')?.split(',').map(Number) ?? [];
+      const [hurt, hurtAt, hurtWho] = (params().get('hurt') ?? '')
         .split(',')
         .map(Number);
-      const [fireAt, held] = (params.get('fire') ?? '').split(',').map(Number);
+      const [fireAt, held] = (params().get('fire') ?? '')
+        .split(',')
+        .map(Number);
       const timed: { at: number; hands: Partial<Thumbs> }[] = [
         ...(slot > 0 ? [{ at: use || 0, hands: { heal: slot - 1 } }] : []),
-        ...(params.has('gust')
+        ...(params().has('gust')
           ? gusts.map((at) => ({ at: at || 0, hands: { gust: true } }))
           : []),
-        ...(params.get('fire')
+        ...(params().get('fire')
           ? [{ at: fireAt || 0, hands: { fire: true } }]
           : []),
         ...(swing
@@ -70,25 +72,25 @@ export function sea(setup: Plan['setup']): Plan {
           : []),
       ];
       const ends = [
-        ...(params.has('sink')
+        ...(params().has('sink')
           ? [{ at: number('sink', 0), act: () => sinkPlayerShip(p) }]
           : []),
-        ...(params.has('win')
+        ...(params().has('win')
           ? [{ at: number('win', 0), act: () => winPlayerShip(p) }]
           : []),
-        ...(params.has('down')
+        ...(params().has('down')
           ? [{ at: number('down', 0), act: () => downOne(p) }]
           : []),
-        ...(params.get('kit')
+        ...(params().get('kit')
           ? [{ at: number('kit', 0), act: () => kit(p) }]
           : []),
-        ...(params.has('paused')
+        ...(params().has('paused')
           ? [{ at: number('paused', 0), act: () => p.pause() }]
           : []),
-        ...(params.has('forfeit')
+        ...(params().has('forfeit')
           ? [{ at: number('forfeit', 0), act: () => p.game.forfeit() }]
           : []),
-        ...(params.get('shot') ?? '').split(';').flatMap((one) => {
+        ...(params().get('shot') ?? '').split(';').flatMap((one) => {
           const [damage, at, who] = one.split(',').map(Number);
           return damage > 0
             ? [
@@ -99,7 +101,7 @@ export function sea(setup: Plan['setup']): Plan {
               ]
             : [];
         }),
-        ...(params.has('mate')
+        ...(params().has('mate')
           ? [{ at: number('mate', 0), act: () => sinkMate(p) }]
           : []),
         ...(hurt > 0
@@ -125,7 +127,7 @@ export function sea(setup: Plan['setup']): Plan {
         if (held > 0 && drawn > fireAt && drawn <= fireAt + held)
           p.game.step(0, { ...IDLE, fire: true });
         for (const e of ends) if (drawn <= e.at && drawn + dt > e.at) e.act();
-        if (params.has('race') && Math.floor(drawn + dt) > Math.floor(drawn))
+        if (params().has('race') && Math.floor(drawn + dt) > Math.floor(drawn))
           document.body.dataset.race = JSON.stringify(p.game.status().race);
         drawn += dt;
         return frame;

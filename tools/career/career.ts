@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { apply, newCareer, runPolicy } from '../../src/career/apply.ts';
 import type { Command, Refusal } from '../../src/career/commands.ts';
 import { designOf } from '../../src/career/design.ts';
@@ -23,7 +24,7 @@ import type { DriverStats, MatchSetup } from '../../src/sim/setup.ts';
 import type { Waters } from '../../src/sim/depths.ts';
 import { hash } from '../../src/math/random.ts';
 import { seedOf } from '../../src/planet/seeds.ts';
-import { worldOf } from '../planet/world.ts';
+import { worldOf } from '../sim/world.ts';
 
 export interface CareerScenario {
   kind: 'season' | 'career';
@@ -275,7 +276,7 @@ export function runCareer(
   for (let n = 0; n < run.races; n++) {
     if (state.phase === 'offseason')
       act({ type: 'FinishOffseason', team: YOURS });
-    const began = performance.now();
+    const began = stopwatch();
     act({ type: 'StartRace', team: YOURS });
     const setup = matchSetup(state, { hands: run.you });
     const result = run.standin ? standInResult(setup) : sailed(setup);
@@ -289,7 +290,7 @@ export function runCareer(
       teamsTold(state, ['hired', 'poached'])
     );
     acted.signed = including(acted.signed, teamsTold(state, ['sponsorSigned']));
-    tell({ kind: 'race', line: raceLine(state, performance.now() - began) });
+    tell({ kind: 'race', line: raceLine(state, began.took()) });
     if (state.phase === 'offseason') {
       tell({
         kind: 'season',

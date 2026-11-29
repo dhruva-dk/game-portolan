@@ -8,13 +8,15 @@ import { number, params } from './params.ts';
 const SAVED = ['none', 'racing', 'unread', 'lobby'] as const;
 
 function savedState(kind: (typeof SAVED)[number]): CareerState | null {
-  const seed = params.get('seed') ?? undefined,
+  const seed = params().get('seed') ?? undefined,
     races = Math.max(0, Math.floor(number('races', 0)));
   if (kind === 'none') return null;
   if (kind === 'unread')
     return recorded(rehearsed(seed, Math.max(1, races) - 1));
   const raced = rehearsed(seed, races),
-    lobby = params.has('balance') ? owing(raced, number('balance', 0)) : raced;
+    lobby = params().has('balance')
+      ? owing(raced, number('balance', 0))
+      : raced;
   if (kind === 'lobby') return lobby;
   return sailOrders(lobby).reduce((now, order) => {
     const applied = apply(now, order);

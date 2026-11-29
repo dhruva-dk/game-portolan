@@ -1,18 +1,18 @@
 import { EVEN_SETUP } from '../../src/sim/tuning.ts';
-import { RARITIES } from '../../src/sim/gun-kinds.ts';
 import type { Duel, DuelScenario } from './duel.ts';
 import {
   BANDS,
   aimOf,
   bandOf,
+  decimal,
+  figureLines,
   median as middle,
+  pc,
   type Aim,
   type DuelTally,
-  type MatchFigures,
-} from './figures.ts';
+} from '../sim/figures.ts';
 import type { MatchScenario, Summary } from './match.ts';
 
-const pc = (x: number | null) => (x === null ? '-' : `${Math.round(100 * x)}%`);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const mean = (xs: readonly number[]) =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
@@ -24,9 +24,6 @@ const parts = (s: Summary) =>
     .sort((a, b) => b[1].mean - a[1].mean)
     .map(([k, c]) => `${k} ${c.mean}`)
     .join(' · ');
-
-const decimal = (x: number | null, unit = '') =>
-  x === null ? '-' : `${Math.round(x * 100) / 100}${unit}`;
 
 type Side = Aim & { gunnery: number };
 
@@ -40,27 +37,6 @@ function sidesLine(sides: readonly Side[]) {
       .join(' · ') +
     ` · ${ratio}`
   );
-}
-
-export function figureLines(f: MatchFigures): string[] {
-  const aim = (a: Aim) => `${pc(a.rate)} of ${a.shots}`;
-  const heals = RARITIES.map((r) => `${r} ${f.heals.by[r]}`).join(', ');
-  return [
-    `length: ${decimal(f.length, ' s')}`,
-    `time to sink: median ${decimal(f.timeToSink, ' s')} over ${f.sinkings} sinkings by a ship`,
-    `hit rate by range: ${aim(f.hitRate)} shots · ` +
-      BANDS.map((b) => `${b} ${aim(f.byRange[b])}`).join(' · '),
-    `heals used: ${f.heals.used} (${heals})`,
-    `sea shares, all teams / the top team, at each sample: ` +
-      f.sea.map((k, i) => `${i + 1} ${pc(k.claimed)}/${pc(k.top)}`).join(' · '),
-    `places by standing: ` +
-      f.places
-        .map(
-          (g) =>
-            `${g.standings[0]}-${g.standings[1]} mean ${decimal(g.mean)} best ${g.best}`
-        )
-        .join(' · '),
-  ];
 }
 
 export function printMatch(sc: MatchScenario, s: Summary, dir: string) {

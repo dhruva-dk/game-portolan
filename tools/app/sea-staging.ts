@@ -21,7 +21,7 @@ export function sinkPlayerShip({ game, held }: Played) {
   const by = game.alive().find((id) => id !== PLAYER);
   held.state.sink(
     PLAYER,
-    by !== undefined && params.get('by') !== 'storm' ? by : null
+    by !== undefined && params().get('by') !== 'storm' ? by : null
   );
 }
 
@@ -58,15 +58,15 @@ export function kit(p: Played) {
 function stock(p: Played) {
   const { game, held } = p,
     { at, heading, facing } = game.status();
-  if (params.get('kit') === '') kit(p);
-  const heals = (params.get('heals') ?? '')
+  if (params().get('kit') === '') kit(p);
+  const heals = (params().get('heals') ?? '')
     .split(',')
     .flatMap((r) => RARITIES.filter((k) => k === r));
   if (heals.length) {
     strew(held.match(), at, heals);
     game.step(STEP, IDLE);
   }
-  const row = params.has('loot') ? number('loot', 0) : 0;
+  const row = params().has('loot') ? number('loot', 0) : 0;
   if (row > 0) {
     RARITIES.forEach((g, i) => {
       const side = Math.tan(
@@ -78,7 +78,7 @@ function stock(p: Played) {
         [g]
       );
     });
-  } else if (params.has('loot')) {
+  } else if (params().has('loot')) {
     [25, 50, 90, 140, 200, 250, 300, 350, 420].forEach((m, i) => {
       const side = (i % 2 ? 1 : -1) * (0.45 - 0.035 * i),
         turned = normalize(add(heading, cross(at, heading), side));
@@ -96,7 +96,7 @@ function drive({ game, held }: Played, legs: string) {
     held.steer((s) => ({ course: bearingAt(s.at, b * degrees), throttle }));
     for (let i = 0; i < Math.round(seconds / STEP); i++) game.step(STEP, IDLE);
   }
-  if (params.has('inward')) {
+  if (params().has('inward')) {
     const { next, eye } = game.status(),
       goal = (next ?? eye).center;
     held.steer((s) => ({
@@ -107,9 +107,9 @@ function drive({ game, held }: Played, legs: string) {
       game.step(STEP, IDLE);
     held.steer((s) => ({ course: s.heading, throttle: 0 }));
   }
-  if (params.has('homeward'))
+  if (params().has('homeward'))
     held.steer((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
-  if (!params.has('flood')) return;
+  if (!params().has('flood')) return;
   held.steer((s) => ({ course: add(began, s.at, -1), throttle: 1 }));
   const closed = () =>
     game
@@ -121,7 +121,7 @@ function drive({ game, held }: Played, legs: string) {
 }
 
 export function placeSea(held: Held, others: readonly DressedShip[], s: Stage) {
-  if (params.has('race')) return;
+  if (params().has('race')) return;
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
   atSea(held, race, others, s.rig ?? undefined);
 }
@@ -129,8 +129,8 @@ export function placeSea(held: Held, others: readonly DressedShip[], s: Stage) {
 export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
   const { game, held, referee } = p,
     { rig } = s;
-  const screen = params.get('screen') ?? 'match';
-  if (params.has('race')) {
+  const screen = params().get('screen') ?? 'match';
+  if (params().has('race')) {
     const teams = number('race', 0) || undefined,
       race = raceSetup(s.name, s.world.seed, teams, s.gun),
       liveries = teamLiveries(race, game.worn());
@@ -139,7 +139,7 @@ export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
     referee.begin();
     p.go('match');
   } else {
-    drive(p, params.get('drive') ?? '');
+    drive(p, params().get('drive') ?? '');
     referee.begin();
     if (screen === 'sunk' || screen === 'spectate' || screen === 'over')
       sinkPlayerShip(p);
@@ -154,10 +154,10 @@ export function stageSea(p: Played, others: readonly DressedShip[], s: Stage) {
     );
   }
   if (screen === 'match') stock(p);
-  if (params.get('fire') === '') game.step(0, { ...IDLE, fire: true });
+  if (params().get('fire') === '') game.step(0, { ...IDLE, fire: true });
   for (let t = 0; t < number('ahead', 0); t += 0.1) {
     game.step(0.1, IDLE);
     referee.update(0.1);
   }
-  if (screen === 'map' || params.has('map')) p.map();
+  if (screen === 'map' || params().has('map')) p.map();
 }

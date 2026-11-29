@@ -1,12 +1,12 @@
-import { lapped, type Sighter } from './step.ts';
+import { stopwatch } from '../stopwatch.ts';
+import { lapped, type Sighter } from '../sim/step.ts';
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
-import { heldMatch } from './held.ts';
-import type { MatchView } from '../../src/sim/match-view.ts';
-import { evenSetup } from './even-setup.ts';
+import { heldMatch } from '../sim/held.ts';
+import { evenSetup } from '../sim/even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
-import { STILL } from './still.ts';
+import { STILL } from '../sim/still.ts';
 import { rulesOf } from '../../src/sim/rules.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type {
@@ -15,7 +15,7 @@ import type {
   ShipValues,
 } from '../../src/sim/setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
-import { closedBy } from './storm-end.ts';
+import { closedBy } from '../sim/storm-end.ts';
 import { spawnsFor } from '../../src/sim/spawn.ts';
 import type { Waters } from '../../src/sim/depths.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
@@ -27,11 +27,11 @@ import { MEAN } from '../../src/planet/sky/weather.ts';
 import { createWind } from '../../src/planet/sky/wind.ts';
 import { lines, writeJson } from '../out.ts';
 import { firstRace } from '../career/career.ts';
-import { record } from './log.ts';
-import { aimOf, matchFigures } from './figures.ts';
-import { watch, type MatchResult as Account } from './metrics.ts';
-import { standIn, type Thumb } from './player.ts';
-import { worldOf, type World } from '../planet/world.ts';
+import { record } from '../sim/log.ts';
+import { aimOf, matchFigures } from '../sim/figures.ts';
+import { watch, type MatchResult as Account } from '../sim/metrics.ts';
+import { standIn, type Thumb } from '../play/player.ts';
+import { worldOf, type World } from '../sim/world.ts';
 
 export interface MatchScenario {
   kind: 'match';
@@ -48,8 +48,6 @@ export interface MatchScenario {
   seed?: string;
   gunnery?: readonly [number, number];
 }
-
-export type State = MatchView;
 
 const LEVEL = 50,
   STAT = 10,
@@ -175,7 +173,7 @@ export function sail(
   log.start(seed, rules);
   const each = Math.round(1 / STEP);
   let steps = 0;
-  const began = performance.now();
+  const began = stopwatch();
   log.second();
   while (!m.done && state.time() < end) {
     log.before();
@@ -188,7 +186,7 @@ export function sail(
       log.second();
     }
   }
-  const ms = performance.now() - began;
+  const ms = began.took();
   const account = seen.end(steps, ms),
     kept = log.end(),
     why = m.done ? 'race decided' : 'out of time',

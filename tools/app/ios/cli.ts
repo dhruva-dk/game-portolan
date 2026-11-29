@@ -73,26 +73,28 @@ const CONTENTS = {
 
 if (!existsSync('ios')) run('npx', 'cap', 'add', 'ios');
 
-let pbx = readFileSync(PBX, 'utf8').replace(
+const unteamed = readFileSync(PBX, 'utf8').replace(
   /^\s*DEVELOPMENT_TEAM = [^;]+;\n/gm,
   ''
 );
-pbx = patch(
-  pbx,
+const targeted = patch(
+  unteamed,
   /IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;/g,
   'IPHONEOS_DEPLOYMENT_TARGET = 26.0;'
 );
-pbx = patch(
-  pbx,
+const padOnly = patch(
+  targeted,
   /TARGETED_DEVICE_FAMILY = [^;]+;/g,
   'TARGETED_DEVICE_FAMILY = 2;'
 );
-pbx = patch(
-  pbx,
-  /^(\s*)(INFOPLIST_FILE = App\/Info\.plist;)/gm,
-  `$1DEVELOPMENT_TEAM = ${TEAM};\n$1$2`
+writeFileSync(
+  PBX,
+  patch(
+    padOnly,
+    /^(\s*)(INFOPLIST_FILE = App\/Info\.plist;)/gm,
+    `$1DEVELOPMENT_TEAM = ${TEAM};\n$1$2`
+  )
 );
-writeFileSync(PBX, pbx);
 
 const plist = (...args: string[]) => run('plutil', ...args, PLIST);
 plist('-replace', 'UIRequiredDeviceCapabilities', '-json', '["arm64"]');

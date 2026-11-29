@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import {
   runTerrain,
   type TerrainScenario,
-} from '../../tools/planet/terrain.ts';
+} from '../../tools/render/terrain.ts';
 
 const ONE: TerrainScenario = { kind: 'terrain', seeds: [1], shares: [0.45] };
 const PNG = [0x89, 0x50, 0x4e, 0x47];

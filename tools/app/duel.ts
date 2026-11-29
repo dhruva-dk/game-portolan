@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { evenSetup } from './even-setup.ts';
+import { evenSetup } from '../sim/even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
 import {
   duelFigures,
   duelTally,
   type DuelFigures,
   type DuelTally,
-} from './figures.ts';
+} from '../sim/figures.ts';
 import {
   closeSpawns,
   matchSeed,
@@ -17,7 +17,7 @@ import {
   type Levels,
   type Stats,
 } from './match.ts';
-import { worldOf } from '../planet/world.ts';
+import { worldOf } from '../sim/world.ts';
 
 export type DuelShip = { levels?: Levels; gun?: GunKind; stats?: Stats };
 

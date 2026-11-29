@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { findPath, openAt } from '../../src/sim/route.ts';
 import { createTerritory, type Move } from '../../src/sim/territory.ts';
 import type { Cap } from '../../src/sim/storm.ts';
@@ -13,7 +14,7 @@ import {
   scale,
   type Vec3,
 } from '../../src/math/sphere.ts';
-import { worldOf } from '../planet/world.ts';
+import { worldOf } from './world.ts';
 
 const ms = (n: number) => n.toFixed(3);
 
@@ -40,9 +41,9 @@ function routes(): string {
   const times = across.map(({ p, q }) => {
     let best = Infinity;
     for (let k = 0; k < 5; k++) {
-      const t = performance.now();
+      const t = stopwatch();
       findPath(ch, p, q);
-      best = Math.min(best, performance.now() - t);
+      best = Math.min(best, t.took());
     }
     return best;
   });
@@ -85,9 +86,9 @@ function territory(ships = 80, steps = 1800): string {
       heading[i] = normalize(add(h, to, -dot(h, to)));
       return { id: i, from: p, to };
     });
-    const t0 = performance.now();
+    const t0 = stopwatch();
     t.step(moves, k / 30, whole);
-    const took = performance.now() - t0;
+    const took = t0.took();
     worst = Math.max(worst, took);
     total += took;
     moves.forEach((m, i) => (at[i] = m.to));

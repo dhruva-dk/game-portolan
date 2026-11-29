@@ -25,7 +25,7 @@ export function demoShips(
   const ships = Math.min(number('ships', 0), most),
     { up, north } = frameAt(south),
     way = number('way', 0);
-  const pack = params.has('pack');
+  const pack = params().has('pack');
   for (let i = 0; i < ships; i++) {
     const row = Math.floor(i / 10),
       col = (i % 10) - 4.5;

@@ -182,7 +182,12 @@ const BOXES = {
   },
 };
 
-const THREE_IN = ['src/render/', 'src/app/stage.ts', 'src/app/frame-meter.ts'];
+const THREE_IN = [
+  'src/render/',
+  'src/app/stage.ts',
+  'src/app/frame-meter.ts',
+  'tools/render/',
+];
 
 const DETERMINISTIC = ['math', 'livery', 'planet', 'sim', 'career'];
 
@@ -245,10 +250,10 @@ const FRAME_CALLBACKS = [
   'cancelVideoFrameCallback',
 ];
 
-const NO_WALL_TIME = {
+const noWallTime = (places) => ({
   globals: [...TIMERS, 'performance', 'Date'].map((name) => ({
     name,
-    message: `Time comes from the one clock (ui/base/clock.ts); wall time is read only in ${WALL_TIME_IN.join(', ')}`,
+    message: `Time comes from the one clock (ui/base/clock.ts); wall time is read only in ${places.join(', ')}`,
   })),
   properties: [
     ...['window', 'self', 'globalThis'].flatMap((object) =>
@@ -268,7 +273,9 @@ const NO_WALL_TIME = {
       message: 'Time comes from the one clock (ui/base/clock.ts)',
     },
   ],
-};
+});
+
+const NO_WALL_TIME = noWallTime(WALL_TIME_IN);
 
 const MODULE_STATE_IN = [
   'src/planet/land/terrain-grid.ts',
@@ -283,6 +290,29 @@ const MODULE_STATE_IN = [
   'src/ui/base/trace.ts',
   'src/ui/draw/ink.ts',
 ];
+
+const CHECKED = ['src/', 'tools/'];
+
+const TOOL_STATE_IN = {
+  'tools/sim/world.ts':
+    'keeps the last few planets it made, so a run of matches on one planet makes it once',
+};
+
+const TOOL_SOURCES_IN = {
+  'tools/app/main.ts': {
+    why: 'the debug page is a root, as src/app/main.ts is, and rolls a new career name',
+    names: ['random'],
+  },
+};
+
+const TOOL_WALL_TIME_IN = {
+  'tools/stopwatch.ts':
+    'times a run for what a tool reports; the time never reaches a match',
+  'tools/out.ts': 'names each capture folder by the hour it was made',
+  'tools/app/pool.ts': 'ends a worker whose match runs past its time',
+};
+
+const NO_TOOL_WALL_TIME = noWallTime(Object.keys(TOOL_WALL_TIME_IN));
 
 const OTHER_SOURCES = {
   timeStamp: {
@@ -323,13 +353,36 @@ const nameOf = (node) =>
 
 function boxOf(file) {
   const parts = file.split('/');
-  if (parts[0] !== 'src') return null;
+  if (parts[0] !== 'src' && parts[0] !== 'tools') return null;
   const deep = parts[1] === 'ui' ? 3 : 2;
+  if (parts.length <= deep) return null;
   return {
+    root: parts[0],
     box: parts.slice(1, deep).join('/'),
     inside: parts.slice(deep).join('/'),
   };
 }
+
+function beneath(box, seen = new Set()) {
+  for (const to of Object.keys(BOXES[box] ?? {}))
+    if (!seen.has(to)) beneath(to, seen.add(to));
+  return seen;
+}
+
+const TOOLS_AT_ROOT = {
+  'tools/out.ts': {
+    why: 'writes what a tool reports and reaches no box',
+    reaches: [],
+  },
+  'tools/stopwatch.ts': {
+    why: 'times what a tool reports and reaches no box',
+    reaches: [],
+  },
+  'tools/cli.ts': {
+    why: 'the command line runs the tools of every box',
+    reaches: ALL,
+  },
+};
 
 const PROJECT_PATH = /^(\/|(src|tools|tests)\/)/;
 
@@ -437,7 +490,11 @@ const boxes = {
       meta: { type: 'problem', schema: [] },
       create(context) {
         const file = relative(ROOT, context.filename);
-        if (!file.startsWith('src/') || MODULE_STATE_IN.includes(file))
+        if (
+          !CHECKED.some((root) => file.startsWith(root)) ||
+          MODULE_STATE_IN.includes(file) ||
+          Object.hasOwn(TOOL_STATE_IN, file)
+        )
           return {};
         const report = (node) =>
           context.report({
@@ -462,7 +519,7 @@ const boxes = {
       meta: { type: 'problem', schema: [] },
       create(context) {
         const file = relative(ROOT, context.filename);
-        if (!file.startsWith('src/')) return {};
+        if (!CHECKED.some((root) => file.startsWith(root))) return {};
         const read = (node, name, from) => {
           const source = Object.hasOwn(OTHER_SOURCES, name)
             ? OTHER_SOURCES[name]
@@ -470,6 +527,7 @@ const boxes = {
           if (!source) return;
           if (source.from && nameOf(from) !== source.from) return;
           if (source.in.some((kept) => file.startsWith(kept))) return;
+          if (TOOL_SOURCES_IN[file]?.names.includes(name)) return;
           context.report({
             node,
             message: `${source.why}: .${name} is read only in ${source.in.join(', ') || 'no file'}`,
@@ -497,8 +555,35 @@ const boxes = {
       meta: { type: 'problem', schema: [] },
       create(context) {
         const file = relative(ROOT, context.filename),
-          from = boxOf(file);
-        if (!from) return {};
+          from = boxOf(file),
+          top = TOOLS_AT_ROOT[file];
+        if (!from && !top) return {};
+        const fromTool = (node, target) => {
+          const to = boxOf(target),
+            root = TOOLS_AT_ROOT[target];
+          if (target.startsWith('tests/'))
+            return context.report({
+              node,
+              message: `A tool takes nothing from tests/: ${target}`,
+            });
+          if (!to && !root) {
+            if (target.startsWith('tools/') || target.startsWith('src/'))
+              context.report({
+                node,
+                message: `${target} is no box's: name it in TOOLS_AT_ROOT`,
+              });
+            return;
+          }
+          const reaches = from
+            ? new Set([from.box, ...beneath(from.box)])
+            : top.reaches;
+          if (root && root.reaches.length === 0) return;
+          if (reaches === ALL || (to && reaches.has(to.box))) return;
+          context.report({
+            node,
+            message: `A tool of ${from ? `${from.box}/` : file} reaches only its box and those beneath it, not ${target}`,
+          });
+        };
         const check = (node) => {
           const source = node.source?.value;
           if (typeof source !== 'string') return;
@@ -522,7 +607,8 @@ const boxes = {
           }
           const target = normalize(join(dirname(file), source.split('?')[0])),
             to = boxOf(target);
-          if (!to) {
+          if (!file.startsWith('src/')) return fromTool(node, target);
+          if (!to || to.root !== 'src') {
             context.report({
               node,
               message: `src/ imports nothing outside src/: ${target} is tooling`,
@@ -674,6 +760,22 @@ export default [
       ],
       'no-restricted-imports': ['error', { patterns: [THREE_SOURCE] }],
       'no-restricted-syntax': ['error', ...EXTENSIONS],
+    },
+  },
+  {
+    files: ['tools/**/*.ts'],
+    rules: {
+      'boxes/imports': 'error',
+      'boxes/state': 'error',
+      'boxes/sources': 'error',
+    },
+  },
+  {
+    files: ['tools/**/*.ts'],
+    ignores: Object.keys(TOOL_WALL_TIME_IN),
+    rules: {
+      'no-restricted-globals': ['error', ...NO_TOOL_WALL_TIME.globals],
+      'no-restricted-properties': ['error', ...NO_TOOL_WALL_TIME.properties],
     },
   },
   {

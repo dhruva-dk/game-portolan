@@ -33,23 +33,25 @@ function flyer(
     c = cap.center,
     out = normalize(add(start, c, -dot(start, c))),
     a = cap.radius - number('wall', 0) / R;
-  const over = params.has('wall')
+  const over = params().has('wall')
     ? add(scale(c, Math.cos(a)), out, Math.sin(a))
     : start;
   const away = add(scale(out, Math.cos(a)), c, -Math.sin(a)),
     { north, east } = frameAt(over);
   const fly = createFly(element, {
-    lat: params.has('lat') ? number('lat', 0) * degrees : Math.asin(over[1]),
-    lon: params.has('lon')
+    lat: params().has('lat') ? number('lat', 0) * degrees : Math.asin(over[1]),
+    lon: params().has('lon')
       ? number('lon', 0) * degrees
       : Math.atan2(-over[2], over[0]),
     height: number('alt', 10),
     bearing:
       number('yaw', 0) * degrees +
-      (params.has('wall') ? Math.atan2(dot(away, east), dot(away, north)) : 0),
+      (params().has('wall')
+        ? Math.atan2(dot(away, east), dot(away, north))
+        : 0),
     pitch: number('look', -6) * degrees,
   });
-  const kind = params.get('kind'),
+  const kind = params().get('kind'),
     armed = (i: number, o: DressedShip): ShipDraw['gun'] =>
       kind === null
         ? null

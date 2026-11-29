@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { join } from 'node:path';
 import type { CareerState } from '../../src/career/state.ts';
 import { LEAGUE } from '../../src/career/tuning.ts';
@@ -112,11 +113,11 @@ export async function runCareerScenario(
   console.log(
     `${sc.kind}: ${seasons} season${seasons === 1 ? '' : 's'} from seed ${seeds.join(', ')}, ${flags.standin ? 'stand-in results' : `real matches on ${workers} worker${workers === 1 ? '' : 's'}`}`
   );
-  const began = performance.now();
+  const began = stopwatch();
   const states = flags.standin
     ? runs.map((run, k) => runCareer(run, (t) => tell(k, t)))
     : await runCareers(runs, workers, tell);
-  const wall = performance.now() - began;
+  const wall = began.took();
   const tables: TableRow[][] = [];
   states.forEach((state, k) => {
     const hash = stateHash(state);

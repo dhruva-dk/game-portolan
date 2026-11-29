@@ -1,3 +1,4 @@
+import { stopwatch } from '../stopwatch.ts';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lines, writeJson } from '../out.ts';
@@ -149,9 +150,9 @@ export function runTerrain(sc: TerrainScenario, dir: string): boolean {
   );
   for (const [row, seed] of seeds.entries()) {
     for (const [col, land] of shares.entries()) {
-      const t0 = performance.now();
+      const t0 = stopwatch();
       const t = createTerrain(seed, { ...TERRAIN, land, size });
-      const ms = performance.now() - t0,
+      const ms = t0.took(),
         s = t.stats;
       if (s.sailableAfter !== 1)
         bad.push(

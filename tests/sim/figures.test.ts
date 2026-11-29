@@ -6,12 +6,12 @@ import {
   bandOf,
   duelFigures,
   duelTally,
+  figureLines,
   matchFigures,
   median,
   type Fired,
   type Log,
 } from '../../tools/sim/figures.ts';
-import { figureLines } from '../../tools/sim/print.ts';
 
 const ship = (place: number, sunkAt: number | null): ShipResult => ({
   place,

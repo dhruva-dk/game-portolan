@@ -1,5 +1,5 @@
 import { GUNS } from '../../src/sim/tuning.ts';
-import type { Rarity } from '../../src/sim/gun-kinds.ts';
+import { RARITIES, type Rarity } from '../../src/sim/gun-kinds.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import type { ShipSpec } from '../../src/sim/setup.ts';
 
@@ -184,4 +184,31 @@ export function joinedHash(hashes: readonly string[]): string {
   for (const ch of hashes.join(' '))
     h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, '0');
+}
+
+export const pc = (x: number | null) =>
+  x === null ? '-' : `${Math.round(100 * x)}%`;
+
+export const decimal = (x: number | null, unit = '') =>
+  x === null ? '-' : `${Math.round(x * 100) / 100}${unit}`;
+
+export function figureLines(f: MatchFigures): string[] {
+  const aim = (a: Aim) => `${pc(a.rate)} of ${a.shots}`;
+  const heals = RARITIES.map((r) => `${r} ${f.heals.by[r]}`).join(', ');
+  return [
+    `length: ${decimal(f.length, ' s')}`,
+    `time to sink: median ${decimal(f.timeToSink, ' s')} over ${f.sinkings} sinkings by a ship`,
+    `hit rate by range: ${aim(f.hitRate)} shots · ` +
+      BANDS.map((b) => `${b} ${aim(f.byRange[b])}`).join(' · '),
+    `heals used: ${f.heals.used} (${heals})`,
+    `sea shares, all teams / the top team, at each sample: ` +
+      f.sea.map((k, i) => `${i + 1} ${pc(k.claimed)}/${pc(k.top)}`).join(' · '),
+    `places by standing: ` +
+      f.places
+        .map(
+          (g) =>
+            `${g.standings[0]}-${g.standings[1]} mean ${decimal(g.mean)} best ${g.best}`
+        )
+        .join(' · '),
+  ];
 }
