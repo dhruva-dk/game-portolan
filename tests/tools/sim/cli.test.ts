@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runMatch, type MatchScenario } from '../../tools/sim/match.ts';
+import { runMatch, type MatchScenario } from '../../../tools/sim/match.ts';
 
 const MATCH: MatchScenario = { kind: 'match', match: 1, seconds: 60 };
 const DUEL: MatchScenario = {

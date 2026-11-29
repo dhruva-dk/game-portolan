@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Seen } from '../../src/sim/bot/bot.ts';
-import { offSight } from '../../src/sim/sight.ts';
-import { along, normalize, type Vec3 } from '../../src/math/sphere.ts';
-import { standIn } from '../../tools/sim/player.ts';
-import { runMatch } from '../../tools/sim/match.ts';
+import type { Seen } from '../../../src/sim/bot/bot.ts';
+import { offSight } from '../../../src/sim/sight.ts';
+import { along, normalize, type Vec3 } from '../../../src/math/sphere.ts';
+import { standIn } from '../../../tools/sim/player.ts';
+import { runMatch } from '../../../tools/sim/match.ts';
 
 const at: Vec3 = normalize([0.3, 0.5, 0.8]),
   east: Vec3 = normalize([0.8, 0, -0.3]);
