@@ -567,6 +567,8 @@ export function createPaper(calls: LobbyCalls) {
         el,
         () => {
           el.hidden = true;
+          paper?.remove();
+          paper = null;
         },
         { subtree: true }
       );
