@@ -276,7 +276,6 @@ const MODULE_STATE_IN = [
   'src/ui/base/timers.ts',
   'src/ui/base/trace.ts',
   'src/ui/draw/ink.ts',
-  'src/ui/draw/word.ts',
 ];
 
 const OTHER_SOURCES = {

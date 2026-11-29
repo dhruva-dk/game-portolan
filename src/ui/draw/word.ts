@@ -121,14 +121,16 @@ export const spoken = (
   o: TextStyle = {}
 ) => text(x, y, line, size, { italic: true, weight: 400, spacing: 0, ...o });
 
-let ruler: CanvasRenderingContext2D | null = null;
+const ruler =
+  typeof document === 'undefined'
+    ? null
+    : document.createElement('canvas').getContext('2d');
 
 export function measured(
   s: string,
   size: number,
   o: { weight?: number; italic?: boolean; spacing?: number } = {}
 ): number {
-  ruler ??= document.createElement('canvas').getContext('2d');
   const spacing = (o.spacing ?? 0) * size * s.length;
   if (!ruler) return s.length * size * 0.52 + spacing;
   ruler.font = `${o.italic ? 'italic ' : ''}${o.weight ?? 500} ${size}px ${FACE}`;
