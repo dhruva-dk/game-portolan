@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { WebGPURenderer } from 'three/webgpu';
 import { run } from '../ui/base/drive.ts';
-import { createMeter } from '../../src/app/frame-meter.ts';
+import { createMeter, metered, unmetered } from '../../src/app/frame-meter.ts';
 
 const renderer = (gpu: boolean) => {
   const r = {
@@ -66,4 +66,40 @@ test('shown, with timestamps, the meter draws its panel with the GPU times and c
   meter.show(false);
   assert.equal(el.hidden, true);
   assert.equal(el.innerHTML, '');
+});
+
+test('the meter tallies each sample, asks the GPU once at a time, folds a reading into the tally and reports and starts again each second', () => {
+  const sample = (at: number) => ({
+    type: 'Sample' as const,
+    cpu: 6,
+    inRender: 2,
+    draws: 100,
+    tris: 1000,
+    renders: 2,
+    compute: true,
+    at,
+  });
+  const one = metered(unmetered(true, 0), sample(10));
+  assert.deepEqual(one.asked, { compute: true });
+  assert.equal(one.reading, true);
+  assert.equal(one.tally.frames, 1);
+  const two = metered(one, sample(20));
+  assert.equal(two.asked, one.asked);
+  const read = metered(two, { type: 'Read', render: 4, compute: 1.5 });
+  assert.deepEqual(
+    [read.reading, read.tally.read, read.tally.render, read.tally.computed],
+    [false, 1, 4, 1]
+  );
+  const unread = metered(two, { type: 'Unread' });
+  assert.deepEqual([unread.reading, unread.tally.read], [false, 0]);
+  const shown = metered(read, sample(1000));
+  assert.equal(shown.report?.frames, 3);
+  assert.equal(shown.report?.fps, 3);
+  assert.equal(shown.report?.render, 4);
+  assert.deepEqual([shown.tally.frames, shown.last], [0, 1000]);
+  const off = unmetered(false, 0);
+  assert.equal(metered(off, sample(10)).asked, null);
+  assert.equal(metered(off, { type: 'Show', on: false }), off);
+  assert.equal(metered(off, { type: 'Show', on: true }).shown, true);
+  assert.equal(metered(off, { type: 'Frame', at: 1 }), off);
 });

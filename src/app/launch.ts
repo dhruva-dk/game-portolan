@@ -3,8 +3,21 @@ import type { Command } from '../career/commands.ts';
 import { planetSeed } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { MatchResult } from '../sim/result.ts';
+import type { Clocked } from '../ui/base/hold.ts';
 
 export const FIRST_PLANET = 'portolan';
+
+export interface Racing {
+  readonly career: CareerState;
+}
+
+export type RacingEvent = {
+  readonly type: 'Applied';
+  readonly career: CareerState;
+};
+
+export const marked = (s: Racing, e: RacingEvent | Clocked): Racing =>
+  e.type === 'Applied' ? { career: e.career } : s;
 
 type Launch =
   | { kind: 'new'; planet: string }

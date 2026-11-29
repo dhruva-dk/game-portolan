@@ -8,6 +8,7 @@ import {
   FIRST_PLANET,
   begun,
   launchOf,
+  marked,
   recordOf,
 } from '../../src/app/launch.ts';
 import { sailOrders } from '../../src/career/views/lobby.ts';
@@ -134,5 +135,16 @@ test('a forfeit is told only of a ship that sank with nobody credited, and must 
   assert.deepEqual(
     apply(racing, { ...recordOf(result), forfeited: 'yes' } as never),
     { ok: false, reason: 'invalid' }
+  );
+});
+
+test('a race keeps the career its marks were applied to and nothing else moves it', () => {
+  const start = begun(options).state;
+  const racing = { career: start };
+  assert.equal(marked(racing, { type: 'Frame', at: 1 }), racing);
+  const after = sent(start, { type: 'MarkSeen', team: YOURS, id: 'sea.steer' });
+  assert.equal(
+    marked(racing, { type: 'Applied', career: after }).career,
+    after
   );
 });

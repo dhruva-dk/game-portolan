@@ -10,7 +10,15 @@ import { createLoading } from '../ui/widgets/loading.ts';
 import { careerSummary } from './career-trace.ts';
 import { createNewCareerService } from './new-career-service.ts';
 import { createFrames, pageHost } from '../ui/base/frames.ts';
-import { launchOf, recordOf, type Begun } from './launch.ts';
+import {
+  launchOf,
+  marked,
+  recordOf,
+  type Begun,
+  type Racing,
+  type RacingEvent,
+} from './launch.ts';
+import { hold } from '../ui/base/hold.ts';
 import { runLobby } from './lobby-scene.ts';
 import { createPlayService } from './play-service.ts';
 import { runNewCareer } from './new-career-scene.ts';
@@ -79,13 +87,17 @@ async function reload(saved: Promise<void>) {
 const started = (b: Begun) => void reload(queue.save(b.before, b.state));
 
 function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
-  let state = start;
-  return runRace(services, state, {
+  const racing = hold<Racing, RacingEvent>(
+    { career: start },
+    marked,
+    () => undefined
+  );
+  return runRace(services, start, {
     lobbyGone,
     ...(staged && { staged }),
-    seen: () => state.seen,
+    seen: () => racing.state.career.seen,
     mark(id) {
-      const { applied } = sendAndSave(queue, state, {
+      const { applied } = sendAndSave(queue, racing.state.career, {
         type: 'MarkSeen',
         team: YOURS,
         id,
@@ -94,11 +106,15 @@ function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
         'career',
         `MarkSeen ${id} ${applied.ok ? 'applied' : `refused: ${applied.reason}`}`
       );
-      if (applied.ok) state = applied.state;
+      if (applied.ok) racing.send({ type: 'Applied', career: applied.state });
     },
     ended({ result, forfeited, settle }) {
       trace('career', `race ended${forfeited ? ' (forfeited)' : ''}`);
-      const { saved } = sendAndSave(queue, state, recordOf(result, forfeited));
+      const { saved } = sendAndSave(
+        queue,
+        racing.state.career,
+        recordOf(result, forfeited)
+      );
       void settle().then(() => reload(saved));
     },
   });

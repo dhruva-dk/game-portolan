@@ -11,6 +11,7 @@ import { FLEET_SIZE } from '../sim/tuning.ts';
 import { onResize, uiLayer, viewport } from '../ui/base/page.ts';
 import { createMeter } from './frame-meter.ts';
 import { pageHost, stopwatch, type Frames } from '../ui/base/frames.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
 
 interface Setup {
   seed: number;
@@ -34,6 +35,37 @@ export interface Stage {
     next: (dt: number) => Snapshot | null,
     drawn?: (canvas: HTMLCanvasElement) => void
   ): void;
+}
+
+export interface Staging {
+  readonly next: (dt: number) => Snapshot | null;
+  readonly drawn: (canvas: HTMLCanvasElement) => void;
+  readonly first: boolean;
+}
+
+export type StageEvent =
+  | {
+      readonly type: 'Draw';
+      readonly next: (dt: number) => Snapshot | null;
+      readonly drawn: (canvas: HTMLCanvasElement) => void;
+    }
+  | { readonly type: 'Drawn' };
+
+export const unstaged: Staging = {
+  next: () => null,
+  drawn: () => undefined,
+  first: true,
+};
+
+export function staged(s: Staging, e: StageEvent | Clocked): Staging {
+  switch (e.type) {
+    case 'Draw':
+      return { ...s, next: e.next, drawn: e.drawn };
+    case 'Drawn':
+      return s.first ? { ...s, first: false } : s;
+    default:
+      return s;
+  }
 }
 
 const NAME = String(SEED);
@@ -88,9 +120,9 @@ export async function createStage(
   const meter = createMeter(renderer, meterEl, setup.meter);
   meter.show(setup.meter);
 
-  let next: (dt: number) => Snapshot | null = () => null,
-    drawn: (canvas: HTMLCanvasElement) => void = () => undefined,
-    first = true;
+  const held = hold<Staging, StageEvent>(unstaged, staged, (was, s) => {
+    if (was.first && !s.first) loaded('first frame', pageHost.now);
+  });
   void frame.ready.then((ms) => {
     console.info(`ground baked in ${ms.toFixed(0)} ms`);
     uiLayer();
@@ -99,15 +131,14 @@ export async function createStage(
     onResize(fit);
     frames.each((dt) => {
       const whole = stopwatch(),
-        snapshot = next(dt);
+        snapshot = held.state.next(dt);
       if (!snapshot) return;
       const rendering = stopwatch();
       frame.render(snapshot, dt);
       const rendered = rendering();
-      drawn(renderer.domElement);
+      held.state.drawn(renderer.domElement);
       meter.sample(whole(), rendered);
-      if (first) loaded('first frame', pageHost.now);
-      first = false;
+      if (held.state.first) held.send({ type: 'Drawn' });
     });
     frames.drive(renderer);
   });
@@ -120,9 +151,7 @@ export async function createStage(
     anchors: frame.anchors,
     ready: frame.ready,
     stats: (on) => meter.show(setup.meter || on),
-    draw(step, after = () => undefined) {
-      next = step;
-      drawn = after;
-    },
+    draw: (next, drawn = () => undefined) =>
+      held.send({ type: 'Draw', next, drawn }),
   };
 }
