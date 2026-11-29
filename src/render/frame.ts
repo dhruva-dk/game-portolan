@@ -32,7 +32,7 @@ import {
   type World,
 } from '../planet/world.ts';
 import type { Compute, Draw } from './gpu.ts';
-import type { Eye, Snapshot } from './snapshot.ts';
+import type { Blast, Eye, Snapshot } from './snapshot.ts';
 import { createSky, type Sky } from './sky/sky.ts';
 import { createGround } from './land/ground.ts';
 import { createGroves, grovesSeen } from './land/groves.ts';
@@ -51,6 +51,7 @@ import {
   fleetSet,
   fleetShips,
   fleetSimulate,
+  type Fleet,
 } from './ship/fleet.ts';
 import { createGunfire } from './gunfire/gunfire.ts';
 import { createArms, muzzle } from './ship/arms.ts';
@@ -93,6 +94,58 @@ export interface FrameOptions {
   cloth: boolean;
   bolt: boolean;
   extras?: (light: Sky, world: World) => readonly Object3D[];
+}
+
+interface Staged {
+  drawn: Set<number>;
+  now: Set<number>;
+  laid: number;
+  env: Environment | undefined;
+}
+
+const stagedOf = (): Staged => ({
+  drawn: new Set<number>(),
+  now: new Set<number>(),
+  laid: -Infinity,
+  env: undefined,
+});
+
+function envAt(
+  st: Staged,
+  world: World,
+  clock: number,
+  position: Snapshot['eye']['position']
+): Environment {
+  st.env = environmentAt(world, clock, position, st.env);
+  return st.env;
+}
+
+function shipsStaged(st: Staged, fleet: Fleet, s: Snapshot): void {
+  const { now, drawn } = st;
+  fleetOwn(fleet, s.own);
+  now.clear();
+  for (const ship of s.ships) {
+    fleetSet(fleet, ship.id, ship.pose, ship.look, {
+      velocity: ship.velocity,
+      afloat: ship.afloat,
+    });
+    now.add(ship.id);
+  }
+  for (const id of drawn) if (!now.has(id)) fleetDrop(fleet, id);
+  st.drawn = now;
+  st.now = drawn;
+}
+
+function laidSince(st: Staged, blasts: readonly Blast[]): Blast[] {
+  const fresh: Blast[] = [];
+  let latest = st.laid;
+  for (const b of blasts) {
+    latest = Math.max(latest, b.time);
+    if (b.time <= st.laid) continue;
+    fresh.push(b);
+  }
+  st.laid = latest;
+  return fresh;
 }
 
 export function createFrame(
@@ -275,10 +328,7 @@ export function createFrame(
   const size = new Vector2();
   const shadeSun = new Vector3(),
     shadeAt: Out3 = [0, 0, 0];
-  let drawn = new Set<number>(),
-    now = new Set<number>(),
-    laid = -Infinity;
-  let env: Environment | undefined;
+  const staged = stagedOf();
 
   function cameraFor(eye: Eye) {
     const camera = eyes[eye.kind].camera;
@@ -304,24 +354,9 @@ export function createFrame(
   }
 
   function stage(s: Snapshot) {
-    fleetOwn(fleet, s.own);
-    now.clear();
     const ships = s.ships;
-    for (const ship of ships) {
-      fleetSet(fleet, ship.id, ship.pose, ship.look, {
-        velocity: ship.velocity,
-        afloat: ship.afloat,
-      });
-      now.add(ship.id);
-    }
-    for (const id of drawn) if (!now.has(id)) fleetDrop(fleet, id);
-    const was = drawn;
-    drawn = now;
-    now = was;
-    let latest = laid;
-    for (const b of s.blasts) {
-      latest = Math.max(latest, b.time);
-      if (b.time <= laid) continue;
+    shipsStaged(staged, fleet, s);
+    for (const b of laidSince(staged, s.blasts)) {
       if (b.kind === 'shot')
         gunfire.shot(b.time, muzzle(b.from, b.dir, b.gun), b.dir, b.gun);
       else if (b.kind === 'splash') gunfire.splash(b.time, b.at, b.land, b.gun);
@@ -329,7 +364,6 @@ export function createFrame(
         gunfire.strike(b.time, b.at, b.ram, b.shield, b.broke);
       else gunfire.sink(b.time, b.at);
     }
-    laid = latest;
     gunfire.draw(s.clock, s.balls, ships, s.eye.position);
     loot.draw(s.clock, s.loot, s.eye.position);
     arms.update(ships, s.eye.position);
@@ -355,7 +389,7 @@ export function createFrame(
 
   function render(s: Snapshot, dt: number) {
     const seen = s.eye;
-    env = environmentAt(world, s.clock, seen.position, env);
+    const env = envAt(staged, world, s.clock, seen.position);
     stage(s);
     const camera = cameraFor(seen);
     renderer.getSize(size);
