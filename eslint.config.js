@@ -89,7 +89,11 @@ const BOXES = {
     ],
     render: ['snapshot.ts', 'ship/motion.ts', 'ship/mount.ts'],
   },
-  audio: { math: ALL, play: ['player.ts'], render: ['snapshot.ts'] },
+  audio: {
+    math: ['random.ts', 'scalar.ts', 'sphere.ts'],
+    play: ['player.ts'],
+    render: ['snapshot.ts'],
+  },
   'ui/draw': { math: ALL, livery: ALL, render: ['snapshot.ts'] },
   'ui/base': { 'ui/draw': ALL },
   'ui/widgets': {
