@@ -10,7 +10,7 @@ import {
   type Helm,
   type ShipState,
 } from '../../src/sim/ship.ts';
-import { STEP, fixedClock } from '../../src/sim/fixed-step.ts';
+import { NO_TICK, STEP, ticked } from '../../src/sim/fixed-step.ts';
 import {
   R,
   along,
@@ -364,9 +364,12 @@ test('however it meets the shore, steered away it gets off it, its whole hull cl
 
 test('fixed steps: as many as the frames add up to, whatever the frame rate', () => {
   for (const fps of [30, 40, 60, 120]) {
-    const clock = fixedClock();
-    let steps = 0;
-    for (let i = 0; i < fps * 10; i++) steps += clock(1 / fps).steps;
+    let tick = NO_TICK,
+      steps = 0;
+    for (let i = 0; i < fps * 10; i++) {
+      tick = ticked(tick, 1 / fps);
+      steps += tick.steps;
+    }
     assert.ok(Math.abs(steps - 300) <= 1, `${fps} fps: ${steps}`);
   }
 });

@@ -4,14 +4,19 @@ import { add, normalize, put, scale } from '../math/sphere.ts';
 export const STEP = 1 / 30;
 const MOST = 4;
 
-export function fixedClock(step = STEP) {
-  let banked = 0;
-  return (dt: number) => {
-    banked += dt;
-    const steps = Math.min(Math.floor(banked / step), MOST);
-    banked = Math.min(banked - steps * step, step);
-    return { steps, between: banked / step };
-  };
+export interface Tick {
+  readonly steps: number;
+  readonly between: number;
+  readonly banked: number;
+}
+
+export const NO_TICK: Tick = { steps: 0, between: 0, banked: 0 };
+
+export function ticked(was: Tick, dt: number, step = STEP): Tick {
+  const banked = was.banked + dt,
+    steps = Math.min(Math.floor(banked / step), MOST),
+    left = Math.min(banked - steps * step, step);
+  return { steps, between: left / step, banked: left };
 }
 
 export function blendPose(
