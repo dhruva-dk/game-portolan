@@ -7,7 +7,10 @@ const BOXES = {
   math: {},
   livery: { math: ['color.ts', 'sphere.ts'] },
   planet: { math: ['noise3.ts', 'random.ts', 'scalar.ts', 'sphere.ts'] },
-  sim: { math: ALL, planet: ['cells.ts', 'land/planet.ts', 'sea/swell.ts'] },
+  sim: {
+    math: ['random.ts', 'remembered.ts', 'scalar.ts', 'sphere.ts'],
+    planet: ['cells.ts', 'land/planet.ts', 'sea/swell.ts'],
+  },
   career: {
     math: ALL,
     livery: ALL,
