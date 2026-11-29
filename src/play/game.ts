@@ -30,7 +30,7 @@ import { endingShot } from './ending-camera.ts';
 import { seenOf } from './moments.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
-import { createState } from './state.ts';
+import { createState, type PlayState } from './state.ts';
 import { teamLook } from './dressing.ts';
 import { createKit } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
@@ -61,17 +61,19 @@ import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';
 
-export function createGame(
+export interface Afloat {
+  readonly sea: ReturnType<typeof createSwell>;
+  readonly state: PlayState;
+}
+
+export function mooredAt(
   world: World,
   anchors: readonly Anchor[],
   charts: WaterCharts,
   start: { at: Vec3; bearing: number },
   moored: ShipValues
-) {
-  const ground = world.planet.height,
-    depth = (p: Vec3) => -ground(p),
-    rises = world.planet.rises;
-  const sea = createSwell(anchors, ground, world.climate.seaWind, {
+): Afloat {
+  const sea = createSwell(anchors, world.planet.height, world.climate.seaWind, {
     shortest: RIDE.shortest,
   });
   const state = createState(
@@ -80,6 +82,19 @@ export function createGame(
     moored,
     createMatch
   );
+  state.anchor(start);
+  return { sea, state };
+}
+
+export function createGame(
+  world: World,
+  { sea, state }: Afloat,
+  start: { at: Vec3; bearing: number },
+  moored: ShipValues
+) {
+  const ground = world.planet.height,
+    depth = (p: Vec3) => -ground(p),
+    rises = world.planet.rises;
   const chase = createChase(ground, sea.at);
   const clock = fixedClock();
   let g: GameState = gameStateAt(start);
@@ -138,7 +153,7 @@ export function createGame(
       if (stop) stops.request(stop.stop, stop.strength);
     }
   };
-  restart(state.anchor(start), true);
+  restart(state.after(PLAYER)!, state.anchored());
 
   return {
     steering: () => steering(g),

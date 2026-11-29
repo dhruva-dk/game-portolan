@@ -281,6 +281,7 @@ export function createState(
       return parts.dressing.livery;
     },
     worn: () => parts.dressing.livery,
+    anchored: () => parts.anchored,
     arm(kind: GunKind | null) {
       parts = { ...parts, dressing: armed(parts.dressing, kind) };
     },

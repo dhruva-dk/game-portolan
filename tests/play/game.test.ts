@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../../src/play/game.ts';
+import { createGame, mooredAt } from '../../src/play/game.ts';
 import { IDLE, type Thumbs } from '../../src/play/thumbs.ts';
+import { teamLook } from '../../src/play/dressing.ts';
 import { CASCADES } from '../../src/planet/sea/cascades.ts';
 import { FREQUENCY, anchors, icosphere } from '../../src/planet/lattice.ts';
 import { MEAN, SWING } from '../../src/planet/sky/weather.ts';
@@ -17,7 +18,12 @@ const sea = anchors(icosphere(FREQUENCY), world.wind, CASCADES[0]);
 const depths = measureWaters((p: Vec3) => -world.planet.height(p));
 const charts = { chart: navGridFrom(depths), water: depths.water };
 const made = () =>
-  createGame(world, sea, charts, world.planet.start, EVEN_SHIP);
+  createGame(
+    world,
+    mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP),
+    world.planet.start,
+    EVEN_SHIP
+  );
 
 function canonical(value: unknown): string {
   if (value === null || value === undefined) return 'n';
@@ -113,4 +119,22 @@ test('a scripted game in the lobby, at a race, watching, ending, hastened and an
   const lines = record();
   assert.deepEqual(record(), lines);
   assert.equal(fingerprint(lines.join('\n')), '320fc375');
+});
+
+test('a game is made around its play state as the root hands it: moored in the lobby, or already at sea and at the helm', () => {
+  const moored = mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP);
+  assert.equal(moored.state.anchored(), true);
+  assert.equal(
+    createGame(world, moored, world.planet.start, EVEN_SHIP).steering(),
+    false
+  );
+  const race = setupOf(7, { player: true, teams: 6 }),
+    afloat = mooredAt(world, sea, charts, world.planet.start, EVEN_SHIP);
+  afloat.state.start(race, teamLook(race, [LIVERY]));
+  assert.equal(afloat.state.anchored(), false);
+  const game = createGame(world, afloat, world.planet.start, EVEN_SHIP);
+  assert.equal(game.steering(), true, 'no flight in from the lobby');
+  assert.deepEqual(game.alive(), afloat.state.alive());
+  game.start(race, [LIVERY]);
+  assert.equal(game.steering(), false, 'a race the game starts flies in');
 });

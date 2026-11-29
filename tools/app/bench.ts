@@ -1,6 +1,6 @@
 import { settleSlice } from '../../src/app/frames.ts';
 import type { Hearing } from '../../src/audio/listen.ts';
-import { createGame, type Game } from '../../src/play/game.ts';
+import { createGame, mooredAt, type Game } from '../../src/play/game.ts';
 import { IDLE } from '../../src/play/thumbs.ts';
 import { lineOf, type Line } from '../../src/career/guide.ts';
 import { createSeaFacts } from '../../src/app/race-guide-facts.ts';
@@ -67,7 +67,12 @@ export async function bench({
   );
   loaded('sounded');
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
-  const game = createGame(s.world, s.anchors, waters, s.start, IDLE_SHIP);
+  const game = createGame(
+    s.world,
+    mooredAt(s.world, s.anchors, waters, s.start, IDLE_SHIP),
+    s.start,
+    IDLE_SHIP
+  );
   const referee = createReferee(game);
   let forced: boolean | null = null,
     left: boolean | null = null,
