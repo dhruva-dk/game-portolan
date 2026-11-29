@@ -12,7 +12,7 @@ import {
   STRATUM,
   type Tones,
 } from '../palette.ts';
-import { BANDS } from '../../planet/land/planet-terrain.ts';
+import { BANDS } from '../../planet/land/land.ts';
 import type { View } from '../view/view.ts';
 import type { Ground } from './ground.ts';
 import type { Light } from '../sky/light.ts';

@@ -1,6 +1,5 @@
 import { DataUtils } from 'three/webgpu';
-import { planetOf, type Land } from '../../planet/land/land.ts';
-import { bakeFaces } from '../../planet/land/planet.ts';
+import { bakeFaces, planetOf, type Land } from '../../planet/land/land.ts';
 
 self.onmessage = (e: MessageEvent<{ seed: number; land: Land; n: number }>) => {
   const { seed, land, n } = e.data;

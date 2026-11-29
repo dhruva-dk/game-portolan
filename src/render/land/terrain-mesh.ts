@@ -21,7 +21,7 @@ import {
 import type { Vec2Node } from '../tsl.ts';
 import type { Eye, View } from '../view/view.ts';
 import { R } from '../../math/sphere.ts';
-import { heightBounds, type Terrain } from '../../planet/land/terrain.ts';
+import { heightBounds, type Land } from '../../planet/land/land.ts';
 import type { Ground } from './ground.ts';
 import type { Sand } from './sand.ts';
 import { LOD, STRIDE, createLod } from './terrain-lod.ts';
@@ -71,7 +71,7 @@ export function createTerrainMesh(
   view: View,
   ground: Ground,
   sand: Sand,
-  terrain: Terrain
+  terrain: Land
 ) {
   const lod = createLod(heightBounds(terrain, 2 ** LOD.LEAF));
   const geometry = patchGeometry();

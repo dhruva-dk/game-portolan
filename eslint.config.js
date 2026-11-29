@@ -30,10 +30,6 @@ const BOXES = {
     planet: [
       'cells.ts',
       'land/land.ts',
-      'land/planet-terrain.ts',
-      'land/planet.ts',
-      'land/terrain-scatter.ts',
-      'land/terrain.ts',
       'lattice.ts',
       'sea/cascades.ts',
       'sea/spectrum.ts',

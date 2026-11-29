@@ -2,7 +2,7 @@ import { Sphere, Vector3 } from 'three/webgpu';
 import type { Eye, View } from '../view/view.ts';
 import type { World } from '../../planet/world.ts';
 import { R, distance, horizonDistance, place } from '../../math/sphere.ts';
-import { scatterTerrain } from '../../planet/land/terrain-scatter.ts';
+import { scatterTerrain } from '../../planet/land/land.ts';
 import type { Light } from '../sky/light.ts';
 import { createPalms } from './palms.ts';
 import { KINDS, createRocks } from './rocks.ts';

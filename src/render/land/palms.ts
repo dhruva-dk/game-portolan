@@ -29,7 +29,7 @@ import {
   type Tones,
 } from '../palette.ts';
 import { random } from '../../math/random.ts';
-import type { Palm } from '../../planet/land/terrain-scatter.ts';
+import type { Palm } from '../../planet/land/land.ts';
 import type { Chart } from '../../math/sphere.ts';
 import type { Light } from '../sky/light.ts';
 import {
