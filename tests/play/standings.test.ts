@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEED } from '../../src/planet/world.ts';
 import { createState } from '../../src/play/matches.ts';
+import { createStandings } from '../../src/play/standings.ts';
+import { crewOf } from '../../src/sim/battle.ts';
 import type { Race } from '../../src/play/status.ts';
 import { STILL } from '../../tools/sim/still.ts';
 import { SHIELD } from '../../src/sim/tuning.ts';
@@ -100,4 +102,82 @@ test('a team’s sea is its ships’ water together, and its share inside the ri
   assert.ok(Math.abs(team - (state.share(0) + state.share(1))) < 1e-12);
   const inside = calmShare(team, state.storm(1));
   assert.ok(inside >= team && inside <= 1);
+});
+
+const TEAMS = [0, 1, 0, 1, 0];
+
+const crew = (id: number, hull: number, shield: number) => {
+  const c = crewOf(id, EVEN_SHIP);
+  return { ...c, health: { ...c.health, hull, shield } };
+};
+
+const crews = [crew(0, 90, 5), crew(1, 80, 4), crew(2, 70, 3), crew(3, 60, 2)];
+
+test('a ship’s race: its team, its place in the order, and its mates with their hulls, shields and places, itself left out', () => {
+  const race = createStandings(TEAMS)(
+    0,
+    { seconds: 1, crews },
+    { order: () => [3, 0, 4, 2, 1] }
+  );
+  assert.equal(race.team, 0);
+  assert.equal(race.place, 2);
+  assert.equal(race.of, TEAMS.length);
+  assert.deepEqual(race.mates, [
+    {
+      id: 2,
+      hull: 70,
+      hullMax: EVEN_SHIP.hullPoints,
+      shield: 3,
+      shieldMax: SHIELD.most,
+      place: 4,
+    },
+    { id: 4, hull: 0, hullMax: 0, shield: 0, shieldMax: SHIELD.most, place: 3 },
+  ]);
+});
+
+test('asked again in the same second for the same ship, the race is the one already made', () => {
+  const standings = createStandings(TEAMS),
+    order = [0, 1, 2, 3, 4];
+  const first = standings(1, { seconds: 2, crews }, { order: () => order });
+  assert.equal(first.place, 2);
+  const again = standings(
+    1,
+    { seconds: 2, crews: [] },
+    { order: () => [4, 3, 2, 0, 1] }
+  );
+  assert.equal(again, first);
+  assert.equal(again.place, 2);
+  assert.equal(again.mates[0].hull, 60);
+});
+
+test('a new second or another ship makes the race anew in the same record, its mates cut to that ship’s', () => {
+  const standings = createStandings(TEAMS);
+  const first = standings(
+    0,
+    { seconds: 3, crews },
+    { order: () => [0, 1, 2, 3, 4] }
+  );
+  assert.equal(first.mates.length, 2);
+  const other = standings(
+    3,
+    { seconds: 3, crews },
+    { order: () => [0, 1, 2, 3, 4] }
+  );
+  assert.equal(other, first);
+  assert.equal(other.team, 1);
+  assert.equal(other.place, 4);
+  assert.deepEqual(
+    other.mates.map((m) => [m.id, m.hull, m.place]),
+    [[1, 80, 2]]
+  );
+  const later = standings(
+    3,
+    { seconds: 4, crews },
+    { order: () => [3, 1, 0, 2, 4] }
+  );
+  assert.equal(later.place, 1);
+  assert.deepEqual(
+    later.mates.map((m) => [m.id, m.place]),
+    [[1, 2]]
+  );
 });
