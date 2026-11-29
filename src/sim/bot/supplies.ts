@@ -12,6 +12,8 @@ import type { Ctx } from './context.ts';
 import { underFire } from './perceive.ts';
 import { clearAt } from '../route.ts';
 
+const PERCENT = 100;
+
 export function healSlot(c: Crew): number {
   if (!useful(c.health)) return -1;
   const missing = c.health.most - c.health.hull;
@@ -30,7 +32,7 @@ export function healSlot(c: Crew): number {
 
 function mendNeed(c: Ctx, crew: Crew): number {
   const hull = c.t.mend + MENDING.bySkill * c.t.skill,
-    share = (100 * crew.health.hull) / crew.health.most;
+    share = (PERCENT * crew.health.hull) / crew.health.most;
   return ramp(share, hull + MENDING.band, hull - MENDING.band);
 }
 

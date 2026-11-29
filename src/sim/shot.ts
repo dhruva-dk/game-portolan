@@ -13,6 +13,10 @@ import { GUN, GUNS, SHIP } from './tuning.ts';
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
 
+const EPSILON = 1e-9;
+const NEAREST = 1e-3;
+const QUADRATIC = 4;
+
 export interface Ball {
   shooter: number;
   kind: GunKind;
@@ -74,8 +78,8 @@ interface Throw {
 export function thrown(kind: GunKind, meters: number): Throw | null {
   const g = GUNS[kind],
     { nu, mu } = PULL[kind];
-  if (meters > g.range + 1e-9 || meters < g.least - 1e-9) return null;
-  const t = Math.tan(Math.max(meters, 1e-3) / R / 2);
+  if (meters > g.range + EPSILON || meters < g.least - EPSILON) return null;
+  const t = Math.tan(Math.max(meters, NEAREST) / R / 2);
   if (g.lob > 0) {
     const c = Math.cos(g.lob),
       n = t / (c * (Math.sin(g.lob) + t * c));
@@ -85,7 +89,7 @@ export function thrown(kind: GunKind, meters: number): Throw | null {
       time: flight(n, mu, g.lob),
     };
   }
-  const root = nu * nu - 4 * t * t * (1 - nu);
+  const root = nu * nu - QUADRATIC * t * t * (1 - nu);
   const elevation =
     meters <= 0 ? 0 : Math.atan((nu - Math.sqrt(Math.max(0, root))) / (2 * t));
   return { elevation, speed: g.speed, time: flight(nu, mu, elevation) };

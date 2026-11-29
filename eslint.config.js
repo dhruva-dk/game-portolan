@@ -456,11 +456,27 @@ const ENGINE = [
 
 const NAMED_TYPES_IN = ENGINE;
 
-const TUNING_IN = ['src/math/', 'src/livery/', 'src/career/', 'src/play/'];
+const TUNING_IN = [
+  'math',
+  'livery',
+  'planet',
+  'sim',
+  'career',
+  'play',
+  'audio',
+].map((box) => `src/${box}/`);
 
 const STRUCTURAL = [0, 1, 2, 0.5];
 
-const RECIPES_IN = {};
+const SOUND_RECIPE =
+  'a sound recipe: its partials, filter corners and envelope times are the sound itself, pinned by the sounds hash';
+
+const RECIPES_IN = {
+  'src/audio/sounds/blows.ts': SOUND_RECIPE,
+  'src/audio/sounds/guns.ts': SOUND_RECIPE,
+  'src/audio/sounds/sea.ts': SOUND_RECIPE,
+  'src/audio/sounds/ui.ts': SOUND_RECIPE,
+};
 
 const INDEX_MATH = ['BinaryExpression', 'UnaryExpression'];
 

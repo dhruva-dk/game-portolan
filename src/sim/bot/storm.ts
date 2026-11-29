@@ -4,6 +4,9 @@ import { toEdge, type Cap, type Storm } from '../storm.ts';
 import { ramp } from './utility.ts';
 import { open, rotate, type Ctx } from './context.ts';
 
+const RING = 16;
+const HALF_RING = 8;
+
 export const reach = (cap: Cap) => cap.radius * R;
 
 export const late = (c: Ctx) =>
@@ -35,8 +38,8 @@ function openNear(c: Ctx, q: Vec3): Vec3 {
     d <= c.b.storming.shore;
     d += c.b.storming.ring
   ) {
-    for (let k = 0; k < 16; k++) {
-      const p = along(q, rotate(q, t, (k * Math.PI) / 8), d).p;
+    for (let k = 0; k < RING; k++) {
+      const p = along(q, rotate(q, t, (k * Math.PI) / HALF_RING), d).p;
       if (open(c, p)) return p;
     }
   }

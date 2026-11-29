@@ -23,6 +23,10 @@ import type { SightingsMemory } from './sightings.ts';
 import type { SupplyMemory } from './supplies.ts';
 import type { RamMemory } from './ram.ts';
 
+const GOLDEN = 0x9e3779b1;
+const MURMUR = 0x85ebca6b;
+const MULBERRY_STEP = 0x6d2b79f5;
+
 export interface Seen {
   id: number;
   ship: ShipState;
@@ -96,10 +100,10 @@ export const velocity = (o: Seen): Vec3 =>
   add(scale(o.ship.heading, o.ship.speed), o.shove ?? [0, 0, 0]);
 
 export const unitHash = (a: number, b: number) =>
-  random((Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca6b)) >>> 0)();
+  random((Math.imul(a, GOLDEN) ^ Math.imul(b, MURMUR)) >>> 0)();
 export const roll = (m: Memory) => {
   const r = random(m.rand)();
-  m.rand = (m.rand + 0x6d2b79f5) >>> 0;
+  m.rand = (m.rand + MULBERRY_STEP) >>> 0;
   return r;
 };
 export const between = (m: Memory, lo: number, hi: number) =>

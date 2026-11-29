@@ -14,6 +14,12 @@ import { random } from '../math/random.ts';
 import type { Depth } from './grounding.ts';
 import type { Widen } from './widen.ts';
 
+const EPSILON = 1e-9;
+const STORM_MULTIPLIER = 48271;
+const STORM_SALT = 7;
+const WAYS = 8;
+const HALF_WAYS = 4;
+
 export type StormTable = Omit<Widen<typeof STORM>, 'phases'> & {
   readonly phases: readonly StormPhase[];
 };
@@ -53,7 +59,7 @@ const between = (a: Vec3, b: Vec3) =>
 
 function slerp(a: Vec3, b: Vec3, f: number): Vec3 {
   const d = between(a, b);
-  if (d < 1e-9) return a;
+  if (d < EPSILON) return a;
   const w = normalize(add(b, a, -dot(a, b)));
   return add(scale(a, Math.cos(d * f)), w, Math.sin(d * f));
 }
@@ -63,7 +69,7 @@ export function planStorm(
   depth: Depth,
   table: StormTable
 ): Vec3[] {
-  const rand = random(seed * 48271 + 7),
+  const rand = random(seed * STORM_MULTIPLIER + STORM_SALT),
     phases = table.phases;
   const n = phases.length;
   const unit = (): Vec3 => {
@@ -76,8 +82,10 @@ export function planStorm(
   const final = phases[n - 1].radius;
   const rim = (u: Vec3) =>
     Math.min(
-      ...Array.from({ length: 8 }, (_, k) =>
-        wet(along(scale(u, R), tangentAt(u, (k * Math.PI) / 4), final).p)
+      ...Array.from({ length: WAYS }, (_, k) =>
+        wet(
+          along(scale(u, R), tangentAt(u, (k * Math.PI) / HALF_WAYS), final).p
+        )
       )
     );
   let best: Vec3 = [0, 1, 0],

@@ -12,6 +12,21 @@ import {
 import { smoothstep } from '../../math/scalar.ts';
 import { R, faceUV, type Vec3 } from '../../math/sphere.ts';
 
+const COORDS = 3;
+const FIRST_KEYS = 4096;
+const SIDES = 4;
+const MOST_TAPS = 32;
+const GRID_TAPS = 16;
+const TAP_SPAN = 4;
+const CATMULL_THREE = 3;
+const CATMULL_FIVE = 5;
+const CATMULL_FOUR = 4;
+const FACES = 6;
+const FOLD_WORDS = 5;
+const LAST_SIDE = 3;
+const CORNER_GAIN = 4;
+const CORNER_TAPS = 3;
+
 const AREA_M2 = (4 * Math.PI * R * R) / PLANET_QUANTA;
 export const areaOf = (c: number) => areaQuanta(c) * AREA_M2;
 export const CELL = (R * Math.PI) / 2 / N;
@@ -19,8 +34,8 @@ export const CELL = (R * Math.PI) / 2 / N;
 let XYZ: Float64Array | null = null;
 export function centers(): Float64Array {
   if (XYZ) return XYZ;
-  XYZ = new Float64Array(3 * CELLS);
-  for (let c = 0; c < CELLS; c++) XYZ.set(centerOf(c), 3 * c);
+  XYZ = new Float64Array(COORDS * CELLS);
+  for (let c = 0; c < CELLS; c++) XYZ.set(centerOf(c), COORDS * c);
   return XYZ;
 }
 
@@ -35,8 +50,8 @@ function arc(a: number, b: number): number {
 }
 
 export function heap() {
-  let key = new Float64Array(4096),
-    val = new Int32Array(4096),
+  let key = new Float64Array(FIRST_KEYS),
+    val = new Int32Array(FIRST_KEYS),
     n = 0;
   return {
     get size() {
@@ -101,7 +116,7 @@ export function seaLevel(field: Float32Array, share: number): number {
 export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
   const p = centers(),
     dist = new Float64Array(CELLS).fill(Infinity),
-    src = new Float64Array(3 * CELLS),
+    src = new Float64Array(COORDS * CELLS),
     h = heap();
   const from = (c: number, x: number, y: number, z: number) => {
     const dx = p[3 * c] - x,
@@ -120,7 +135,7 @@ export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
   };
   for (let c = 0; c < CELLS; c++) {
     const wet = field[c] < level;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < SIDES; k++) {
       const n = neighbor(c, k);
       if (field[n] < level === wet) continue;
       const t = (level - field[c]) / (field[n] - field[c]);
@@ -141,7 +156,7 @@ export function shoreOf(field: ArrayLike<number>, level: number): Float32Array {
     const x = src[3 * c],
       y = src[3 * c + 1],
       z = src[3 * c + 2];
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < SIDES; k++) {
       const n = neighbor(c, k),
         d = from(n, x, y, z);
       if (d < dist[n]) take(n, x, y, z, d);
@@ -168,7 +183,7 @@ export function components(mask: Uint8Array): {
     while (stack.length) {
       const c = stack.pop()!;
       a += areaOf(c);
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < SIDES; k++) {
         const n = neighbor(c, k);
         if (mask[n] && part[n] < 0) {
           part[n] = id;
@@ -193,7 +208,7 @@ export function disc(
   while (stack.length) {
     const x = stack.pop()!;
     visit(x);
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < SIDES; k++) {
       const n = neighbor(x, k);
       if (seen[n] !== mark && arc(n, c) <= radius) {
         seen[n] = mark;
@@ -211,30 +226,30 @@ interface Taps {
   readonly wv: Float64Array;
 }
 export const taps = (): Taps => ({
-  cell: new Int32Array(32),
-  weight: new Float64Array(32),
-  n: 16,
-  wu: new Float64Array(4),
-  wv: new Float64Array(4),
+  cell: new Int32Array(MOST_TAPS),
+  weight: new Float64Array(MOST_TAPS),
+  n: GRID_TAPS,
+  wu: new Float64Array(TAP_SPAN),
+  wv: new Float64Array(TAP_SPAN),
 });
 
 function catmullRom(t: number, w: Float64Array) {
   const t2 = t * t,
     t3 = t2 * t;
   w[0] = 0.5 * (-t3 + 2 * t2 - t);
-  w[1] = 0.5 * (3 * t3 - 5 * t2 + 2);
-  w[2] = 0.5 * (-3 * t3 + 4 * t2 + t);
+  w[1] = 0.5 * (CATMULL_THREE * t3 - CATMULL_FIVE * t2 + 2);
+  w[2] = 0.5 * (-CATMULL_THREE * t3 + CATMULL_FOUR * t2 + t);
   w[3] = 0.5 * (t3 - t2);
 }
 
 const FOLD = new Int32Array(24 * 5);
-for (let f = 0; f < 6; f++)
-  for (let s = 0; s < 4; s++) {
+for (let f = 0; f < FACES; f++)
+  for (let s = 0; s < SIDES; s++) {
     const rim = s === 0 || s === 2 ? 0 : N - 1;
     const edge = (k: number) => f * N * N + (s < 2 ? k * N + rim : rim * N + k);
     const a = neighbor(edge(0), s),
       b = neighbor(edge(1), s),
-      o = 5 * (4 * f + s),
+      o = FOLD_WORDS * (SIDES * f + s),
       rows = +(columnOf(a) === columnOf(b));
     FOLD.set(
       [
@@ -249,7 +264,7 @@ for (let f = 0; f < 6; f++)
   }
 
 function unfold(f: number, i: number, j: number, s: number): number {
-  const o = 5 * (4 * f + s),
+  const o = FOLD_WORDS * (SIDES * f + s),
     depth = s === 0 ? -1 - i : s === 1 ? i - N : s === 2 ? -1 - j : j - N;
   const along = FOLD[o + 3] + FOLD[o + 2] * (s < 2 ? j : i),
     across = FOLD[o + 4] === 0 ? depth : N - 1 - depth;
@@ -260,7 +275,7 @@ function unfold(f: number, i: number, j: number, s: number): number {
 
 function past(f: number, i: number, j: number): number {
   if (i >= 0 && i < N && j >= 0 && j < N) return f * N * N + j * N + i;
-  return unfold(f, i, j, i < 0 ? 0 : i >= N ? 1 : j < 0 ? 2 : 3);
+  return unfold(f, i, j, i < 0 ? 0 : i >= N ? 1 : j < 0 ? 2 : LAST_SIDE);
 }
 
 export function locate(p: Vec3, at: Taps): void {
@@ -272,11 +287,11 @@ export function locate(p: Vec3, at: Taps): void {
   const { wu, wv } = at;
   catmullRom(x - i, wu);
   catmullRom(y - j, wv);
-  at.n = 16;
+  at.n = GRID_TAPS;
   if (i >= 1 && i < N - 2 && j >= 1 && j < N - 2) {
-    for (let b = 0; b < 4; b++)
-      for (let a = 0; a < 4; a++) {
-        const k = 4 * b + a;
+    for (let b = 0; b < TAP_SPAN; b++)
+      for (let a = 0; a < TAP_SPAN; a++) {
+        const k = TAP_SPAN * b + a;
         at.cell[k] = face * N * N + (j + b - 1) * N + i + a - 1;
         at.weight[k] = wu[a] * wv[b];
       }
@@ -285,9 +300,9 @@ export function locate(p: Vec3, at: Taps): void {
   const du = Math.min(x + 0.5, N - 0.5 - x),
     dv = Math.min(y + 0.5, N - 0.5 - y);
   const first = du + dv > 0 ? dv / (du + dv) : 0.5;
-  for (let b = 0; b < 4; b++)
-    for (let a = 0; a < 4; a++) {
-      const k = 4 * b + a,
+  for (let b = 0; b < TAP_SPAN; b++)
+    for (let a = 0; a < TAP_SPAN; a++) {
+      const k = TAP_SPAN * b + a,
         ci = i + a - 1,
         cj = j + b - 1,
         w = wu[a] * wv[b];
@@ -298,7 +313,7 @@ export function locate(p: Vec3, at: Taps): void {
       }
       at.cell[k] = unfold(face, ci, cj, ci < 0 ? 0 : 1);
       at.weight[k] = w * first;
-      at.cell[at.n] = unfold(face, ci, cj, cj < 0 ? 2 : 3);
+      at.cell[at.n] = unfold(face, ci, cj, cj < 0 ? 2 : LAST_SIDE);
       at.weight[at.n++] = w * (1 - first);
     }
   const corner = 1 - smoothstep(0, 0.5, Math.hypot(du, dv));
@@ -318,13 +333,13 @@ function cornerTaps(
     for (let a = 0; a < 2; a++) {
       const own = lowU ? a : N - 1 - a,
         row = lowV ? b : N - 1 - b,
-        w = (share * 4 * MID[a] * MID[b]) / 3;
+        w = (share * CORNER_GAIN * MID[a] * MID[b]) / CORNER_TAPS;
       const out = lowU ? -1 - a : N + a,
         outRow = lowV ? -1 - b : N + b;
       at.cell[at.n] = past(f, own, row);
       at.cell[at.n + 1] = past(f, out, row);
       at.cell[at.n + 2] = past(f, own, outRow);
-      for (let k = 0; k < 3; k++) at.weight[at.n++] = w;
+      for (let k = 0; k < CORNER_TAPS; k++) at.weight[at.n++] = w;
     }
 }
 

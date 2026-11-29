@@ -12,8 +12,18 @@ import {
   type Vec3,
 } from '../math/sphere.ts';
 
+const GOLDEN_FIVE = 5;
+const KEY_GRAIN = 1e6;
+const PLASTIC = 1.324717957244746;
+const NEIGHBOR_REACH = 1.4;
+const THIRDS = 3;
+const FIT_TRIES = 16;
+const NEAREST = 3;
+
 export const FREQUENCY = 3;
 const BAND_SHARE = 0.2;
+
+type Triangle = readonly [number, number, number];
 
 export interface Anchor {
   at: Vec3;
@@ -21,8 +31,31 @@ export interface Anchor {
   offset: [number, number];
 }
 
-function icosahedron(): { corners: Vec3[]; faces: [number, number, number][] } {
-  const g = (1 + Math.sqrt(5)) / 2;
+const ICOSAHEDRON_FACES: readonly Triangle[] = [
+  [0, 11, 5],
+  [0, 5, 1],
+  [0, 1, 7],
+  [0, 7, 10],
+  [0, 10, 11],
+  [1, 5, 9],
+  [5, 11, 4],
+  [11, 10, 2],
+  [10, 7, 6],
+  [7, 1, 8],
+  [3, 9, 4],
+  [3, 4, 2],
+  [3, 2, 6],
+  [3, 6, 8],
+  [3, 8, 9],
+  [4, 9, 5],
+  [2, 4, 11],
+  [6, 2, 10],
+  [8, 6, 7],
+  [9, 8, 1],
+];
+
+function icosahedron(): { corners: Vec3[]; faces: readonly Triangle[] } {
+  const g = (1 + Math.sqrt(GOLDEN_FIVE)) / 2;
   const corners = (
     [
       [-1, g, 0],
@@ -39,29 +72,7 @@ function icosahedron(): { corners: Vec3[]; faces: [number, number, number][] } {
       [-g, 0, 1],
     ] satisfies Vec3[]
   ).map((v) => normalize(v));
-  const faces: [number, number, number][] = [
-    [0, 11, 5],
-    [0, 5, 1],
-    [0, 1, 7],
-    [0, 7, 10],
-    [0, 10, 11],
-    [1, 5, 9],
-    [5, 11, 4],
-    [11, 10, 2],
-    [10, 7, 6],
-    [7, 1, 8],
-    [3, 9, 4],
-    [3, 4, 2],
-    [3, 2, 6],
-    [3, 6, 8],
-    [3, 8, 9],
-    [4, 9, 5],
-    [2, 4, 11],
-    [6, 2, 10],
-    [8, 6, 7],
-    [9, 8, 1],
-  ];
-  return { corners, faces };
+  return { corners, faces: ICOSAHEDRON_FACES };
 }
 
 export function geodesic(frequency: number): {
@@ -71,7 +82,7 @@ export function geodesic(frequency: number): {
   const { corners, faces } = icosahedron();
   const points: Vec3[] = [];
   const index = new Map<string, number>();
-  const key = (p: Vec3) => p.map((x) => Math.round(x * 1e6)).join(',');
+  const key = (p: Vec3) => p.map((x) => Math.round(x * KEY_GRAIN)).join(',');
   const vertex = (p: Vec3) => {
     const k = key(p);
     let i = index.get(k);
@@ -124,7 +135,7 @@ export function cover(frequency: number): number {
 export type Likeness = (x: number, z: number) => number;
 
 function r2(n: number, span: number): [number, number] {
-  const g = 1.324717957244746;
+  const g = PLASTIC;
   return [((0.5 + n / g) % 1) * span, ((0.5 + n / (g * g)) % 1) * span];
 }
 
@@ -132,14 +143,16 @@ export function neighbors(points: Vec3[]): number[][] {
   return points.map((p, i) => {
     const d = points.map((q) => distance(p, q));
     const least = Math.min(...d.filter((_, j) => j !== i));
-    return d.flatMap((x, j) => (j !== i && x < 1.4 * least ? [j] : []));
+    return d.flatMap((x, j) =>
+      j !== i && x < NEIGHBOR_REACH * least ? [j] : []
+    );
   });
 }
 
 function border(a: Vec3, b: Vec3): Vec3[] {
   const mid = normalize(add(a, b));
   const across = normalize(cross(a, b));
-  const reach = distance(a, b) / 3;
+  const reach = distance(a, b) / THIRDS;
   return [mid, along(mid, across, reach).p, along(mid, across, -reach).p];
 }
 
@@ -166,7 +179,7 @@ export function anchors(
   wind: (p: Vec3) => Vec3,
   span: number,
   alike?: Likeness,
-  tries = 16
+  tries = FIT_TRIES
 ): Anchor[] {
   const all: Anchor[] = points.map((p, n) => {
     const at = normalize(p);
@@ -235,8 +248,8 @@ export function weigh(
   p: Vec3,
   width: number
 ): { index: number[]; weight: number[] } {
-  const index = new Int32Array(3),
-    weight = new Float64Array(3);
+  const index = new Int32Array(NEAREST),
+    weight = new Float64Array(NEAREST);
   const n = weighInto(all, p[0], p[1], p[2], width, index, weight);
   return {
     index: Array.from(index.subarray(0, n)),

@@ -1,5 +1,12 @@
 import type { Vec3 } from '../../math/sphere.ts';
 
+const FACE_QUARTERS = 4;
+const FACES = 6;
+const RGBA = 4;
+const FACE_DOWN = 3;
+const FACE_NEAR = 4;
+const BYTE = 255;
+
 export const START = 80;
 
 export interface Cover {
@@ -31,13 +38,13 @@ export function bakeFaces(
   const height: Float32Array[] = [],
     cover: Uint8Array[] = [];
   const t = Float64Array.from({ length: n }, (_, i) =>
-    Math.tan(((2 * i) / (n - 1) - 1) * (Math.PI / 4))
+    Math.tan(((2 * i) / (n - 1) - 1) * (Math.PI / FACE_QUARTERS))
   );
   const p: [number, number, number] = [0, 0, 0],
     cv: Cover = { grass: 0, rubble: 0, mottle: 0, clump: 0 };
-  for (let face = 0; face < 6; face++) {
+  for (let face = 0; face < FACES; face++) {
     const h = new Float32Array(n * n),
-      c = new Uint8Array(n * n * 4);
+      c = new Uint8Array(n * n * RGBA);
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const gu = t[i],
@@ -54,11 +61,11 @@ export function bakeFaces(
           p[0] = gu;
           p[1] = 1;
           p[2] = -gv;
-        } else if (face === 3) {
+        } else if (face === FACE_DOWN) {
           p[0] = gu;
           p[1] = -1;
           p[2] = gv;
-        } else if (face === 4) {
+        } else if (face === FACE_NEAR) {
           p[0] = gu;
           p[1] = gv;
           p[2] = 1;
@@ -73,10 +80,10 @@ export function bakeFaces(
         p[2] /= l;
         const k = j * n + i;
         h[k] = planet.sample(p, cv);
-        c[k * 4] = Math.round(cv.grass * 255);
-        c[k * 4 + 1] = Math.round(cv.rubble * 255);
-        c[k * 4 + 2] = Math.round(cv.mottle * 255);
-        c[k * 4 + 3] = Math.round(cv.clump * 255);
+        c[k * 4] = Math.round(cv.grass * BYTE);
+        c[k * 4 + 1] = Math.round(cv.rubble * BYTE);
+        c[k * 4 + 2] = Math.round(cv.mottle * BYTE);
+        c[k * 4 + 3] = Math.round(cv.clump * BYTE);
       }
     height.push(h);
     cover.push(c);

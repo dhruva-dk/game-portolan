@@ -1,4 +1,6 @@
 import { cross, put, type Out3, type Vec3 } from '../math/sphere.ts';
+
+const XYZ = 3;
 export interface ShipPose {
   position: Vec3;
   forward: Vec3;
@@ -17,7 +19,7 @@ export const poseOut = (): PoseOut => ({
 });
 
 export function copyPose(p: ShipPose, out: PoseOut): PoseOut {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < XYZ; i++) {
     out.position[i] = p.position[i];
     out.forward[i] = p.forward[i];
     out.up[i] = p.up[i];

@@ -3,6 +3,8 @@ import { healed, sunk, type Health } from './health.ts';
 import type { ShipValues } from './setup.ts';
 import { HEAL } from './tuning.ts';
 
+const EPSILON = 1e-9;
+
 export interface HealSlots {
   items: readonly (Rarity | null)[];
   using: { slot: number; left: number; of: number } | null;
@@ -72,7 +74,7 @@ export function stepUse(
 ): { hold: HealSlots; health: Health; done: Rarity | null } {
   if (!h.using) return { hold: h, health, done: null };
   const left = h.using.left - dt;
-  if (left > 1e-9)
+  if (left > EPSILON)
     return { hold: { ...h, using: { ...h.using, left } }, health, done: null };
   const slot = h.using.slot,
     heal = h.items[slot];

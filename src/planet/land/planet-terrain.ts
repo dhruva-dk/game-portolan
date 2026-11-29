@@ -14,6 +14,44 @@ import {
 import { CELL, between, locate, taps } from './terrain-grid.ts';
 import { heightBounds, profile, type Terrain } from './terrain.ts';
 
+const FACES = 6;
+const COVER_SALT = 104729;
+const PATCH_FREQ = 9;
+const PATCH_OFFSET = 11.3;
+const PATCH_FINE_FREQ = 40;
+const PATCH_FINE_OFFSET = 23.9;
+const GRASS_EDGE = 0.15;
+const GRASS_FALL = 0.6;
+const RUBBLE_FROM = 0.55;
+const RUBBLE_TO = 0.8;
+const RUBBLE_NOISE = 0.35;
+const RUBBLE_FREQ = 25;
+const RUBBLE_OFFSET = 37.1;
+const WEED_SHALLOW_FROM = 1.5;
+const WEED_SHALLOW_TO = 3;
+const WEED_DEEP_FROM = 14;
+const WEED_DEEP_TO = 22;
+const WEED_FROM = 0.1;
+const WEED_TO = 0.35;
+const WEED_FREQ = 9;
+const WEED_OFFSET = 51.7;
+const WEED_FINE_FREQ = 60;
+const WEED_FINE_OFFSET = 67.3;
+const FOOT_RUBBLE_FROM = 0.45;
+const FOOT_RUBBLE_TO = 0.65;
+const FOOT_RUBBLE_FREQ = 30;
+const FOOT_RUBBLE_OFFSET = 79.9;
+const SCREE_FROM = 0.1;
+const SCREE_TO = 0.25;
+const SCREE_FREQ = 7;
+const SCREE_OFFSET = 91.1;
+const MOTTLE_GAIN = 1.1;
+const MOTTLE_FREQ = 12;
+const MOTTLE_OFFSET = 103.7;
+const CLUMP_GAIN = 0.9;
+const CLUMP_FREQ = 2.6;
+const CLUMP_OFFSET = 117.5;
+
 const GRASS_IN = [20, 45] as const,
   FOOT = [2, 5, 15, 35] as const;
 export const BANDS = {
@@ -32,7 +70,7 @@ function risesOf(t: Terrain): Rise[] {
   const rises: Rise[] = [],
     blocks = N / BLOCK,
     tops = heightBounds(t, blocks).hi;
-  for (let face = 0; face < 6; face++)
+  for (let face = 0; face < FACES; face++)
     for (let bj = 0; bj < blocks; bj++)
       for (let bi = 0; bi < blocks; bi++) {
         const top = tops[(face * blocks + bj) * blocks + bi];
@@ -98,7 +136,7 @@ function heartOf(t: Terrain, from: Vec3): Vec3 {
 }
 
 export function terrainPlanet(t: Terrain, seed: number): Planet {
-  const noise = createNoise3(seed + 104729),
+  const noise = createNoise3(seed + COVER_SALT),
     at = taps();
   const o = t.options;
   let qx = 0,
@@ -118,28 +156,55 @@ export function terrainPlanet(t: Terrain, seed: number): Planet {
     qz = p[2] * k;
     if (s < 0) {
       const up = clamp(h / o.summit);
-      const patch = read(9, 11.3) + 0.5 * read(40, 23.9);
+      const patch =
+        read(PATCH_FREQ, PATCH_OFFSET) +
+        0.5 * read(PATCH_FINE_FREQ, PATCH_FINE_OFFSET);
       cover.grass =
         smoothstep(GRASS_IN[0], GRASS_IN[1], -s) *
-        smoothstep(-0.15, 0.15, patch + 0.15 - 0.6 * up);
-      cover.rubble = smoothstep(0.55, 0.8, up + 0.35 * read(25, 37.1));
+        smoothstep(
+          -GRASS_EDGE,
+          GRASS_EDGE,
+          patch + GRASS_EDGE - GRASS_FALL * up
+        );
+      cover.rubble = smoothstep(
+        RUBBLE_FROM,
+        RUBBLE_TO,
+        up + RUBBLE_NOISE * read(RUBBLE_FREQ, RUBBLE_OFFSET)
+      );
     } else {
       const depth = -h;
-      const where = smoothstep(1.5, 3, depth) * (1 - smoothstep(14, 22, depth));
+      const where =
+        smoothstep(WEED_SHALLOW_FROM, WEED_SHALLOW_TO, depth) *
+        (1 - smoothstep(WEED_DEEP_FROM, WEED_DEEP_TO, depth));
       cover.grass =
         where > 0
-          ? where * smoothstep(0.1, 0.35, read(9, 51.7) + 0.5 * read(60, 67.3))
+          ? where *
+            smoothstep(
+              WEED_FROM,
+              WEED_TO,
+              read(WEED_FREQ, WEED_OFFSET) +
+                0.5 * read(WEED_FINE_FREQ, WEED_FINE_OFFSET)
+            )
           : 0;
       const foot =
         smoothstep(FOOT[0], FOOT[1], s) * (1 - smoothstep(FOOT[2], FOOT[3], s));
       const rubble =
-        Math.max(foot, smoothstep(0.45, 0.65, read(30, 79.9))) *
-        smoothstep(0, 0.5, depth);
+        Math.max(
+          foot,
+          smoothstep(
+            FOOT_RUBBLE_FROM,
+            FOOT_RUBBLE_TO,
+            read(FOOT_RUBBLE_FREQ, FOOT_RUBBLE_OFFSET)
+          )
+        ) * smoothstep(0, 0.5, depth);
       cover.rubble =
-        rubble > 0 ? rubble * smoothstep(-0.1, 0.25, read(7, 91.1)) : 0;
+        rubble > 0
+          ? rubble *
+            smoothstep(-SCREE_FROM, SCREE_TO, read(SCREE_FREQ, SCREE_OFFSET))
+          : 0;
     }
-    cover.mottle = clamp(0.5 + 1.1 * read(12, 103.7));
-    cover.clump = clamp(0.5 + 0.9 * read(2.6, 117.5));
+    cover.mottle = clamp(0.5 + MOTTLE_GAIN * read(MOTTLE_FREQ, MOTTLE_OFFSET));
+    cover.clump = clamp(0.5 + CLUMP_GAIN * read(CLUMP_FREQ, CLUMP_OFFSET));
     return h;
   };
 

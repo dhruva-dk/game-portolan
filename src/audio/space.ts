@@ -2,6 +2,11 @@ import { SOUND_SPACE } from './tuning.ts';
 import { bearingFrom, type Eye } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
+const EDGE_FADE = 0.2;
+const EDGE_CUBIC = 3;
+const PAN_WIDTH = 0.85;
+const BEHIND_DULL = 0.35;
+
 export interface Heard {
   audible: boolean;
   delay: number;
@@ -20,13 +25,13 @@ export const heard = (): Heard => ({
 
 export function rolloff(meters: number, reach: number): number {
   if (meters >= reach) return 0;
-  const edge = Math.min(1, (reach - meters) / (reach * 0.2));
+  const edge = Math.min(1, (reach - meters) / (reach * EDGE_FADE));
   return (
     Math.min(1, SOUND_SPACE.near / Math.max(SOUND_SPACE.near, meters)) **
       SOUND_SPACE.fall *
     edge *
     edge *
-    (3 - 2 * edge)
+    (EDGE_CUBIC - 2 * edge)
   );
 }
 
@@ -36,7 +41,7 @@ export const cutoffAt = (meters: number) =>
     SOUND_SPACE.open / (1 + meters / SOUND_SPACE.dull)
   );
 
-export const panOf = (bearing: number) => 0.85 * Math.sin(bearing);
+export const panOf = (bearing: number) => PAN_WIDTH * Math.sin(bearing);
 
 export function hear(eye: Eye, p: Vec3, reach: number, out: Heard): Heard {
   const dx = p[0] - eye.position[0],
@@ -49,7 +54,7 @@ export function hear(eye: Eye, p: Vec3, reach: number, out: Heard): Heard {
   out.gain = gain;
   const bearing = bearingFrom(eye, p),
     behind = Math.max(0, -Math.cos(bearing));
-  out.cutoff = cutoffAt(meters) * (1 - 0.35 * behind);
+  out.cutoff = cutoffAt(meters) * (1 - BEHIND_DULL * behind);
   out.pan = panOf(bearing);
   return out;
 }

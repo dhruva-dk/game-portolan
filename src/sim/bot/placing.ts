@@ -4,6 +4,10 @@ import { fieldAt, openAt } from '../route.ts';
 import { toEdge, type Cap } from '../storm.ts';
 import { open, rotate, unitHash, type Ctx } from './context.ts';
 
+const RADIUS_GRAIN = 1e7;
+const WAYS = 8;
+const HALF_WAYS = 4;
+
 export interface PlaceMemory {
   place: Vec3 | null;
   placeFor: number;
@@ -19,7 +23,7 @@ export const placeMemory = (): PlaceMemory => ({
 });
 
 function candidate(c: Ctx, cap: Cap, k: number): Vec3 | null {
-  const key = (c.seed ^ Math.floor(cap.radius * 1e7)) >>> 0,
+  const key = (c.seed ^ Math.floor(cap.radius * RADIUS_GRAIN)) >>> 0,
     a = 2 * Math.PI * unitHash(key, 2 * k + 1),
     r = Math.sqrt(unitHash(key, 2 * k + 2)) * (cap.radius * R - c.t.margin);
   if (r <= 0) return cap.center;
@@ -42,13 +46,15 @@ function worth(c: Ctx, cap: Cap, q: Vec3): number {
   const near = 1 - Math.min(1, distance(c.own.ship.at, q) / (2 * reach));
   const ways: boolean[] = [];
   const t = tangentAt(q, 0);
-  for (let i = 0; i < 8; i++)
-    ways.push(water(c, along(q, rotate(q, t, (i * Math.PI) / 4), pl.round).p));
+  for (let i = 0; i < WAYS; i++)
+    ways.push(
+      water(c, along(q, rotate(q, t, (i * Math.PI) / HALF_WAYS), pl.round).p)
+    );
   const land = ways.filter((w) => !w).length;
   return (
     pl.deep * deep +
     pl.near * near +
-    pl.open * (1 - land / 8) -
+    pl.open * (1 - land / WAYS) -
     (shunned(c, q) ? pl.shun : 0)
   );
 }

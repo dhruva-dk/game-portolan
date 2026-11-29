@@ -13,6 +13,9 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 
+const WIND_SALT = 0x77696e64;
+const EPSILON = 1e-9;
+
 export type Wind = (p: Vec3, out?: Out3) => Vec3;
 
 const BEND = 0.15;
@@ -21,7 +24,7 @@ const TILT = (40 * Math.PI) / 180;
 type Matrix = [Vec3, Vec3, Vec3];
 
 function potential(seed: number): { a: Vec3; m: Matrix } {
-  const next = random(seed ^ 0x77696e64);
+  const next = random(seed ^ WIND_SALT);
   const { points, triangles } = geodesic(FREQUENCY);
   const centers = triangles
     .map(([i, j, k]) => normalize(add(add(points[i], points[j]), points[k])))
@@ -50,7 +53,7 @@ export function createWind(seed: number): Wind {
     put(v, dot(m[0], u), dot(m[1], u), dot(m[2], u));
     cross(add(a, v, 1, v), u, v);
     const size = length(v);
-    if (size > 1e-9) return scale(v, 1 / size, out);
+    if (size > EPSILON) return scale(v, 1 / size, out);
     const east = frameAt(u).east;
     return put(out, east[0], east[1], east[2]);
   };

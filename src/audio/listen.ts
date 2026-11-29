@@ -6,6 +6,12 @@ import { clamp } from '../math/scalar.ts';
 import { R, distance, dot, type Vec3 } from '../math/sphere.ts';
 import type { Cue } from './cues.ts';
 
+const NEAR_POLE = 0.9;
+const STILLEST = 1e-6;
+const HEAVE_FOLLOW = 6;
+const WIND_LEAST = 0.22;
+const SINKING_MUFFLE = 0.45;
+
 export interface Hearing {
   scene: Snapshot;
   status: Status & Kit;
@@ -72,7 +78,7 @@ export function createListen(ground: (p: Vec3) => number) {
   const scan = (at: Vec3) => {
     const w = scanned % LISTENING.ways,
       phi = (2 * Math.PI * w) / LISTENING.ways;
-    const off = Math.abs(at[0]) < 0.9,
+    const off = Math.abs(at[0]) < NEAR_POLE,
       k = off ? at[0] : at[1];
     const e1x = (off ? 1 : 0) - k * at[0],
       e1y = (off ? 0 : 1) - k * at[1],
@@ -156,7 +162,8 @@ export function createListen(ground: (p: Vec3) => number) {
           rz = b.at[2] - eye[2],
           v2 = dot(b.way, b.way);
         const tc =
-          -(rx * b.way[0] + ry * b.way[1] + rz * b.way[2]) / Math.max(1e-6, v2);
+          -(rx * b.way[0] + ry * b.way[1] + rz * b.way[2]) /
+          Math.max(STILLEST, v2);
         if (!(tc <= LISTENING.whistle && tc > LISTENING.whistle - dt)) continue;
         const cx = rx + b.way[0] * tc,
           cy = ry + b.way[1] * tc,
@@ -187,7 +194,8 @@ export function createListen(ground: (p: Vec3) => number) {
         bed.heave =
           dt > 0 && Number.isFinite(lift)
             ? bed.heave +
-              ((height - lift) / dt - bed.heave) * Math.min(1, dt * 6)
+              ((height - lift) / dt - bed.heave) *
+                Math.min(1, dt * HEAVE_FOLLOW)
             : 0;
         lift = height;
         bed.speed =
@@ -198,7 +206,10 @@ export function createListen(ground: (p: Vec3) => number) {
         lift = NaN;
       }
       bed.roll = roll;
-      bed.wind = Math.min(1, 0.22 + 0.5 * bed.speed + (s.blowing ? 0.5 : 0));
+      bed.wind = Math.min(
+        1,
+        WIND_LEAST + 0.5 * bed.speed + (s.blowing ? 0.5 : 0)
+      );
       scan(s.at);
       bed.wall = s.eye.radius - distance(s.at, s.eye.center);
       bed.hull = s.hullMax > 0 ? s.hull / s.hullMax : 1;
@@ -206,7 +217,7 @@ export function createListen(ground: (p: Vec3) => number) {
       bed.muffle = open
         ? 1
         : shown === 'sinking' || shown === 'sunk'
-          ? 0.45
+          ? SINKING_MUFFLE
           : 0;
       bed.clock = scene.clock;
       return bed;

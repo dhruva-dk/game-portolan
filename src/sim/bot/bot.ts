@@ -48,6 +48,8 @@ import { roamGoal } from './roam.ts';
 import { keptInside, stormGoal, stormUrge } from './storm.ts';
 import { NOTHING, type Ask } from '../heal-use.ts';
 
+const GOLDEN = 0x9e3779b1;
+
 export type { Memory, Own, Sea, Seen } from './context.ts';
 export type { Mode } from './tuning.ts';
 export { BOT } from './tuning.ts';
@@ -73,7 +75,7 @@ export interface ChoiceMemory {
 }
 
 export const freshMemory = (seed: number, at: Vec3): Memory => ({
-  rand: (seed * 0x9e3779b1) >>> 0,
+  rand: (seed * GOLDEN) >>> 0,
   clock: 0,
   think: 1 + ((seed >>> 0) % BOT.every),
   mode: 'roam',

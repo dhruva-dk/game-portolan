@@ -1,5 +1,12 @@
 import { CASCADES, CHOP, LONG, PERIOD } from './cascades.ts';
 
+const AMP_WORDS = 4;
+const MODE_PERIOD = 3;
+const MODE_A_REAL = 4;
+const MODE_A_IMAGINARY = 5;
+const MODE_B_REAL = 6;
+const MODE_B_IMAGINARY = 7;
+
 export const STRIDE = 8;
 const BEAT = (2 * Math.PI) / PERIOD;
 const POINTS = 4;
@@ -49,7 +56,7 @@ export function createSums(
     const n = sorted.length,
       tx = new Int32Array(n),
       beat = new Int32Array(n);
-    const amp = new Float64Array(n * 4),
+    const amp = new Float64Array(n * AMP_WORDS),
       unit = new Float64Array(n * 2),
       ends: number[] = [],
       zs: number[] = [];
@@ -58,12 +65,12 @@ export function createSums(
         jx = at(m, 1),
         jy = at(m, 2);
       tx[i] = (xFrom[c] + J[c] + jx) * POINTS * 2;
-      beat[i] = Math.round(at(m, 3) / BEAT);
-      const ar = at(m, 4),
-        ai = at(m, 5),
-        br = at(m, 6),
-        bi = at(m, 7);
-      amp.set([ar + br, ai - bi, ai + bi, br - ar], i * 4);
+      beat[i] = Math.round(at(m, MODE_PERIOD) / BEAT);
+      const ar = at(m, MODE_A_REAL),
+        ai = at(m, MODE_A_IMAGINARY),
+        br = at(m, MODE_B_REAL),
+        bi = at(m, MODE_B_IMAGINARY);
+      amp.set([ar + br, ai - bi, ai + bi, br - ar], i * AMP_WORDS);
       const l = Math.hypot(jx, jy);
       unit.set([jx / l, jy / l], i * 2);
       const next = sorted[i + 1];
@@ -102,7 +109,7 @@ export function createSums(
       for (let m = 0; m < beat.length; m++) {
         const c = cosB[beat[m]],
           s = sinB[beat[m]],
-          o = m * 4;
+          o = m * AMP_WORDS;
         now[m * 2] = amp[o] * c + amp[o + 1] * s;
         now[m * 2 + 1] = amp[o + 2] * c + amp[o + 3] * s;
       }

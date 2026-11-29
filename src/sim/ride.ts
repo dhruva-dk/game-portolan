@@ -5,6 +5,8 @@ import type { Hull } from '../planet/sea/swell.ts';
 import { STEP } from './fixed-step.ts';
 import type { ShipState } from './ship.ts';
 
+const CORNERS = 4;
+
 type Sea = Hull;
 
 export interface Ride {
@@ -34,7 +36,7 @@ function water(at: Vec3, heading: Vec3, sea: Sea, time: number): Water {
     time
   );
   return {
-    heave: (bow + stern + port + starboard) / 4,
+    heave: (bow + stern + port + starboard) / CORNERS,
     pitch: Math.atan2(bow - stern, 2 * RIDE.reach),
     roll: Math.atan2(port - starboard, 2 * RIDE.rail),
   };

@@ -12,6 +12,14 @@ import {
 import { G, initialSpectrum, seaState } from './spectrum.ts';
 import { STRIDE, createSums } from './sum.ts';
 
+const RGBA = 4;
+const CHART_WORDS = 8;
+const NEAREST = 3;
+const XYZ = 3;
+const CORNER_XYZ = 12;
+const CORNERS = 4;
+const CORNER_CHARTS = 12;
+
 const MODES = 1500;
 const MOVE_MODES = 256;
 
@@ -54,7 +62,7 @@ export function longModes(wind: number, count = MODES): Float64Array {
         const jx = x - SIZE / 2,
           jy = y - SIZE / 2;
         if (jy === 0 && jx <= 0) continue;
-        const i = (y * SIZE + x) * 4;
+        const i = (y * SIZE + x) * RGBA;
         const [ar, ai, br, bi] = [h0[i], h0[i + 1], h0[i + 2], h0[i + 3]];
         const energy = ar * ar + ai * ai + br * br + bi * bi;
         if (energy === 0) continue;
@@ -107,16 +115,16 @@ export function createSwell(
     all.filter((m) => wavelength(m) >= shortest),
   ]);
   const hs = seaState(wind, FETCH).hs;
-  const place = new Float64Array(8),
-    index = new Int32Array(3),
-    weight = new Float64Array(3);
+  const place = new Float64Array(CHART_WORDS),
+    index = new Int32Array(NEAREST),
+    weight = new Float64Array(NEAREST);
 
   const cutAt = (x: number, y: number, z: number) => {
     const depth = Math.max(-ground([x, y, z]), 0);
     return Math.min(Math.max(Math.min(hs, depth * BREAKER) / hs, 0), 1);
   };
 
-  const shift = new Float64Array(3);
+  const shift = new Float64Array(XYZ);
   const moveAt = (x: number, y: number, z: number) => {
     shift.fill(0);
     const k = weighInto(anchors, x, y, z, width, index, weight);
@@ -131,7 +139,7 @@ export function createSwell(
       );
       sums.one(MOVE, true);
       const [mx, mz] = sums.moved;
-      for (let i = 0; i < 3; i++)
+      for (let i = 0; i < XYZ; i++)
         shift[i] += (place[2 + i] * mx + place[5 + i] * mz) * weight[j];
     }
   };
@@ -164,11 +172,11 @@ export function createSwell(
   };
 
   const under: Under = { bow: 0, stern: 0, port: 0, starboard: 0 };
-  const rest = new Float64Array(12),
-    cuts = new Float64Array(4),
-    heights = new Float64Array(4);
-  const charts = new Int32Array(12),
-    weights = new Float64Array(12 * 4);
+  const rest = new Float64Array(CORNER_XYZ),
+    cuts = new Float64Array(CORNERS),
+    heights = new Float64Array(CORNERS);
+  const charts = new Int32Array(CORNER_CHARTS),
+    weights = new Float64Array(CORNER_CHARTS * CORNERS);
   const hull: Hull = (center, heading, reach, rail, time) => {
     sums.at(time);
     const [ax, ay, az] = center,
@@ -178,7 +186,7 @@ export function createSwell(
       pz = ax * hy - ay * hx;
     moveAt(ax, ay, az);
     let found = 0;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < CORNERS; i++) {
       const meters =
           i === 0 ? reach : i === 1 ? -reach : i === 2 ? rail : -rail,
         ahead = i < 2;
@@ -202,7 +210,7 @@ export function createSwell(
         while (f < found && charts[f] !== index[j]) f++;
         if (f === found) {
           charts[found++] = index[j];
-          for (let q = 0; q < 4; q++) weights[f * 4 + q] = 0;
+          for (let q = 0; q < CORNERS; q++) weights[f * 4 + q] = 0;
         }
         weights[f * 4 + i] = weight[j];
       }
@@ -210,7 +218,7 @@ export function createSwell(
     heights.fill(0);
     for (let f = 0; f < found; f++) {
       const chart = anchors[charts[f]];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < CORNERS; i++) {
         chartAt(chart, rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], place);
         sums.place(
           i,
@@ -220,7 +228,7 @@ export function createSwell(
         );
       }
       sums.four(FELT);
-      for (let i = 0; i < 4; i++)
+      for (let i = 0; i < CORNERS; i++)
         heights[i] += sums.heights[i] * weights[f * 4 + i];
     }
     under.bow = heights[0] * cuts[0];

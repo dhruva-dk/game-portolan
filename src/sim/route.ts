@@ -12,6 +12,14 @@ import {
 } from '../math/sphere.ts';
 import type { Depth } from './grounding.ts';
 
+const CLEAR_ROUNDS = 4;
+const SIDES = 4;
+const LINE_STEP = 4;
+const XYZ = 3;
+const STEPS = 8;
+const WORK_CAP = 4;
+const SPREAD_MIDDLE = 2.5;
+
 export interface NavGrid {
   readonly open: Uint8Array;
   readonly clear: Uint8Array;
@@ -80,11 +88,11 @@ export function measureDepths(depth: Depth): MeasuredDepths {
     }
     open[c] = ok ? 1 : 0;
   }
-  for (let c = 0; c < CELLS; c++) clear[c] = open[c] ? 4 : 0;
-  for (let round = 0; round < 4; round++) {
+  for (let c = 0; c < CELLS; c++) clear[c] = open[c] ? CLEAR_ROUNDS : 0;
+  for (let round = 0; round < CLEAR_ROUNDS; round++) {
     for (let c = 0; c < CELLS; c++) {
       if (clear[c] <= round) continue;
-      for (let k = 0; k < 4; k++)
+      for (let k = 0; k < SIDES; k++)
         if (clear[neighbor(c, k)] === round) {
           clear[c] = round + 1;
           break;
@@ -104,7 +112,7 @@ export const openAt = (ch: NavGrid, p: Vec3): boolean =>
   ch.open[cellOf(p)] === 1;
 export const clearAt = (ch: NavGrid, p: Vec3): number => ch.clear[cellOf(p)];
 
-function clearLine(ch: NavGrid, a: Vec3, b: Vec3, step = 4): boolean {
+function clearLine(ch: NavGrid, a: Vec3, b: Vec3, step = LINE_STEP): boolean {
   const looked = ch.space.looked,
     k = Math.max(1, Math.ceil(distance(a, b) / step)),
     need = Math.max(1, Math.min(ROUTE.wide, clearAt(ch, a), clearAt(ch, b)));
@@ -124,8 +132,8 @@ const HEAP = 8 * ROUTE.work * 4 + 1;
 const STRIDE = 12;
 
 function space(): Space {
-  const center = new Float64Array(CELLS * 3);
-  for (let c = 0; c < CELLS; c++) center.set(cellCenter(c), 3 * c);
+  const center = new Float64Array(CELLS * XYZ);
+  for (let c = 0; c < CELLS; c++) center.set(cellCenter(c), XYZ * c);
   return {
     g: new Float64Array(CELLS),
     from: new Int32Array(CELLS),
@@ -139,7 +147,7 @@ function space(): Space {
     queue: [],
     looked: [0, 0, 0],
     spot: [0, 0, 0],
-    steps: new Int32Array(8),
+    steps: new Int32Array(STEPS),
   };
 }
 
@@ -169,7 +177,7 @@ function nearestOpen(ch: NavGrid, s: Space, p: Vec3, reach: number): number {
       }
       continue;
     }
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < SIDES; k++) {
       const m = neighbor(c, k);
       if (s.marks[m] !== mark) {
         s.marks[m] = mark;
@@ -244,8 +252,8 @@ function pop(s: Space): number {
 
 function stepsOf(ch: NavGrid, c: number, out: Int32Array): number {
   let n = 0;
-  for (let k = 0; k < 4; k++) out[n++] = neighbor(c, k);
-  for (let k = 4; k < 8; k++) {
+  for (let k = 0; k < SIDES; k++) out[n++] = neighbor(c, k);
+  for (let k = SIDES; k < STEPS; k++) {
     const x = neighbor(c, k & 1),
       y = neighbor(c, 2 + ((k >> 1) & 1));
     if (!ch.open[x] || !ch.open[y]) continue;
@@ -265,7 +273,7 @@ export function findPath(
   const s = ch.space,
     { g, from: FROM, seen } = s,
     to = cellOf(q),
-    budget = Math.min(work, ROUTE.work * 4);
+    budget = Math.min(work, ROUTE.work * WORK_CAP);
   const start = nearestOpen(ch, s, p, ROUTE.wade);
   if (start < 0) return { cells: [], found: false };
   const stamp = ++s.stamp;
@@ -320,7 +328,7 @@ export function building(ch: NavGrid, into: (p: Vec3) => boolean): Building {
   const cost = new Float32Array(CELLS).fill(Infinity),
     heap = new Int32Array(CELLS),
     at = new Int32Array(CELLS).fill(-1),
-    steps = new Int32Array(8);
+    steps = new Int32Array(STEPS);
   let size = 0,
     seeded = 0;
   const before = (a: number, b: number) =>
@@ -473,7 +481,7 @@ export function course(
       cells,
       to: want,
       leg: Math.min(1, cells.length - 1),
-      repath: ROUTE.repath + ((cellOf(at) % ROUTE.spread) - 2.5) * dt,
+      repath: ROUTE.repath + ((cellOf(at) % ROUTE.spread) - SPREAD_MIDDLE) * dt,
       found,
     };
   }

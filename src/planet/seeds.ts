@@ -1,11 +1,14 @@
 import { hash } from '../math/random.ts';
 
+const MOST_SEED = 0xffffffff;
+const FNV_OFFSET = 0x811c9dc5;
+
 export const named = (text: string) => text.trim().toLowerCase();
 
 export function seedOf(text: string): number {
   const t = named(text);
-  if (/^\d{1,10}$/.test(t) && Number(t) <= 0xffffffff) return Number(t);
-  let h = 0x811c9dc5;
+  if (/^\d{1,10}$/.test(t) && Number(t) <= MOST_SEED) return Number(t);
+  let h = FNV_OFFSET;
   for (const ch of t) h = hash(h, ch.codePointAt(0) ?? 0);
   return h;
 }

@@ -10,6 +10,9 @@ import {
   type Vec3,
 } from '../../math/sphere.ts';
 
+const NOON = 12;
+const HALF_DAY = 12;
+
 const LATITUDE = (10 * Math.PI) / 180;
 const DECLINATION = (23.44 * Math.PI) / 180;
 
@@ -24,7 +27,7 @@ export const sunPlaces = (start: Vec3, heart: Vec3): SunPlaces => ({
 });
 
 export function sunInSky(hours: number, out?: Out3): Vec3 {
-  const h = ((hours - 12) / 12) * Math.PI;
+  const h = ((hours - NOON) / HALF_DAY) * Math.PI;
   const sl = Math.sin(LATITUDE),
     cl = Math.cos(LATITUDE),
     sd = Math.sin(DECLINATION),

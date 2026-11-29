@@ -1,3 +1,8 @@
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HEX = 16;
+const HASH_DIGITS = 8;
+
 export type ShipResult = {
   place: number;
   sunkAt: number | null;
@@ -19,9 +24,9 @@ export type MatchResult = {
 
 function fingerprint(numbers: readonly number[]): string {
   const bytes = new Uint8Array(new Float64Array(numbers).buffer);
-  let h = 0x811c9dc5;
-  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, '0');
+  let h = FNV_OFFSET;
+  for (const b of bytes) h = Math.imul(h ^ b, FNV_PRIME) >>> 0;
+  return h.toString(HEX).padStart(HASH_DIGITS, '0');
 }
 
 export function sealed(

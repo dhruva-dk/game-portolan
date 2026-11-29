@@ -4,6 +4,15 @@ import { R, along, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
 import type { ShipSpec } from './setup.ts';
 import type { Depth } from './grounding.ts';
 
+const GOLDEN_THREE = 3;
+const GOLDEN_FIVE = 5;
+const FEWEST_ON_RING = 6;
+const SPHERE_AREA = 4;
+const PLACE_MULTIPLIER = 40503;
+const PLACE_SALT = 7;
+const DEAL_MULTIPLIER = 69069;
+const DEAL_SALT = 11;
+
 export interface Spawn {
   at: Vec3;
   heading: Vec3;
@@ -14,7 +23,7 @@ export interface SpawnPoints {
 }
 
 function lattice(count: number): Vec3[] {
-  const golden = Math.PI * (3 - Math.sqrt(5));
+  const golden = Math.PI * (GOLDEN_THREE - Math.sqrt(GOLDEN_FIVE));
   return Array.from({ length: count }, (_, i): Vec3 => {
     const y = 1 - (2 * (i + 0.5)) / count,
       s = Math.sqrt(1 - y * y),
@@ -27,7 +36,10 @@ function open(p: Vec3, depth: Depth): boolean {
   const deep = SHIP.draft + SPAWN.depth;
   if (depth(p) < deep) return false;
   for (let r = SPAWN.ring; r <= SPAWN.clear; r += SPAWN.ring) {
-    const n = Math.max(6, Math.round((SPAWN.round * r) / SPAWN.clear));
+    const n = Math.max(
+      FEWEST_ON_RING,
+      Math.round((SPAWN.round * r) / SPAWN.clear)
+    );
     for (let k = 0; k < n; k++)
       if (depth(along(p, bearingAt(p, (2 * Math.PI * k) / n), r).p) < deep)
         return false;
@@ -36,7 +48,7 @@ function open(p: Vec3, depth: Depth): boolean {
 }
 
 export function spawnPoints(depth: Depth): SpawnPoints {
-  const area = 4 * Math.PI * R * R,
+  const area = SPHERE_AREA * Math.PI * R * R,
     count = Math.round(area / (SPAWN.lattice * SPAWN.lattice));
   return { points: lattice(count).filter((p) => open(p, depth)) };
 }
@@ -52,7 +64,7 @@ const apart = (a: Vec3, b: Vec3) =>
   (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
 export function pathOf(at: readonly Spawn[], seed: number): Spawn[] {
-  const rand = random(seed * 40503 + 7),
+  const rand = random(seed * PLACE_MULTIPLIER + PLACE_SALT),
     left = [...at],
     out: Spawn[] = [];
   let next = Math.floor(rand() * left.length);
@@ -107,7 +119,7 @@ export function spawnsFor(
   count: number,
   depth: Depth
 ): Spawn[] {
-  const rand = random(seed * 69069 + 11),
+  const rand = random(seed * DEAL_MULTIPLIER + DEAL_SALT),
     points = water.points,
     n = points.length;
   if (n === 0) return [];

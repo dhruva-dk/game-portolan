@@ -27,6 +27,10 @@ import {
 } from './context.ts';
 import type { Way } from './path.ts';
 
+const FAN_LOW = 7;
+const FAN_HIGH = 8;
+const FAN_SPLIT = 8;
+
 export interface SteerMemory {
   avoid: number;
   backT: number;
@@ -61,8 +65,8 @@ export function deepest(c: Ctx): number {
   const { at, heading } = c.own.ship;
   let best = 0,
     low = Infinity;
-  for (let k = -7; k <= 8; k++) {
-    const t = rotate(at, heading, (k * Math.PI) / 8);
+  for (let k = -FAN_LOW; k <= FAN_HIGH; k++) {
+    const t = rotate(at, heading, (k * Math.PI) / FAN_SPLIT);
     let top = -Infinity,
       end = 0;
     for (
@@ -72,7 +76,7 @@ export function deepest(c: Ctx): number {
     )
       top = Math.max(top, (end = -c.sea.depth(along(at, t, s).p)));
     const score = top + STEER.endWeight * end;
-    if (score < low) [low, best] = [score, (k * Math.PI) / 8];
+    if (score < low) [low, best] = [score, (k * Math.PI) / FAN_SPLIT];
   }
   return best;
 }

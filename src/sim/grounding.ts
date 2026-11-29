@@ -17,6 +17,9 @@ import {
 } from '../math/sphere.ts';
 import type { ShipState } from './ship.ts';
 
+const SHORTEST = 1e-6;
+const EPSILON = 1e-9;
+
 export type Depth = (p: Vec3) => number;
 
 export function hullAt(
@@ -90,7 +93,7 @@ function deeper(p: Vec3, depth: Depth): Vec3 | null {
     (2 * GROUNDING.probe);
   const g = add(scale(f.east, slope(f.east)), f.north, slope(f.north));
   const size = length(g);
-  return size > 1e-6 ? scale(g, 1 / size) : null;
+  return size > SHORTEST ? scale(g, 1 / size) : null;
 }
 
 function swing(s: ShipState, angle: number, depth: Depth): Vec3 {
@@ -126,7 +129,7 @@ function ease(s: ShipState, dt: number, depth: Depth): Vec3 {
     most = Math.max(most, w);
   }
   const size = length(off);
-  return size > 1e-9 ? scale(off, (GROUNDING.ease * dt * most) / size) : off;
+  return size > EPSILON ? scale(off, (GROUNDING.ease * dt * most) / size) : off;
 }
 
 export function moved(

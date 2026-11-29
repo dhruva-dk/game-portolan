@@ -24,6 +24,26 @@ import {
   taps,
 } from './terrain-grid.ts';
 
+const OCTAVE_OFFSET = 17.1;
+const WARP_X = 31.4;
+const WARP_Y = 47.2;
+const WARP_Z = 63.9;
+const DUG_BELOW = 0.02;
+const FILLED_ABOVE = 0.002;
+const CARVE_ROUNDS = 8;
+const SIDES = 4;
+const SAILED_STEP = 0.02;
+const WATER_STEP = 0.4;
+const LAND_STEP = 12;
+const CHANNEL_MARGIN = 1.5;
+const SOFT_LINEAR = 30;
+const SOFT_MIN_POWER = 6;
+const SUMMIT_CURVE = 1.1;
+const SLOPE_KNEE = 4;
+const SHELF_DROP = 0.7;
+const SHELF_KNEE = 3;
+const FACES = 6;
+
 export const TERRAIN = {
   land: 0.45,
   size: 220,
@@ -80,7 +100,7 @@ function relief(seed: number, o: TerrainOptions = TERRAIN): Float32Array {
       f = 1,
       sum = 0;
     for (let i = 0; i < octaves; i++, amp *= o.gain, f *= 2) {
-      v += amp * noise.value(x * f + i * 17.1, y * f, z * f);
+      v += amp * noise.value(x * f + i * OCTAVE_OFFSET, y * f, z * f);
       sum += amp;
     }
     return v / sum;
@@ -89,9 +109,9 @@ function relief(seed: number, o: TerrainOptions = TERRAIN): Float32Array {
     const x = (p[3 * c] * R) / o.size,
       y = (p[3 * c + 1] * R) / o.size,
       z = (p[3 * c + 2] * R) / o.size;
-    const wx = warpNoise.value(x + 31.4, y, z),
-      wy = warpNoise.value(x, y + 47.2, z),
-      wz = warpNoise.value(x, y, z + 63.9);
+    const wx = warpNoise.value(x + WARP_X, y, z),
+      wy = warpNoise.value(x, y + WARP_Y, z),
+      wz = warpNoise.value(x, y, z + WARP_Z);
     out[c] = fbm(x + o.warp * wx, y + o.warp * wy, z + o.warp * wz, o.octaves);
   }
   return out;
@@ -121,15 +141,15 @@ function repair(
     mark = 0;
   const dig = (n: number) => {
     if (field[n] >= level) {
-      field[n] = level - 0.02;
+      field[n] = level - DUG_BELOW;
       changed[n] = 1;
     }
   };
   const fill = (n: number) => {
-    field[n] = Math.max(2 * level - field[n], level + 0.002);
+    field[n] = Math.max(2 * level - field[n], level + FILLED_ABOVE);
     changed[n] = 2;
   };
-  for (let round = 0; round < 8; round++) {
+  for (let round = 0; round < CARVE_ROUNDS; round++) {
     const water = below(field, level),
       shore = shoreOf(field, level);
     const sail = Uint8Array.from(
@@ -179,13 +199,13 @@ function repair(
     while (h.size) {
       const c = h.pop();
       if (h.top > cost[c]) continue;
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < SIDES; k++) {
         const n = neighbor(c, k);
         const step = sail[n]
-          ? 0.02
+          ? SAILED_STEP
           : water[n]
-            ? 0.4
-            : 1 + 12 * Math.max(0, (field[n] - level) / span);
+            ? WATER_STEP
+            : 1 + LAND_STEP * Math.max(0, (field[n] - level) / span);
         const total = cost[c] + step * CELL;
         if (total < cost[n]) {
           cost[n] = total;
@@ -203,18 +223,20 @@ function repair(
     for (const start of nearest.values()) {
       channels++;
       for (let c = start; c >= 0 && S.part[c] !== main; c = from[c])
-        disc(c, o.clear + 1.5 * CELL, seen, ++mark, dig);
+        disc(c, o.clear + CHANNEL_MARGIN * CELL, seen, ++mark, dig);
     }
   }
   return { changed, channels, filled, sailableBefore };
 }
 
 const soft = (x: number, w: number) =>
-  x > 30 * w ? x : w * Math.log1p(Math.exp(x / w));
+  x > SOFT_LINEAR * w ? x : w * Math.log1p(Math.exp(x / w));
 function softMin(a: number, b: number) {
   const lo = Math.min(a, b),
     hi = Math.max(a, b);
-  return hi <= 0 ? 0 : lo * (1 + (lo / hi) ** 6) ** (-1 / 6);
+  return hi <= 0
+    ? 0
+    : lo * (1 + (lo / hi) ** SOFT_MIN_POWER) ** (-1 / SOFT_MIN_POWER);
 }
 
 export function profile(
@@ -226,13 +248,18 @@ export function profile(
   if (s < 0) {
     const u = -s,
       berm = o.berm * (1 - Math.exp((-u * o.beach) / o.berm));
-    const rise = o.summit * clamp((f - t.level) / (t.hi - t.level)) ** 1.1;
-    return berm + softMin(rise, o.slope * (soft(u - 4, 1) - soft(-4, 1)));
+    const rise =
+      o.summit * clamp((f - t.level) / (t.hi - t.level)) ** SUMMIT_CURVE;
+    return (
+      berm +
+      softMin(rise, o.slope * (soft(u - SLOPE_KNEE, 1) - soft(-SLOPE_KNEE, 1)))
+    );
   }
   const bank =
     o.bank[0] +
     (o.bank[1] - o.bank[0]) * clamp((t.level - f) / (t.level - t.lo));
-  const q = s * o.beach + 0.7 * (soft(s - 3, 1) - soft(-3, 1));
+  const q =
+    s * o.beach + SHELF_DROP * (soft(s - SHELF_KNEE, 1) - soft(-SHELF_KNEE, 1));
   return -bank * (1 - Math.exp(-q / bank));
 }
 
@@ -248,10 +275,10 @@ export function heightBounds(
   t: Terrain,
   n: number
 ): { lo: Float32Array; hi: Float32Array } {
-  const lo = new Float32Array(6 * n * n),
-    hi = new Float32Array(6 * n * n),
+  const lo = new Float32Array(FACES * n * n),
+    hi = new Float32Array(FACES * n * n),
     B = N / n;
-  for (let face = 0; face < 6; face++)
+  for (let face = 0; face < FACES; face++)
     for (let bj = 0; bj < n; bj++)
       for (let bi = 0; bi < n; bi++) {
         let a = Infinity,

@@ -1,13 +1,15 @@
 import { clamp, smoothstep } from '../math/scalar.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
+const HEAD_TO_WIND = 0.3;
+
 export const BRACED = 0.6;
 export const WAY = 1.5;
 
 export const underWay = (speed: number): number => smoothstep(0, WAY, speed);
 
 const side = (wind: Vec3, brace: number): number =>
-  Math.abs(wind[0]) < 0.3 * Math.abs(wind[2]) && brace !== 0
+  Math.abs(wind[0]) < HEAD_TO_WIND * Math.abs(wind[2]) && brace !== 0
     ? Math.sign(brace)
     : Math.sign(wind[0]) || 1;
 

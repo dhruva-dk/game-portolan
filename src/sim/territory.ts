@@ -13,6 +13,14 @@ import { R, add, dot, length, normalize, type Vec3 } from '../math/sphere.ts';
 import { enclosure } from './enclose.ts';
 import type { Cap } from './storm.ts';
 
+const VANISHING = 1e-12;
+const SIDES = 4;
+const SPHERE_AREA = 4;
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HEX = 16;
+const HASH_DIGITS = 8;
+
 type Change =
   | {
       seq: number;
@@ -107,7 +115,7 @@ export function createTerritory(
     const d = add(to, from, -1),
       along = add(d, to, -dot(d, to)),
       l = length(along);
-    if (l > 1e-12) way[id] = [along[0] / l, along[1] / l, along[2] / l];
+    if (l > VANISHING) way[id] = [along[0] / l, along[1] / l, along[2] / l];
     return normalize(add(to, way[id], lead));
   };
 
@@ -137,7 +145,7 @@ export function createTerritory(
     reached.push(first);
     stamp[first] = s;
     for (let k = 0; k < reached.length; k++)
-      for (let d = 0; d < 4; d++) {
+      for (let d = 0; d < SIDES; d++) {
         const n = neighbor(reached[k], d);
         if (stamp[n] === s || cosTo(n, at) < cos) continue;
         stamp[n] = s;
@@ -178,7 +186,7 @@ export function createTerritory(
       when[c] = now;
       runs[id].push(c);
       painted.push(c);
-      for (let d = 0; d < 4 && !met; d++) {
+      for (let d = 0; d < SIDES && !met; d++) {
         const n = neighbor(c, d);
         met = (owner[n] === me && when[n] < old) || mate(id, owner[n]);
       }
@@ -204,7 +212,9 @@ export function createTerritory(
       when[cells[k]] = 0;
     }
     log({ kind: 'claim', time, ship: id, cells, loop });
-    return ((area[id] - before) / PLANET_QUANTA) * 4 * Math.PI * R * R;
+    return (
+      ((area[id] - before) / PLANET_QUANTA) * SPHERE_AREA * Math.PI * R * R
+    );
   };
 
   const sweep = (cap: Cap, time: number) => {
@@ -312,13 +322,10 @@ export function createTerritory(
     last: () => seq,
 
     hash(): string {
-      let h = 0x811c9dc5;
+      let h = FNV_OFFSET;
       for (let c = 0; c < CELLS; c++)
-        h = Math.imul(
-          Math.imul(h ^ owner[c], 0x01000193) ^ when[c],
-          0x01000193
-        );
-      return (h >>> 0).toString(16).padStart(8, '0');
+        h = Math.imul(Math.imul(h ^ owner[c], FNV_PRIME) ^ when[c], FNV_PRIME);
+      return (h >>> 0).toString(HEX).padStart(HASH_DIGITS, '0');
     },
   };
 }

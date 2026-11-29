@@ -20,6 +20,8 @@ import type { ShipState } from '../ship.ts';
 import { thrown } from '../shot.ts';
 import type { Sight } from '../sight.ts';
 
+const EPSILON = 1e-9;
+
 export interface AimMemory {
   react: number;
   err: Vec3;
@@ -121,7 +123,7 @@ export function aimAndFire(
     ),
     speed = length(way);
   const lead =
-    c.t.tricks.lead && speed > 1e-9
+    c.t.tricks.lead && speed > EPSILON
       ? along(foe.ship.at, scale(way, 1 / speed), speed * time).p
       : foe.ship.at;
   g.errT -= dt;

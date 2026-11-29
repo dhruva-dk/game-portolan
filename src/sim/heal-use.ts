@@ -16,6 +16,8 @@ import type { Vessel } from './collision.ts';
 import type { Helm } from './ship.ts';
 import type { Depth } from './grounding.ts';
 
+const EPSILON = 1e-9;
+
 export interface Ask {
   heal: number | null;
   gust: boolean;
@@ -94,7 +96,7 @@ export function stored(
       hold: u.hold,
       health: u.health,
       gust: stepGust(c.gust, c.values.gustCapacity, dt),
-      cut: c.cut - dt > 1e-9 ? c.cut - dt : 0,
+      cut: c.cut - dt > EPSILON ? c.cut - dt : 0,
     };
   });
   const s = swept(f, stepped, fleet);

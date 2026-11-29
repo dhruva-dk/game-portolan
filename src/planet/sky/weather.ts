@@ -1,5 +1,7 @@
 import { hash, random } from '../../math/random.ts';
 
+const WEATHER_SALT = 0x77656174;
+
 export interface Weather {
   wind: number;
   cloud: number;
@@ -13,7 +15,7 @@ const TERMS = 3,
   LONGEST = 1200;
 
 function swells(seed: number) {
-  const rand = random(hash(seed, 0x77656174));
+  const rand = random(hash(seed, WEATHER_SALT));
   const draw = () => {
     const weights = Array.from({ length: TERMS }, () => 0.5 + rand());
     const sum = weights.reduce((a, b) => a + b, 0);

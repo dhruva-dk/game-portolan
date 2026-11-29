@@ -1,5 +1,37 @@
 import { random } from '../math/random.ts';
 
+const DECADE = 10;
+const AMPLITUDE_DB = 20;
+const BELOW_NYQUIST = 0.49;
+const SHELF_DB = 40;
+const BUTTERWORTH_Q = 0.707;
+const BIQUAD_WORDS = 5;
+const SWEEP_EVERY = 16;
+const SEED_BITS = 31;
+const BROWN_KEEP = 0.985;
+const BROWN_STEP = 0.15;
+const DETUNE = 0.01;
+const SIXTY_DB = 1000;
+const PHASE_SPREAD = 0.3;
+const MODE_TAIL = 1.2;
+const SLIP_JITTER = 0.25;
+const SLIP_LEAST = 0.6;
+const SLIP_SPREAD = 0.4;
+const BUBBLE_BUNCHING = 1.6;
+const BUBBLE_LIFE = 0.015;
+const BUBBLE_LIFE_SPREAD = 0.04;
+const BUBBLE_LEAST = 0.4;
+const BUBBLE_SPREAD = 0.6;
+const BUBBLE_RISE = 0.6;
+const BUBBLE_DECAY = 0.4;
+const BUBBLE_ATTACK = 0.002;
+const BUBBLE_TAIL = 2.2;
+const CRACKLE_GRAIN = 0.004;
+const FINISH_ATTACK = 0.0015;
+const FINISH_RELEASE = 0.02;
+const DC_HZ = 5;
+const PEAK = 0.9;
+
 export type Samples = Float32Array<ArrayBuffer>;
 
 export interface Take {
@@ -14,7 +46,7 @@ export const take = (seconds: number, rate: number, seed: number): Take => ({
   r: random(seed),
 });
 
-export const db = (d: number) => 10 ** (d / 20);
+export const db = (d: number) => DECADE ** (d / AMPLITUDE_DB);
 
 type Shape =
   | 'lowpass'
@@ -32,11 +64,11 @@ function design(
   gain: number,
   rate: number
 ) {
-  const w = (2 * Math.PI * Math.min(f, rate * 0.49)) / rate,
+  const w = (2 * Math.PI * Math.min(f, rate * BELOW_NYQUIST)) / rate,
     cos = Math.cos(w),
     sin = Math.sin(w);
   const alpha = sin / (2 * q),
-    A = 10 ** (gain / 40);
+    A = DECADE ** (gain / SHELF_DB);
   let b0 = 0,
     b1 = 0,
     b2 = 0,
@@ -102,12 +134,12 @@ export function filter(
   t: Take,
   shape: Shape,
   f: Hz,
-  q = 0.707,
+  q = BUTTERWORTH_Q,
   gain = 0,
   from = 0,
   to = t.x.length
 ) {
-  const c = new Float64Array(5),
+  const c = new Float64Array(BIQUAD_WORDS),
     x = t.x;
   let x1 = 0,
     x2 = 0,
@@ -115,7 +147,7 @@ export function filter(
     y2 = 0;
   if (typeof f === 'number') design(c, shape, f, q, gain, t.rate);
   for (let i = from; i < to; i++) {
-    if (typeof f !== 'number' && (i - from) % 16 === 0)
+    if (typeof f !== 'number' && (i - from) % SWEEP_EVERY === 0)
       design(c, shape, f(i / t.rate), q, gain, t.rate);
     const v = x[i],
       y = c[0] * v + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2;
@@ -136,7 +168,7 @@ export function mix(t: Take, layer: Take, at = 0, gain = 1) {
 }
 
 export const layer = (t: Take, seconds = t.x.length / t.rate): Take =>
-  take(seconds, t.rate, Math.floor(t.r() * 2 ** 31));
+  take(seconds, t.rate, Math.floor(t.r() * 2 ** SEED_BITS));
 
 export function noise(t: Take, env: (s: number) => number = () => 1) {
   for (let i = 0; i < t.x.length; i++)
@@ -147,7 +179,7 @@ export function noise(t: Take, env: (s: number) => number = () => 1) {
 export function brown(t: Take, env: (s: number) => number = () => 1) {
   let y = 0;
   for (let i = 0; i < t.x.length; i++) {
-    y = 0.985 * y + (t.r() * 2 - 1) * 0.15;
+    y = BROWN_KEEP * y + (t.r() * 2 - 1) * BROWN_STEP;
     t.x[i] += y * env(i / t.rate);
   }
   return t;
@@ -157,14 +189,14 @@ export function modes(
   t: Take,
   list: readonly (readonly [number, number, number])[],
   at = 0,
-  detune = 0.01
+  detune = DETUNE
 ) {
   const o = Math.round(at * t.rate);
   for (const [f, t60, a] of list) {
     const hz = f * (1 + (t.r() * 2 - 1) * detune),
-      k = Math.log(1000) / t60,
-      phase = t.r() * 0.3;
-    const n = Math.min(t.x.length - o, Math.ceil(t60 * 1.2 * t.rate));
+      k = Math.log(SIXTY_DB) / t60,
+      phase = t.r() * PHASE_SPREAD;
+    const n = Math.min(t.x.length - o, Math.ceil(t60 * MODE_TAIL * t.rate));
     for (let i = 0; i < n; i++) {
       const s = i / t.rate;
       t.x[o + i] +=
@@ -198,13 +230,14 @@ export function slips(
   env: (s: number) => number,
   at: number,
   seconds: number,
-  jitter = 0.25
+  jitter = SLIP_JITTER
 ) {
   let s = 0;
   while (s < seconds) {
     const i = Math.round((at + s) * t.rate);
     if (i >= t.x.length) break;
-    t.x[i] += env(s) * (0.6 + 0.4 * t.r()) * (t.r() < 0.5 ? -1 : 1);
+    t.x[i] +=
+      env(s) * (SLIP_LEAST + SLIP_SPREAD * t.r()) * (t.r() < 0.5 ? -1 : 1);
     s += (1 + (t.r() * 2 - 1) * jitter) / Math.max(1, rate(s));
   }
   return t;
@@ -220,16 +253,19 @@ export function bubbles(
   gain: number
 ) {
   for (let b = 0; b < count; b++) {
-    const when = at + spread * t.r() ** 1.6,
+    const when = at + spread * t.r() ** BUBBLE_BUNCHING,
       f0 = low + (high - low) * t.r(),
-      life = 0.015 + 0.04 * t.r(),
-      a = gain * (0.4 + 0.6 * t.r());
+      life = BUBBLE_LIFE + BUBBLE_LIFE_SPREAD * t.r(),
+      a = gain * (BUBBLE_LEAST + BUBBLE_SPREAD * t.r());
     tone(
       t,
-      (s) => f0 * (1 + (s / life) * 0.6),
-      (s) => a * Math.exp(-s / (life * 0.4)) * Math.min(1, s / 0.002),
+      (s) => f0 * (1 + (s / life) * BUBBLE_RISE),
+      (s) =>
+        a *
+        Math.exp(-s / (life * BUBBLE_DECAY)) *
+        Math.min(1, s / BUBBLE_ATTACK),
       when,
-      life * 2.2
+      life * BUBBLE_TAIL
     );
   }
   return t;
@@ -241,7 +277,7 @@ export function crackle(
   at: number,
   spread: number,
   gain: number,
-  grain = 0.004
+  grain = CRACKLE_GRAIN
 ) {
   for (let k = 0; k < count; k++) {
     const when = at + spread * t.r() ** 2,
@@ -272,10 +308,14 @@ export function saturate(t: Take, drive: number) {
   return t;
 }
 
-export function finish(t: Take, attack = 0.0015, release = 0.02) {
+export function finish(
+  t: Take,
+  attack = FINISH_ATTACK,
+  release = FINISH_RELEASE
+) {
   const x = t.x,
     n = x.length,
-    k = 1 - (2 * Math.PI * 5) / t.rate;
+    k = 1 - (2 * Math.PI * DC_HZ) / t.rate;
   const a = Math.max(1, Math.round(attack * t.rate)),
     r = Math.max(1, Math.round(release * t.rate));
   let x1 = 0,
@@ -289,7 +329,7 @@ export function finish(t: Take, attack = 0.0015, release = 0.02) {
   return t;
 }
 
-export function normal(t: Take, peak = 0.9) {
+export function normal(t: Take, peak = PEAK) {
   let m = 0;
   for (let i = 0; i < t.x.length; i++) m = Math.max(m, Math.abs(t.x[i]));
   if (m > 0) for (let i = 0; i < t.x.length; i++) t.x[i] *= peak / m;

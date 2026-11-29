@@ -1,5 +1,7 @@
 import { GUST_METER } from './tuning.ts';
 
+const EPSILON = 1e-9;
+
 export interface Gust {
   meter: number;
   on: boolean;
@@ -21,7 +23,7 @@ export function toggled(g: Gust, capacity: number): Gust {
 export function stepGust(g: Gust, capacity: number, dt: number): Gust {
   if (g.on) {
     const meter = g.meter - GUST_METER.drain * dt;
-    return meter > 1e-9 ? { meter, on: true } : { meter: 0, on: false };
+    return meter > EPSILON ? { meter, on: true } : { meter: 0, on: false };
   }
   if (g.meter >= capacity) return g;
   return {

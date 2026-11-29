@@ -8,6 +8,18 @@ import {
   type Vec3,
 } from '../math/sphere.ts';
 
+const FACE_DOWN = 3;
+const FACE_NEAR = 4;
+const FACE_QUARTERS = 4;
+const HIGHEST_BIT = 31;
+const EDGE_SLOTS = 24;
+const FACES = 6;
+const SIDES = 4;
+const PAST_EDGE = 1e-6;
+const FACE_FAR = 5;
+const LAST_SIDE = 3;
+const TRACE_DEPTH = 12;
+
 export const N = 256;
 const NN = N * N,
   LOG = 8;
@@ -23,9 +35,9 @@ function onFace(f: number, gu: number, gv: number, out?: Out3): Vec3 {
       return put(out, -1, gv, gu);
     case 2:
       return put(out, gu, 1, -gv);
-    case 3:
+    case FACE_DOWN:
       return put(out, gu, -1, gv);
-    case 4:
+    case FACE_NEAR:
       return put(out, gu, gv, 1);
     default:
       return put(out, -gu, gv, -1);
@@ -33,15 +45,20 @@ function onFace(f: number, gu: number, gv: number, out?: Out3): Vec3 {
 }
 
 const atUV = (f: number, u: number, v: number, out?: Out3): Vec3 =>
-  onFace(f, Math.tan(u * (Math.PI / 4)), Math.tan(v * (Math.PI / 4)), out);
+  onFace(
+    f,
+    Math.tan(u * (Math.PI / FACE_QUARTERS)),
+    Math.tan(v * (Math.PI / FACE_QUARTERS)),
+    out
+  );
 
 export function cubeCells(n: number) {
   const nn = n * n,
-    log = 31 - Math.clz32(n),
+    log = HIGHEST_BIT - Math.clz32(n),
     uv: FaceUV = { face: 0, u: 0, v: 0 },
     onCube: Out3 = [0, 0, 0];
   const tan = Float64Array.from({ length: n }, (_, k) =>
-    Math.tan((((k + 0.5) / n) * 2 - 1) * (Math.PI / 4))
+    Math.tan((((k + 0.5) / n) * 2 - 1) * (Math.PI / FACE_QUARTERS))
   );
   const cellOf = (p: Vec3): number => {
     const { face, u, v } = faceUV(p, uv);
@@ -49,12 +66,12 @@ export function cubeCells(n: number) {
     const j = Math.min(n - 1, Math.max(0, Math.floor((v + 1) * 0.5 * n)));
     return face * nn + j * n + i;
   };
-  const edge = new Int32Array(24 * n);
-  for (let f = 0; f < 6; f++) {
+  const edge = new Int32Array(EDGE_SLOTS * n);
+  for (let f = 0; f < FACES; f++) {
     for (let k = 0; k < n; k++) {
       const t = ((k + 0.5) / n) * 2 - 1,
-        b = f * 4 * n + k,
-        e = 1 + 1e-6;
+        b = f * SIDES * n + k,
+        e = 1 + PAST_EDGE;
       edge[b] = cellOf(atUV(f, -e, t));
       edge[b + n] = cellOf(atUV(f, e, t));
       edge[b + 2 * n] = cellOf(atUV(f, t, -e));
@@ -77,7 +94,7 @@ export function cubeCells(n: number) {
     neighbor(c: number, k: number): number {
       const i = c & (n - 1),
         j = (c >> log) & (n - 1),
-        e = (c >> (2 * log)) * 4 * n;
+        e = (c >> (2 * log)) * SIDES * n;
       if (k === 0) return i > 0 ? c - 1 : edge[e + j];
       if (k === 1) return i < n - 1 ? c + 1 : edge[e + n + j];
       if (k === 2) return j > 0 ? c - n : edge[e + 2 * n + i];
@@ -101,8 +118,8 @@ export function cosTo(c: number, u: Vec3): number {
   const f = faceOf(c),
     gu = TAN[columnOf(c)],
     gv = TAN[rowOf(c)];
-  const x = f === 0 ? 1 : f === 1 ? -1 : f === 5 ? -gu : gu,
-    y = f === 2 ? 1 : f === 3 ? -1 : gv,
+  const x = f === 0 ? 1 : f === 1 ? -1 : f === FACE_FAR ? -gu : gu,
+    y = f === 2 ? 1 : f === FACE_DOWN ? -1 : gv,
     z =
       f === 0
         ? -gu
@@ -110,9 +127,9 @@ export function cosTo(c: number, u: Vec3): number {
           ? gu
           : f === 2
             ? -gv
-            : f === 3
+            : f === FACE_DOWN
               ? gv
-              : f === 4
+              : f === FACE_NEAR
                 ? 1
                 : -1;
   return (x * u[0] + y * u[1] + z * u[2]) / Math.sqrt(x * x + y * y + z * z);
@@ -121,7 +138,7 @@ export function cosTo(c: number, u: Vec3): number {
 export const neighbor = CUBE.neighbor;
 
 export function adjacent(a: number, b: number): boolean {
-  for (let k = 0; k < 4; k++) if (neighbor(a, k) === b) return true;
+  for (let k = 0; k < SIDES; k++) if (neighbor(a, k) === b) return true;
   return false;
 }
 
@@ -139,7 +156,7 @@ export function wrapped(f: number, i: number, j: number): number {
         ? neighbor(c, 1)
         : dj < 0
           ? neighbor(c, 2)
-          : neighbor(c, 3);
+          : neighbor(c, LAST_SIDE);
   const di = i < 0 ? -1 : i >= N ? 1 : 0,
     dj = j < 0 ? -1 : j >= N ? 1 : 0;
   if (inJ) return across(own, di, 0);
@@ -157,7 +174,7 @@ function measuredAreas(): { area: Float64Array; total: number } {
   const area = new Float64Array(NN);
   let total = 0;
   const g = Float64Array.from({ length: N + 1 }, (_, k) =>
-    Math.tan(((k / N) * 2 - 1) * (Math.PI / 4))
+    Math.tan(((k / N) * 2 - 1) * (Math.PI / FACE_QUARTERS))
   );
   const F = (i: number, j: number) =>
     Math.atan((g[i] * g[j]) / Math.sqrt(1 + g[i] * g[i] + g[j] * g[j]));
@@ -166,7 +183,7 @@ function measuredAreas(): { area: Float64Array; total: number } {
       area[j * N + i] = Math.round(
         (F(i + 1, j + 1) - F(i, j + 1) - F(i + 1, j) + F(i, j)) * R * R * AREA_Q
       );
-      total += 6 * area[j * N + i];
+      total += FACES * area[j * N + i];
     }
   }
   return { area, total };
@@ -181,7 +198,7 @@ export function trace(
   p1: Vec3,
   c1: number,
   out: number[],
-  depth = 12
+  depth = TRACE_DEPTH
 ): void {
   if (c0 === c1) return;
   if (adjacent(c0, c1)) {
@@ -189,7 +206,7 @@ export function trace(
     return;
   }
   if (depth === 0) {
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < SIDES; k++) {
       const n = neighbor(c0, k);
       if (adjacent(n, c1)) {
         out.push(n);

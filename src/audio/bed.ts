@@ -2,6 +2,60 @@ import { BED, BED_LOOPS, BED_OUT, GALE, type BedLayer } from './tuning.ts';
 import { clamp } from '../math/scalar.ts';
 import type { Bed } from './listen.ts';
 
+const FIRST_BREAKER = 6.7;
+const FIRST_SHARPNESS = 6;
+const SECOND_LEVEL = 0.7;
+const SECOND_BREAKER = 9.1;
+const SECOND_SHARPNESS = 8;
+const THIRD_BREAKER = 4.3;
+const THIRD_SHARPNESS = 10;
+const GALE_AT_WALL = 0.6;
+const GALE_INSIDE = 0.4;
+const INSIDE_LEAD = 0.15;
+const HEAVE_FULL = 1.5;
+const FASTEST = 1.6;
+const SWELL_LEVEL = 0.34;
+const SWELL_LEAST = 0.8;
+const SWELL_HEAVE = 0.4;
+const SWELL_HZ = 300;
+const SWELL_HEAVE_HZ = 160;
+const WASH_LEAST = 0.05;
+const WASH_SPEED = 0.13;
+const WASH_FASTEST = 1.3;
+const WASH_TROUGH_LEAST = 0.75;
+const WASH_TROUGH = 1.2;
+const WASH_HZ = 550;
+const WASH_SPEED_HZ = 900;
+const HISS_LEVEL = 0.035;
+const HISS_CURVE = 1.6;
+const HISS_FALL = 0.8;
+const WIND_LEAST = 0.035;
+const WIND_LEVEL = 0.12;
+const WIND_HZ = 300;
+const WIND_SPEED_HZ = 520;
+const RIG_LEAST = 0.006;
+const RIG_LEVEL = 0.025;
+const RIG_CURVE = 3;
+const RIG_HZ = 950;
+const RIG_WIND_HZ = 750;
+const RIG_ROLL_HZ = 300;
+const RIG_ROLL_FULL = 0.1;
+const SURF_HEARD = 230;
+const SURF_SPAN = 200;
+const SURF_LEAST = 0.07;
+const SURF_LEVEL = 0.25;
+const SURF_HZ = 420;
+const SURF_BREAK_HZ = 2200;
+const GALE_LEVEL = 0.32;
+const GALE_HZ = 450;
+const GALE_INSIDE_HZ = 1400;
+const RAIN_LEVEL = 0.14;
+const STRAIN_FROM = 0.45;
+const STRAIN_ROLL_FULL = 0.06;
+const OPEN_HZ = 18000;
+const MUFFLED_HZ = 450;
+const SAME_WITHIN = 0.01;
+
 interface Levels {
   swell: number;
   swellHz: number;
@@ -44,49 +98,60 @@ export const levels = (): Levels => ({
 
 export const breakers = (t: number) =>
   clamp(
-    Math.max(0, Math.sin((2 * Math.PI * t) / 6.7)) ** 6 +
-      0.7 * Math.max(0, Math.sin((2 * Math.PI * t) / 9.1 + 2)) ** 8 +
-      0.5 * Math.max(0, Math.sin((2 * Math.PI * t) / 4.3 + 1)) ** 10
+    Math.max(0, Math.sin((2 * Math.PI * t) / FIRST_BREAKER)) **
+      FIRST_SHARPNESS +
+      SECOND_LEVEL *
+        Math.max(0, Math.sin((2 * Math.PI * t) / SECOND_BREAKER + 2)) **
+          SECOND_SHARPNESS +
+      0.5 *
+        Math.max(0, Math.sin((2 * Math.PI * t) / THIRD_BREAKER + 1)) **
+          THIRD_SHARPNESS
   );
 
 export const galeOf = (wall: number) =>
   wall >= GALE.heard
     ? 0
     : wall > 0
-      ? 0.6 * (1 - wall / GALE.heard)
-      : 0.6 + 0.4 * clamp(-wall / GALE.inside);
-const insideOf = (wall: number) => clamp(-wall / GALE.inside + 0.15);
+      ? GALE_AT_WALL * (1 - wall / GALE.heard)
+      : GALE_AT_WALL + GALE_INSIDE * clamp(-wall / GALE.inside);
+const insideOf = (wall: number) => clamp(-wall / GALE.inside + INSIDE_LEAD);
 
 export function levelsOf(b: Bed, out: Levels): Levels {
-  const heave = clamp(Math.abs(b.heave) / 1.5),
-    speed = clamp(b.speed, 0, 1.6),
+  const heave = clamp(Math.abs(b.heave) / HEAVE_FULL),
+    speed = clamp(b.speed, 0, FASTEST),
     wind = clamp(b.wind);
-  out.swell = 0.34 * (0.8 + 0.4 * heave);
-  out.swellHz = 300 + 160 * heave;
+  out.swell = SWELL_LEVEL * (SWELL_LEAST + SWELL_HEAVE * heave);
+  out.swellHz = SWELL_HZ + SWELL_HEAVE_HZ * heave;
   out.wash =
-    (0.05 + 0.13 * Math.min(1.3, speed)) *
-    (0.75 + 0.5 * clamp(0.5 - b.heave / 1.2));
-  out.washHz = 550 + 900 * Math.min(1.3, speed);
-  out.hiss = 0.035 * speed ** 1.6 * (1 + 0.8 * clamp(-b.heave / 1.5));
-  out.wind = 0.035 + 0.12 * wind * wind;
-  out.windHz = 300 + 520 * wind;
-  out.rig = 0.006 + 0.025 * wind ** 3;
-  out.rigHz = 950 + 750 * wind + 300 * clamp(Math.abs(b.roll) / 0.1);
-  const near = clamp((230 - b.coast) / 200),
+    (WASH_LEAST + WASH_SPEED * Math.min(WASH_FASTEST, speed)) *
+    (WASH_TROUGH_LEAST + 0.5 * clamp(0.5 - b.heave / WASH_TROUGH));
+  out.washHz = WASH_HZ + WASH_SPEED_HZ * Math.min(WASH_FASTEST, speed);
+  out.hiss =
+    HISS_LEVEL *
+    speed ** HISS_CURVE *
+    (1 + HISS_FALL * clamp(-b.heave / HEAVE_FULL));
+  out.wind = WIND_LEAST + WIND_LEVEL * wind * wind;
+  out.windHz = WIND_HZ + WIND_SPEED_HZ * wind;
+  out.rig = RIG_LEAST + RIG_LEVEL * wind ** RIG_CURVE;
+  out.rigHz =
+    RIG_HZ +
+    RIG_WIND_HZ * wind +
+    RIG_ROLL_HZ * clamp(Math.abs(b.roll) / RIG_ROLL_FULL);
+  const near = clamp((SURF_HEARD - b.coast) / SURF_SPAN),
     surf = breakers(b.clock);
-  out.surf = near * (0.07 + 0.25 * surf);
-  out.surfHz = 420 + 2200 * surf;
+  out.surf = near * (SURF_LEAST + SURF_LEVEL * surf);
+  out.surfHz = SURF_HZ + SURF_BREAK_HZ * surf;
   const gale = galeOf(b.wall),
     inside = insideOf(b.wall);
-  out.gale = 0.32 * gale;
-  out.galeHz = 450 + 1400 * inside;
-  out.rain = 0.14 * inside * gale;
+  out.gale = GALE_LEVEL * gale;
+  out.galeHz = GALE_HZ + GALE_INSIDE_HZ * inside;
+  out.rain = RAIN_LEVEL * inside * gale;
   out.strain =
     0.5 *
-    clamp((0.45 - b.hull) / 0.45) *
-    (0.5 + 0.5 * clamp(Math.abs(b.roll) / 0.06));
+    clamp((STRAIN_FROM - b.hull) / STRAIN_FROM) *
+    (0.5 + 0.5 * clamp(Math.abs(b.roll) / STRAIN_ROLL_FULL));
   out.presence = clamp(b.presence);
-  out.open = 18000 * (450 / 18000) ** clamp(b.muffle);
+  out.open = OPEN_HZ * (MUFFLED_HZ / OPEN_HZ) ** clamp(b.muffle);
   return out;
 }
 
@@ -136,7 +201,7 @@ export function createBed(
     const was = asked.get(p);
     if (
       was !== undefined &&
-      Math.abs(v - was) <= 0.01 * Math.abs(was) &&
+      Math.abs(v - was) <= SAME_WITHIN * Math.abs(was) &&
       (v === 0) === (was === 0)
     )
       return;

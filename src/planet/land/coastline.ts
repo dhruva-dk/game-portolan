@@ -1,6 +1,10 @@
 import { CELLS, N, centerOf, wrapped } from '../cells.ts';
 import { normalize, type Vec3 } from '../../math/sphere.ts';
 
+const FACES = 6;
+const FEWEST_CORNERS = 3;
+const LAST_SIDE = 3;
+
 export const BLOCK = 16;
 
 export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
@@ -27,7 +31,7 @@ export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
     blocks = new Map<number, number[]>();
   const met = new Set<string>();
   const ring: number[] = [];
-  for (let f = 0; f < 6; f++) {
+  for (let f = 0; f < FACES; f++) {
     for (let j = -1; j < N; j++) {
       for (let i = -1; i < N; i++) {
         ring.length = 0;
@@ -39,7 +43,7 @@ export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
         ]) {
           if (!ring.includes(c)) ring.push(c);
         }
-        if (ring.length < 3) continue;
+        if (ring.length < FEWEST_CORNERS) continue;
         const crossed: number[] = [];
         for (let k = 0; k < ring.length; k++)
           if (land(ring[k]) !== land(ring[(k + 1) % ring.length]))
@@ -63,8 +67,8 @@ export function coastLines(shore: ArrayLike<number>, block = BLOCK): Vec3[][] {
           let middle = 0;
           for (const c of ring) middle += shore[c];
           if (land(ring[0]) === middle < 0)
-            segs.push(side(0), side(1), side(2), side(3));
-          else segs.push(side(3), side(0), side(1), side(2));
+            segs.push(side(0), side(1), side(2), side(LAST_SIDE));
+          else segs.push(side(LAST_SIDE), side(0), side(1), side(2));
         }
       }
     }

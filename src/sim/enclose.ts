@@ -1,5 +1,7 @@
 import { CELLS, areaQuanta, neighbor } from '../planet/cells.ts';
 
+const SIDES = 4;
+
 const TURN = 16;
 
 type Enclose = (
@@ -27,7 +29,7 @@ export function enclosure(): Enclose {
       return r;
     };
     for (const c of run) {
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < SIDES; k++) {
         const n = neighbor(c, k);
         if (fenced(n) || label[n]) continue;
         label[n] = parent.length + 1;
@@ -53,7 +55,7 @@ export function enclosure(): Enclose {
           turn++
         ) {
           const c = q[head[r]++];
-          for (let k = 0; k < 4; k++) {
+          for (let k = 0; k < SIDES; k++) {
             const n = neighbor(c, k);
             if (fenced(n)) continue;
             const l = label[n];

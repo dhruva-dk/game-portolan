@@ -43,6 +43,49 @@ import {
   SHRUB_SIZE,
 } from './tuning.ts';
 
+const ROCK_ROOM = 1.05;
+const FACES = 6;
+const AHEAD_STEP = 1e-3;
+const SLACK = 0.75;
+const ROCKS_APART = 0.85;
+const SEAT_PROBES = 6;
+const SEAT_REACH = 0.7;
+const MASS_TRIES = 40;
+const FIRST_MASS_LEAST = 0.6;
+const FIRST_MASS_SPREAD = 0.4;
+const MASS_CURVE = 0.8;
+const MASS_GAP = 0.02;
+const MASS_GAP_SPREAD = 0.15;
+const BOULDER_TRIES = 20;
+const BOULDER_CURVE = 2.5;
+const BOULDER_OUT = 0.9;
+const BOULDER_SCATTER = 4;
+const COAST_MASS = 0.8;
+const GROVE_FREQ = 16;
+const GROVE_FINE_FREQ = 8;
+const GROVE_FINE_OFFSET = 9.1;
+const GROVE_FLOOR = 0.1;
+const GROVE_SPAN = 0.3;
+const INLAND_PALMS = 0.12;
+const COASTAL_PALMS = 0.88;
+const PALM_SINK = 0.2;
+const PALM_TURN = 0.7;
+const HEDGE_FREQ = 14;
+const HEDGE_OFFSET = 3.3;
+const HEDGE_LIFT = 0.2;
+const HEDGE_SPAN = 0.3;
+const CLUMP_FREQ = 10;
+const CLUMP_OFFSET = 5.5;
+const CLUMP_FLOOR = 0.05;
+const CLUMP_SPAN = 0.25;
+const CLUMP_SHARE = 0.6;
+const SHRUB_LOWEST = 0.6;
+const OFF_HEDGE_LEAST = 0.2;
+const OFF_HEDGE_GRASS = 0.8;
+const SHRUBS_APART = 0.35;
+const SHRUB_ON_ROCK = 0.3;
+const PALM_ROOM = 0.6;
+
 const BLOCK = 16;
 
 export const WADE = 7;
@@ -77,7 +120,7 @@ export interface Shrub {
 }
 
 export const onRock = (rocks: Rock[], x: number, z: number, margin: number) =>
-  rocks.some((r) => Math.hypot(r.x - x, r.z - z) < r.size * 1.05 + margin);
+  rocks.some((r) => Math.hypot(r.x - x, r.z - z) < r.size * ROCK_ROOM + margin);
 
 export interface Tile {
   chart: Chart;
@@ -118,7 +161,7 @@ export function scatterTerrain(
   };
   const tiles: Tile[] = [];
 
-  for (let face = 0; face < 6; face++)
+  for (let face = 0; face < FACES; face++)
     for (let bj = 0; bj < blocks; bj++)
       for (let bi = 0; bi < blocks; bi++) {
         const k = (face * blocks + bj) * blocks + bi,
@@ -133,7 +176,7 @@ export function scatterTerrain(
           uv((bj + 1) * BLOCK),
         ];
         const middle = faceDir(face, (u0 + u1) / 2, (v0 + v1) / 2),
-          ahead = faceDir(face, (u0 + u1) / 2 + 1e-3, (v0 + v1) / 2);
+          ahead = faceDir(face, (u0 + u1) / 2 + AHEAD_STEP, (v0 + v1) / 2);
         const chart: Chart = {
           at: middle,
           axis: normalize(add(ahead, middle, -dot(ahead, middle))),
@@ -159,23 +202,23 @@ export function scatterTerrain(
             for (let i = 0; i < BLOCK; i++)
               visit(face * N * N + (bj * BLOCK + j) * N + bi * BLOCK + i, i, j);
         };
-        const slack = CELL * 0.75;
+        const slack = CELL * SLACK;
 
         const rocks: Rock[] = [];
         const clear = (x: number, z: number, size: number, big: boolean) =>
           rocks.every(
             (r) =>
               Math.hypot(r.x - x, r.z - z) >
-              (r.size + size) * (r.big && big ? HEAPED : 0.85)
+              (r.size + size) * (r.big && big ? HEAPED : ROCKS_APART)
           );
         const seat = (x: number, z: number, size: number, sunk: number) => {
           let low = groundAt(x, z);
-          for (let a = 0; a < 6; a++)
+          for (let a = 0; a < SEAT_PROBES; a++)
             low = Math.min(
               low,
               groundAt(
-                x + Math.cos(a) * size * 0.7,
-                z + Math.sin(a) * size * 0.7
+                x + Math.cos(a) * size * SEAT_REACH,
+                z + Math.sin(a) * size * SEAT_REACH
               )
             );
           return low - sunk * size;
@@ -186,16 +229,21 @@ export function scatterTerrain(
           const count =
             BIG_COUNT[0] +
             Math.floor(rand() * (BIG_COUNT[1] - BIG_COUNT[0] + 1));
-          for (let n = 0, tries = 0; n < count && tries < 40; tries++) {
+          for (let n = 0, tries = 0; n < count && tries < MASS_TRIES; tries++) {
             const size =
               BIG[0] +
-              (most - BIG[0]) * (n === 0 ? 0.6 + 0.4 * rand() : rand() ** 0.8);
+              (most - BIG[0]) *
+                (n === 0
+                  ? FIRST_MASS_LEAST + FIRST_MASS_SPREAD * rand()
+                  : rand() ** MASS_CURVE);
             let x = cx,
               z = cz;
             if (n > 0) {
               const m = masses[Math.floor(rand() * masses.length)],
                 a = rand() * 2 * Math.PI;
-              const out = (m.size + size) * (HEAPED + 0.02 + 0.15 * rand());
+              const out =
+                (m.size + size) *
+                (HEAPED + MASS_GAP + MASS_GAP_SPREAD * rand());
               x = m.x + Math.cos(a) * out;
               z = m.z + Math.sin(a) * out;
             }
@@ -221,13 +269,18 @@ export function scatterTerrain(
             BOULDERS[0] + Math.floor(rand() * (BOULDERS[1] - BOULDERS[0] + 1));
           for (
             let n = 0, tries = 0;
-            n < boulders && masses.length && tries < boulders * 20;
+            n < boulders && masses.length && tries < boulders * BOULDER_TRIES;
             tries++
           ) {
             const m = masses[Math.floor(rand() * masses.length)],
-              size = BOULDER[0] + (BOULDER[1] - BOULDER[0]) * rand() ** 2.5;
+              size =
+                BOULDER[0] +
+                (BOULDER[1] - BOULDER[0]) * rand() ** BOULDER_CURVE;
             const a = rand() * 2 * Math.PI,
-              out = m.size * (0.9 + 0.5 * rand()) + size + rand() * 4;
+              out =
+                m.size * (BOULDER_OUT + 0.5 * rand()) +
+                size +
+                rand() * BOULDER_SCATTER;
             const x = m.x + Math.cos(a) * out,
               z = m.z + Math.sin(a) * out;
             if (
@@ -263,7 +316,7 @@ export function scatterTerrain(
         });
         if (shoulders.length > 0 && rand() < COAST_OUTCROP) {
           const [i, j] = shoulders[Math.floor(rand() * shoulders.length)];
-          outcrop(within(i, j), BIG[1] * 0.8);
+          outcrop(within(i, j), BIG[1] * COAST_MASS);
         }
 
         const palms: Palm[] = [];
@@ -273,14 +326,19 @@ export function scatterTerrain(
             s = shoreAt(p);
           if (s > BEACH_TOP) return;
           const grove =
-            clamp((read(p, 16, 0.5) + 0.5 * read(p, 8, 9.1) - 0.1) / 0.3) ** 2;
+            clamp(
+              (read(p, GROVE_FREQ, 0.5) +
+                0.5 * read(p, GROVE_FINE_FREQ, GROVE_FINE_OFFSET) -
+                GROVE_FLOOR) /
+                GROVE_SPAN
+            ) ** 2;
           const coastal = Math.exp((s - BEACH_TOP) / INLAND),
             up = clamp(t.height[c] / summit);
           if (
             rand() >
             PALM_RATE *
               grove *
-              (0.12 + 0.88 * coastal) *
+              (INLAND_PALMS + COASTAL_PALMS * coastal) *
               (1 - smoothstep(PALM_UP[0], PALM_UP[1], up))
           )
             return;
@@ -297,12 +355,12 @@ export function scatterTerrain(
           palms.push({
             x,
             z,
-            y: y - 0.2,
+            y: y - PALM_SINK,
             height: PALM_HEIGHT.least + rand() * PALM_HEIGHT.spread,
             lean:
               PALM_LEAN.least +
               (PALM_LEAN.still + PALM_LEAN.coastal * coastal) * rand(),
-            heading: Math.atan2(gz, gx) + (rand() * 2 - 1) * 0.7,
+            heading: Math.atan2(gz, gx) + (rand() * 2 - 1) * PALM_TURN,
           });
         });
 
@@ -314,14 +372,23 @@ export function scatterTerrain(
               s = shoreAt(p);
             if (s > HEDGE[1]) continue;
             const hedge =
-              s > HEDGE[0] ? clamp((read(p, 14, 3.3) + 0.2) / 0.3) : 0;
-            const clump = clamp((read(p, 10, 5.5) - 0.05) / 0.25) * 0.6;
+              s > HEDGE[0]
+                ? clamp(
+                    (read(p, HEDGE_FREQ, HEDGE_OFFSET) + HEDGE_LIFT) /
+                      HEDGE_SPAN
+                  )
+                : 0;
+            const clump =
+              clamp(
+                (read(p, CLUMP_FREQ, CLUMP_OFFSET) - CLUMP_FLOOR) / CLUMP_SPAN
+              ) * CLUMP_SHARE;
             if (rand() > SHRUB_RATE * Math.max(hedge, clump)) continue;
             const y = planet.sample(p, cover);
             if (
-              y < 0.6 ||
+              y < SHRUB_LOWEST ||
               cover.rubble > BARE ||
-              (hedge < clump && rand() > 0.2 + 0.8 * cover.grass)
+              (hedge < clump &&
+                rand() > OFF_HEDGE_LEAST + OFF_HEDGE_GRASS * cover.grass)
             )
               continue;
             const up = clamp(y / summit),
@@ -331,13 +398,18 @@ export function scatterTerrain(
             const [x, z] = toChart(chart, p);
             if (
               shrubs.some(
-                (b) => Math.hypot(b.x - x, b.z - z) < (b.size + size) * 0.35
+                (b) =>
+                  Math.hypot(b.x - x, b.z - z) < (b.size + size) * SHRUBS_APART
               ) ||
-              onRock(rocks, x, z, size * 0.3)
+              onRock(rocks, x, z, size * SHRUB_ON_ROCK)
             )
               continue;
             if (
-              palms.some((q) => Math.hypot(q.x - x, q.z - z) < 0.6 + size * 0.3)
+              palms.some(
+                (q) =>
+                  Math.hypot(q.x - x, q.z - z) <
+                  PALM_ROOM + size * SHRUB_ON_ROCK
+              )
             )
               continue;
             shrubs.push({

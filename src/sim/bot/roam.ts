@@ -11,6 +11,8 @@ import { deepest } from './steer.ts';
 import { placeNow } from './placing.ts';
 import { inward, late, reach } from './storm.ts';
 
+const TRIES = 8;
+
 export function roamGoal(c: Ctx): Vec3 {
   const p = c.own.ship.at,
     f = c.own.ship.heading,
@@ -19,7 +21,7 @@ export function roamGoal(c: Ctx): Vec3 {
   const keep = s && (late(c) ? s.next : s);
   const home = placeNow(c);
   if (home && distance(p, home) > c.b.roaming.home) return home;
-  for (let tries = 0; tries < 8; tries++) {
+  for (let tries = 0; tries < TRIES; tries++) {
     let q = home
       ? along(
           home,

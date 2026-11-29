@@ -22,6 +22,8 @@ import type { Sight } from './sight.ts';
 import type { Depth } from './grounding.ts';
 import type { ShipValues } from './setup.ts';
 
+const EPSILON = 1e-9;
+
 export interface Crew {
   id: number;
   values: ShipValues;
@@ -144,17 +146,17 @@ function worked(
   };
   if (gun.windup > 0) {
     gun = { ...gun, windup: gun.windup - dt };
-    if (gun.windup <= 1e-9) fire();
+    if (gun.windup <= EPSILON) fire();
   } else if (gun.reload > 0) {
     gun = { ...gun, reload: gun.reload - dt };
-    if (gun.reload <= 1e-9) {
+    if (gun.reload <= EPSILON) {
       gun = { ...gun, reload: 0, rounds: bore.mag };
       cue('reloaded');
     }
   } else if (gun.rounds <= 0) {
     gun = { ...gun, reload: reloadOf(gun.kind, reload) };
     cue('reloading');
-  } else if (trigger && gun.cool <= 1e-9) {
+  } else if (trigger && gun.cool <= EPSILON) {
     if (bore.windup > 0) {
       gun = { ...gun, windup: bore.windup };
       cue('winding');

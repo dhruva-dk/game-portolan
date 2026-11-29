@@ -19,6 +19,12 @@ import { hullAt, type Depth } from './grounding.ts';
 import { thrown } from './shot.ts';
 import { meets, offSight, pointOn, type Sight } from './sight.ts';
 
+const EPSILON = 1e-9;
+const LEAD_ROUNDS = 8;
+const ABOVE_WATER = 0.01;
+const GOLDEN = 0x9e3779b1;
+const SPREAD_SALT = 0x85ebca77;
+
 export interface Gun {
   kind: GunKind;
   rounds: number;
@@ -77,7 +83,7 @@ const off = (up: Vec3, t: Vec3, elevation: number) =>
 function ahead(v: Vessel, seconds: number): Vec3 {
   const w = way(v),
     speed = length(w);
-  return speed > 1e-9
+  return speed > EPSILON
     ? along(v.ship.at, scale(w, 1 / speed), speed * seconds).p
     : v.ship.at;
 }
@@ -107,7 +113,7 @@ export function chosen(
 function lead(kind: GunKind, from: Vec3, target: Vessel): Vec3 | null {
   const up = normalize(from);
   let at = target.ship.at;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < LEAD_ROUNDS; i++) {
     const t = thrown(kind, distance(up, at));
     if (t === null) return null;
     at = ahead(target, t.time);
@@ -143,7 +149,7 @@ export function laid(
     up = normalize(from);
   const s = sight ?? { from, dir: shooter.ship.heading };
   const meet = meets(s, depth, rises),
-    land = meet !== null && length(pointOn(s, meet)) - R > 0.01;
+    land = meet !== null && length(pointOn(s, meet)) - R > ABOVE_WATER;
   const mark = chosen(
     s,
     from,
@@ -167,8 +173,8 @@ export function laid(
   const dir = off(up, t, how.elevation);
   const draw = random(
     (seed ^
-      Math.imul(shooter.id + 1, 0x9e3779b1) ^
-      Math.imul(gun.fired + 1, 0x85ebca77)) >>>
+      Math.imul(shooter.id + 1, GOLDEN) ^
+      Math.imul(gun.fired + 1, SPREAD_SALT)) >>>
       0
   );
   const side = normalize(cross(up, t)),

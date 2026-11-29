@@ -14,6 +14,8 @@ import {
 import { step, type Helm, type Sailing, type ShipState } from './ship.ts';
 import { hullAt, moved, under, type Depth } from './grounding.ts';
 
+const EPSILON = 1e-9;
+
 export interface Vessel {
   id: number;
   ship: ShipState;
@@ -64,7 +66,7 @@ function nearest(p0: P, p1: P, q0: P, q1: P): [s: number, t: number] {
     f = dot2(d2, r);
   const denom = a * e - b * b;
   let s: number;
-  if (denom > 1e-9 * a * e) s = clamp((b * f - c * e) / denom);
+  if (denom > EPSILON * a * e) s = clamp((b * f - c * e) / denom);
   else {
     const u0 = clamp(-c / a),
       u1 = clamp((b - c) / a);
@@ -129,11 +131,11 @@ function meet(a: ShipState, b: ShipState): Meeting | null {
   const d = sub(q, p),
     apart = Math.hypot(d[0], d[1]);
   let n: P;
-  if (apart > 1e-9) n = [d[0] / apart, d[1] / apart];
+  if (apart > EPSILON) n = [d[0] / apart, d[1] / apart];
   else {
     const m = sub(lb.center, la.center),
       l = Math.hypot(m[0], m[1]);
-    n = l > 1e-9 ? [m[0] / l, m[1] / l] : [la.ahead[1], -la.ahead[0]];
+    n = l > EPSILON ? [m[0] / l, m[1] / l] : [la.ahead[1], -la.ahead[0]];
   }
   return {
     gap: apart - 2 * RADIUS,
@@ -216,7 +218,7 @@ function strike(a: Working, b: Working, m: Meeting): Blow | null {
   const slide = along2(rel, m.n, closing),
     sliding = Math.hypot(slide[0], slide[1]);
   let j: P = scale2(m.n, jn);
-  if (sliding > 1e-9) {
+  if (sliding > EPSILON) {
     const t: P = [slide[0] / sliding, slide[1] / sliding];
     j = along2(j, t, -Math.min(RAM.grip * jn, sliding / heft(t)));
   }
@@ -228,7 +230,7 @@ function strike(a: Working, b: Working, m: Meeting): Blow | null {
   const fa = Math.max(0, dot2(va, m.n)),
     fb = Math.max(0, -dot2(vb, m.n)),
     sum = fa + fb;
-  const share = sum > 1e-9 ? fa / sum : 0.5;
+  const share = sum > EPSILON ? fa / sum : 0.5;
   const whole = RAM.damage * (closing - RAM.past);
   const hit = (w: Working, l: Laid, out: P, theirs: number): Hit => {
     const where = part(l, out);

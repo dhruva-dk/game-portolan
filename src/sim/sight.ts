@@ -13,6 +13,12 @@ import {
 import type { ShipState } from './ship.ts';
 import type { Depth } from './grounding.ts';
 
+const BISECTIONS = 12;
+const XYZ = 3;
+const GOLDEN_FIVE = 5;
+const GOLDEN_STEPS = 40;
+const GRAZE = 1e-6;
+
 export interface Sight {
   from: Vec3;
   dir: Vec3;
@@ -88,7 +94,7 @@ export function meets(
       if (!under(t)) continue;
       let lo = t - SIGHT_LINE.step,
         hi = t;
-      for (let k = 0; k < 12; k++) {
+      for (let k = 0; k < BISECTIONS; k++) {
         const mid = (lo + hi) / 2;
         if (under(mid)) hi = mid;
         else lo = mid;
@@ -114,7 +120,7 @@ export function offSight(
     center: Vec3 = [0, 0, SHIP.rig / 2];
   const gap = (t: number) => {
     let g = 0;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < XYZ; k++) {
       const x = Math.abs(o[k] + d[k] * t - center[k]) - half[k];
       if (x > 0) g += x * x;
     }
@@ -125,14 +131,14 @@ export function offSight(
   let lo = Math.max(0, near - span),
     hi = Math.max(0, near + span);
   if (hi <= 0) return null;
-  const k = (Math.sqrt(5) - 1) / 2;
-  for (let i = 0; i < 40; i++) {
+  const k = (Math.sqrt(GOLDEN_FIVE) - 1) / 2;
+  for (let i = 0; i < GOLDEN_STEPS; i++) {
     const a = hi - k * (hi - lo),
       b = lo + k * (hi - lo);
     if (gap(a) <= gap(b)) hi = b;
     else lo = a;
   }
   const t = (lo + hi) / 2;
-  if (t <= 1e-6) return null;
+  if (t <= GRAZE) return null;
   return { angle: Math.atan2(gap(t), t), along: t };
 }

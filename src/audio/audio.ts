@@ -19,9 +19,12 @@ import { close, hear, heard } from './space.ts';
 import { LIFT } from '../play/deed.ts';
 import type { Screen } from '../play/status.ts';
 
+const VOICE_SEED = 0x5ea;
+const PITCH_SPREAD = 0.06;
+
 function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
   const mixer = createMixer(ctx);
-  const r = random(0x5ea);
+  const r = random(VOICE_SEED);
   const noise = ctx.createBuffer(
     2,
     Math.round(ctx.sampleRate * NOISE.seconds),
@@ -78,7 +81,7 @@ function createEngine(ctx: BaseAudioContext, ground: (p: Vec3) => number) {
       c.bus,
       h,
       gain,
-      1 + (r() - 0.5) * 0.06,
+      1 + (r() - 0.5) * PITCH_SPREAD,
       sound.priority,
       at
     );

@@ -19,6 +19,16 @@ import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
 import { weighed } from './weighed.ts';
 
+const WAYS = 8;
+const HALF_WAYS = 4;
+const FEWEST_ON_RING = 8;
+const DRAW_SALT = 0x100f;
+const SPHERE_AREA = 4;
+const GOLDEN_THREE = 3;
+const GOLDEN_FIVE = 5;
+const PHASE_SALT = 0xcac0;
+const STILL_SPEED = 1e-3;
+
 export interface Loot {
   id: number;
   at: Vec3;
@@ -52,8 +62,13 @@ const open = (depth: Depth, p: Vec3) => depth(p) >= SHIP.draft + LOOT.open;
 
 function roomy(depth: Depth, p: Vec3): boolean {
   if (!open(depth, p)) return false;
-  for (let k = 0; k < 8; k++)
-    if (!open(depth, along(p, tangentAt(p, (k * Math.PI) / 4), LOOT.room).p))
+  for (let k = 0; k < WAYS; k++)
+    if (
+      !open(
+        depth,
+        along(p, tangentAt(p, (k * Math.PI) / HALF_WAYS), LOOT.room).p
+      )
+    )
       return false;
   return true;
 }
@@ -61,7 +76,10 @@ function roomy(depth: Depth, p: Vec3): boolean {
 function opened(depth: Depth, p: Vec3): Vec3 | null {
   if (roomy(depth, p)) return p;
   for (let d = LOOT.ring; d <= LOOT.shore; d += LOOT.ring) {
-    const n = Math.max(8, Math.round((2 * Math.PI * d) / (2 * LOOT.ring)));
+    const n = Math.max(
+      FEWEST_ON_RING,
+      Math.round((2 * Math.PI * d) / (2 * LOOT.ring))
+    );
     for (let k = 0; k < n; k++) {
       const q = along(p, tangentAt(p, (2 * Math.PI * k) / n), d).p;
       if (roomy(depth, q)) return q;
@@ -96,13 +114,13 @@ const lying = (id: number, at: Vec3, heal: Rarity): Loot => ({
 });
 
 function strewn(seed: number, depth: Depth, spots: number): LootField {
-  const draw = random(hash(seed, 0x100f));
+  const draw = random(hash(seed, DRAW_SALT));
   const pieces: Loot[] = [];
   const axis = normalize([draw() - 0.5, draw() - 0.5, draw() - 0.5]),
     turn = draw() * 2 * Math.PI;
   const spin = (v: Vec3): Vec3 => rotateAbout(v, axis, turn);
-  const cell = Math.sqrt((4 * Math.PI * R * R) / spots),
-    golden = Math.PI * (3 - Math.sqrt(5));
+  const cell = Math.sqrt((SPHERE_AREA * Math.PI * R * R) / spots),
+    golden = Math.PI * (GOLDEN_THREE - Math.sqrt(GOLDEN_FIVE));
   for (let k = 0; k < spots; k++) {
     const y = 1 - (2 * (k + 0.5)) / spots,
       r = Math.sqrt(1 - y * y),
@@ -134,7 +152,7 @@ function cached(
   seed: number,
   depth: Depth
 ): LootField {
-  const draw = random(hash(seed, 0xcac0 + phase));
+  const draw = random(hash(seed, PHASE_SALT + phase));
   const pieces = [...f.pieces];
   let next = f.next;
   for (let i = 0; i < HEAL.cache.count; i++) {
@@ -173,7 +191,7 @@ export function drifted(f: LootField, dt: number, depth: Depth): LootField {
   const pieces = f.pieces.map((l): Loot => {
     if (l.way === STILL) return l;
     const speed = Math.hypot(...l.way);
-    if (speed < 1e-3) return { ...l, age: l.age + dt, way: STILL };
+    if (speed < STILL_SPEED) return { ...l, age: l.age + dt, way: STILL };
     const moved = along(l.at, scale(l.way, 1 / speed), speed * dt);
     return open(depth, moved.p)
       ? { ...l, age: l.age + dt, at: moved.p, way: scale(moved.t, speed * k) }

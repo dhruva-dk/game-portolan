@@ -7,6 +7,13 @@ import { ranFromShip } from './sightings.ts';
 import { answers, hidden, underFire } from './perceive.ts';
 import { keptInside } from './storm.ts';
 
+const PERCENT = 100;
+const SIDE_TRIES = 8;
+const SIDE_SPLIT = 8;
+const AIM_TRIES = 12;
+const AIM_SPLIT = 6;
+const EPSILON = 1e-9;
+
 export interface MoodMemory {
   heat: number;
   hurt: number;
@@ -31,7 +38,7 @@ export function mood(c: Ctx, dt: number): void {
   const heat =
     m.heat * Math.pow(0.5, dt / k.settle) +
     k.won * m.won -
-    (k.hurt * m.hurt) / 100;
+    (k.hurt * m.hurt) / PERCENT;
   m.heat = Math.max(-k.band, Math.min(k.band, heat));
   m.hurt = 0;
   m.won = 0;
@@ -46,7 +53,7 @@ export function fightUrge(c: Ctx): number {
   will +=
     ((FIGHT_URGE.edge + FIGHT_URGE.edgeBySkill * t.skill) *
       (strength(own) - strength(foe))) /
-    100;
+    PERCENT;
   if (m.hitBy === foe.id)
     will +=
       c.b.fighting.roused *
@@ -143,10 +150,14 @@ export function away(c: Ctx, from: Vec3, d: number): Vec3 {
     t = toward(from, p) ?? c.own.ship.heading;
   const out =
     toward(p, along(from, t, distance(from, p) + 1).p) ?? c.own.ship.heading;
-  for (let k = 0; k <= 8; k++) {
+  for (let k = 0; k <= SIDE_TRIES; k++) {
     const q = along(
       p,
-      rotate(p, out, (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8)),
+      rotate(
+        p,
+        out,
+        (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / SIDE_SPLIT)
+      ),
       d
     ).p;
     if (open(c, q)) return q;
@@ -172,9 +183,9 @@ function cover(c: Ctx, from: Vec3): Vec3 | null {
     off = toward(p, along(from, out, now + 1).p) ?? c.own.ship.heading;
   for (let r = 1; r <= rings; r++) {
     const d = (r * most) / rings;
-    for (let k = 0; k < 12; k++) {
-      const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
-      if (Math.abs(a) > c.b.fighting.wide + 1e-9) break;
+    for (let k = 0; k < AIM_TRIES; k++) {
+      const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / AIM_SPLIT);
+      if (Math.abs(a) > c.b.fighting.wide + EPSILON) break;
       const q = along(p, rotate(p, off, a), d).p;
       if (good(q, d * c.b.fighting.gain)) return q;
     }
