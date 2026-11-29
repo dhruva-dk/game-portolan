@@ -94,7 +94,7 @@ export interface Stepped extends Held {
   splashes: readonly Splash[];
   took: readonly Taken[];
 }
-export const BECALMED: Stepped = {
+export const EMPTY_STEP: Stepped = {
   ...UNHELD,
   shots: [],
   strikes: [],
@@ -182,7 +182,7 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     territory: null,
     sunkNow: [],
     happened: null,
-    last: BECALMED,
+    last: EMPTY_STEP,
     lap: undefined,
     orders: createOrders(depth, chart),
     brain: DEFAULT_BRAIN,

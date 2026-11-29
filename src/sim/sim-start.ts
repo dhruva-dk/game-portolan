@@ -13,7 +13,7 @@ import { assigned, berths, type Spawn } from './spawn.ts';
 import { createTally } from './tally.ts';
 import { teamsOf } from './teams.ts';
 import { createTerritory } from './territory.ts';
-import { BECALMED, seedOf, valuesOf, type SimState } from './sim-state.ts';
+import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './sim-state.ts';
 import { bearingAt, type Vec3 } from '../math/sphere.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };
@@ -80,7 +80,7 @@ export function cleared(
   s.aims.clear();
   s.sunkNow.length = 0;
   s.happened = null;
-  s.last = BECALMED;
+  s.last = EMPTY_STEP;
   s.born.clear();
   s.sinkings.length = 0;
   s.struck.clear();

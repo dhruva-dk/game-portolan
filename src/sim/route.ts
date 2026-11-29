@@ -39,7 +39,7 @@ const GRID = cubeCells(N),
   neighbor = GRID.neighbor;
 export const cellCenter = GRID.center;
 
-const SOUNDINGS = [
+const PROBES = [
   [1, 0],
   [-1, 0],
   [0, 1],
@@ -62,13 +62,13 @@ export function measureDepths(depth: Depth): MeasuredDepths {
   const open = new Uint8Array(CELLS),
     clear = new Uint8Array(CELLS),
     deep = SHIP.draft + ROUTE.open,
-    s = ROUTE.sounding / R;
+    s = ROUTE.probe / R;
   for (let c = 0; c < CELLS; c++) {
     const p = cellCenter(c);
     let ok = depth(p) >= deep;
     if (ok) {
       const { east, north } = frameAt(p);
-      for (const [a, b] of SOUNDINGS)
+      for (const [a, b] of PROBES)
         if (
           !(ok =
             depth(normalize(add(add(p, east, a * s), north, b * s))) >= deep)
@@ -445,14 +445,14 @@ export function course(
   route: Route | null,
   dt: number
 ): { to: Vec3 | null; route: Route | null } {
-  const shoaled = !openAt(ch, at);
+  const inShallows = !openAt(ch, at);
   if (
     distance(at, want) <= ROUTE.far ||
-    (!shoaled && clearLine(ch, at, want, ROUTE.step))
+    (!inShallows && clearLine(ch, at, want, ROUTE.step))
   )
     return { to: null, route: null };
   let r = route && { ...route, repath: route.repath - dt };
-  const wait = r || shoaled ? 0 : cellOf(at) % ROUTE.spread;
+  const wait = r || inShallows ? 0 : cellOf(at) % ROUTE.spread;
   if (wait > 0)
     return {
       to: null,
@@ -484,7 +484,7 @@ export function course(
     leg++;
   let k = leg;
   while (
-    !shoaled &&
+    !inShallows &&
     k + 1 < cells.length &&
     k < leg + ROUTE.ahead &&
     clearLine(ch, at, cellCenter(cells[k + 1], center), ROUTE.step)

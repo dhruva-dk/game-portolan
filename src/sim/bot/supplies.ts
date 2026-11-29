@@ -2,7 +2,7 @@ import { LOOT_URGE, MENDING } from './tuning.ts';
 import { smoothstep } from '../../math/scalar.ts';
 import { R, distance, dot, type Vec3 } from '../../math/sphere.ts';
 import type { Crew } from '../battle.ts';
-import { restored, stowing, useful } from '../heal-slots.ts';
+import { restored, slotFor, useful } from '../heal-slots.ts';
 import { RARITIES, rankOf } from '../gun-kinds.ts';
 import type { Loot } from '../loot.ts';
 import { NOTHING, type Ask } from '../heal-use.ts';
@@ -42,7 +42,7 @@ export const healUrge = (c: Ctx) => {
 };
 
 const worth = (crew: Crew, l: Loot) =>
-  stowing(crew.hold, l.heal) >= 0 ? LOOT_URGE.worth : 0;
+  slotFor(crew.hold, l.heal) >= 0 ? LOOT_URGE.worth : 0;
 
 function nearerTo(others: Ctx['others'], at: Vec3, cos: number): boolean {
   for (let i = 0; i < others.length; i++)

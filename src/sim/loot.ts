@@ -13,7 +13,7 @@ import {
 import type { Crew } from './battle.ts';
 import type { Vessel } from './collision.ts';
 import { RARITIES, type Rarity } from './gun-kinds.ts';
-import { stowed } from './heal-slots.ts';
+import { slotted } from './heal-slots.ts';
 import type { Depth } from './grounding.ts';
 import type { MatchSetup } from './setup.ts';
 import { toEdge, type Cap } from './storm.ts';
@@ -146,7 +146,7 @@ function cached(
   return { pieces, next };
 }
 
-export function castLoot(
+export function scatterLoot(
   f: LootField,
   at: Vec3,
   heals: readonly Rarity[],
@@ -206,8 +206,8 @@ export function swept(
     const kept: Loot[] = [],
       thrown: Loot[] = [];
     for (const l of pieces) {
-      const s: ReturnType<typeof stowed> = within(p, l)
-        ? stowed(c.hold, l.heal)
+      const s: ReturnType<typeof slotted> = within(p, l)
+        ? slotted(c.hold, l.heal)
         : null;
       if (!s) {
         kept.push(l);
@@ -227,7 +227,7 @@ export function swept(
   };
 }
 
-export function cargo(c: Crew): Rarity[] {
+export function heldHeals(c: Crew): Rarity[] {
   const heals: Rarity[] = [];
   for (const k of c.hold.items) if (k) heals.push(k);
   return heals;

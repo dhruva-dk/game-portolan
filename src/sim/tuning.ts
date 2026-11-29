@@ -312,7 +312,7 @@ export const TERRITORY = {
 export const ROUTE = {
   n: 128,
   open: 0.3,
-  sounding: 2.3,
+  probe: 2.3,
   offshore: 2,
   hug: 2.5,
   greed: 1.2,

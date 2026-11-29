@@ -24,7 +24,7 @@ function sent(state: CareerState, command: Command): CareerState {
   return applied.state;
 }
 
-function ashore(state: CareerState, command: Command): CareerState {
+function withPolicy(state: CareerState, command: Command): CareerState {
   return sent(runPolicy(state, YOURS).state, command);
 }
 
@@ -73,15 +73,18 @@ export function recorded(
 ): CareerState {
   let now = state;
   if (now.phase === 'offseason')
-    now = ashore(now, { type: 'FinishOffseason', team: YOURS });
-  now = ashore(approached(now, approach), { type: 'StartRace', team: YOURS });
+    now = withPolicy(now, { type: 'FinishOffseason', team: YOURS });
+  now = withPolicy(approached(now, approach), {
+    type: 'StartRace',
+    team: YOURS,
+  });
   const result = standInResult(matchSetup(now, { hands: 'player' }));
   return sent(now, { type: 'RecordRace', team: YOURS, result });
 }
 
 export function wintered(state: CareerState): CareerState {
   return state.phase === 'offseason'
-    ? ashore(state, { type: 'FinishOffseason', team: YOURS })
+    ? withPolicy(state, { type: 'FinishOffseason', team: YOURS })
     : state;
 }
 

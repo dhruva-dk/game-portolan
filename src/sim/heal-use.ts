@@ -5,9 +5,9 @@ import { sunk } from './health.ts';
 import { begun, stepUse } from './heal-slots.ts';
 import type { Rarity } from './gun-kinds.ts';
 import {
-  cargo,
+  heldHeals,
   drifted,
-  castLoot,
+  scatterLoot,
   swept,
   type LootField,
   type Taken,
@@ -105,8 +105,8 @@ export function spilled(
     const c = crews.find((k) => k.id === id),
       v = fleet.find((k) => k.id === id);
     if (!c || !v) continue;
-    const heals = cargo(c);
-    if (heals.length) f = castLoot(f, v.ship.at, heals, seed);
+    const heals = heldHeals(c);
+    if (heals.length) f = scatterLoot(f, v.ship.at, heals, seed);
   }
   const gone = new Set(sunkNow);
   const emptied = (c: Crew): Crew => ({

@@ -333,12 +333,12 @@ function locked(player: boolean, lashed: Helm | null): Match {
 }
 
 const pair = (m: Match) => [0, 1].map((id) => m.view.vessel(id)!.ship);
-const shoalest = (s: ShipState) =>
+const shallowest = (s: ShipState) =>
   clearance(s.at, s.heading, narrow.depth).least;
 
 test('two mates wedged hull to hull in an inlet, as in a real race, part within seconds, never over land', () => {
   const m = locked(false, null),
-    first = pair(m).map(shoalest);
+    first = pair(m).map(shallowest);
   assert.ok(gap(pair(m)[0], pair(m)[1]) < RAM.skin * 2, 'hull to hull');
   let widest = 0;
   for (let i = 0; i < 10 * SECOND; i++) {
@@ -346,7 +346,7 @@ test('two mates wedged hull to hull in an inlet, as in a real race, part within 
     const [a, b] = pair(m);
     widest = Math.max(widest, gap(a, b));
     [a, b].forEach((s, k) =>
-      assert.ok(shoalest(s) >= Math.min(first[k], 0) - 1e-9, `ship ${k}`)
+      assert.ok(shallowest(s) >= Math.min(first[k], 0) - 1e-9, `ship ${k}`)
     );
   }
   assert.ok(widest > RAM.rearm, `${widest.toFixed(2)} m apart at most`);

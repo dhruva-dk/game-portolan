@@ -17,16 +17,16 @@ import {
   progress,
   restored,
   stepUse,
-  stowed,
+  slotted,
   useful,
   type HealSlots,
 } from '../../src/sim/heal-slots.ts';
 import {
-  cargo,
+  heldHeals,
   drifted,
   healSpots,
   lootLayout,
-  castLoot,
+  scatterLoot,
   rolled,
   swept,
   type LootField,
@@ -272,8 +272,8 @@ test('its slots full, a rarer heal takes the place of its lowest, which goes ove
     [6],
     'no rarer than its lowest: left'
   );
-  assert.ok(stowed(c.hold, 'legendary'));
-  assert.equal(stowed(c.hold, 'common'), null);
+  assert.ok(slotted(c.hold, 'legendary'));
+  assert.equal(slotted(c.hold, 'common'), null);
 });
 
 test('the heal in use is never the one replaced: a legendary swept up takes the rare, not the common being used', () => {
@@ -354,9 +354,9 @@ test('a ship sunk spills its unused heals where it lies, gone from it, kicked ou
     ['common', 'epic']
   );
   assert.deepEqual(s.crews[0].hold.items, [null, null, null]);
-  const heals = cargo(c);
+  const heals = heldHeals(c);
   assert.equal(heals.length, 2);
-  let f = castLoot({ pieces: [], next: 0 }, c0, heals, 9);
+  let f = scatterLoot({ pieces: [], next: 0 }, c0, heals, 9);
   assert.ok(f.pieces.every((l) => Math.hypot(...l.way) >= LOOT.kick));
   for (let t = 0; t < 5; t += STEP) f = drifted(f, STEP, deep);
   const out = f.pieces.map((l) => distance(c0, l.at));

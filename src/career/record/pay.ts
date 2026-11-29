@@ -10,7 +10,7 @@ import {
   sinkingMoney,
 } from '../rules/money.ts';
 import { mapSlots, signed } from '../sponsors.ts';
-import { emptyTeam, newYard } from '../start.ts';
+import { emptyTeam, startingParts } from '../start.ts';
 import type { CareerState, MoneyRows, SponsorRow, Team } from '../state.ts';
 import { REPOSSESSION } from '../tuning.ts';
 import { teamShips } from './race.ts';
@@ -105,7 +105,7 @@ export const isRepossessed = (balance: number): boolean =>
 const reset = (team: Team): Team => ({
   ...team,
   ...emptyTeam(),
-  ...newYard(),
+  ...startingParts(),
   balance: REPOSSESSION.balance,
 });
 

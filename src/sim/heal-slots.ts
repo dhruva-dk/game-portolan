@@ -28,7 +28,7 @@ export function lowest(h: HealSlots): number {
   return at;
 }
 
-export function stowing(h: HealSlots, heal: Rarity): number {
+export function slotFor(h: HealSlots, heal: Rarity): number {
   const free = h.items.indexOf(null);
   if (free >= 0) return free;
   const low = lowest(h),
@@ -36,11 +36,11 @@ export function stowing(h: HealSlots, heal: Rarity): number {
   return held && rankOf(heal) > rankOf(held) ? low : -1;
 }
 
-export function stowed(
+export function slotted(
   h: HealSlots,
   heal: Rarity
 ): { hold: HealSlots; slot: number; dropped: Rarity | null } | null {
-  const slot = stowing(h, heal);
+  const slot = slotFor(h, heal);
   if (slot < 0) return null;
   const items = [...h.items],
     dropped = items[slot];

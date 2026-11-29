@@ -152,7 +152,7 @@ test('it heals with the least heal that fills its hull, else with its greatest; 
   assert.equal(at(50, holding(null, null, null)), -1, 'nothing to mend with');
 });
 
-const stowedOf = (c: Crew) => c.hold.items.flatMap((k) => (k ? [k] : []));
+const heldOf = (c: Crew) => c.hold.items.flatMap((k) => (k ? [k] : []));
 
 test('a piece abeam, inside the circle it turns at its top speed, it slows to come round to it, not sail round it', () => {
   for (const seed of seeds(() => true, 4)) {
@@ -163,11 +163,7 @@ test('a piece abeam, inside the circle it turns at its top speed, it slows to co
       { pieces: [piece(1, out(28, 0), 'common')], next: 2 },
       15
     );
-    assert.deepEqual(
-      stowedOf(r.crews[0]),
-      ['common'],
-      `${seed}: ${r.modes[0]}`
-    );
+    assert.deepEqual(heldOf(r.crews[0]), ['common'], `${seed}: ${r.modes[0]}`);
   }
 });
 

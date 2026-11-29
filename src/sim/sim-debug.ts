@@ -6,7 +6,7 @@ import { STEP } from './fixed-step.ts';
 import type { Rarity } from './gun-kinds.ts';
 import { sunk } from './health.ts';
 import { spilled } from './heal-use.ts';
-import { castLoot, type LootField } from './loot.ts';
+import { scatterLoot, type LootField } from './loot.ts';
 import { PLAYER } from './match.ts';
 import type { Ball } from './shot.ts';
 import { shipAt, type Helm } from './ship.ts';
@@ -86,7 +86,7 @@ function rigged(s: SimState, { storm }: Rig): void {
 
 function strewn(s: SimState, at: Vec3, heals: readonly Rarity[]): void {
   const n = s.lootField.pieces.length;
-  const f = castLoot(s.lootField, at, heals, s.course.seed);
+  const f = scatterLoot(s.lootField, at, heals, s.course.seed);
   const still = (l: LootField['pieces'][number], i: number): typeof l =>
     i < n ? l : { ...l, way: [0, 0, 0], age: 10 };
   s.lootField = { ...f, pieces: f.pieces.map(still) };

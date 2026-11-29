@@ -221,10 +221,10 @@ export function teammateBerth(
     [0, TEAMMATE.reach, -TEAMMATE.reach].every(
       (m) => depth(along(p, t, m).p) > TEAMMATE.depth
     );
-  for (const [astern, abeam] of TEAMMATE.berths) {
-    const fore = along(up, ahead, astern);
-    const abeamWay = normalize(rotateAbout(fore.t, fore.p, Math.PI / 2));
-    const beside = along(fore.p, abeamWay, abeam * side);
+  for (const [back, across] of TEAMMATE.berths) {
+    const inLine = along(up, ahead, back);
+    const sideways = normalize(rotateAbout(inLine.t, inLine.p, Math.PI / 2));
+    const beside = along(inLine.p, sideways, across * side);
     const t = normalize(tangent(ahead, beside.p));
     if (deep(beside.p, t)) return { at: beside.p, heading: t };
   }

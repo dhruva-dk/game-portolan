@@ -95,9 +95,9 @@ export const emptyTeam = (): Pick<Team, Untouched> => ({
 const tasteOf = (seed: string, team: number): GunKind[] =>
   ordered(KINDS, (kind) => kind, seed, 'team', team, 'taste');
 
-type Yard = 'design' | 'pick' | 'ships' | 'seats';
+type StartingParts = 'design' | 'pick' | 'ships' | 'seats';
 
-export function newYard(): Pick<Team, Yard> {
+export function startingParts(): Pick<Team, StartingParts> {
   const ship = (): Ship => ({
     fitted: perLine(() => START.level),
     gun: CANNON,
@@ -121,7 +121,7 @@ const yourTeam = (options: CareerOptions): Team => ({
   taste: tasteOf(options.seed, 0),
   owner: null,
   balance: YOUR_START.balance,
-  ...newYard(),
+  ...startingParts(),
 });
 
 type Identity = {
