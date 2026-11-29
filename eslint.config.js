@@ -584,7 +584,6 @@ const CAPTURED_LEFT = [
   'src/ui/sea/vitals.ts',
   'src/ui/widgets/card.ts',
   'src/ui/widgets/field.ts',
-  'src/ui/widgets/list.ts',
   'src/ui/widgets/loading.ts',
   'src/ui/widgets/picker.ts',
   'src/ui/widgets/settings.ts',

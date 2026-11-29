@@ -5,6 +5,11 @@ import {
   pulled,
   flung,
   resting,
+  mostOf,
+  scrolled,
+  unscrolled,
+  type ListEvent,
+  type ListState,
   type Scroll,
 } from '../../../src/ui/widgets/scroll.ts';
 import { MOTION } from '../../../src/ui/base/tokens.ts';
@@ -103,4 +108,80 @@ test('let go, the list keeps the speed of the last few moves, unless the finger 
   assert.equal(flung(samples, 5), 30 / 20);
   assert.equal(flung(samples, MOTION.list.sampled * 16 + 1), 0);
   assert.equal(flung([], 0), 0);
+});
+
+const twenty = Array.from({ length: 20 }, (_, i) => i);
+
+function listed(events: ListEvent<number>[]) {
+  return events.reduce<ListState<number>>(
+    (s, e) => scrolled(s, e),
+    scrolled(unscrolled<number>(200, 40), { type: 'Show', rows: twenty })
+  );
+}
+
+test('a press that moves less than a tap moves nothing; past it the list follows and wakes its thumb', () => {
+  const down = { type: 'Down', id: 1, x: 0, y: 100, stamp: 0 } as const;
+  const near = listed([
+    down,
+    { type: 'Move', id: 1, x: 0, y: 95, stamp: 4, k: 1 },
+  ]);
+  assert.deepEqual(near.press?.moving, false);
+  assert.equal(near.y, 0);
+  const s = listed([
+    down,
+    { type: 'Move', id: 1, x: 0, y: 80, stamp: 8, k: 1 },
+    { type: 'Move', id: 1, x: 0, y: 50, stamp: 24, k: 1 },
+    { type: 'Move', id: 2, x: 0, y: 0, stamp: 30, k: 1 },
+  ]);
+  assert.equal(s.y, 30);
+  assert.equal(s.thumb, true);
+  assert.deepEqual(s.press?.samples, [{ dy: 30, ms: 16 }]);
+});
+
+test('a lift after a drag flings the list into frames; a lift without a drag only lingers the thumb', () => {
+  const thrown = listed([
+    { type: 'Down', id: 1, x: 0, y: 100, stamp: 0 },
+    { type: 'Move', id: 1, x: 0, y: 80, stamp: 8, k: 1 },
+    { type: 'Move', id: 1, x: 0, y: 50, stamp: 24, k: 1 },
+    { type: 'Lift', id: 1, stamp: 30, at: 500 },
+  ]);
+  assert.equal(thrown.press, null);
+  assert.equal(thrown.frames, true);
+  assert.equal(thrown.then, 500);
+  assert.ok(thrown.v > 0);
+  const tapped = listed([
+    { type: 'Down', id: 1, x: 0, y: 100, stamp: 0 },
+    { type: 'Lift', id: 1, stamp: 30, at: 500 },
+  ]);
+  assert.equal(tapped.frames, false);
+  assert.deepEqual(tapped.waits, {
+    'list thumb': 500 + MOTION.list.thumb.linger,
+  });
+});
+
+test('frames carry a fling to rest, then the thumb lingers and its timer hides it', () => {
+  let s = listed([{ type: 'To', index: 19, instant: false, at: 0 }]);
+  assert.equal(s.frames, true);
+  for (let at = 16; s.frames; at += 16) s = scrolled(s, { type: 'Frame', at });
+  assert.equal(s.y, mostOf(s));
+  const due = s.waits['list thumb'];
+  assert.ok(due !== undefined);
+  s = scrolled(s, { type: 'Woke', name: 'list thumb', at: due });
+  assert.equal(s.thumb, false);
+  assert.deepEqual(s.waits, {});
+  assert.equal(scrolled(s, { type: 'Frame', at: due + 16 }), s);
+});
+
+test('a press stops a glide where it is, fewer rows pull a still list back in bounds, a wheel stays in bounds', () => {
+  const caught = listed([
+    { type: 'To', index: 15, instant: false, at: 0 },
+    { type: 'Down', id: 1, x: 0, y: 0, stamp: 0 },
+  ]);
+  assert.equal(caught.frames, false);
+  assert.equal(caught.tween, null);
+  const far = listed([{ type: 'To', index: 19, instant: true, at: 0 }]);
+  const fewer = scrolled(far, { type: 'Show', rows: [1, 2, 3] });
+  assert.equal(fewer.y, 0);
+  const wheeled = listed([{ type: 'Wheel', dy: 1e6, k: 1, at: 0 }]);
+  assert.equal(wheeled.y, mostOf(wheeled));
 });
