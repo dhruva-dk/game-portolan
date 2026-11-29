@@ -537,7 +537,6 @@ const CAPTURED_LEFT = [
   'src/app/save.ts',
   'src/app/settings-store.ts',
   'src/app/stage.ts',
-  'src/ui/lobby/planet-orb.ts',
   'src/ui/widgets/veil.ts',
 ];
 

@@ -4,69 +4,251 @@ import { INK, LAND, WASH, alpha } from '../draw/ink.ts';
 import { onDrag } from '../base/touch.ts';
 import { viewport } from '../base/page.ts';
 import { now } from '../base/clock.ts';
-import { loop } from '../base/timers.ts';
+import { hold, type Clocked } from '../base/hold.ts';
 
 const MOST_LAT = 1.2,
   DRAG = 2.2,
   STILL = 0.01;
 const TILT = 0.25;
 
-const GRATICULE = (() => {
-  const points: number[] = [],
-    runs = [0];
-  const ring = (at: (t: number) => [number, number, number]) => {
-    for (let i = 0; i <= 72; i++) points.push(...at((i / 72) * Math.PI * 2));
-    runs.push(points.length / 3);
-  };
-  for (const lat of [-60, -30, 0, 30, 60].map((d) => (d * Math.PI) / 180))
-    ring((t) => [
-      Math.cos(lat) * Math.cos(t),
-      Math.sin(lat),
-      Math.cos(lat) * Math.sin(t),
-    ]);
-  for (let m = 0; m < 6; m++) {
+type Point = [number, number, number];
+
+const ROUND = 72;
+
+const GRATICULE_RINGS: readonly ((t: number) => Point)[] = [
+  ...[-60, -30, 0, 30, 60]
+    .map((d) => (d * Math.PI) / 180)
+    .map(
+      (lat) =>
+        (t: number): Point => [
+          Math.cos(lat) * Math.cos(t),
+          Math.sin(lat),
+          Math.cos(lat) * Math.sin(t),
+        ]
+    ),
+  ...Array.from({ length: 6 }, (_, m) => {
     const lon = (m * Math.PI) / 6;
-    ring((t) => [
+    return (t: number): Point => [
       Math.cos(t) * Math.cos(lon),
       Math.sin(t),
       -Math.cos(t) * Math.sin(lon),
-    ]);
-  }
-  return { points: Float32Array.from(points), runs: Uint32Array.from(runs) };
-})();
+    ];
+  }),
+];
 
-export function createOrb() {
+const GRATICULE = {
+  points: Float32Array.from(
+    GRATICULE_RINGS.flatMap((at) =>
+      Array.from({ length: ROUND + 1 }, (_, i) =>
+        at((i / ROUND) * Math.PI * 2)
+      ).flat()
+    )
+  ),
+  runs: Uint32Array.from(
+    Array.from(
+      { length: GRATICULE_RINGS.length + 1 },
+      (_, k) => k * (ROUND + 1)
+    )
+  ),
+};
+
+export interface Spin {
+  readonly lat: number;
+  readonly lon: number;
+  readonly vLat: number;
+  readonly vLon: number;
+}
+
+export interface Placed {
+  readonly left: number;
+  readonly top: number;
+  readonly across: number;
+  readonly pixels: number;
+}
+
+export interface Orbing {
+  readonly size: number;
+  readonly unit: number;
+  readonly placed: Placed | null;
+  readonly chart: Chart | null;
+  readonly waiting: boolean;
+  readonly shows: number;
+  readonly spin: Spin;
+  readonly held: boolean;
+  readonly last: number;
+  readonly frames: boolean;
+  readonly draws: number;
+}
+
+export type OrbEvent =
+  | {
+      readonly type: 'Place';
+      readonly left: number;
+      readonly top: number;
+      readonly across: number;
+      readonly scaled: boolean;
+      readonly k: number;
+      readonly dpr: number;
+    }
+  | {
+      readonly type: 'Show';
+      readonly chart: Chart | null;
+      readonly waiting: boolean;
+    }
+  | {
+      readonly type: 'Move';
+      readonly dx: number;
+      readonly dy: number;
+      readonly ms: number;
+      readonly at: number;
+    }
+  | { readonly type: 'Lift'; readonly still: number; readonly at: number };
+
+export const unorbed: Orbing = {
+  size: 0,
+  unit: 1,
+  placed: null,
+  chart: null,
+  waiting: false,
+  shows: 0,
+  spin: { lat: TILT, lon: 0, vLat: 0, vLon: 0 },
+  held: false,
+  last: 0,
+  frames: false,
+  draws: 0,
+};
+
+const going = (s: Orbing, at: number): Orbing =>
+  s.frames ? s : { ...s, frames: true, last: at };
+
+function moved(s: Orbing, dx: number, dy: number, ms: number): Orbing {
+  const { spin } = s,
+    r = s.size / 2 || 1,
+    lon = -dx / (r * Math.max(0.2, Math.cos(spin.lat))),
+    lat = dy / r,
+    t = Math.max(4, ms) / 1000;
+  return {
+    ...s,
+    held: true,
+    spin: {
+      lon: spin.lon + lon,
+      lat: clamp(spin.lat + lat, -MOST_LAT, MOST_LAT),
+      vLon: ms ? spin.vLon * 0.5 + (lon / t) * 0.5 : 0,
+      vLat: ms ? spin.vLat * 0.5 + (lat / t) * 0.5 : 0,
+    },
+  };
+}
+
+function framed(s: Orbing, at: number): Orbing {
+  const dt = Math.min(0.1, (at - s.last) / 1000),
+    { spin } = s,
+    fade = Math.exp(-DRAG * dt),
+    next: Spin = s.held
+      ? spin
+      : {
+          lon: spin.lon + spin.vLon * dt,
+          lat: clamp(spin.lat + spin.vLat * dt, -MOST_LAT, MOST_LAT),
+          vLon: spin.vLon * fade,
+          vLat: spin.vLat * fade,
+        };
+  return {
+    ...s,
+    last: at,
+    spin: next,
+    draws: s.draws + 1,
+    frames: s.held || Math.hypot(next.vLon, next.vLat) > STILL,
+  };
+}
+
+function shown(s: Orbing, chart: Chart | null, waiting: boolean): Orbing {
+  const told = { ...s, waiting, shows: s.shows + 1 };
+  if (waiting || chart === s.chart) return told;
+  if (!chart || s.held) return { ...told, chart, draws: s.draws + 1 };
+  const [x, y, z] = chart.start;
+  return {
+    ...told,
+    chart,
+    draws: s.draws + 1,
+    spin: {
+      lat: clamp(Math.asin(clamp(y, -1, 1)) + TILT, -MOST_LAT, MOST_LAT),
+      lon: Math.atan2(-z, x),
+      vLat: 0,
+      vLon: 0,
+    },
+  };
+}
+
+export function orbed(s: Orbing, e: OrbEvent | Clocked): Orbing {
+  switch (e.type) {
+    case 'Place': {
+      const dpr = Math.min(e.dpr, 2) * (e.scaled ? e.k : 1);
+      return {
+        ...s,
+        size: e.across,
+        unit: e.scaled ? 1 : e.k,
+        placed: {
+          left: e.left,
+          top: e.top,
+          across: e.across,
+          pixels: Math.round(e.across * dpr),
+        },
+        draws: s.draws + 1,
+      };
+    }
+    case 'Show':
+      return shown(s, e.chart, e.waiting);
+    case 'Move':
+      return going(moved(s, e.dx, e.dy, e.ms), e.at);
+    case 'Lift': {
+      const lifted = { ...s, held: false },
+        still =
+          e.still > 80
+            ? { ...lifted, spin: { ...s.spin, vLat: 0, vLon: 0 } }
+            : lifted;
+      return going(still, e.at);
+    }
+    case 'Frame':
+      return framed(s, e.at);
+    default:
+      return s;
+  }
+}
+
+export function axesOf(spin: Spin) {
+  const cl = Math.cos(spin.lat),
+    sl = Math.sin(spin.lat),
+    co = Math.cos(spin.lon),
+    so = Math.sin(spin.lon);
+  return {
+    c: [cl * co, sl, -cl * so] as const,
+    right: [-so, 0, -co] as const,
+    up: [-sl * co, cl, sl * so] as const,
+  };
+}
+
+type Axes = ReturnType<typeof axesOf>;
+
+export interface Orb {
+  readonly el: HTMLCanvasElement;
+  place(left: number, top: number, across: number, scaled?: boolean): void;
+  show(next: Chart | null, waiting: boolean): void;
+}
+
+export function createOrb(): Orb {
   const el = document.createElement('canvas');
   el.className = 'press';
   el.style.cssText =
     'position:absolute;touch-action:none;border-radius:50%;transition:opacity .35s ease';
   const ctx = el.getContext('2d');
-  let size = 0,
-    unit = 1,
-    chart: Chart | null = null,
-    moving = false,
-    last = 0;
-  const spin = { lat: TILT, lon: 0, vLat: 0, vLon: 0 };
-  let held = false;
-  const c: [number, number, number] = [1, 0, 0],
-    right: [number, number, number] = [0, 0, -1],
-    up: [number, number, number] = [0, 1, 0];
-  const axes = () => {
-    const cl = Math.cos(spin.lat),
-      sl = Math.sin(spin.lat),
-      co = Math.cos(spin.lon),
-      so = Math.sin(spin.lon);
-    [c[0], c[1], c[2]] = [cl * co, sl, -cl * so];
-    [right[0], right[1], right[2]] = [-so, 0, -co];
-    [up[0], up[1], up[2]] = [-sl * co, cl, sl * so];
-  };
 
   const trace = (
     g: CanvasRenderingContext2D,
+    a: Axes,
     points: Float32Array,
     runs: Uint32Array,
     r: number
   ) => {
+    const { c, right, up } = a;
     g.beginPath();
     for (let k = 0; k + 1 < runs.length; k++) {
       let pen = false;
@@ -88,14 +270,17 @@ export function createOrb() {
     g.stroke();
   };
 
-  function draw() {
+  function ink(s: Orbing) {
+    const size = s.size;
     if (!ctx || !size) return;
     const dpr = el.width / size,
       r = size / 2,
-      k = unit;
+      k = s.unit,
+      chart = s.chart;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
-    axes();
+    const a = axesOf(s.spin),
+      { c, right, up } = a;
     const sea = ctx.createRadialGradient(r * 0.8, r * 0.75, r * 0.1, r, r, r);
     sea.addColorStop(0, alpha(WASH.sea, 0.25));
     sea.addColorStop(1, alpha(WASH.sea, 0.75));
@@ -106,7 +291,7 @@ export function createOrb() {
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.strokeStyle = alpha(INK.iron, 0.2);
     ctx.lineWidth = 0.6 * k;
-    trace(ctx, GRATICULE.points, GRATICULE.runs, r);
+    trace(ctx, a, GRATICULE.points, GRATICULE.runs, r);
     if (chart) {
       const land = chart.land,
         d = 1.3 * k;
@@ -126,7 +311,7 @@ export function createOrb() {
       }
       ctx.strokeStyle = INK.iron;
       ctx.lineWidth = 0.9 * k;
-      trace(ctx, chart.points, chart.runs, r);
+      trace(ctx, a, chart.points, chart.runs, r);
       const [x, y, z] = chart.start;
       if (x * c[0] + y * c[1] + z * c[2] > 0) {
         ctx.beginPath();
@@ -153,78 +338,35 @@ export function createOrb() {
     ctx.fill();
   }
 
-  function run(at: number) {
-    const dt = Math.min(0.1, (at - last) / 1000);
-    last = at;
-    if (!held) {
-      spin.lon += spin.vLon * dt;
-      spin.lat = clamp(spin.lat + spin.vLat * dt, -MOST_LAT, MOST_LAT);
-      const fade = Math.exp(-DRAG * dt);
-      spin.vLon *= fade;
-      spin.vLat *= fade;
+  const draw = (was: Orbing, s: Orbing) => {
+    const p = s.placed;
+    if (p && p !== was.placed) {
+      el.width = p.pixels;
+      el.height = p.pixels;
+      Object.assign(el.style, {
+        left: `${p.left}px`,
+        top: `${p.top}px`,
+        width: `${p.across}px`,
+        height: `${p.across}px`,
+      });
     }
-    draw();
-    moving = held || Math.hypot(spin.vLon, spin.vLat) > STILL;
-    return moving;
-  }
-  const go = () => {
-    if (moving) return;
-    moving = true;
-    last = now();
-    loop(run);
+    if (s.shows !== was.shows) el.style.opacity = s.waiting ? '0.3' : '1';
+    if (s.draws !== was.draws) ink(s);
   };
 
+  const kept = hold<Orbing, OrbEvent>(unorbed, orbed, draw);
+
   onDrag(el, {
-    move(dx, dy, ms) {
-      held = true;
-      const r = size / 2 || 1,
-        lon = -dx / (r * Math.max(0.2, Math.cos(spin.lat))),
-        lat = dy / r;
-      spin.lon += lon;
-      spin.lat = clamp(spin.lat + lat, -MOST_LAT, MOST_LAT);
-      const s = Math.max(4, ms) / 1000;
-      spin.vLon = ms ? spin.vLon * 0.5 + (lon / s) * 0.5 : 0;
-      spin.vLat = ms ? spin.vLat * 0.5 + (lat / s) * 0.5 : 0;
-      go();
-    },
-    lift(still) {
-      held = false;
-      if (still > 80) spin.vLat = spin.vLon = 0;
-      go();
-    },
+    move: (dx, dy, ms) => kept.send({ type: 'Move', dx, dy, ms, at: now() }),
+    lift: (still) => kept.send({ type: 'Lift', still, at: now() }),
   });
 
   return {
     el,
-    place(left: number, top: number, across: number, scaled = false) {
-      size = across;
-      unit = scaled ? 1 : viewport().k;
-      const dpr = Math.min(viewport().dpr, 2) * (scaled ? viewport().k : 1);
-      el.width = Math.round(across * dpr);
-      el.height = Math.round(across * dpr);
-      Object.assign(el.style, {
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${across}px`,
-        height: `${across}px`,
-      });
-      draw();
+    place(left, top, across, scaled = false) {
+      const { k, dpr } = viewport();
+      kept.send({ type: 'Place', left, top, across, scaled, k, dpr });
     },
-    show(next: Chart | null, waiting: boolean) {
-      el.style.opacity = waiting ? '0.3' : '1';
-      if (waiting || next === chart) return;
-      chart = next;
-      if (next && !held) {
-        const [x, y, z] = next.start;
-        spin.lat = clamp(
-          Math.asin(clamp(y, -1, 1)) + TILT,
-          -MOST_LAT,
-          MOST_LAT
-        );
-        spin.lon = Math.atan2(-z, x);
-        spin.vLat = spin.vLon = 0;
-      }
-      draw();
-    },
+    show: (chart, waiting) => kept.send({ type: 'Show', chart, waiting }),
   };
 }
