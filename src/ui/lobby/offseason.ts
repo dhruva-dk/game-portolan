@@ -96,7 +96,9 @@ const teamEmblem = (mark: TeamMark, x: number, y: number, size: number) =>
 const tagged = (svg: string, id: string) =>
   svg.replace('<text', `<text id="${id}"`);
 
-type Page = { art: string; counts: Count[]; w: number; h: number };
+type Timed = { art: string; counts: Count[]; ends: number };
+
+type Page = Timed & { w: number; h: number };
 
 function continueFace(cx: number, cy: number) {
   const said = measured('Continue', CONTINUE.size, { weight: 600 });
@@ -193,6 +195,7 @@ function ownRow(v: TableView, at: number) {
   return {
     art: s,
     counts: [counted('prize', prizeAt, prize.ms, 0, v.prize, grouped)],
+    ends: prizeAt + prize.ms,
   };
 }
 
@@ -210,7 +213,7 @@ function tableArt(v: TableView): Page {
   if (v.podium[2]) art += flank(v.podium[2], 1, flankAt[1]);
   art += `<path class="ruled" style="${delay(rowAt - 120)}" d="M${SPACE.pad * 2} ${OWN.rule}H${TABLE.w - SPACE.pad * 2}" stroke="${INK.iron}" stroke-width=".9" opacity=".5"/>`;
   art += own.art;
-  return { art, counts: own.counts, w: TABLE.w, h: TABLE.h };
+  return { art, counts: own.counts, ends: own.ends, w: TABLE.w, h: TABLE.h };
 }
 
 type Held = Extract<SeasonFace, { kind: 'person' }>;
@@ -231,6 +234,7 @@ function seasonTimes(face: Held, base: number) {
     spentAt: barsEnd + s.spent.after,
     strikeAt,
     asideAt,
+    ends: face.retired ? asideAt + s.aside.ms : barsEnd + s.spent.after,
   };
 }
 
@@ -293,7 +297,8 @@ function seasonCard(face: Held, k: number, base: number) {
 
 function peopleArt(v: PeopleView): Page {
   const s = MOTION.season;
-  let art = '';
+  let art = '',
+    ends = 0;
   const counts: Count[] = [];
   v.seats.forEach((face, k) => {
     const x = k * (SEASON.w + PEOPLE.gap),
@@ -304,17 +309,19 @@ function peopleArt(v: PeopleView): Page {
       `<g transform="translate(${x} 0)"><g class="dealt-card" style="${delay(dealAt)};--turn:${turn}deg">${inner}</g></g>`;
     if (face.kind === 'empty') {
       art += dealt(empty);
+      ends = Math.max(ends, dealAt + s.deal.ms);
       return;
     }
     const card = seasonCard(face, k, dealAt + s.deal.ms);
     counts.push(...card.counts);
+    ends = Math.max(ends, card.t.ends);
     art += dealt(
       face.retired
         ? `${empty}<g class="aside" style="${delay(card.t.asideAt)}">${card.art}</g>`
         : card.art
     );
   });
-  return { art, counts, w: PEOPLE_W, h: SEASON.h };
+  return { art, counts, ends, w: PEOPLE_W, h: SEASON.h };
 }
 
 const HEADS = ['role.designer', 'role.owner', 'role.driver'] as const;
@@ -354,6 +361,7 @@ function winterArt(v: WinterView): Page {
     art += `<g class="appear" style="${delay(f.line.after - 200)}">${glyph(g, cx, W.head, head)}</g>`;
   });
   const counts: Count[] = [];
+  let ends = 0;
   v.lines.forEach((line, j) => {
     const cy = W.top + j * W.row + W.row / 2,
       at = f.line.after + j * f.line.stagger,
@@ -371,8 +379,9 @@ function winterArt(v: WinterView): Page {
       );
     });
     art += `<g class="dealt-row" style="${delay(at)}">${row}</g>`;
+    ends = drain + f.drain.ms;
   });
-  return { art, counts, w: W.w, h: W.h };
+  return { art, counts, ends, w: W.w, h: W.h };
 }
 
 export function createOffseason(port: LobbyPort) {
@@ -402,7 +411,7 @@ export function createOffseason(port: LobbyPort) {
       },
       'continue'
     );
-    landing.land(p.w, h, svg, p.counts);
+    landing.land(p.w, h, svg, p.counts, p.ends + MOTION.landed.ms);
     if (instant) landing.finish();
   }
 

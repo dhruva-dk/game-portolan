@@ -71,8 +71,14 @@ const count = (ms: number): Count => ({
 function landing() {
   const body = new Box();
   const l = createLanding(body as unknown as HTMLElement, 'tossed');
-  const land = (counts: Count[] = []) =>
-    l.land(10, 20, new Box() as unknown as Node, counts) as unknown as Box;
+  const land = (counts: Count[] = [], rest = 0) =>
+    l.land(
+      10,
+      20,
+      new Box() as unknown as Node,
+      counts,
+      rest
+    ) as unknown as Box;
   return { body, l, land };
 }
 
@@ -88,6 +94,38 @@ test('a landed page is done only once both its counts and its animations have en
   tick(50);
   assert.equal(l.done, false);
   tick(100);
+  assert.equal(l.done, true);
+  resetClock();
+});
+
+test('a landed page rests for its given time after landing before it is done, though its motion ended sooner', async () => {
+  resetClock();
+  const { l, land } = landing();
+  const page = land([count(100)], 900);
+  page.motions[0].finish();
+  await settle();
+  tick(100);
+  assert.equal(l.done, false);
+  tick(899);
+  assert.equal(l.done, false);
+  tick(900);
+  assert.equal(l.done, true);
+  resetClock();
+});
+
+test('finishing or clearing a resting page leaves no rest waiting', async () => {
+  resetClock();
+  const { l, land } = landing();
+  land([], 900);
+  l.finish();
+  assert.equal(l.done, true);
+  land([], 900);
+  l.clear();
+  assert.equal(l.done, true);
+  const second = land([], 900);
+  second.motions[0].finish();
+  await settle();
+  tick(900);
   assert.equal(l.done, true);
   resetClock();
 });

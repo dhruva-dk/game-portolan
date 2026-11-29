@@ -110,6 +110,7 @@ const teamEmblem = (mark: TeamMark, x: number, y: number, size: number) =>
 type Timed = {
   art: string;
   counts: Count[];
+  ends: number;
   thud: number;
   beats: readonly { beat: Beat; at: number }[];
 };
@@ -142,7 +143,16 @@ function raceTimes(v: ResultView) {
     2 * podium.stagger +
     podium.ms +
     burst.after;
-  return { dealtAt, placeAt, punches, strikeAt, shareAt, podiumAt, burstAt };
+  return {
+    dealtAt,
+    placeAt,
+    punches,
+    strikeAt,
+    shareAt,
+    podiumAt,
+    burstAt,
+    ends: burstAt + burst.ring,
+  };
 }
 
 function shipRow(
@@ -289,7 +299,7 @@ function raceArt(v: ResultView): Timed {
     counted('shots', t.shareAt, share.ms, 0, v.shots, percent),
     counted('sea', t.shareAt, share.ms, 0, v.sea, percent),
   ];
-  return { art, counts, thud: t.burstAt, beats: [] };
+  return { art, counts, ends: t.ends, thud: t.burstAt, beats: [] };
 }
 
 function markArt(mark: MoneyMark, cy: number) {
@@ -338,7 +348,7 @@ function ledgerTimes(v: MoneyView) {
     (rowAt.at(-1) ?? row.after) + row.ms * 0.5 + row.count + rule.after;
   const totalAt = ruleAt + rule.ms + total.after;
   const rollAt = totalAt + total.ms + roll.after;
-  return { rowAt, countAt, ruleAt, totalAt, rollAt };
+  return { rowAt, countAt, ruleAt, totalAt, rollAt, ends: rollAt + roll.ms };
 }
 
 const ledgerHeight = (v: MoneyView) =>
@@ -441,6 +451,7 @@ function ledgerArt(v: MoneyView): Timed {
   return {
     art,
     counts,
+    ends: t.ends,
     thud: t.totalAt + MOTION.ledger.total.ms * 0.4,
     beats: coinTicks(
       t.rollAt,
@@ -494,7 +505,8 @@ export function createResult(port: LobbyPort) {
         h,
         `<g class="thud" style="${delay(timed.thud)}">${timed.art}</g>`
       ),
-      timed.counts
+      timed.counts,
+      timed.ends + MOTION.landed.ms
     );
     beats.stop();
     beats.play(timed.beats);
