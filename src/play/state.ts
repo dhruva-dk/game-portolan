@@ -31,7 +31,13 @@ import {
   wreckPose,
   type Wrecks,
 } from './wrecks.ts';
-import { createTeammate } from './teammate.ts';
+import {
+  drawTeammate,
+  mateAt,
+  redressed,
+  rode,
+  type Teammate,
+} from './teammate.ts';
 import {
   UNDRESSED,
   armed,
@@ -66,7 +72,7 @@ export function createState(
   let anchored = true,
     generation = 0;
   let standings: ReturnType<typeof createStandings> | null = null;
-  const teammate = createTeammate(waters.sea, moored.topSpeed);
+  let teammate: Teammate | null = null;
   const drawing = createDrawing();
 
   const clock = (between: number) => offset + view().clock(between);
@@ -82,7 +88,7 @@ export function createState(
     log.clear();
     generation++;
     anchored = lobby;
-    teammate.clear();
+    teammate = null;
     const teams = view().teams();
     standings = teams ? createStandings(teams) : null;
   };
@@ -110,7 +116,7 @@ export function createState(
   const state = {
     step(hands: Hands): Stepped {
       match.step(hands);
-      teammate.step(clock(1));
+      teammate = rode(teammate, waters.sea, moored.topSpeed, clock(1));
       const v = view();
       markSunk();
       wrecks = settled(wrecks, clock(0));
@@ -156,7 +162,7 @@ export function createState(
       n = drawWrecks(wrecks, now, n, (k, id, look) =>
         drawing.slot(k, id, look, false)
       );
-      n = teammate.draw(n, between, (k, id, look) =>
+      n = drawTeammate(teammate, n, between, (k, id, look) =>
         drawing.slot(k, id, look, true)
       );
       return drawing.ships(n);
@@ -239,16 +245,23 @@ export function createState(
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
       if (!anchored || !berth) {
-        teammate.clear();
+        teammate = null;
         return;
       }
-      teammate.moor(id, berth, ownLook(dressing), clock(1));
+      teammate = mateAt(
+        id,
+        berth,
+        ownLook(dressing),
+        clock(1),
+        waters.sea,
+        moored.topSpeed
+      );
     },
     wear(l: Livery): Livery {
       dressing = wearing(dressing, l);
       if (anchored && view().poses(PLAYER))
         dressing = repainted(dressing, PLAYER, ownLook(dressing));
-      teammate.dress(() => ownLook(dressing));
+      teammate = redressed(teammate, ownLook(dressing));
       return dressing.livery;
     },
     worn: () => dressing.livery,
@@ -258,7 +271,7 @@ export function createState(
     paint(look: Look) {
       if (anchored && view().poses(PLAYER))
         dressing = repainted(dressing, PLAYER, look);
-      teammate.dress(() => look);
+      teammate = redressed(teammate, look);
     },
   };
   return state;

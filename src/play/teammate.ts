@@ -13,51 +13,51 @@ import type { Hull } from '../planet/sea/swell.ts';
 import type { Look } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
-interface Teammate {
-  id: number;
-  look: Look;
-  ship: ShipState;
-  ride: Ride;
-  before: ShipPose;
-  after: ShipPose;
+export interface Teammate {
+  readonly id: number;
+  readonly look: Look;
+  readonly ship: ShipState;
+  readonly ride: Ride;
+  readonly before: ShipPose;
+  readonly after: ShipPose;
 }
 
-export function createTeammate(sea: Hull, top: number) {
-  let teammate: Teammate | null = null;
-  return {
-    clear() {
-      teammate = null;
-    },
-    moor(
-      id: number,
-      berth: { at: Vec3; heading: Vec3 },
-      look: Look,
-      time: number
-    ) {
-      const ship = shipAt(berth.at, berth.heading),
-        r = settled(ship, top, sea, time),
-        p = pose(ship, r);
-      teammate = { id, look, ship, ride: r, before: p, after: p };
-    },
-    step(time: number) {
-      if (!teammate) return;
-      const c = teammate;
-      c.ride = ride(c.ride, c.ship, top, sea, time, STEP);
-      c.before = c.after;
-      c.after = pose(c.ship, c.ride);
-    },
-    dress(look: () => Look) {
-      if (teammate) teammate.look = look();
-    },
-    draw(
-      n: number,
-      between: number,
-      slot: (n: number, id: number, look: Look) => { pose: PoseOut }
-    ): number {
-      if (!teammate) return n;
-      const d = slot(n, teammate.id, teammate.look);
-      blendPose(teammate.before, teammate.after, between, d.pose);
-      return n + 1;
-    },
-  };
+export function mateAt(
+  id: number,
+  berth: { at: Vec3; heading: Vec3 },
+  look: Look,
+  time: number,
+  sea: Hull,
+  top: number
+): Teammate {
+  const ship = shipAt(berth.at, berth.heading),
+    r = settled(ship, top, sea, time),
+    p = pose(ship, r);
+  return { id, look, ship, ride: r, before: p, after: p };
+}
+
+export function rode(
+  mate: Teammate | null,
+  sea: Hull,
+  top: number,
+  time: number
+): Teammate | null {
+  if (!mate) return null;
+  const r = ride(mate.ride, mate.ship, top, sea, time, STEP);
+  return { ...mate, ride: r, before: mate.after, after: pose(mate.ship, r) };
+}
+
+export const redressed = (mate: Teammate | null, look: Look): Teammate | null =>
+  mate && { ...mate, look };
+
+export function drawTeammate(
+  mate: Teammate | null,
+  n: number,
+  between: number,
+  slot: (n: number, id: number, look: Look) => { pose: PoseOut }
+): number {
+  if (!mate) return n;
+  const d = slot(n, mate.id, mate.look);
+  blendPose(mate.before, mate.after, between, d.pose);
+  return n + 1;
 }
