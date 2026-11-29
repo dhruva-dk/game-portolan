@@ -8,7 +8,6 @@ const EXPECTED = [
   'src/play/livery-look.ts: rivalLivery',
   'src/sim/controls.ts: STILL',
   'src/sim/depths.ts: watersAt',
-  'src/sim/even-setup.ts: evenSetup',
   'src/sim/storm.ts: closedBy',
 ];
 
@@ -39,13 +38,9 @@ test('no name src exports is there only for tools: a tool takes it and no src fi
 test('a test taking a tool fixture does not make it product code', () => {
   assert.deepEqual(
     toolsOnly(
-      [
-        'src/sim/even-setup.ts',
-        'tests/sim/even-setup.test.ts',
-        'tools/sim/duel.ts',
-      ],
-      ['src/sim/even-setup.ts']
-    ),
-    ['src/sim/even-setup.ts: evenSetup']
+      ['src/sim/storm.ts', 'tests/sim/storm.test.ts', 'tools/sim/match.ts'],
+      ['src/sim/storm.ts']
+    ).filter((found) => found.endsWith(': closedBy')),
+    ['src/sim/storm.ts: closedBy']
   );
 });
