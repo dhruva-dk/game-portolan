@@ -1,5 +1,5 @@
 import type { Mate, Race } from './player.ts';
-import type { Crew } from '../sim/battle.ts';
+import type { Crew } from '../sim/read.ts';
 import { SHIELD } from '../sim/tuning.ts';
 
 interface Sea {

@@ -1,5 +1,4 @@
-import { berths, type SpawnPoints } from '../sim/spawn.ts';
-import { measureWaters } from '../sim/depths.ts';
+import { berths, measureWaters, type SpawnPoints } from '../sim/depths.ts';
 import { planetOf, type Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 

@@ -23,7 +23,7 @@ import {
   varying,
   vec3,
 } from 'three/tsl';
-import { KINDS, gunOrder, type GunKind } from '../../sim/gun-kinds.ts';
+import { type GunKind, gunOrder, KINDS } from '../../sim/gun-kinds.ts';
 import { BALL_IRON, BALL_SPARK, TRACER } from '../palette.ts';
 import type { BallDraw } from '../snapshot.ts';
 import { additive, quad } from '../gpu.ts';

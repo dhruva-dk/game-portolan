@@ -1,7 +1,7 @@
 import { R, bearingAt, scale, type Vec3 } from '../math/sphere.ts';
+import type { Helm, ShipState } from '../sim/engine.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
-import type { Helm, ShipState } from '../sim/ship.ts';
 import type { Ending } from './ending-camera.ts';
 import { UNPRESSED, pressed, sent, stepped, type Pressed } from './orders.ts';
 import { IDLE, type Thumbs } from './player.ts';

@@ -1,6 +1,13 @@
-import { STEP, blendPose } from '../sim/fixed-step.ts';
-import { pose, ride, settled, type Ride } from '../sim/ride.ts';
-import { shipAt, type ShipState } from '../sim/ship.ts';
+import {
+  blendPose,
+  pose,
+  ride,
+  type Ride,
+  settled,
+  shipAt,
+  type ShipState,
+  STEP,
+} from '../sim/engine.ts';
 import type { PoseOut, ShipPose } from '../sim/pose.ts';
 import type { Hull } from '../planet/sea/swell.ts';
 import type { Look } from '../render/snapshot.ts';

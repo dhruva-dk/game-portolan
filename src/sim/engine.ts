@@ -15,6 +15,10 @@ import { stepSim } from './step/step.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
 export type { Stepped } from './sim-state.ts';
+export type { Hands } from './controls.ts';
+export { STEP, blendPose, fixedClock } from './fixed-step.ts';
+export { pose, ride, settled, type Ride } from './ride.ts';
+export { shipAt, type Helm, type ShipState } from './ship.ts';
 
 export type Match = {
   step(hands: Hands): void;

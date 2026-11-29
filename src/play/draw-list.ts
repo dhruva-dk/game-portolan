@@ -1,7 +1,7 @@
 import type { GunKind } from '../sim/gun-kinds.ts';
-import type { Ball } from '../sim/shot.ts';
-import type { BallDraw, Look, ShipDraw } from '../render/snapshot.ts';
 import { poseOut, type PoseOut } from '../sim/pose.ts';
+import type { Ball } from '../sim/read.ts';
+import type { BallDraw, Look, ShipDraw } from '../render/snapshot.ts';
 import { add, put, type Out3, type Vec3 } from '../math/sphere.ts';
 
 interface Drawing extends ShipDraw {

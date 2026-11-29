@@ -1,6 +1,6 @@
 import { LOOT_DRAWN } from './tuning.ts';
 import { R, distance, dot, type Vec3 } from '../math/sphere.ts';
-import type { Loot } from '../sim/loot.ts';
+import type { Loot } from '../sim/read.ts';
 import type { LootDraw } from '../render/snapshot.ts';
 
 const LONG_AGO = 1e3;

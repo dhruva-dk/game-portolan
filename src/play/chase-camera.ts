@@ -1,7 +1,7 @@
 import { CHASE_CAMERA } from './tuning.ts';
-import { toEdge, type Cap, STORM_CLOUD } from '../sim/storm.ts';
-import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import type { ShipPose } from '../sim/pose.ts';
+import { type Cap, STORM_CLOUD, toEdge } from '../sim/read.ts';
+import { AIR_FOV, type Eye } from '../render/snapshot.ts';
 import { smoother } from '../math/scalar.ts';
 import {
   R,

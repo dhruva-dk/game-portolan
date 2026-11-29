@@ -1,6 +1,4 @@
-import type { Crew } from '../sim/battle.ts';
-import { charged } from '../sim/gust.ts';
-import { progress } from '../sim/heal-slots.ts';
+import { charged, type Crew, progress } from '../sim/read.ts';
 import type { Kit } from './player.ts';
 
 export function createKit() {

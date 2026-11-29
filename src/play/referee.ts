@@ -1,11 +1,11 @@
 import {
+  type MatchState,
   PLAYER,
+  type Report,
   startMatch,
   stepMatch,
-  switched,
-  type MatchState,
-  type Report,
   type Sunk,
+  switched,
 } from '../sim/match.ts';
 import type { End } from './player.ts';
 import { ENDING_CAMERA } from './tuning.ts';

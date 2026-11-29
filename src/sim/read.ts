@@ -1,0 +1,14 @@
+export type { Crew, Cue, Shot, Splash, Strike } from './battle.ts';
+export type { Vessel } from './collision.ts';
+export type { Mended } from './heal-use.ts';
+export type { Loot, Taken } from './loot.ts';
+export type { Ball } from './shot.ts';
+export type { Sight } from './sight.ts';
+export type { Territory } from './territory.ts';
+export { laid, reloadOf, spreadOf, type Gun, type Laying } from './gun.ts';
+export { charged } from './gust.ts';
+export { progress } from './heal-slots.ts';
+export { sunk, wearOf } from './health.ts';
+export { indexed } from './indexed.ts';
+export { STORM_CLOUD, toEdge, type Cap } from './storm.ts';
+export { calmShare, regainRate } from './territory-regain.ts';

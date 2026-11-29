@@ -1,7 +1,7 @@
 import type { GunKind, Rarity } from '../sim/gun-kinds.ts';
-import type { Cap } from '../sim/storm.ts';
-import type { ReadCells } from '../planet/cells.ts';
 import type { ShipPose } from '../sim/pose.ts';
+import type { Cap } from '../sim/read.ts';
+import type { ReadCells } from '../planet/cells.ts';
 import type { Vec3 } from '../math/sphere.ts';
 import { lookAt, type Turn } from '../math/turn.ts';
 

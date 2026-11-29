@@ -20,7 +20,7 @@ import {
   vec3,
 } from 'three/tsl';
 import type { Storage3DTexture } from 'three/webgpu';
-import { STORM_CLOUD } from '../../sim/storm.ts';
+import { STORM_CLOUD } from '../../sim/read.ts';
 import { R } from '../../math/sphere.ts';
 import {
   henyeyGreenstein,

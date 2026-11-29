@@ -1,14 +1,21 @@
 import { ARRIVAL_CAMERA } from './tuning.ts';
 import { R, distance, normalize, type Vec3 } from '../math/sphere.ts';
-import type { Crew } from '../sim/battle.ts';
-import type { Vessel } from '../sim/collision.ts';
-import { laid, reloadOf, spreadOf, type Gun, type Laying } from '../sim/gun.ts';
-import { sunk } from '../sim/health.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
-import type { Sight } from '../sim/sight.ts';
-import { toEdge } from '../sim/storm.ts';
-import { calmShare, regainRate } from '../sim/territory-regain.ts';
+import {
+  calmShare,
+  type Crew,
+  type Gun,
+  laid,
+  type Laying,
+  regainRate,
+  reloadOf,
+  type Sight,
+  spreadOf,
+  sunk,
+  toEdge,
+  type Vessel,
+} from '../sim/read.ts';
 import { GUN, GUNS, SHIELD } from '../sim/tuning.ts';
 import type { Rise } from '../planet/land/planet.ts';
 import type { Eye } from '../render/snapshot.ts';

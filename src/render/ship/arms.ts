@@ -22,7 +22,7 @@ import {
   varying,
   vec3,
 } from 'three/tsl';
-import { KINDS, gunOrder, type GunKind } from '../../sim/gun-kinds.ts';
+import { type GunKind, gunOrder, KINDS } from '../../sim/gun-kinds.ts';
 import type { Light } from '../sky/light.ts';
 import type { ShipDraw } from '../snapshot.ts';
 import type { Vec3Node } from '../tsl.ts';

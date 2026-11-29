@@ -1,13 +1,24 @@
 import { TEAMMATE, CAMERA } from './tuning.ts';
 import type { World } from '../planet/world.ts';
-import { fixedClock, STEP } from '../sim/fixed-step.ts';
-import { RIDE } from '../sim/tuning.ts';
+import {
+  type MatchBerths,
+  type WaterCharts,
+  watersFrom,
+} from '../sim/depths.ts';
+import {
+  fixedClock,
+  type Helm,
+  type Match,
+  type ShipState,
+  STEP,
+} from '../sim/engine.ts';
 import { PLAYER } from '../sim/match.ts';
-import type { Helm, ShipState } from '../sim/ship.ts';
+import type { ShipPose } from '../sim/pose.ts';
+import type { MatchSetup, ShipValues } from '../sim/setup.ts';
+import { RIDE } from '../sim/tuning.ts';
 import type { Look, Snapshot, StormDraw } from '../render/snapshot.ts';
 import { createSwell } from '../planet/sea/swell.ts';
 import type { Anchor } from '../planet/lattice.ts';
-import type { ShipPose } from '../sim/pose.ts';
 import { normalize, type Vec3 } from '../math/sphere.ts';
 import type { Thumbs } from './player.ts';
 import { teammateBerth, type Side } from './lobby-camera.ts';
@@ -44,13 +55,6 @@ import {
   type View,
 } from './game-state.ts';
 import { createStatusReport } from './status-report.ts';
-import type { Match } from '../sim/engine.ts';
-import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import {
-  watersFrom,
-  type MatchBerths,
-  type WaterCharts,
-} from '../sim/depths.ts';
 import type { Livery } from '../livery/livery.ts';
 
 export type Jolt = 'built' | 'focused' | 'painted';

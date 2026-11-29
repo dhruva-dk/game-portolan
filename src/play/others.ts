@@ -1,6 +1,6 @@
 import { distance, type Vec3 } from '../math/sphere.ts';
-import type { Vessel } from '../sim/collision.ts';
 import type { Report } from '../sim/match.ts';
+import type { Vessel } from '../sim/read.ts';
 
 type Teams = readonly number[] | undefined;
 

@@ -1,21 +1,20 @@
-import type { Crew } from '../sim/battle.ts';
+import type { MatchBerths, Waters } from '../sim/depths.ts';
 import {
+  blendPose,
   createMatch,
   createMooring,
+  type Hands,
   type Match,
+  STEP,
   type Stepped,
 } from '../sim/engine.ts';
-import { STEP, blendPose } from '../sim/fixed-step.ts';
-import type { Hands } from '../sim/controls.ts';
-import { wearOf } from '../sim/health.ts';
-import { indexed } from '../sim/indexed.ts';
 import type { GunKind } from '../sim/gun-kinds.ts';
 import { PLAYER } from '../sim/match.ts';
+import type { ShipPose } from '../sim/pose.ts';
+import { type Crew, indexed, wearOf } from '../sim/read.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
-import type { MatchBerths, Waters } from '../sim/depths.ts';
 import type { BallDraw, Look, Sea, ShipDraw } from '../render/snapshot.ts';
 import type { Hull } from '../planet/sea/swell.ts';
-import type { ShipPose } from '../sim/pose.ts';
 import { hash } from '../math/random.ts';
 import { add, scale, type Vec3 } from '../math/sphere.ts';
 import type { Livery } from '../livery/livery.ts';

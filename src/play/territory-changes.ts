@@ -1,4 +1,4 @@
-import type { Territory } from '../sim/territory.ts';
+import type { Territory } from '../sim/read.ts';
 import type { Sea } from '../render/snapshot.ts';
 import type { Vec3 } from '../math/sphere.ts';
 

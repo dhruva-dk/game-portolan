@@ -1,6 +1,9 @@
-import { navGridFrom } from '../sim/route.ts';
-import type { Spawn } from '../sim/spawn.ts';
-import type { MatchBerths, WaterCharts } from '../sim/depths.ts';
+import {
+  type MatchBerths,
+  navGridFrom,
+  type Spawn,
+  type WaterCharts,
+} from '../sim/depths.ts';
 import type { Land } from '../planet/land/land.ts';
 import type { Vec3 } from '../math/sphere.ts';
 
