@@ -147,7 +147,11 @@ test('Helm 20 takes less from a ship that rams it than Helm 1', () => {
       const a = (from * 2 * Math.PI) / 3,
         rammer = along(OPEN, bearingAt(OPEN, a), 70).p;
       debugOf(m).atSea({ at: rammer, bearing: a + Math.PI }, [
-        { at: OPEN, heading: bearingAt(OPEN, a + Math.PI / 2), lashed: null },
+        {
+          at: OPEN,
+          heading: bearingAt(OPEN, a + Math.PI / 2),
+          fixedHelm: null,
+        },
       ]);
       sail(m, 20, undefined, (k) => {
         const me = k.view.vessel(PLAYER),

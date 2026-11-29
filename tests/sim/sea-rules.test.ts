@@ -125,7 +125,7 @@ test('a cache of eight heals drops at the start of each storm phase after the fi
     {
       at: berth(Math.PI),
       heading: bearingAt(berth(Math.PI), Math.PI / 2),
-      lashed: { course: null, throttle: 0 },
+      fixedHelm: { course: null, throttle: 0 },
     },
   ]);
   const full: Rarity[] = Array.from({ length: HEAL.slots }, () => 'legendary');

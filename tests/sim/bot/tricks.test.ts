@@ -55,7 +55,11 @@ function duel(
 function facing(m: Match, meters: number, bearing = 0): Match {
   const shooter = along(OPEN, bearingAt(OPEN, bearing), meters).p;
   debugOf(m).atSea({ at: shooter, bearing: bearing + Math.PI }, [
-    { at: OPEN, heading: bearingAt(OPEN, bearing + Math.PI / 2), lashed: null },
+    {
+      at: OPEN,
+      heading: bearingAt(OPEN, bearing + Math.PI / 2),
+      fixedHelm: null,
+    },
   ]);
   return m;
 }
@@ -72,7 +76,7 @@ test('a bot leads its shots from Gunnery 8; below, every shot goes where its tar
         }),
         from = along(OPEN, bearingAt(OPEN, seed), 90).p;
       debugOf(m).atSea({ at: from, bearing: seed + Math.PI / 2 }, [
-        { at: OPEN, heading: bearingAt(OPEN, seed), lashed: null },
+        { at: OPEN, heading: bearingAt(OPEN, seed), fixedHelm: null },
       ]);
       sail(
         m,

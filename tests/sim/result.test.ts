@@ -270,7 +270,7 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
     { at: OPEN, bearing: 0 },
     [80, -80].map((x) => {
       const at = along(OPEN, bearingAt(OPEN, Math.PI / 2), x).p;
-      return { at, heading: bearingAt(at, 0), lashed: null };
+      return { at, heading: bearingAt(at, 0), fixedHelm: null };
     })
   );
   const hull = setup.ships[V].hullPoints;

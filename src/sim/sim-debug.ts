@@ -20,7 +20,7 @@ import { bearingAt, type Vec3 } from '../math/sphere.ts';
 export interface Mooring {
   at: Vec3;
   heading: Vec3;
-  lashed: Helm | null;
+  fixedHelm: Helm | null;
 }
 
 export interface Rig {
@@ -64,12 +64,12 @@ function atSea(
     statsOf(given[PLAYER])
   );
   others.forEach((o, i) => {
-    const way = (o.lashed?.throttle ?? 0) * valuesOf(s, i + 1).topSpeed;
+    const way = (o.fixedHelm?.throttle ?? 0) * valuesOf(s, i + 1).topSpeed;
     launch(
       s,
       i + 1,
       { ...shipAt(o.at, o.heading), speed: way },
-      o.lashed,
+      o.fixedHelm,
       statsOf(given[i + 1])
     );
   });

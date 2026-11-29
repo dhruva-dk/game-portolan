@@ -50,7 +50,7 @@ export function demoShips(
       at: u,
       heading: forward,
       look: lookOf(rivalLivery(seed, i + 1, livery)),
-      lashed:
+      fixedHelm:
         way > 0 ? { course: null, throttle: way / MOORED_SHIP.topSpeed } : null,
     });
   }

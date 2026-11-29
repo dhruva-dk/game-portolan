@@ -45,7 +45,7 @@ function aground(pose: Pose, player: boolean, match = 1): Match {
   );
   debugOf(m).rig({ storm: () => calm(OPEN) });
   debugOf(m).atSea(pose, [
-    { at: OPEN, heading: bearingAt(OPEN, 0), lashed: null },
+    { at: OPEN, heading: bearingAt(OPEN, 0), fixedHelm: null },
   ]);
   return m;
 }
@@ -246,7 +246,7 @@ function fouled(pose: Pose, off: number, meters: number, match: number): Match {
     {
       at,
       heading: bearingAt(at, pose.bearing),
-      lashed: { course: bearingAt(pose.at, pose.bearing), throttle: 0 },
+      fixedHelm: { course: bearingAt(pose.at, pose.bearing), throttle: 0 },
     },
   ]);
   return m;
@@ -317,16 +317,16 @@ function offshore(): Vec3 {
     }
 }
 
-function locked(player: boolean, lashed: Helm | null): Match {
+function locked(player: boolean, fixedHelm: Helm | null): Match {
   const m = createMatch(setupOf(1, { teams: 2, player }), narrow),
     sea = offshore(),
     [a, b] = LOCKED;
   debugOf(m).rig({ storm: () => calm(sea) });
   debugOf(m).atSea({ at: a.at, bearing: bearingOf(a) }, [
-    { at: b.at, heading: b.heading, lashed },
+    { at: b.at, heading: b.heading, fixedHelm },
     ...[0, 1].map((k) => {
       const at = along(sea, bearingAt(sea, k * Math.PI), 60).p;
-      return { at, heading: bearingAt(at, 0), lashed: null };
+      return { at, heading: bearingAt(at, 0), fixedHelm: null };
     }),
   ]);
   return m;

@@ -250,7 +250,7 @@ test('the match records its deeds: a ship sunk is told once, with a sink blast t
         at: there,
         heading: bearingAt(there, 0),
         look: lookOf(LIVERY),
-        lashed: null,
+        fixedHelm: null,
       },
     ],
     { storm: () => calm(start.at) }

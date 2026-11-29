@@ -82,7 +82,7 @@ export function crowded(m: Match, reach = 80): Match {
     Array.from({ length: n - 1 }, (_, k) => {
       const a = (2 * Math.PI * k) / (n - 1),
         at = along(OPEN, bearingAt(OPEN, a), reach).p;
-      return { at, heading: bearingAt(at, a + Math.PI / 2), lashed: null };
+      return { at, heading: bearingAt(at, a + Math.PI / 2), fixedHelm: null };
     })
   );
   return m;
