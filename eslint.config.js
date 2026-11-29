@@ -218,6 +218,9 @@ const BUILT_ONCE = {
   },
   'src/play/game.ts': { createGame: ['src/app/play-service.ts'] },
   'src/ui/sea/input.ts': { createInput: ['src/app/play-service.ts'] },
+  'src/ui/guide/guide.ts': {
+    createGuide: ['src/app/lobby-scene.ts', 'src/app/race-scene.ts'],
+  },
   'src/ui/base/clock.ts': { tick: ['src/app/frames.ts'] },
 };
 
