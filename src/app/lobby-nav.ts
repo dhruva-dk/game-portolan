@@ -11,7 +11,7 @@ import {
 } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
 import { teamView } from '../career/views/team.ts';
-import type { Refusal, ScreenArgument, ScreenName } from '../ui/lobby/port.ts';
+import type { Refusal, ScreenArgument, ScreenName } from '../ui/lobby/calls.ts';
 
 export type Sheet = { team: number; enlarged: number | null };
 

@@ -182,6 +182,7 @@ const BOXES = {
       'sunk-menu.ts',
     ],
     'ui/lobby': [
+      'calls.ts',
       'deal.ts',
       'lobby.ts',
       'negotiation.ts',
@@ -191,7 +192,6 @@ const BOXES = {
       'paint.ts',
       'paper.ts',
       'planet.ts',
-      'port.ts',
       'result.ts',
       'settings.ts',
       'ship.ts',

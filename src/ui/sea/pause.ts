@@ -10,7 +10,10 @@ import {
   svgNode,
 } from '../draw/ink.ts';
 import { guideFace } from '../widgets/speech-bubble.ts';
-import { createSettingsSheet, type SettingsPort } from '../widgets/settings.ts';
+import {
+  createSettingsSheet,
+  type SettingsCalls,
+} from '../widgets/settings.ts';
 import { rise, sheet } from '../widgets/sheet.ts';
 import { interrupt, whenStill } from '../base/still.ts';
 import { piece, screen } from '../base/page.ts';
@@ -58,7 +61,7 @@ function centered(parent: HTMLElement, w: number, h: number) {
 }
 
 export function createPause(
-  port: SettingsPort,
+  calls: SettingsCalls,
   act: { resume(): void; forfeit(): void; replay(): void }
 ) {
   const el = screen(true);
@@ -93,7 +96,7 @@ export function createPause(
   );
   card.append(art);
 
-  const settings = createSettingsSheet(port, undefined, () => back());
+  const settings = createSettingsSheet(calls, undefined, () => back());
   const sheetPiece = centered(el, settings.w, settings.h);
   sheetPiece.append(settings.el);
 

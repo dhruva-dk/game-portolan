@@ -18,7 +18,7 @@ import { spyglass } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, placed, screen } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
 import { region } from '../base/redraw.ts';
 import { trace } from '../base/trace.ts';
@@ -146,7 +146,7 @@ function actions(seat: SeatView, at: Actions) {
   );
 }
 
-export function createTeam(port: LobbyPort) {
+export function createTeam(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -193,7 +193,7 @@ export function createTeam(port: LobbyPort) {
       if (seat.card)
         pressable(
           svg.querySelector<SVGElement>('#card'),
-          () => port.enlarge(seat.role),
+          () => calls.enlarge(seat.role),
           `card-${seat.role}`
         );
     });
@@ -225,7 +225,7 @@ export function createTeam(port: LobbyPort) {
       scout,
       seat.scouting
         ? () => undefined
-        : () => port.send({ type: 'SetScoutSeat', team: 0, role: seat.role }),
+        : () => calls.send({ type: 'SetScoutSeat', team: 0, role: seat.role }),
       `scout-${seat.role}`
     );
   }
@@ -253,7 +253,7 @@ export function createTeam(port: LobbyPort) {
     for (const seat of waiting)
       pressable(
         svg.querySelector<SVGElement>(`#deal-${seat.role}`),
-        () => port.open('deal', { role: seat.role }),
+        () => calls.open('deal', { role: seat.role }),
         `deal-${seat.role}`
       );
   }
@@ -272,20 +272,20 @@ export function createTeam(port: LobbyPort) {
       large.replaceChildren(svg);
       pressable(
         svg.querySelector<SVGElement>('#large'),
-        () => port.enlarge(null),
+        () => calls.enlarge(null),
         'large'
       );
       const person = card.person;
       if (person !== null && seat.renew && !seat.renew.faint)
         pressable(
           svg.querySelector<SVGElement>('#renew'),
-          () => port.open('negotiation', { person }),
+          () => calls.open('negotiation', { person }),
           'renew'
         );
       if (person !== null && seat.release)
         twoTap(
           svg.querySelector<SVGElement>('#release'),
-          () => port.send({ type: 'Release', team: 0, person }),
+          () => calls.send({ type: 'Release', team: 0, person }),
           'release'
         );
     });

@@ -22,7 +22,7 @@ import { INK, WASH, alpha, glyph, slip, svgNode } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
 import { onResize, piece, screen, view as viewport } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { trace as note } from '../base/trace.ts';
 import { later } from '../base/timers.ts';
 
@@ -133,7 +133,7 @@ function planetSlip(v: PlanetView, inking: boolean) {
   };
 }
 
-export function createPlanet(port: LobbyPort) {
+export function createPlanet(calls: LobbyCalls) {
   const el = screen(true);
   el.parentElement?.prepend(el);
   el.style.touchAction = 'none';
@@ -193,7 +193,7 @@ export function createPlanet(port: LobbyPort) {
     landed: (() => void) | null = null;
 
   function aim(ground: Eye) {
-    const marks = port.marks();
+    const marks = calls.marks();
     const at: Vec3 = marks
       ? normalize(add(normalize(marks.berths[0]), normalize(marks.berths[1])))
       : normalize(ground.position);
@@ -343,7 +343,7 @@ export function createPlanet(port: LobbyPort) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewport.w, viewport.h);
     heavens(e, k);
-    const marks = port.marks();
+    const marks = calls.marks();
     if (!marks || !view) return;
     ctx.save();
     ctx.beginPath();
@@ -366,7 +366,7 @@ export function createPlanet(port: LobbyPort) {
     phase = 'shut';
     note('screen', 'planet shut');
     el.hidden = true;
-    port.scene.planet(false);
+    calls.scene.planet(false);
     const done = landed;
     landed = null;
     done?.();
@@ -405,7 +405,7 @@ export function createPlanet(port: LobbyPort) {
         void card.offsetWidth;
         card.classList.add('arrive');
       });
-      port.scene.planet(true);
+      calls.scene.planet(true);
     },
     close(done: () => void) {
       note('screen', `planet close from ${phase}`);

@@ -13,7 +13,7 @@ import { MOTION, SPACE } from '../base/tokens.ts';
 import { r2, svgNode } from '../draw/ink.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, placed, screen } from '../base/page.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
 import { redrawNext, region } from '../base/redraw.ts';
@@ -41,7 +41,7 @@ const acting = (c: CandidateView): Acting => ({
   negotiate: c.negotiate,
 });
 
-export function createDeal(port: LobbyPort) {
+export function createDeal(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -67,7 +67,7 @@ export function createDeal(port: LobbyPort) {
   const enlarging = { large, under: () => columns };
 
   function bindActsOf(svg: SVGSVGElement, c: CandidateView, tag: string) {
-    bindActs(svg, acting(c), c.card.person, tag, port);
+    bindActs(svg, acting(c), c.card.person, tag, calls);
   }
 
   function art(c: CandidateView, face: CardView, i: number) {
@@ -91,7 +91,7 @@ export function createDeal(port: LobbyPort) {
     col.append(svg);
     pressable(
       svg.querySelector<SVGElement>('#card'),
-      () => port.enlarge(c.card.person),
+      () => calls.enlarge(c.card.person),
       `candidate-${i}`
     );
     bindActsOf(svg, c, `${i}`);
@@ -123,7 +123,7 @@ export function createDeal(port: LobbyPort) {
       large.replaceChildren(svg);
       pressable(
         svg.querySelector<SVGElement>('#large'),
-        () => port.enlarge(null),
+        () => calls.enlarge(null),
         'large'
       );
       bindActsOf(svg, c, 'large');

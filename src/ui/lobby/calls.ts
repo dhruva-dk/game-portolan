@@ -30,7 +30,7 @@ export type ScreenArgument = {
 
 export type Refusal = Reason;
 
-export type LobbyPort = {
+export type LobbyCalls = {
   send(command: Command): Refusal | null;
   open(screen: ScreenName, argument?: ScreenArgument): void;
   close(): void;
@@ -46,7 +46,7 @@ export type LobbyPort = {
   marks(): PlanetMarks | null;
 };
 
-export type NewCareerPort = {
+export type NewCareerCalls = {
   start(options: {
     seed: string;
     name: string;

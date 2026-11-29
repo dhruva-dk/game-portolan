@@ -8,10 +8,10 @@ import { createChartPreview } from '../play/chart-preview.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { fade, uiLayer } from '../ui/base/page.ts';
 import type {
-  LobbyPort,
+  LobbyCalls,
   ScreenArgument,
   ScreenName,
-} from '../ui/lobby/port.ts';
+} from '../ui/lobby/calls.ts';
 import { loaded } from '../render/load.ts';
 import type { Begun } from './launch.ts';
 import { lobbyPresent } from './lobby-present.ts';
@@ -19,7 +19,7 @@ import { lobbyPresenters } from './lobby-presenters.ts';
 import { createLobbyScreens } from './lobby-screens.ts';
 import { idleLoop } from './idle-loop.ts';
 import { planetMarks } from './planet-marks.ts';
-import { settingsPort } from './settings-port.ts';
+import { settingsCalls } from './settings-calls.ts';
 import type { Services } from './services.ts';
 import { painter } from './repaint.ts';
 import type { SaveQueue } from './save.ts';
@@ -107,7 +107,7 @@ export function runLobby(
     return outcome;
   }
 
-  const port: LobbyPort = {
+  const calls: LobbyCalls = {
     send: (command) => dispatch({ type: 'Send', command }).refused,
     open(name, argument) {
       dispatch({ type: 'Open', screen: name, argument });
@@ -142,21 +142,21 @@ export function runLobby(
     marks: () => marks,
   };
 
-  const screens = createLobbyScreens(port, settingsPort(settings, audio), {
+  const screens = createLobbyScreens(calls, settingsCalls(settings, audio), {
     seed: world.career.seed,
     newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
-    forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
+    forget: () => calls.send({ type: 'ForgetSeen', team: YOURS }),
   });
   const { lobby, planet, paper } = screens;
   const guide = createGuide({
     host: screens.said,
-    mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
+    mark: (key) => calls.send({ type: 'MarkSeen', team: YOURS, id: key }),
   });
   const stages = lobbyPresenters(screens, {
     world: () => world,
     pricing,
     repaint,
-    close: () => port.close(),
+    close: () => calls.close(),
     newCareer: services.newCareer,
     ...(o.started && { started: o.started }),
   });
@@ -206,7 +206,7 @@ export function runLobby(
   });
 
   return {
-    open: (name, argument) => port.open(name, argument),
+    open: (name, argument) => calls.open(name, argument),
     state: () => world.career,
     settled,
     leave() {

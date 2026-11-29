@@ -28,7 +28,7 @@ import { placed } from '../base/page.ts';
 import { whenStill } from '../base/still.ts';
 import { fitted, label, word } from '../draw/word.ts';
 import { actionRow, bindActs, resolving, type Acting } from './candidate.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 
 const PAD = SPACE.pad - 2;
 const GAP = SPACE.gap;
@@ -201,7 +201,7 @@ type Shown = {
 };
 
 export function createTeamSheet(
-  port: LobbyPort,
+  calls: LobbyCalls,
   host: HTMLElement,
   o: { closable?: boolean } = {}
 ) {
@@ -236,10 +236,10 @@ export function createTeamSheet(
       s.large.style.height = `${h}px`;
       pressable(
         svg.querySelector<SVGElement>('#large'),
-        () => port.enlarge(null),
+        () => calls.enlarge(null),
         'large'
       );
-      if (acts) bindActs(svg, acting(c), card.person, 'large', port);
+      if (acts) bindActs(svg, acting(c), card.person, 'large', calls);
     });
   }
 
@@ -279,7 +279,7 @@ export function createTeamSheet(
         if (enlargeable(c))
           pressable(
             svg.querySelector<SVGElement>(`#small-${c.seat}`),
-            () => port.enlarge(i),
+            () => calls.enlarge(i),
             `card-${c.seat}`
           );
         host.classList.remove('dealt');
@@ -309,7 +309,7 @@ export function createTeamSheet(
     );
     pressable(
       node.querySelector<SVGElement>('#sheet-close'),
-      () => port.close(),
+      () => calls.close(),
       'close'
     );
     const lines = placed(node, 0, 0, SIDE.w, SIDE.h);

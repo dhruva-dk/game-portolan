@@ -7,37 +7,37 @@ import { createOpponents } from '../ui/lobby/opponents.ts';
 import { createPaint } from '../ui/lobby/paint.ts';
 import { createPaper } from '../ui/lobby/paper.ts';
 import { createPlanet } from '../ui/lobby/planet.ts';
-import type { LobbyPort } from '../ui/lobby/port.ts';
+import type { LobbyCalls } from '../ui/lobby/calls.ts';
 import { createResult } from '../ui/lobby/result.ts';
 import { createSettingsScreen } from '../ui/lobby/settings.ts';
 import { createShip } from '../ui/lobby/ship.ts';
 import { createSponsors } from '../ui/lobby/sponsors.ts';
 import { createTeam } from '../ui/lobby/team.ts';
-import type { LobbyRows, SettingsPort } from '../ui/widgets/settings.ts';
+import type { LobbyRows, SettingsCalls } from '../ui/widgets/settings.ts';
 
 export function createLobbyScreens(
-  port: LobbyPort,
-  settings: SettingsPort,
+  calls: LobbyCalls,
+  settings: SettingsCalls,
   rows: LobbyRows
 ) {
-  const lobby = createLobby(port);
-  const team = createTeam(port);
-  const deal = createDeal(port);
-  const negotiation = createNegotiation(port);
-  const ship = createShip(port);
-  const paint = createPaint(port);
-  const sponsors = createSponsors(port);
-  const planet = createPlanet(port);
-  const opponents = createOpponents(port);
+  const lobby = createLobby(calls);
+  const team = createTeam(calls);
+  const deal = createDeal(calls);
+  const negotiation = createNegotiation(calls);
+  const ship = createShip(calls);
+  const paint = createPaint(calls);
+  const sponsors = createSponsors(calls);
+  const planet = createPlanet(calls);
+  const opponents = createOpponents(calls);
   const settingsScreen = createSettingsScreen(settings, rows);
   const said = document.createElement('div');
   said.className = 'said-host';
   said.style.cssText =
     'position:absolute;inset:0;pointer-events:none;z-index:3';
   uiLayer().append(said);
-  const result = createResult(port);
-  const offseason = createOffseason(port);
-  const paper = createPaper(port);
+  const result = createResult(calls);
+  const offseason = createOffseason(calls);
+  const paper = createPaper(calls);
   const screens = {
     lobby,
     team,

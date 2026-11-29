@@ -16,7 +16,7 @@ import { die, rhumbs, rose } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
-import type { NewCareerPort } from './port.ts';
+import type { NewCareerCalls } from './calls.ts';
 import { whenStill } from '../base/still.ts';
 import { cancel, later } from '../base/timers.ts';
 import { nameOf, trace } from '../base/trace.ts';
@@ -105,7 +105,7 @@ function arrive(el: HTMLElement, i: number) {
   el.style.animationDelay = `${delayOf(i)}ms`;
 }
 
-export function createNewCareer(port: NewCareerPort) {
+export function createNewCareer(calls: NewCareerCalls) {
   const el = screen();
   const body = piece(el, 'top left', false, true);
   body.style.width = `${SHEET.w}px`;
@@ -170,7 +170,7 @@ export function createNewCareer(port: NewCareerPort) {
       was?.dye !== now?.dye ||
       was?.pattern !== now?.pattern
     )
-      port.scene.wear(now, v.emblem);
+      calls.scene.wear(now, v.emblem);
   }
 
   function picked(kind: LiveryPick, i: number) {
@@ -187,7 +187,7 @@ export function createNewCareer(port: NewCareerPort) {
     dieMark?.classList.remove('rolling');
     void dieMark?.getBoundingClientRect();
     dieMark?.classList.add('rolling');
-    const seed = port.roll();
+    const seed = calls.roll();
     const id = later('roll lands', MOTION.roll.land, () => {
       landing.delete(id);
       fields?.seed.set(seed, true);
@@ -218,7 +218,7 @@ export function createNewCareer(port: NewCareerPort) {
     body.style.transition = `transform ${MOTION.sheet.leave}ms ${MOTION.sheet.leaveEase}, opacity ${MOTION.sheet.leave}ms ease`;
     body.style.transform = `translateX(${-RISE}px)`;
     body.style.opacity = '0';
-    whenStill(body, () => port.start(options));
+    whenStill(body, () => calls.start(options));
   }
 
   function build(v: NewCareerView) {
@@ -261,7 +261,7 @@ export function createNewCareer(port: NewCareerPort) {
     arrive(fields.seed.el, 1);
     pressable(part('roll'), roll, 'roll');
     pressable(part('start'), start, 'start');
-    if (v.close) pressable(part('back'), () => port.close(), 'back');
+    if (v.close) pressable(part('back'), () => calls.close(), 'back');
     if (svg) bindLivery(svg, 'livery', picked);
     setStart(v, null);
   }
@@ -287,7 +287,7 @@ export function createNewCareer(port: NewCareerPort) {
       body.style.transition = `transform ${MOTION.sheet.ms}ms ${MOTION.sheet.ease}, opacity ${MOTION.sheet.ms * 0.7}ms ease`;
       body.style.transform = '';
       body.style.opacity = '1';
-      port.scene.wear(v.wearing, v.emblem);
+      calls.scene.wear(v.wearing, v.emblem);
     },
   };
 }

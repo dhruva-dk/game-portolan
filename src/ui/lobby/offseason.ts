@@ -28,7 +28,7 @@ import { interrupt, whenStill } from '../base/still.ts';
 import { createLanding } from '../widgets/landing.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 
 const CONTINUE = { gap: 44, w: 176, size: TYPE.ribbon - 2 } as const;
 
@@ -384,7 +384,7 @@ function winterArt(v: WinterView): Page {
   return { art, counts, ends, w: W.w, h: W.h };
 }
 
-export function createOffseason(port: LobbyPort) {
+export function createOffseason(calls: LobbyCalls) {
   const el = screen(true);
   el.setAttribute('data-tap', 'offseason');
   const body = piece(el, 'center', false, true);
@@ -407,7 +407,7 @@ export function createOffseason(port: LobbyPort) {
       svg.querySelector<SVGElement>('#continue'),
       () => {
         if (!landing.done) landing.finish();
-        else port.open('offseason', { page: page + 1 });
+        else calls.open('offseason', { page: page + 1 });
       },
       'continue'
     );

@@ -18,7 +18,7 @@ import {
   type Outcome,
   type World,
 } from '../../src/app/lobby-nav.ts';
-import type { ScreenName } from '../../src/ui/lobby/port.ts';
+import type { ScreenName } from '../../src/ui/lobby/calls.ts';
 
 const worldOf = (career: CareerState): World => ({
   career,

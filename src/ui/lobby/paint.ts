@@ -17,7 +17,7 @@ import { dyePot } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
 import { measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 
 const PAD = SPACE.pad;
 const W = 272;
@@ -81,7 +81,7 @@ function repaintFace(v: PaintView) {
   );
 }
 
-export function createPaint(port: LobbyPort) {
+export function createPaint(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'top left', false, true);
@@ -131,7 +131,7 @@ export function createPaint(port: LobbyPort) {
       before.livery.dye !== v.livery.dye ||
       before.livery.pattern !== v.livery.pattern
     )
-      port.scene.wear(v.livery, v.emblem);
+      calls.scene.wear(v.livery, v.emblem);
   }
 
   function picked(kind: LiveryPick, i: number): boolean {
@@ -159,7 +159,7 @@ export function createPaint(port: LobbyPort) {
     done = !v.faint;
     if (
       !done ||
-      port.send({
+      calls.send({
         type: 'Repaint',
         team: 0,
         livery: v.livery,
@@ -171,7 +171,7 @@ export function createPaint(port: LobbyPort) {
       return;
     }
     replay(target?.querySelector('.lively'), 'answer');
-    port.scene.jolt('painted');
+    calls.scene.jolt('painted');
     beat('painted');
   }
 

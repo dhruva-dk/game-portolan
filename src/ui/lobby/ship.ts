@@ -26,7 +26,7 @@ import { dyePot } from '../draw/marks.ts';
 import { sheet } from '../widgets/sheet.ts';
 import { piece, screen } from '../base/page.ts';
 import { measured, word, type Word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 const SIDE = { w: 216, h: 360 } as const;
@@ -198,7 +198,7 @@ type ShipPricing = (line: Line) => ShipView;
 const stopX = (i: number) => STOPS.r + 6 + i * STOPS.step;
 const STOP_Y = STOPS.portrait + STOPS.r - 2;
 
-export function createShip(port: LobbyPort) {
+export function createShip(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const side = piece(el, 'bottom right', false, true);
@@ -320,7 +320,7 @@ export function createShip(port: LobbyPort) {
         '</g>'
     );
     paint.replaceChildren(art);
-    pressable(art.querySelector('#paint'), () => port.open('paint'), 'paint');
+    pressable(art.querySelector('#paint'), () => calls.open('paint'), 'paint');
   }
 
   function head(v: ShipView) {
@@ -559,7 +559,7 @@ export function createShip(port: LobbyPort) {
       return;
     }
     acted = { slot, build: b };
-    const refused = port.send(
+    const refused = calls.send(
       b.fit
         ? { type: 'FitGun', team: 0, slot, kind: b.fit }
         : { type: 'Build', team: 0, slot, line }
@@ -595,7 +595,7 @@ export function createShip(port: LobbyPort) {
 
   function sent(did: Act, command: Command) {
     acted = did;
-    if (port.send(command)) {
+    if (calls.send(command)) {
       acted = null;
       return false;
     }
@@ -690,7 +690,7 @@ export function createShip(port: LobbyPort) {
       replay(part(`fit-${slot}-${i}`)?.querySelector('.face'), 'ping');
     }
     fling();
-    port.scene.jolt('built');
+    calls.scene.jolt('built');
   }
 
   function landFocus(v: ShipView, before: ShipView) {
@@ -705,7 +705,7 @@ export function createShip(port: LobbyPort) {
     );
     replay(part('focus')?.querySelector('.face'), 'answer');
     moveStops(v);
-    port.scene.jolt('focused');
+    calls.scene.jolt('focused');
   }
 
   function landPick(v: ShipView, before: ShipView) {
@@ -721,11 +721,11 @@ export function createShip(port: LobbyPort) {
     grow('design-bar', before.design, v.design, v.scale.most);
     const at = v.kinds?.findIndex((k) => k.kind === v.pick) ?? -1;
     replay(part(`kind-${at}`)?.querySelector('.face'), 'answer');
-    port.scene.jolt('focused');
+    calls.scene.jolt('focused');
   }
 
   function go(index: number) {
-    if (price) port.stop(index);
+    if (price) calls.stop(index);
   }
 
   function moved(to: Line): ShipView | null {

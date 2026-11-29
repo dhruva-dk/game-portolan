@@ -20,7 +20,7 @@ import { createLanding } from '../widgets/landing.ts';
 import { onTap } from '../base/touch.ts';
 import { piece, screen } from '../base/page.ts';
 import { fitted, label, measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 
 const RACE = { w: 520, h: 340 } as const;
 const PAD = SPACE.pad + 4;
@@ -478,7 +478,7 @@ function moved(n: number, x: number, cy: number, at: number) {
   );
 }
 
-export function createResult(port: LobbyPort) {
+export function createResult(calls: LobbyCalls) {
   const el = screen(true);
   el.setAttribute('data-tap', 'result');
   const body = piece(el, 'center', false, true);
@@ -526,13 +526,13 @@ export function createResult(port: LobbyPort) {
       return;
     }
     if (step === 1) {
-      port.open('result', { step: 2 });
+      calls.open('result', { step: 2 });
       return;
     }
     if (step === 2) {
       landing.lift();
       step = 3;
-      port.open('paper');
+      calls.open('paper');
     }
   });
 

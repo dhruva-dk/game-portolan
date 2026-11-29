@@ -3,7 +3,7 @@ import { PLAIN, lookOf } from '../play/livery-look.ts';
 import type { Look } from '../render/snapshot.ts';
 import { uiLayer } from '../ui/base/page.ts';
 import { createNewCareer } from '../ui/lobby/new-career.ts';
-import type { NewCareerPort } from '../ui/lobby/port.ts';
+import type { NewCareerCalls } from '../ui/lobby/calls.ts';
 import { begun, type Begun } from './launch.ts';
 
 type Visit = {
@@ -15,7 +15,7 @@ type Visit = {
 
 export function createNewCareerService(roll: () => string) {
   let visit: Visit | null = null;
-  const port: NewCareerPort = {
+  const calls: NewCareerCalls = {
     start: (options) => visit?.started(begun(options)),
     close: () => visit?.closed(),
     roll,
@@ -29,7 +29,7 @@ export function createNewCareerService(roll: () => string) {
       },
     },
   };
-  const screen = createNewCareer(port);
+  const screen = createNewCareer(calls);
   screen.el.dataset.ui = 'new-career';
   return {
     el: screen.el,

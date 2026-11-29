@@ -112,7 +112,7 @@ export function settled(fields: ReadonlyMap<string, unknown>): Settings {
   };
 }
 
-export type SettingsPort = {
+export type SettingsCalls = {
   get(): Settings;
   set(settings: Settings): void;
   heard?(id: Level): void;
@@ -234,7 +234,7 @@ const copier = () => {
 };
 
 export function createSettingsSheet(
-  port: SettingsPort,
+  calls: SettingsCalls,
   lobby?: LobbyRows,
   back?: () => void
 ) {
@@ -244,7 +244,7 @@ export function createSettingsSheet(
   el.style.cssText = `position:relative;width:${S.w}px;height:${tall}px`;
 
   function draw() {
-    const v = settingsView(port.get(), lobby ? { seed: lobby.seed } : null),
+    const v = settingsView(calls.get(), lobby ? { seed: lobby.seed } : null),
       clip = copier();
     let art = sheet(0, 0, S.w, h, {
       seed: 29,
@@ -259,19 +259,19 @@ export function createSettingsSheet(
       if (row.kind === 'slider') {
         const id = row.id;
         bindSlider(svg, id, track(), {
-          move: (share) => port.set(moved(port.get(), id, share)),
+          move: (share) => calls.set(moved(calls.get(), id, share)),
           done(share) {
-            const next = moved(port.get(), id, share);
-            port.set(next);
-            port.heard?.(id);
+            const next = moved(calls.get(), id, share);
+            calls.set(next);
+            calls.heard?.(id);
             return shareOf(id, next[id]);
           },
         });
       }
       if (row.kind === 'switch')
         bindSwitch(svg, row.id, () => {
-          const next = thrown(port.get());
-          port.set(next);
+          const next = thrown(calls.get());
+          calls.set(next);
           return next.leftHanded;
         });
     }

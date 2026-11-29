@@ -26,7 +26,7 @@ import { sheet } from '../widgets/sheet.ts';
 import { region } from '../base/redraw.ts';
 import { piece, placed, screen, show as reveal } from '../base/page.ts';
 import { measured, label } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 
 const SMALL = 0.7;
@@ -201,7 +201,7 @@ function idle() {
 
 type Flight = { sponsor: number; from: number; slot: number };
 
-export function createSponsors(port: LobbyPort) {
+export function createSponsors(calls: LobbyCalls) {
   const el = screen();
   const body = piece(el, 'bottom center', false, true);
   body.style.width = `${SHEET.w}px`;
@@ -359,7 +359,12 @@ export function createSponsors(port: LobbyPort) {
     }
     flight = { sponsor: view.offers[offer].sponsor, from: offer, slot: i };
     lifted = null;
-    const refused = port.send({ type: 'SignSponsor', team: 0, offer, slot: i });
+    const refused = calls.send({
+      type: 'SignSponsor',
+      team: 0,
+      offer,
+      slot: i,
+    });
     if (refused !== null) {
       flight = null;
       restart(slots[i].at, 'refuse');

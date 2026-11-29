@@ -20,7 +20,7 @@ import { rise } from '../widgets/sheet.ts';
 import { onResize, piece, screen } from '../base/page.ts';
 import { label, measured, word, type Word } from '../draw/word.ts';
 import { createOrb } from './planet-orb.ts';
-import type { LobbyPort, ScreenName } from './port.ts';
+import type { LobbyCalls, ScreenName } from './calls.ts';
 import { grouped } from '../base/number-text.ts';
 import { region } from '../base/redraw.ts';
 import { tween } from '../base/timers.ts';
@@ -220,7 +220,7 @@ function raceSlip(view: LobbyView): Slip {
   };
 }
 
-export function createLobby(port: LobbyPort) {
+export function createLobby(calls: LobbyCalls) {
   const el = screen();
   const next = piece(el, 'top left', false, true),
     corner = piece(el, 'top right', false, true),
@@ -234,7 +234,7 @@ export function createLobby(port: LobbyPort) {
   nextFace.style.position = 'relative';
   nextFace.append(slipHost, orb.el);
   next.append(nextFace);
-  pressable(nextFace, () => port.open('planet'), 'next');
+  pressable(nextFace, () => calls.open('planet'), 'next');
   const row = document.createElement('div');
   buttons.append(row);
   const placeOrb = () =>
@@ -253,7 +253,7 @@ export function createLobby(port: LobbyPort) {
     region(slipHost, n.svg, () => {
       slipHost.replaceChildren(svgNode(n.w, n.h, n.svg));
     });
-    orb.show(port.chart(), port.chart() === null);
+    orb.show(calls.chart(), calls.chart() === null);
   }
 
   function drawCorner(v: LobbyView) {
@@ -284,10 +284,10 @@ export function createLobby(port: LobbyPort) {
       if (red && !wasRed)
         svg.querySelector('#money > g')?.classList.add('debt-in');
       wasRed = red;
-      bound(svg, 'guide', () => port.replay(), 'guide');
-      bound(svg, 'standing', () => port.open('opponents'), 'standing');
-      if (covered) bound(svg, 'close', () => port.close(), 'close');
-      else bound(svg, 'settings', () => port.open('settings'), 'settings');
+      bound(svg, 'guide', () => calls.replay(), 'guide');
+      bound(svg, 'standing', () => calls.open('opponents'), 'standing');
+      if (covered) bound(svg, 'close', () => calls.close(), 'close');
+      else bound(svg, 'settings', () => calls.open('settings'), 'settings');
     });
   }
 
@@ -316,7 +316,7 @@ export function createLobby(port: LobbyPort) {
       buttons.style.width = `${w}px`;
       trace('draw', 'lobby buttons rebuilt');
       for (const id of LOBBY_BUTTONS)
-        bound(svg, `b-${id}`, () => port.open(BUTTONS[id].screen), id);
+        bound(svg, `b-${id}`, () => calls.open(BUTTONS[id].screen), id);
     });
   }
 
@@ -344,7 +344,7 @@ export function createLobby(port: LobbyPort) {
       const svg = svgNode(w, h, s);
       sail.replaceChildren(svg);
       bound(svg, 'sail', () => {
-        for (const order of v.sail) port.send(order);
+        for (const order of v.sail) calls.send(order);
       });
     });
   }

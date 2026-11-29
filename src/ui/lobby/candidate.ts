@@ -7,7 +7,7 @@ import { figure, glyph, slip } from '../draw/ink.ts';
 import { least } from '../draw/stat-names.ts';
 import { grouped } from '../base/number-text.ts';
 import { measured, word, type Word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { nameOf, trace } from '../base/trace.ts';
 
 export type Act = 'report' | 'approach' | 'negotiate';
@@ -113,13 +113,13 @@ export function bindActs(
   a: Acting,
   person: number | null,
   tag: string,
-  port: LobbyPort
+  calls: LobbyCalls
 ) {
   if (person === null) return;
   const acts: Record<Act, () => void> = {
-    report: () => port.send({ type: 'BuyReport', team: 0, person }),
-    approach: () => port.send({ type: 'Approach', team: 0, person }),
-    negotiate: () => port.open('negotiation', { person }),
+    report: () => calls.send({ type: 'BuyReport', team: 0, person }),
+    approach: () => calls.send({ type: 'Approach', team: 0, person }),
+    negotiate: () => calls.open('negotiation', { person }),
   };
   for (const { act } of present(a)) {
     const el = svg.querySelector<SVGElement>(`#${act}-${tag}`);

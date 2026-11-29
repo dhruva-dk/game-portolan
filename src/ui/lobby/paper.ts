@@ -20,7 +20,7 @@ import {
 import { STAT, least } from '../draw/stat-names.ts';
 import { fade, piece, placed, screen } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
 import { nameOf, trace } from '../base/trace.ts';
 import { interrupt, whenStill } from '../base/still.ts';
@@ -442,7 +442,7 @@ function continueFace(waiting: boolean) {
   );
 }
 
-export function createPaper(port: LobbyPort) {
+export function createPaper(calls: LobbyCalls) {
   const el = screen();
   const body = piece(el, 'center', false, true);
   body.style.top = '50%';
@@ -453,7 +453,7 @@ export function createPaper(port: LobbyPort) {
   host.style.width = `${TEAM_SHEET.w}px`;
   host.style.height = `${TEAM_SHEET.h}px`;
   host.hidden = true;
-  const sheets = createTeamSheet(port, host, { closable: true });
+  const sheets = createTeamSheet(calls, host, { closable: true });
 
   let view: PaperView | null = null,
     waiting = true,
@@ -482,7 +482,7 @@ export function createPaper(port: LobbyPort) {
           refuse(face);
           return;
         }
-        port.send({ type: 'MarkRead', team: 0 });
+        calls.send({ type: 'MarkRead', team: 0 });
       },
       'continue'
     );
@@ -525,7 +525,7 @@ export function createPaper(port: LobbyPort) {
       pressable(
         link,
         () =>
-          port.open('teamSheet', {
+          calls.open('teamSheet', {
             team,
             ...(person === null ? {} : { person }),
           }),

@@ -16,7 +16,7 @@ import { sheet } from '../widgets/sheet.ts';
 import { holdable, stepperFace, stepperValue } from '../widgets/stepper.ts';
 import { piece, placed, screen } from '../base/page.ts';
 import { measured, word, type Word } from '../draw/word.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { SHEET } from './team.ts';
 import { grouped } from '../base/number-text.ts';
 import { play } from '../base/sequence.ts';
@@ -172,7 +172,7 @@ const offerFace = (v: NegotiationView) =>
 
 type Pricing = (edit: Edit | null) => NegotiationView | null;
 
-export function createNegotiation(port: LobbyPort) {
+export function createNegotiation(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const body = piece(el, 'bottom center', false, true);
@@ -274,7 +274,7 @@ export function createNegotiation(port: LobbyPort) {
           ? () => refuse(accept)
           : () => {
               countered = v.counter?.wage ?? null;
-              if (port.send({ type: 'AcceptCounter', team: 0, person: id }))
+              if (calls.send({ type: 'AcceptCounter', team: 0, person: id }))
                 refuse(accept);
             },
         'accept'
@@ -415,7 +415,7 @@ export function createNegotiation(port: LobbyPort) {
         }
         countered = null;
         if (
-          port.send({
+          calls.send({
             type: 'Offer',
             team: 0,
             person: view.person,

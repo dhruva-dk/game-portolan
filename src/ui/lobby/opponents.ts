@@ -13,7 +13,7 @@ import { sheet } from '../widgets/sheet.ts';
 import { piece, placed, screen } from '../base/page.ts';
 import { fitted, label } from '../draw/word.ts';
 import { grouped } from '../base/number-text.ts';
-import type { LobbyPort } from './port.ts';
+import type { LobbyCalls } from './calls.ts';
 import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
 
 const PAD = SPACE.pad - 2;
@@ -111,7 +111,7 @@ function shake(el: Element | null) {
   el.classList.add('refuse');
 }
 
-export function createOpponents(port: LobbyPort) {
+export function createOpponents(calls: LobbyCalls) {
   const el = screen();
   el.hidden = true;
   const left = piece(el, 'bottom left', false, true);
@@ -129,7 +129,7 @@ export function createOpponents(port: LobbyPort) {
     key = '',
     rows: HTMLElement[] = [],
     fresh = true;
-  const sheets = createTeamSheet(port, right);
+  const sheets = createTeamSheet(calls, right);
 
   function choose(team: number | null) {
     standings?.rows.forEach((row, i) =>
@@ -189,7 +189,7 @@ export function createOpponents(port: LobbyPort) {
       return;
     }
     choose(team);
-    port.open('teamSheet', { team });
+    calls.open('teamSheet', { team });
   }
 
   function bring(team: number | null) {
