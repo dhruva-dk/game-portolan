@@ -25,7 +25,16 @@ import { createLog, NOTHING_DONE } from './deeds.ts';
 import { createStandings } from './standings.ts';
 import { createWrecks } from './wrecks.ts';
 import { createTeammate } from './teammate.ts';
-import { createDressing } from './dressing.ts';
+import {
+  UNDRESSED,
+  armed,
+  dressed,
+  fleetDressed,
+  ownLook,
+  repainted,
+  undressed,
+  wearing,
+} from './dressing.ts';
 
 const later =
   (sea: Hull, by: number): Hull =>
@@ -42,7 +51,7 @@ export function createState(
   let match: Match = createMooring(shifted(), start, moored);
   const view = () => match.view;
   const byId = indexed<Crew>().of;
-  const dressing = createDressing();
+  let dressing = UNDRESSED;
   const wrecks = createWrecks();
   const log = createLog(PLAYER);
   const held = createHeld();
@@ -60,7 +69,7 @@ export function createState(
   };
 
   const cleared = (lobby: boolean) => {
-    dressing.clear();
+    dressing = undressed(dressing);
     wrecks.clear();
     log.clear();
     generation++;
@@ -73,7 +82,7 @@ export function createState(
   const markSunk = () => {
     for (const { id, by, at, pose } of view().sunkNow()) {
       log.sank(id, by, at);
-      const look = dressing.lookOf(id);
+      const look = dressing.looks.get(id);
       if (look)
         wrecks.sank({
           id,
@@ -85,9 +94,9 @@ export function createState(
     }
   };
 
-  const dressed = (setup: MatchSetup, liveries: readonly Livery[]) => {
+  const outfitted = (setup: MatchSetup, liveries: readonly Livery[]) => {
     cleared(false);
-    dressing.dressFleet(setup, liveries, view().vessels());
+    dressing = fleetDressed(dressing, setup, liveries, view().vessels());
   };
 
   const state = {
@@ -117,12 +126,12 @@ export function createState(
         now = clock(between),
         crews = byId(v.crews()),
         fleet = v.vessels(),
-        fitted = dressing.fitted();
+        fitted = dressing.fitted;
       let n = 0;
       for (let i = 0; i < fleet.length; i++) {
         const { id, ship, shove } = fleet[i],
           a = v.poses(id),
-          look = dressing.lookOf(id),
+          look = dressing.looks.get(id),
           c = crews.get(id);
         if (!a || !look) continue;
         const d = drawing.slot(n++, id, look, true);
@@ -162,7 +171,7 @@ export function createState(
     sea: (_between = 1): Sea | undefined => {
       const territory = view().territory();
       return territory
-        ? held(territory, generation, dressing.colors(), offset)
+        ? held(territory, generation, dressing.colors, offset)
         : undefined;
     },
     share: (id: number) => view().share(id),
@@ -193,7 +202,7 @@ export function createState(
     ): ShipPose {
       next((w) => createMatch(setup, { ...w, berthed }));
       place?.(match);
-      dressed(setup, liveries);
+      outfitted(setup, liveries);
       return view().after(PLAYER)!;
     },
     startPlaced(
@@ -204,8 +213,8 @@ export function createState(
       next((w) => createMatch(setup, w));
       place(match, start);
       cleared(false);
-      dressing.dress(PLAYER, dressing.own());
-      looks.forEach((look, i) => dressing.dress(i + 1, look));
+      dressing = dressed(dressing, PLAYER, ownLook(dressing));
+      looks.forEach((look, i) => (dressing = dressed(dressing, i + 1, look)));
       return view().after(PLAYER)!;
     },
     sink(id: number, by: number | null) {
@@ -217,7 +226,7 @@ export function createState(
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
       next((w) => createMooring(w, start, moored));
       cleared(true);
-      dressing.dress(PLAYER, dressing.own());
+      dressing = dressed(dressing, PLAYER, ownLook(dressing));
       return view().after(PLAYER)!;
     },
     moor(id: number, berth: { at: Vec3; heading: Vec3 } | null) {
@@ -225,21 +234,22 @@ export function createState(
         teammate.clear();
         return;
       }
-      teammate.moor(id, berth, dressing.own(), clock(1));
+      teammate.moor(id, berth, ownLook(dressing), clock(1));
     },
     wear(l: Livery): Livery {
-      const livery = dressing.wear(l);
+      dressing = wearing(dressing, l);
       if (anchored && view().poses(PLAYER))
-        dressing.repaint(PLAYER, dressing.own());
-      teammate.dress(dressing.own);
-      return livery;
+        dressing = repainted(dressing, PLAYER, ownLook(dressing));
+      teammate.dress(() => ownLook(dressing));
+      return dressing.livery;
     },
-    worn: dressing.worn,
+    worn: () => dressing.livery,
     arm(kind: GunKind | null) {
-      dressing.arm(kind);
+      dressing = armed(dressing, kind);
     },
     paint(look: Look) {
-      if (anchored && view().poses(PLAYER)) dressing.repaint(PLAYER, look);
+      if (anchored && view().poses(PLAYER))
+        dressing = repainted(dressing, PLAYER, look);
       teammate.dress(() => look);
     },
   };

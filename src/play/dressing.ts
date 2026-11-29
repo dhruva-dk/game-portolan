@@ -5,49 +5,72 @@ import type { MatchSetup } from '../sim/setup.ts';
 import type { Look } from '../render/snapshot.ts';
 import { lookOf, checkedLivery } from './livery-look.ts';
 
-export function createDressing() {
-  const looks = new Map<number, Look>(),
-    colors: Vec3[] = [];
-  let livery: Livery = LIVERY,
-    fitted: { kind: GunKind } | null = null;
-  const dress = (id: number, look: Look) => {
+export interface Dressing {
+  readonly looks: ReadonlyMap<number, Look>;
+  readonly colors: readonly Vec3[];
+  readonly livery: Livery;
+  readonly fitted: { readonly kind: GunKind } | null;
+}
+
+export const UNDRESSED: Dressing = {
+  looks: new Map(),
+  colors: [],
+  livery: LIVERY,
+  fitted: null,
+};
+
+export const undressed = (d: Dressing): Dressing => ({
+  ...d,
+  looks: new Map(),
+  colors: [],
+});
+
+function dressedAll(
+  d: Dressing,
+  each: readonly (readonly [number, Look])[]
+): Dressing {
+  const looks = new Map(d.looks),
+    colors = d.colors.slice();
+  for (const [id, look] of each) {
     looks.set(id, look);
     colors[id] = look.sail;
-  };
-  return {
-    colors: (): readonly Vec3[] => colors,
-    clear() {
-      looks.clear();
-      colors.length = 0;
-    },
-    dress,
-    dressFleet(
-      setup: MatchSetup,
-      liveries: readonly Livery[],
-      fleet: readonly { id: number }[]
-    ) {
-      for (const { id } of fleet)
-        dress(
-          id,
-          lookOf(
-            liveries[setup.ships[id].team] ?? LIVERY,
-            setup.ships[id].team % EMBLEMS
-          )
-        );
-    },
-    lookOf: (id: number) => looks.get(id),
-    repaint(id: number, look: Look) {
-      looks.set(id, look);
-    },
-    own: (): Look => lookOf(livery, 0),
-    wear(l: Livery): Livery {
-      livery = checkedLivery(l);
-      return livery;
-    },
-    worn: (): Livery => livery,
-    arm(kind: GunKind | null) {
-      fitted = kind === null ? null : { kind };
-    },
-    fitted: () => fitted,
-  };
+  }
+  return { ...d, looks, colors };
 }
+
+export const dressed = (d: Dressing, id: number, look: Look): Dressing =>
+  dressedAll(d, [[id, look]]);
+
+export const fleetDressed = (
+  d: Dressing,
+  setup: MatchSetup,
+  liveries: readonly Livery[],
+  fleet: readonly { id: number }[]
+): Dressing =>
+  dressedAll(
+    d,
+    fleet.map(({ id }): [number, Look] => [
+      id,
+      lookOf(
+        liveries[setup.ships[id].team] ?? LIVERY,
+        setup.ships[id].team % EMBLEMS
+      ),
+    ])
+  );
+
+export const repainted = (d: Dressing, id: number, look: Look): Dressing => ({
+  ...d,
+  looks: new Map(d.looks).set(id, look),
+});
+
+export const ownLook = (d: Dressing): Look => lookOf(d.livery, 0);
+
+export const wearing = (d: Dressing, l: Livery): Dressing => ({
+  ...d,
+  livery: checkedLivery(l),
+});
+
+export const armed = (d: Dressing, kind: GunKind | null): Dressing => ({
+  ...d,
+  fitted: kind === null ? null : { kind },
+});
