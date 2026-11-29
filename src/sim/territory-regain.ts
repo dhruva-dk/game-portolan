@@ -23,15 +23,21 @@ export function regain(
   cap: Cap,
   dt: number
 ): { crews: Crew[]; regained: Regained[] } {
-  const regained: Regained[] = [];
-  const after = crews.map((c) => {
-    if (!afloat.includes(c.id)) return c;
+  const regained: Regained[] = [],
+    after: Crew[] = [];
+  for (const c of crews) {
+    if (!afloat.includes(c.id)) {
+      after.push(c);
+      continue;
+    }
     const rate = regainRate(calmShare(share(c.id), cap), c.values.shieldRate);
-    if (rate <= 0) return c;
-    const health = healed(c.health, rate * dt, 'shield');
-    if (health === c.health) return c;
+    const health = rate <= 0 ? c.health : healed(c.health, rate * dt, 'shield');
+    if (health === c.health) {
+      after.push(c);
+      continue;
+    }
     regained.push({ id: c.id, shield: health.shield - c.health.shield });
-    return { ...c, health };
-  });
+    after.push({ ...c, health });
+  }
   return { crews: after, regained };
 }

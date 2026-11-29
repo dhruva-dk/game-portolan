@@ -85,10 +85,10 @@ export function checkedSetup(setup: MatchSetup): MatchSetup {
       `a match has ${FLEET_SIZE.least} to ${FLEET_SIZE.most} ships, not ${ships.length}`
     );
   const slots: (0 | 1)[][] = [];
-  ships.forEach((s, id) => {
+  for (const [id, s] of ships.entries()) {
     checkedShip(s, id);
     (slots[s.team] ??= []).push(s.slot);
-  });
+  }
   for (let t = 0; t < slots.length; t++) {
     const taken = slots[t] ?? [];
     if (taken.length < 1 || taken.length > 2)

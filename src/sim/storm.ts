@@ -186,10 +186,12 @@ export function createStorm(seed: number, depth: Depth, table: StormTable) {
   };
 }
 
-export const closings = (table: StormTable): number[] => {
+export function closings(table: StormTable): number[] {
+  const out: number[] = [];
   let t = 0;
-  return table.phases.map((p) => (t += p.wait + p.close));
-};
+  for (const p of table.phases) out.push((t += p.wait + p.close));
+  return out;
+}
 
 export const toEdge = (p: Vec3, cap: Cap) =>
   (cap.radius - between(normalize(p), cap.center)) * R;

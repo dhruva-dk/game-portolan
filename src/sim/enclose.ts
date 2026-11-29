@@ -12,6 +12,11 @@ export const fenceOf = (): Fence => ({
   mark: new Uint8Array(CELLS),
 });
 
+function rootOf(parent: number[], r: number): number {
+  while (parent[r] !== r) r = parent[r] = parent[parent[r]];
+  return r;
+}
+
 export function enclose(
   fence: Fence,
   owner: Uint8Array,
@@ -29,10 +34,6 @@ export function enclose(
     head: number[] = [],
     area: number[] = [];
   const visited: number[] = [];
-  const find = (r: number) => {
-    while (parent[r] !== r) r = parent[r] = parent[parent[r]];
-    return r;
-  };
   for (const c of run) {
     for (let k = 0; k < SIDES; k++) {
       const n = neighbor(c, k);
@@ -72,7 +73,7 @@ export function enclose(
             continue;
           }
           if (l - 1 === r) continue;
-          const o = find(l - 1);
+          const o = rootOf(parent, l - 1);
           if (o === r) continue;
           const keep = queue[o].length - head[o] > q.length - head[r] ? o : r,
             drop = keep === o ? r : o;
@@ -107,7 +108,7 @@ export function enclose(
   }
   const loop = gained.length;
   for (const c of visited) {
-    if (find(label[c] - 1) !== outer) gained.push(c);
+    if (rootOf(parent, label[c] - 1) !== outer) gained.push(c);
     label[c] = 0;
   }
   return { cells: Int32Array.from(gained), loop };

@@ -21,11 +21,11 @@ export const restored = (
 
 export function lowest(h: HealSlots): number {
   let at = -1;
-  h.items.forEach((k, i) => {
-    if (k === null || h.using?.slot === i) return;
+  for (const [i, k] of h.items.entries()) {
+    if (k === null || h.using?.slot === i) continue;
     const held = h.items[at];
     if (at < 0 || (held && rankOf(k) < rankOf(held))) at = i;
-  });
+  }
   return at;
 }
 

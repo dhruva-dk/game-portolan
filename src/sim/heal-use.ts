@@ -38,10 +38,14 @@ export function asked(
   crews: readonly Crew[],
   asks: ReadonlyMap<number, Ask>
 ): Wants {
-  const blew: number[] = [];
-  const after = crews.map((c) => {
+  const blew: number[] = [],
+    after: Crew[] = [];
+  for (const c of crews) {
     const ask = asks.get(c.id);
-    if (!ask || sunk(c.health)) return c;
+    if (!ask || sunk(c.health)) {
+      after.push(c);
+      continue;
+    }
     let crew = c;
     if (ask.heal !== null)
       crew = {
@@ -53,8 +57,8 @@ export function asked(
       if (gust.on && !crew.gust.on) blew.push(c.id);
       crew = { ...crew, gust };
     }
-    return crew;
-  });
+    after.push(crew);
+  }
   return { crews: after, blew };
 }
 
@@ -85,19 +89,23 @@ export function stored(
   seed: number
 ): Kept {
   const f = drifted(lootField, dt, depth);
-  const mended: Mended[] = [];
-  const stepped = crews.map((c): Crew => {
-    if (sunk(c.health)) return c;
+  const mended: Mended[] = [],
+    stepped: Crew[] = [];
+  for (const c of crews) {
+    if (sunk(c.health)) {
+      stepped.push(c);
+      continue;
+    }
     const u = stepUse(c.hold, c.health, c.values, dt);
     if (u.done) mended.push({ ship: c.id, heal: u.done });
-    return {
+    stepped.push({
       ...c,
       hold: u.hold,
       health: u.health,
       gust: stepGust(c.gust, c.values.gustCapacity, dt),
       cut: c.cut - dt > EPSILON ? c.cut - dt : 0,
-    };
-  });
+    });
+  }
   const s = swept(f, stepped, fleet);
   return {
     ...spilled(s.crews, s.lootField, fleet, sunkNow, seed),

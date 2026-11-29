@@ -117,51 +117,116 @@ export const marksOf = (
 ): readonly Vessel[] =>
   b.teams ? fleet.filter((o) => !mates(b.teams, id, o.id)) : fleet;
 
-function worked(
-  g: Gun,
-  trigger: boolean,
+interface Worked {
+  gun: Gun;
+  firing: Gun | null;
+  cue: Cue['kind'] | null;
+}
+
+function fireOf(
+  gun: Gun,
+  interval: number,
   dt: number,
-  reload: number,
-  loose: (g: Gun) => void,
-  cue: (kind: Cue['kind']) => void
-): Gun {
-  const bore = GUNS[g.kind];
-  let gun: Gun = { ...g, cool: g.cool - dt },
-    fired = false;
-  const fire = () => {
-    loose(gun);
-    gun = {
-      ...gun,
-      rounds: gun.rounds - 1,
-      fired: gun.fired + 1,
-      windup: 0,
-      cool: bore.interval + Math.max(gun.cool, -dt),
-    };
-    fired = true;
-    if (gun.rounds <= 0) {
-      gun = { ...gun, reload: reloadOf(gun.kind, reload) };
-      cue('reloading');
-    }
+  reload: number
+): Worked {
+  const next = {
+    ...gun,
+    rounds: gun.rounds - 1,
+    fired: gun.fired + 1,
+    windup: 0,
+    cool: interval + Math.max(gun.cool, -dt),
   };
+  return next.rounds <= 0
+    ? {
+        gun: { ...next, reload: reloadOf(next.kind, reload) },
+        firing: gun,
+        cue: 'reloading',
+      }
+    : { gun: next, firing: gun, cue: null };
+}
+
+function worked(g: Gun, trigger: boolean, dt: number, reload: number): Worked {
+  const bore = GUNS[g.kind];
+  const gun: Gun = { ...g, cool: g.cool - dt };
+  const idle = (next: Gun, cue: Cue['kind'] | null = null): Worked => ({
+    gun: next.cool >= 0 ? next : { ...next, cool: 0 },
+    firing: null,
+    cue,
+  });
   if (gun.windup > 0) {
-    gun = { ...gun, windup: gun.windup - dt };
-    if (gun.windup <= EPSILON) fire();
-  } else if (gun.reload > 0) {
-    gun = { ...gun, reload: gun.reload - dt };
-    if (gun.reload <= EPSILON) {
-      gun = { ...gun, reload: 0, rounds: bore.mag };
-      cue('reloaded');
-    }
-  } else if (gun.rounds <= 0) {
-    gun = { ...gun, reload: reloadOf(gun.kind, reload) };
-    cue('reloading');
-  } else if (trigger && gun.cool <= EPSILON) {
-    if (bore.windup > 0) {
-      gun = { ...gun, windup: bore.windup };
-      cue('winding');
-    } else fire();
+    const wound = { ...gun, windup: gun.windup - dt };
+    return wound.windup <= EPSILON
+      ? fireOf(wound, bore.interval, dt, reload)
+      : idle(wound);
   }
-  return fired || gun.cool >= 0 ? gun : { ...gun, cool: 0 };
+  if (gun.reload > 0) {
+    const loading = { ...gun, reload: gun.reload - dt };
+    return loading.reload <= EPSILON
+      ? idle({ ...loading, reload: 0, rounds: bore.mag }, 'reloaded')
+      : idle(loading);
+  }
+  if (gun.rounds <= 0)
+    return idle({ ...gun, reload: reloadOf(gun.kind, reload) }, 'reloading');
+  if (trigger && gun.cool <= EPSILON)
+    return bore.windup > 0
+      ? idle({ ...gun, windup: bore.windup }, 'winding')
+      : fireOf(gun, bore.interval, dt, reload);
+  return idle(gun);
+}
+
+interface Dealt {
+  crews: Map<number, Crew>;
+  ships: Map<number, Vessel['ship']>;
+  strikes: Strike[];
+  hits: Hit[];
+  sunk: number[];
+}
+
+function deal(
+  d: Dealt,
+  by: number,
+  id: number,
+  damage: number,
+  at: Vec3,
+  gun: GunKind | null,
+  round: number | null
+): void {
+  const ram = gun === null;
+  const c = d.crews.get(id),
+    ship = d.ships.get(id);
+  if (!c || !ship || sunk(c.health)) return;
+  const harm = harmed(c.health, damage);
+  c.health = harm.health;
+  if (gun) c.cut = Math.max(c.cut, GUNS[gun].cuts);
+  d.hits.push({
+    shooter: by,
+    struck: id,
+    damage: harm.shield + harm.hull,
+    gun,
+    round,
+  });
+  const broke = harm.shield > 0 && c.health.shield <= 0;
+  const same = ram
+    ? undefined
+    : d.strikes.find((s) => !s.ram && s.shooter === by && s.struck === id);
+  if (same) {
+    same.damage += harm.shield + harm.hull;
+    same.shield += harm.shield;
+    same.hull += harm.hull;
+    same.broke ||= broke;
+  } else
+    d.strikes.push({
+      shooter: by,
+      struck: id,
+      damage: harm.shield + harm.hull,
+      shield: harm.shield,
+      hull: harm.hull,
+      broke,
+      at,
+      ram,
+      gun,
+    });
+  if (sunk(c.health)) d.sunk.push(id);
 }
 
 export interface Fought {
@@ -188,59 +253,18 @@ export function stepBattle(
     const c = crews.get(id);
     return !!c && !sunk(c.health);
   };
-  const strikes: Strike[] = [],
-    hits: Hit[] = [],
-    sunkNow: number[] = [];
-  const ships = new Map(fleet.map((v) => [v.id, v.ship]));
-  const deal = (
-    by: number,
-    id: number,
-    damage: number,
-    at: Vec3,
-    gun: GunKind | null,
-    round: number | null
-  ) => {
-    const ram = gun === null;
-    const c = crews.get(id),
-      ship = ships.get(id);
-    if (!c || !ship || sunk(c.health)) return;
-    const harm = harmed(c.health, damage);
-    c.health = harm.health;
-    if (gun) c.cut = Math.max(c.cut, GUNS[gun].cuts);
-    hits.push({
-      shooter: by,
-      struck: id,
-      damage: harm.shield + harm.hull,
-      gun,
-      round,
-    });
-    const broke = harm.shield > 0 && c.health.shield <= 0;
-    const same = ram
-      ? undefined
-      : strikes.find((s) => !s.ram && s.shooter === by && s.struck === id);
-    if (same) {
-      same.damage += harm.shield + harm.hull;
-      same.shield += harm.shield;
-      same.hull += harm.hull;
-      same.broke ||= broke;
-    } else
-      strikes.push({
-        shooter: by,
-        struck: id,
-        damage: harm.shield + harm.hull,
-        shield: harm.shield,
-        hull: harm.hull,
-        broke,
-        at,
-        ram,
-        gun,
-      });
-    if (sunk(c.health)) sunkNow.push(id);
+  const dealt: Dealt = {
+    crews,
+    ships: new Map(fleet.map((v) => [v.id, v.ship])),
+    strikes: [],
+    hits: [],
+    sunk: [],
   };
 
   for (const blow of blows) {
     if (mates(b.teams, blow.striker.id, blow.struck.id)) continue;
     deal(
+      dealt,
       blow.struck.id,
       blow.striker.id,
       blow.striker.damage,
@@ -249,6 +273,7 @@ export function stepBattle(
       null
     );
     deal(
+      dealt,
       blow.striker.id,
       blow.struck.id,
       blow.struck.damage,
@@ -272,6 +297,7 @@ export function stepBattle(
         const d = m.id === f.struck ? 0 : offHull(m.ship, f.at);
         if (m.id !== shooter && d <= splash && !mates(b.teams, shooter, m.id))
           deal(
+            dealt,
             shooter,
             m.id,
             damage * (1 - (FALLOFF.edge * d) / splash),
@@ -281,7 +307,7 @@ export function stepBattle(
           );
       }
     } else if (f.struck !== null && !mates(b.teams, shooter, f.struck))
-      deal(shooter, f.struck, damage, f.at, kind, round);
+      deal(dealt, shooter, f.struck, damage, f.at, kind, round);
     if (f.struck === null)
       splashes.push({ shooter, gun: kind, at: f.at, land: f.land });
   }
@@ -290,58 +316,54 @@ export function stepBattle(
     shots: Shot[] = [],
     cues: Cue[] = [];
   const targets = fleet.filter((v) => afloat(v.id));
-  fleet
+  const ordered = fleet
     .map((v, i) => [v, orders[i]] as const)
-    .sort(([a], [c]) => a.id - c.id)
-    .forEach(([v, order]) => {
-      const c = crews.get(v.id);
-      if (!c || sunk(c.health)) return;
-      const g = c.gun,
-        values = c.values;
-      const loose = (gun: Gun) => {
-        const spread =
-          spreadOf(gun.kind, values.spreadFactor) *
-          (order?.spread ?? 1) *
-          (c.gust.on ? GUST.spread : 1);
-        const lay = laid(
-          v,
-          gun,
-          order?.aim ?? null,
-          marksOf(b, v.id, targets),
-          {
-            seed: b.seed,
-            depth,
-            spread,
-            cone: values.assistCone,
-            rises,
-            lead: order?.lead ?? true,
-          }
+    .sort(([a], [c]) => a.id - c.id);
+  for (const [v, order] of ordered) {
+    const c = crews.get(v.id);
+    if (!c || sunk(c.health)) continue;
+    const g = c.gun,
+      values = c.values;
+    const work = worked(g, !!order?.fire, dt, values.reloadFactor);
+    const gun = work.firing;
+    if (gun) {
+      const spread =
+        spreadOf(gun.kind, values.spreadFactor) *
+        (order?.spread ?? 1) *
+        (c.gust.on ? GUST.spread : 1);
+      const lay = laid(v, gun, order?.aim ?? null, marksOf(b, v.id, targets), {
+        seed: b.seed,
+        depth,
+        spread,
+        cone: values.assistCone,
+        rises,
+        lead: order?.lead ?? true,
+      });
+      for (const dir of lay.dirs)
+        balls.push(
+          ballFrom(
+            v.id,
+            gun.kind,
+            lay.from,
+            dir,
+            lay.speed,
+            damageOf(gun.kind, values.damageFactor),
+            lay.fall,
+            gun.fired
+          )
         );
-        for (const dir of lay.dirs)
-          balls.push(
-            ballFrom(
-              v.id,
-              gun.kind,
-              lay.from,
-              dir,
-              lay.speed,
-              damageOf(gun.kind, values.damageFactor),
-              lay.fall,
-              gun.fired
-            )
-          );
-        shots.push({
-          shooter: v.id,
-          gun: gun.kind,
-          from: lay.from,
-          dirs: lay.dirs,
-          target: lay.target,
-        });
-      };
-      c.gun = worked(g, !!order?.fire, dt, values.reloadFactor, loose, (kind) =>
-        cues.push({ ship: v.id, at: v.ship.at, kind, gun: g.kind })
-      );
-    });
+      shots.push({
+        shooter: v.id,
+        gun: gun.kind,
+        from: lay.from,
+        dirs: lay.dirs,
+        target: lay.target,
+      });
+    }
+    if (work.cue)
+      cues.push({ ship: v.id, at: v.ship.at, kind: work.cue, gun: g.kind });
+    c.gun = work.gun;
+  }
 
   return {
     battle: {
@@ -350,11 +372,11 @@ export function stepBattle(
       balls,
     },
     shots,
-    strikes,
-    hits,
+    strikes: dealt.strikes,
+    hits: dealt.hits,
     splashes,
     cues,
-    sunk: sunkNow,
+    sunk: dealt.sunk,
   };
 }
 
@@ -368,16 +390,17 @@ export function weathered(
     fleet.filter((v) => outside(v.ship.at, storm)).map((v) => v.id)
   );
   if (out.size === 0 || !(storm.damage > 0)) return { battle: b, sunk: [] };
-  const sunkNow: number[] = [];
-  const crews = b.crews.map((c) => {
-    if (!out.has(c.id) || sunk(c.health)) return c;
-    const health = harmed(
-      c.health,
-      storm.damage * c.health.most * dt,
-      true
-    ).health;
-    if (sunk(health)) sunkNow.push(c.id);
-    return { ...c, health };
-  });
+  const crews = b.crews.map((c) =>
+    !out.has(c.id) || sunk(c.health)
+      ? c
+      : {
+          ...c,
+          health: harmed(c.health, storm.damage * c.health.most * dt, true)
+            .health,
+        }
+  );
+  const sunkNow = crews
+    .filter((c, i) => c !== b.crews[i] && sunk(c.health))
+    .map((c) => c.id);
   return { battle: { ...b, crews }, sunk: sunkNow };
 }

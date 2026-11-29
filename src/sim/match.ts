@@ -83,7 +83,8 @@ export function stepMatch(m: MatchState, r: Report, dt: number): MatchState {
             watch: watch < 0 ? PLAYER : watch,
           };
   } else if (s.phase === 'spectating') {
-    const gone = fresh.find((k) => k.id === s.watch);
+    const { watch: watching } = s;
+    const gone = fresh.find((k) => k.id === watching);
     if (gone) {
       const watch = next(gone.id, gone.by, r);
       if (watch >= 0) s = { ...s, watch };

@@ -17,14 +17,14 @@ export function healSlot(c: Crew): number {
   const missing = c.health.most - c.health.hull;
   let best = -1,
     most = -Infinity;
-  c.hold.items.forEach((k, i) => {
-    if (!k) return;
+  for (const [i, k] of c.hold.items.entries()) {
+    if (!k) continue;
     const worth =
       restored(k, c.values) >= missing
         ? 2 * RARITIES.length - rankOf(k)
         : rankOf(k);
     if (worth > most) [best, most] = [i, worth];
-  });
+  }
   return best;
 }
 

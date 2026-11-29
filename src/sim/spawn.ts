@@ -112,9 +112,7 @@ export function assigned(
 ): Spawn[] {
   const path = pathOf(at, seed),
     out: Spawn[] = new Array<Spawn>(ships.length);
-  byStanding(ships).forEach((id, k) => {
-    out[id] = path[k];
-  });
+  for (const [k, id] of byStanding(ships).entries()) out[id] = path[k];
   return out;
 }
 

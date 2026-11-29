@@ -355,7 +355,9 @@ export function inside(t: Territory, cap: Cap): number[] {
     all += a;
     if (o >= 0) kept[t.teams?.[o] ?? o] += a;
   }
-  return kept.map((k) => (all > 0 ? k / all : 0));
+  const shares: number[] = [];
+  for (const k of kept) shares.push(all > 0 ? k / all : 0);
+  return shares;
 }
 
 export const changesOf = (t: Territory): readonly Change[] =>

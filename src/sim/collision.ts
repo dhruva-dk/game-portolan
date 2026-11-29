@@ -345,6 +345,11 @@ export interface Met {
   jolts: Vec3[];
 }
 
+function* pairsOf<T>(xs: readonly T[]): Generator<readonly [T, T]> {
+  for (let i = 0; i < xs.length; i++)
+    for (let j = i + 1; j < xs.length; j++) yield [xs[i], xs[j]];
+}
+
 export function stepFleet(
   fleet: readonly Vessel[],
   helms: readonly Helm[],
@@ -356,24 +361,20 @@ export function stepFleet(
     .map((_, i) => i)
     .sort((i, j) => fleet[i].id - fleet[j].id);
   const ws = order.map((i) => sailed(fleet[i], helms[i], dt, depth, fits[i]));
-  const pairs = (each: (a: Working, b: Working) => void) => {
-    for (let i = 0; i < ws.length; i++)
-      for (let j = i + 1; j < ws.length; j++) each(ws[i], ws[j]);
-  };
   const blows: Blow[] = [];
-  pairs((a, b) => {
+  for (const [a, b] of pairsOf(ws)) {
     const m = meet(a.ship, b.ship);
     const blow = m && m.gap < RAM.skin ? strike(a, b, m) : null;
     if (blow) blows.push(blow);
-  });
+  }
   for (let pass = 0, again = true; pass < COLLISION.passes && again; pass++) {
     again = false;
-    pairs((a, b) => {
+    for (const [a, b] of pairsOf(ws)) {
       const m = meet(a.ship, b.ship);
-      if (!m || m.gap >= 0) return;
+      if (!m || m.gap >= 0) continue;
       heldApart(a, b, m, depth);
       again = true;
-    });
+    }
   }
   const was = new Map(fleet.map((v) => [v.id, v.ship])),
     backed = new Map<number, number>();
@@ -383,8 +384,8 @@ export function stepFleet(
   ];
   for (let again = true; again; ) {
     again = false;
-    pairs((a, b) => {
-      if (gap(a.ship, b.ship) >= 0) return;
+    for (const [a, b] of pairsOf(ws)) {
+      if (gap(a.ship, b.ship) >= 0) continue;
       for (const w of [a, b]) {
         const level = backed.get(w.id) ?? 0;
         if (level >= backs.length) continue;
@@ -393,7 +394,7 @@ export function stepFleet(
         w.shove = [0, 0, 0];
         again = true;
       }
-    });
+    }
   }
   const byId = new Map(ws.map((w) => [w.id, w]));
   for (const w of ws)
