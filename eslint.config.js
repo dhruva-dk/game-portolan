@@ -166,8 +166,15 @@ const BUILT_ONCE = {
     indexedStore: ['src/app/main.ts'],
     saveQueue: ['src/app/main.ts'],
   },
-  'src/app/settings-store.ts': { deviceStore: ['src/app/main.ts'] },
+  'src/app/settings-store.ts': {
+    deviceStore: ['src/app/main.ts'],
+    createSettings: ['src/app/main.ts'],
+  },
+  'src/app/moored-game.ts': { mooredGame: ['src/app/main.ts'] },
   'src/audio/audio.ts': { createAudio: ['src/app/main.ts'] },
+  'src/ui/widgets/loading.ts': { createLoading: ['src/app/main.ts'] },
+  'src/play/game.ts': { createGame: ['src/app/moored-game.ts'] },
+  'src/ui/sea/input.ts': { createInput: ['src/app/moored-game.ts'] },
   'src/ui/base/clock.ts': { tick: ['src/app/frames.ts'] },
 };
 
