@@ -1,4 +1,3 @@
-import { tween } from '../base/timers.ts';
 import type { CardView } from '../../career/views/card.ts';
 import type { ActionView } from '../../career/views/deal.ts';
 import { pressable } from '../widgets/button.ts';
@@ -166,11 +165,3 @@ export const resolvedAt = (r: Resolving, at: number): Resolving => {
 
 export const resolvedFace = (r: Resolving): CardView =>
   between(r.from, r.to, settle(r.t));
-
-export function resolving(
-  from: CardView,
-  to: CardView,
-  draw: (face: CardView) => void
-): () => void {
-  return tween(MOTION.number.ms, (t) => draw(between(from, to, settle(t))));
-}

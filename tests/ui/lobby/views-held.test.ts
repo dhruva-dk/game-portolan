@@ -16,6 +16,8 @@ import type { CardView } from '../../../src/career/views/card.ts';
 import { opposed, unopposed } from '../../../src/ui/lobby/opponents.ts';
 import type { OpponentsView } from '../../../src/career/views/opponents.ts';
 import { painted, unpainted } from '../../../src/ui/lobby/paint.ts';
+import { dealt, undealt } from '../../../src/ui/lobby/deal.ts';
+import type { DealView } from '../../../src/career/views/deal.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
 
 const race = {} as ResultView,
@@ -181,4 +183,74 @@ test('paint builds once, prices each pick, refuses a faint swatch and a faint re
   assert.deepEqual([refused.done, refused.refusals], [false, 1]);
   const opened = painted(asked, { type: 'Open' });
   assert.equal(painted(opened, { type: 'Show', price }).builds, 2);
+});
+
+test('a deal deals on open, keeps an enlarged card, grows and shrinks by the wanted person, resolves and stamps a card that came clear', () => {
+  const face = (lo: number) =>
+    ({ person: 0, stars: { lo, hi: 5 }, stats: [], wage: null }) as unknown;
+  const candidate = (person: number, exact: boolean, pinned = false) => ({
+    card: { ...(face(exact ? 3 : 0) as object), person },
+    exact,
+    pinned,
+  });
+  const deal = (...candidates: ReturnType<typeof candidate>[]) =>
+    ({ role: 'driver', holder: null, candidates }) as unknown as DealView;
+  const opened = dealt(undealt, { type: 'Open' });
+  assert.equal(opened.dealing, true);
+  const first = dealt(opened, {
+    type: 'Show',
+    view: deal(candidate(7, false), candidate(8, true)),
+    want: null,
+    at: 0,
+  });
+  assert.deepEqual(
+    [first.builds, first.dealt, first.dealing],
+    [1, true, false]
+  );
+  const grown = dealt(first, {
+    type: 'Show',
+    view: first.view!,
+    want: 8,
+    at: 0,
+  });
+  assert.deepEqual(
+    [grown.builds, grown.grows, grown.growAt, grown.showing],
+    [1, 1, 1, 8]
+  );
+  const kept = dealt(grown, {
+    type: 'Show',
+    view: grown.view!,
+    want: 8,
+    at: 0,
+  });
+  assert.deepEqual([kept.keeps, kept.grows], [1, 1]);
+  const clear = dealt(grown, {
+    type: 'Show',
+    view: deal(candidate(7, true, true), candidate(8, true)),
+    want: null,
+    at: 100,
+  });
+  assert.deepEqual(
+    [clear.builds, clear.shrinks, clear.instant, clear.showing],
+    [2, 1, false, null]
+  );
+  assert.deepEqual(
+    [clear.resolves.map((r) => [r.i, r.start, r.t]), clear.frames],
+    [[[0, 100, 0]], true]
+  );
+  assert.deepEqual(clear.stamped, [0]);
+  const settled = dealt(clear, { type: 'Frame', at: 100 + 1e9 });
+  assert.deepEqual([settled.resolves[0]?.t, settled.frames], [1, false]);
+  const gone = dealt(grown, {
+    type: 'Show',
+    view: deal(candidate(7, false)),
+    want: null,
+    at: 0,
+  });
+  assert.deepEqual([gone.shrinks, gone.instant], [1, true]);
+  const reopened = dealt(grown, { type: 'Open' });
+  assert.deepEqual(
+    [reopened.instant, reopened.view, reopened.hand, reopened.dealing],
+    [true, null, '', true]
+  );
 });
