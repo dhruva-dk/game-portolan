@@ -517,9 +517,40 @@ const HOLDERS_IN = {
     'keeps the handle of a frame loop between the frames it runs',
   'src/ui/base/frames.ts':
     "drives the clock from the platform's frame and timer handles",
+  'src/play/game.ts':
+    'keeps the one playing record every call on the game reads and replaces',
+  'src/play/depths-worker.ts':
+    "keeps the charted waters between the worker's messages, which arrive one at a time on the worker's own thread",
+  'src/math/random.ts':
+    'keeps the state of a seeded generator between draws, so a seed gives one sequence',
 };
 
-const HELD_IN = ['src/ui/', 'src/app/'];
+const HELD_IN = ['src/', 'tools/'];
+
+const ENGINE_CONVERTS =
+  'the engine agent rewrites it without captured state; delete on integration';
+
+const CAPTURED_LEFT = {
+  'tools/app/':
+    'the browser harness drives a live page by hand (bench, fly, pool, sea, specimen, fly-over, memory-store); it has no checks of its own, and holding its 28 lets would rewrite the harness without one',
+  'src/career/policy/policy.ts': ENGINE_CONVERTS,
+  'src/career/rules/standing.ts': ENGINE_CONVERTS,
+  'src/career/start.ts': ENGINE_CONVERTS,
+  'src/planet/land/coastline.ts': ENGINE_CONVERTS,
+  'src/planet/land/planet-terrain.ts': ENGINE_CONVERTS,
+  'src/planet/land/terrain-grid.ts': ENGINE_CONVERTS,
+  'src/planet/land/terrain-scatter.ts': ENGINE_CONVERTS,
+  'src/planet/lattice.ts': ENGINE_CONVERTS,
+  'src/planet/sea/spectrum.ts': ENGINE_CONVERTS,
+  'src/planet/sea/sum.ts': ENGINE_CONVERTS,
+  'src/planet/sea/swell.ts': ENGINE_CONVERTS,
+  'tools/sim/': ENGINE_CONVERTS,
+  'tools/play/': ENGINE_CONVERTS,
+  'tools/render/': ENGINE_CONVERTS,
+  'tools/career/': ENGINE_CONVERTS,
+  'tools/out.ts': ENGINE_CONVERTS,
+  'tools/stopwatch.ts': ENGINE_CONVERTS,
+};
 
 const MUTATORS = [
   'push',
@@ -698,7 +729,8 @@ const boxes = {
         const file = relative(ROOT, context.filename);
         if (
           !HELD_IN.some((root) => file.startsWith(root)) ||
-          Object.hasOwn(HOLDERS_IN, file)
+          Object.hasOwn(HOLDERS_IN, file) ||
+          Object.keys(CAPTURED_LEFT).some((left) => file.startsWith(left))
         )
           return {};
         const inner = (scope) => scope.variableScope.type === 'function';
@@ -981,7 +1013,7 @@ export default [
     },
   },
   {
-    files: ['src/ui/**/*.ts', 'src/app/**/*.ts'],
+    files: ['src/**/*.ts', 'tools/**/*.ts'],
     rules: { 'boxes/captured': 'error' },
   },
   {
