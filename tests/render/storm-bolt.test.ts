@@ -75,3 +75,40 @@ test('the bolt is drawn over the whole planet never; held (?bolt), always', () =
   held.update(storm(false), t, eye, false);
   assert.ok(held.flash.value > 0);
 });
+
+test('the bolt, frame by frame to the bit: its flash, the eye inside and outside, closings begun and held, the clock run back', () => {
+  let h = 0x811c9dc5;
+  const f64 = new Float64Array(1),
+    u32 = new Uint32Array(f64.buffer);
+  const num = (x: number) => {
+    f64[0] = x;
+    for (const w of u32) h = Math.imul(h ^ w, 0x01000193) >>> 0;
+  };
+  const bolt = createBolt(false);
+  const frame = (t: number, closing: boolean, a: number, out: number) => {
+    const at: [number, number, number] = [
+      Math.sin(a) * Math.sin(out),
+      Math.cos(a) * Math.sin(out),
+      Math.cos(out),
+    ];
+    bolt.update(
+      storm(closing),
+      t,
+      [at[0] * (R + 20), at[1] * (R + 20), at[2] * (R + 20)],
+      false
+    );
+    num(bolt.flash.value);
+  };
+  for (let f = 0; f < 3000; f++) {
+    const t = f / 30;
+    frame(
+      t,
+      Math.floor(t / 7) % 2 === 1,
+      t * 0.3,
+      0.6 + 0.8 * Math.sin(t * 0.11)
+    );
+  }
+  for (let f = 0; f < 600; f++)
+    frame(5 + f / 30, f > 200 && f < 400, f * 0.01, 1.4);
+  assert.equal(h.toString(16).padStart(8, '0'), 'e543e695');
+});
