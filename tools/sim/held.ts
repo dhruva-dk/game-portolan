@@ -13,7 +13,7 @@ import { standingOf, viewOf } from '../../src/sim/match-view.ts';
 import { sinkOutright } from '../../src/sim/step/sink.ts';
 import { stepSim } from '../../src/sim/step/step.ts';
 import { closings, createStorm } from '../../src/sim/storm.ts';
-import { createTally } from '../../src/sim/tally.ts';
+import { resultOf, tallyOf } from '../../src/sim/tally.ts';
 
 export interface HeldMatch extends Match {
   readonly state: SimState;
@@ -43,11 +43,11 @@ export function heldMatch(setup: MatchSetup, waters: Waters): HeldMatch {
       sinkOutright(s, id, by);
     },
     get done() {
-      return s.tally?.made() != null;
+      return s.tally?.made != null;
     },
     result(): MatchResult {
       const by = s.teams ?? [PLAYER];
-      return (s.tally ?? createTally(by, [])).result(standingOf(s));
+      return resultOf(s.tally ?? tallyOf(by, []), standingOf(s));
     },
     view,
     state: s,

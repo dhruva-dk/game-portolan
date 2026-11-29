@@ -6,7 +6,7 @@ import type { MatchResult } from './result.ts';
 import { rulesOf } from './rules.ts';
 import type { MatchSetup, ShipValues } from './setup.ts';
 import { calm, closings, createStorm } from './storm.ts';
-import { createTally } from './tally.ts';
+import { resultOf, tallyOf } from './tally.ts';
 import { simStateOf, type Course, type SimState } from './match-state.ts';
 import { anchored } from './launch.ts';
 import { started } from './race-start.ts';
@@ -58,11 +58,11 @@ function played(
       sinkOutright(s, id, by);
     },
     get done() {
-      return s.tally?.made() != null;
+      return s.tally?.made != null;
     },
     result(): MatchResult {
       const by = s.teams ?? [PLAYER];
-      return (s.tally ?? createTally(by, [])).result(standingOf(s));
+      return resultOf(s.tally ?? tallyOf(by, []), standingOf(s));
     },
     view,
   };

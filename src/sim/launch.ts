@@ -8,7 +8,7 @@ import { PLAYER } from './match.ts';
 import { pose, settled } from './ride.ts';
 import type { DriverStats, ShipSpec, ShipValues } from './setup.ts';
 import { shipAt, type Helm, type ShipState } from './ship.ts';
-import { createTally } from './tally.ts';
+import { tallyOf } from './tally.ts';
 import { teamsOf } from './teams.ts';
 import { createTerritory } from './territory.ts';
 import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './match-state.ts';
@@ -60,7 +60,7 @@ function cleared(
   s.specOf.clear();
   for (const id of ids) s.specOf.set(id, values(id));
   s.teams = by;
-  s.tally = by ? createTally(by, s.course.closed) : null;
+  s.tally = by ? tallyOf(by, s.course.closed) : null;
   s.loose = false;
   s.lay =
     loot && s.course.heals !== null

@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KINDS } from '../../src/sim/gun-kinds.ts';
-import { createTally, finishing } from '../../src/sim/tally.ts';
+import {
+  finishing,
+  resultOf,
+  settle,
+  tallyOf,
+  type Tally,
+} from '../../src/sim/tally.ts';
 import {
   battleOf,
   crewOf,
@@ -91,6 +97,8 @@ function fired(
 const hulls = (b: Battle) =>
   new Map(b.crews.map((c) => [c.id, c.health.hull + c.health.shield]));
 const WHOLE = EVEN_SHIP.hullPoints + SHIELD.start;
+
+const madeOf = (t: Tally) => t.made;
 
 test('mates: ships of one team, never a ship and itself, and none with no teams', () => {
   assert.equal(mates(TEAMS, 1, 2), true);
@@ -337,7 +345,7 @@ test('the finishing order: the afloat by sinkings, then share, then id; the sunk
 
 test("a race's tally: shots fired and landed (a ram is no shot), damage dealt and taken (a ram's too), the places", () => {
   const teams = [0, 0, 0, 0, 1, 1, 1, 1];
-  const tally = () => createTally(teams, [400]),
+  const tally = () => tallyOf(teams, [400]),
     t = tally();
   assert.deepEqual(t.teams, teams);
   const strike = (shooter: number, struck: number, ram: boolean): Hit => ({
@@ -364,18 +372,19 @@ test("a race's tally: shots fired and landed (a ram is no shot), damage dealt an
     teamShare: (id: number) => id / 100,
     shares: () => [0.5, 0.25],
   });
-  t.settle(
+  settle(
+    t,
     [shot, shot, { ...shot, shooter: 4 }],
     [strike(1, 4, false)],
     standing([0, 1, 2, 3, 4], 9)
   );
-  assert.equal(t.made(), null, 'two teams afloat: the race is on');
+  assert.equal(madeOf(t), null, 'two teams afloat: the race is on');
   const last = [strike(4, 1, true), strike(1, 4, true), strike(1, 5, false)];
-  t.settle([], last, standing([0, 1, 2, 3], 9));
-  const r = t.made();
+  settle(t, [], last, standing([0, 1, 2, 3], 9));
+  const r = madeOf(t);
   assert.ok(r, 'one team afloat: over, and its result made');
-  t.settle([shot], last, standing([0], 2));
-  assert.equal(t.made(), r, 'nothing more is tallied once it is over');
+  settle(t, [shot], last, standing([0], 2));
+  assert.equal(madeOf(t), r, 'nothing more is tallied once it is over');
   assert.deepEqual(
     r.ships.map((s) => s.place),
     [4, 1, 3, 2, 5, 7, 8, 6]
@@ -406,22 +415,22 @@ test("a race's tally: shots fired and landed (a ram is no shot), damage dealt an
   assert.match(r.hash, /^[0-9a-f]{8}$/);
   const hashOf = (loot: number, fired = 3) => {
     const again = tally();
-    again.settle(
+    settle(
+      again,
       [shot, shot, { ...shot, shooter: 4 }].slice(0, fired),
       [strike(1, 4, false)],
       standing([0, 1, 2, 3, 4], 9)
     );
-    again.settle([], last, standing([0, 1, 2, 3], loot));
-    return again.made()?.hash;
+    settle(again, [], last, standing([0, 1, 2, 3], loot));
+    return madeOf(again)?.hash;
   };
   assert.equal(hashOf(9), r.hash);
   assert.notEqual(hashOf(8), r.hash, 'the state is in it');
   assert.notEqual(hashOf(9, 2), r.hash, 'and the tally');
-  const late = createTally(teams, [61 - MATCH_END.overtime]);
-  late.settle([], [], standing([0, 1, 2, 3, 4], 9));
+  const late = tallyOf(teams, [61 - MATCH_END.overtime]);
+  settle(late, [], [], standing([0, 1, 2, 3, 4], 9));
   assert.deepEqual(
-    late
-      .made()
+    madeOf(late)
       ?.ships.slice(0, 5)
       .map((s) => s.place),
     [5, 1, 4, 3, 2]
@@ -457,7 +466,7 @@ const dropped = (
 };
 
 function landedOf(balls: readonly Ball[]) {
-  const tally = createTally([0, 1, 2, 3], [400]);
+  const tally = tallyOf([0, 1, 2, 3], [400]);
   let b: Battle = {
     ...battleOf(
       ARMED.map((v) => crewOf(v.id, EVEN_SHIP)),
@@ -471,7 +480,7 @@ function landedOf(balls: readonly Ball[]) {
     const r = stepBattle(b, ARMED, still(ARMED), [], STEP, deep);
     b = r.battle;
     steps.push(r.hits);
-    tally.settle([], r.hits, () => ({
+    settle(tally, [], r.hits, () => ({
       seconds: i * STEP,
       alive: [0, 1, 2, 3],
       fleet: [],
@@ -483,7 +492,7 @@ function landedOf(balls: readonly Ball[]) {
       shares: () => [],
     }));
   }
-  const r = tally.result({
+  const r = resultOf(tally, {
     seconds: 1,
     alive: [0, 1, 2, 3],
     fleet: [],

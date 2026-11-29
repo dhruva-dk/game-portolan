@@ -6,6 +6,7 @@ import type { Hands } from '../../src/sim/controls.ts';
 import type { Sight } from '../../src/sim/sight.ts';
 import { stormAt, timeOf, type SimState } from '../../src/sim/match-state.ts';
 import { standingOf } from '../../src/sim/match-view.ts';
+import { settle } from '../../src/sim/tally.ts';
 import { commandPhase, dropLoot } from '../../src/sim/step/command.ts';
 import { sailPhase } from '../../src/sim/step/sail.ts';
 import { fightPhase } from '../../src/sim/step/fight.ts';
@@ -86,12 +87,14 @@ export function lapped(
   ridePhase(s, met, wants.blew);
   lap('ride');
   sinkPhase(s, fought);
-  s.tally?.settle(
-    fought.shots,
-    fought.hits,
-    () => standingOf(s),
-    !s.loose || s.sinkings.length > 0
-  );
+  if (s.tally)
+    settle(
+      s.tally,
+      fought.shots,
+      fought.hits,
+      () => standingOf(s),
+      !s.loose || s.sinkings.length > 0
+    );
   lap('sink');
   s.happened = { fought, wants, kept };
   s.last = {

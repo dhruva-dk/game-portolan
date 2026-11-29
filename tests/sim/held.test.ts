@@ -38,7 +38,7 @@ test('a match a tool holds sails exactly as the product match does, to its end',
     held.step(STILL);
   }
   same(held, m);
-  assert.ok(held.state.tally?.made(), 'its state is the one it sailed');
+  assert.ok(held.state.tally?.made, 'its state is the one it sailed');
 });
 
 test('a helm a tool holds steers the player as hands giving that helm each step would', () => {

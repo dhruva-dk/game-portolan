@@ -16,6 +16,7 @@ import { fightPhase } from './fight.ts';
 import { holdPhase } from './hold.ts';
 import { ridePhase } from './ride.ts';
 import { sinkPhase } from './sink.ts';
+import { settle } from '../tally.ts';
 
 const helmOf = (h: Hands): Helm => ({ course: h.course, throttle: h.throttle });
 const orderOf = (h: Hands): Order => ({ aim: h.aim, fire: h.fire });
@@ -34,12 +35,14 @@ function advance(s: SimState, helm: Helm, gun: Order, ask: Ask): Stepped {
   const did = holdPhase(s, storm);
   ridePhase(s, met, wants.blew);
   sinkPhase(s, fought);
-  s.tally?.settle(
-    fought.shots,
-    fought.hits,
-    () => standingOf(s),
-    !s.loose || s.sinkings.length > 0
-  );
+  if (s.tally)
+    settle(
+      s.tally,
+      fought.shots,
+      fought.hits,
+      () => standingOf(s),
+      !s.loose || s.sinkings.length > 0
+    );
   s.happened = { fought, wants, kept };
   return {
     ...did,
