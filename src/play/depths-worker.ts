@@ -1,7 +1,12 @@
-import { depthAnswers, type DepthAsk } from './depths-answer.ts';
+import { depthAnswer, type DepthAsk, type Measured } from './depths-answer.ts';
 
-const answer = depthAnswers();
-self.onmessage = (e: MessageEvent<DepthAsk>) => {
-  const { reply, transfer } = answer(e.data);
-  self.postMessage(reply, { transfer });
-};
+function answering() {
+  let waters: Measured | null = null;
+  return (e: MessageEvent<DepthAsk>) => {
+    const answered = depthAnswer(waters, e.data);
+    waters = answered.waters;
+    self.postMessage(answered.reply, { transfer: answered.transfer });
+  };
+}
+
+self.onmessage = answering();

@@ -20,7 +20,11 @@ import { seedOf } from '../../src/planet/seeds.ts';
 import { MEAN, SWING } from '../../src/planet/sky/weather.ts';
 import { createWorld } from '../../src/planet/world.ts';
 import { charted } from '../../src/play/chart-answer.ts';
-import { depthAnswers } from '../../src/play/depths-answer.ts';
+import {
+  depthAnswer,
+  type DepthAsk,
+  type Measured,
+} from '../../src/play/depths-answer.ts';
 import type { Snapshot } from '../../src/render/snapshot.ts';
 
 type Answer = (asked: never) => { reply: unknown };
@@ -29,9 +33,15 @@ class StandInWorker {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onerror: ((e: unknown) => void) | null = null;
   answer: Answer;
+  waters: Measured | null = null;
   constructor(url: URL) {
     const name = String(url);
-    if (name.includes('depths-worker')) this.answer = depthAnswers() as Answer;
+    if (name.includes('depths-worker'))
+      this.answer = ((asked: DepthAsk) => {
+        const answered = depthAnswer(this.waters, asked);
+        this.waters = answered.waters;
+        return answered;
+      }) as Answer;
     else if (name.includes('chart-worker'))
       this.answer = ((asked: { name: string }) =>
         charted(asked.name)) as Answer;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depthAnswers } from '../../src/play/depths-answer.ts';
+import { depthAnswer } from '../../src/play/depths-answer.ts';
 import { spawnsFor, measureWaters } from '../../src/sim/depths.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';
@@ -11,10 +11,10 @@ const land = landOf(SEED),
   depth = (p: Vec3) => -planet.height(p);
 
 test('the depths answered: spawns asked before the waters are none; then the waters measured, and a match’s spawns dealt from them, each sent with its buffers', () => {
-  const answer = depthAnswers();
-  const early = answer({ match: 3, count: 4 });
+  const early = depthAnswer(null, { match: 3, count: 4 });
   assert.deepEqual(early.reply, { match: 3, spawns: new Float64Array() });
-  const charted = answer({ seed: SEED, land }),
+  assert.equal(early.waters, null);
+  const charted = depthAnswer(early.waters, { seed: SEED, land }),
     measured = measureWaters(depth);
   assert.ok('open' in charted.reply);
   assert.deepEqual(charted.reply.open, measured.open);
@@ -28,7 +28,7 @@ test('the depths answered: spawns asked before the waters are none; then the wat
     charted.reply.clear.buffer,
     charted.reply.points.buffer,
   ]);
-  const dealt = answer({ match: 7, count: 4 });
+  const dealt = depthAnswer(charted.waters, { match: 7, count: 4 });
   assert.ok('spawns' in dealt.reply);
   assert.equal(dealt.reply.match, 7);
   assert.deepEqual(
@@ -41,4 +41,5 @@ test('the depths answered: spawns asked before the waters are none; then the wat
     )
   );
   assert.deepEqual(dealt.transfer, [dealt.reply.spawns.buffer]);
+  assert.equal(dealt.waters, charted.waters);
 });
