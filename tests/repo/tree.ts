@@ -308,3 +308,23 @@ export function valueImportsOf(file: string): string[] {
   }
   return out;
 }
+
+export function tableOf(name: string): Record<string, string> {
+  for (const s of parsed('eslint.config.js').statements)
+    if (ts.isVariableStatement(s))
+      for (const d of s.declarationList.declarations)
+        if (
+          ts.isIdentifier(d.name) &&
+          d.name.text === name &&
+          d.initializer &&
+          ts.isObjectLiteralExpression(d.initializer)
+        )
+          return Object.fromEntries(
+            d.initializer.properties.map((p) => {
+              if (!ts.isPropertyAssignment(p) || !ts.isStringLiteral(p.name))
+                throw new TypeError(`${name} names paths: ${p.getText()}`);
+              return [p.name.text, p.initializer.getText()];
+            })
+          );
+  throw new Error(`eslint.config.js names no ${name} table`);
+}

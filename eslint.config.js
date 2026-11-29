@@ -182,12 +182,16 @@ const BOXES = {
   },
 };
 
-const THREE_IN = [
-  'src/render/',
-  'src/app/stage.ts',
-  'src/app/frame-meter.ts',
-  'tools/render/',
-];
+const THREE_IN = {
+  'src/render/': 'the box that draws: it alone builds a scene',
+  'src/app/stage.ts': 'makes the one renderer and the canvas it draws to',
+  'src/app/frame-meter.ts':
+    'asks the renderer how long the GPU took over a frame',
+  'tools/render/':
+    'the render tools build the same meshes to measure and picture them',
+};
+
+const THREE_PLACES = Object.keys(THREE_IN);
 
 const DETERMINISTIC = ['math', 'livery', 'planet', 'sim', 'career'];
 
@@ -225,12 +229,12 @@ const BUILT_ONCE = {
   },
 };
 
-const WALL_TIME_IN = [
-  'src/ui/base/frames.ts',
-  'src/ui/base/trace.ts',
-  'src/render/load.ts',
-  'src/render/land/bake.ts',
-];
+const WALL_TIME_IN = {
+  'src/ui/base/frames.ts':
+    "drives the one clock from the platform's frames and timers",
+  'src/ui/base/trace.ts':
+    'stamps the debug trace with real time, which no other file in src reads',
+};
 
 const TIMERS = [
   'setTimeout',
@@ -275,21 +279,25 @@ const noWallTime = (places) => ({
   ],
 });
 
-const NO_WALL_TIME = noWallTime(WALL_TIME_IN);
+const NO_WALL_TIME = noWallTime(Object.keys(WALL_TIME_IN));
 
-const MODULE_STATE_IN = [
-  'src/planet/land/terrain-grid.ts',
-  'src/render/ship/build.ts',
-  'src/render/ship/canvas.ts',
-  'src/ui/base/beats.ts',
-  'src/ui/base/clock.ts',
-  'src/ui/base/page.ts',
-  'src/ui/base/still.ts',
-  'src/ui/base/tap-gate.ts',
-  'src/ui/base/timers.ts',
-  'src/ui/base/trace.ts',
-  'src/ui/draw/ink.ts',
-];
+const MODULE_STATE_IN = {
+  'src/ui/base/beats.ts':
+    'one page has one set of beats: when each last fired, who hears them and which elements are hooked',
+  'src/ui/base/clock.ts':
+    'the one clock: its time and whether it runs, ticked only by frames.ts',
+  'src/ui/base/page.ts':
+    'the one page: its viewport, its overlay layer and who is told of a resize',
+  'src/ui/base/still.ts':
+    'remembers per element, weakly, which effect never ends and which move was interrupted',
+  'src/ui/base/tap-gate.ts':
+    'the one tap gate: the press in hand and the act each element answers with',
+  'src/ui/base/timers.ts': 'the names of the waits pending on the one clock',
+  'src/ui/base/trace.ts':
+    'the debug trace: its lines, watchers and counters, which no game value reads',
+  'src/ui/draw/ink.ts':
+    'a counter that gives each gradient and clip an id no other on the page has',
+};
 
 const CHECKED = ['src/', 'tools/'];
 
@@ -639,7 +647,7 @@ const boxes = {
         const file = relative(ROOT, context.filename);
         if (
           !CHECKED.some((root) => file.startsWith(root)) ||
-          MODULE_STATE_IN.includes(file) ||
+          Object.hasOwn(MODULE_STATE_IN, file) ||
           Object.hasOwn(TOOL_STATE_IN, file)
         )
           return {};
@@ -790,11 +798,11 @@ const boxes = {
           if (!source.startsWith('.')) {
             if (
               /^three(\/|$)/.test(source) &&
-              !THREE_IN.some((kept) => file.startsWith(kept))
+              !THREE_PLACES.some((kept) => file.startsWith(kept))
             )
               context.report({
                 node,
-                message: `three.js is imported only in ${THREE_IN.join(', ')}`,
+                message: `three.js is imported only in ${THREE_PLACES.join(', ')}`,
               });
             return;
           }
@@ -911,19 +919,36 @@ const LAYOUT = {
   ruler: ["CallExpression[callee.property.name='measureText']"],
 };
 
-const LAYOUT_EXEMPT = [
-  'src/ui/base/trace-audit.ts',
-  'src/ui/base/page.ts',
-  'src/ui/widgets/slider.ts',
-  'src/ui/guide/bubble-host.ts',
-  'src/ui/sea/feedback.ts',
-];
+const LAYOUT_EXEMPT = {
+  'src/ui/base/trace-audit.ts':
+    'the debug audit measures what lies under a finger to report a tap that missed',
+  'src/ui/base/page.ts':
+    'the one place the viewport and an element box are read from the page',
+  'src/ui/widgets/slider.ts':
+    "a drag becomes a value by the track's box at the moment of the press",
+  'src/ui/guide/bubble-host.ts':
+    'places the guide bubble beside its anchor, wherever the page laid the anchor out',
+  'src/ui/sea/feedback.ts':
+    'flies a mark from where it was won to the box of the slot that keeps it',
+};
 
 const LAYOUT_READ_IN = {
-  'src/ui/draw/word.ts': ['ruler'],
-  'src/ui/base/trace-book.ts': ['scroll'],
-  'src/ui/base/beats.ts': ['style'],
-  'src/ui/sea/input.ts': ['style'],
+  'src/ui/draw/word.ts': {
+    reads: ['ruler'],
+    why: 'measures a word on a canvas ruler, off the page, to fit it to a width',
+  },
+  'src/ui/base/trace-book.ts': {
+    reads: ['scroll'],
+    why: 'keeps the debug log scrolled to its last line',
+  },
+  'src/ui/base/beats.ts': {
+    reads: ['style'],
+    why: 'reads how long a CSS animation lasts to lay its beats along it',
+  },
+  'src/ui/sea/input.ts': {
+    reads: ['style'],
+    why: "writes the canvas's touch-action into the trace of a press",
+  },
 };
 
 const layoutBut = (kept = []) =>
@@ -989,7 +1014,7 @@ export default [
   { files: ['src/**/*.ts'], rules: { 'boxes/captured': 'error' } },
   {
     files: ['src/ui/**/*.ts'],
-    ignores: [...LAYOUT_EXEMPT, ...Object.keys(LAYOUT_READ_IN)],
+    ignores: [...Object.keys(LAYOUT_EXEMPT), ...Object.keys(LAYOUT_READ_IN)],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -999,7 +1024,7 @@ export default [
       ],
     },
   },
-  ...Object.entries(LAYOUT_READ_IN).map(([file, kept]) => ({
+  ...Object.entries(LAYOUT_READ_IN).map(([file, { reads: kept }]) => ({
     files: [file],
     rules: {
       'no-restricted-syntax': [
@@ -1012,7 +1037,7 @@ export default [
   })),
   {
     files: ['src/**/*.ts'],
-    ignores: WALL_TIME_IN,
+    ignores: Object.keys(WALL_TIME_IN),
     rules: {
       'no-restricted-globals': ['error', ...NO_WALL_TIME.globals],
       'no-restricted-properties': ['error', ...NO_WALL_TIME.properties],

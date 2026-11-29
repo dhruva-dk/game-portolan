@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { ESLint } from 'eslint';
 import { existsSync } from 'node:fs';
-import ts from 'typescript';
-import { ROOT, parsed, textOf } from './tree.ts';
+import { ROOT, filesIn, tableOf, textOf } from './tree.ts';
 
 const eslint = new ESLint({ cwd: ROOT });
 
@@ -125,26 +124,6 @@ test('no code in src keeps a let a nested function holds or writes a captured ob
   assert.deepEqual(await found('src/play/game.ts', code), []);
 });
 
-function tableOf(name: string): Record<string, string> {
-  for (const s of parsed('eslint.config.js').statements)
-    if (ts.isVariableStatement(s))
-      for (const d of s.declarationList.declarations)
-        if (
-          ts.isIdentifier(d.name) &&
-          d.name.text === name &&
-          d.initializer &&
-          ts.isObjectLiteralExpression(d.initializer)
-        )
-          return Object.fromEntries(
-            d.initializer.properties.map((p) => {
-              if (!ts.isPropertyAssignment(p) || !ts.isStringLiteral(p.name))
-                throw new TypeError(`${name} names paths: ${p.getText()}`);
-              return [p.name.text, p.initializer.getText()];
-            })
-          );
-  throw new Error(`eslint.config.js names no ${name} table`);
-}
-
 const capturedIn = async (file: string): Promise<number> => {
   const [result] = await eslint.lintText(textOf(file), {
     filePath: join(ROOT, 'src/ui/widgets/held.ts'),
@@ -160,6 +139,65 @@ test('each holder of captured state is a file there that still keeps some, so a 
     assert.ok(
       (await capturedIn(file)) > 0,
       `${file} keeps no captured state: take it off HOLDERS_IN`
+    );
+  }
+});
+
+const LAYOUT_SAID = 'Draw from your own numbers';
+
+const EXEMPTS: Record<
+  string,
+  { readonly rules: readonly string[]; readonly said?: string }
+> = {
+  MODULE_STATE_IN: { rules: ['boxes/state'] },
+  TOOL_STATE_IN: { rules: ['boxes/state'] },
+  WALL_TIME_IN: {
+    rules: ['no-restricted-globals', 'no-restricted-properties'],
+  },
+  TOOL_WALL_TIME_IN: {
+    rules: ['no-restricted-globals', 'no-restricted-properties'],
+  },
+  LAYOUT_EXEMPT: { rules: ['no-restricted-syntax'], said: LAYOUT_SAID },
+  LAYOUT_READ_IN: { rules: ['no-restricted-syntax'], said: LAYOUT_SAID },
+};
+
+const REASON = /['"`][^'"`]{20,}['"`]/;
+
+const brokenUnnamed = async (
+  file: string,
+  rules: readonly string[],
+  said = ''
+): Promise<number> => {
+  const [result] = await eslint.lintText(textOf(file), {
+    filePath: join(ROOT, dirname(file), 'exempt-probe.ts'),
+  });
+  return result.messages.filter(
+    (m) => rules.includes(m.ruleId ?? '') && m.message.startsWith(said)
+  ).length;
+};
+
+test('each exemption names a file there, says why, and is still needed: the file breaks its rule under any other name', async () => {
+  for (const [table, { rules, said }] of Object.entries(EXEMPTS)) {
+    const entries = Object.entries(tableOf(table));
+    assert.ok(entries.length > 0, `${table} is empty: remove the table`);
+    for (const [file, why] of entries) {
+      assert.ok(existsSync(join(ROOT, file)), `${table}: ${file} is gone`);
+      assert.match(why, REASON, `${table}: ${file} gives no reason`);
+      assert.ok(
+        (await brokenUnnamed(file, rules, said)) > 0,
+        `${file} no longer needs ${table}: take it off`
+      );
+    }
+  }
+});
+
+test('each place three.js is let in says why and still imports it', () => {
+  for (const [place, why] of Object.entries(tableOf('THREE_IN'))) {
+    assert.match(why, REASON, `THREE_IN: ${place} gives no reason`);
+    const files = place.endsWith('/') ? filesIn(place.slice(0, -1)) : [place];
+    assert.ok(
+      files.some((f) => /from 'three[/']/.test(textOf(f))),
+      `${place} imports no three.js: take it off THREE_IN`
     );
   }
 });

@@ -4,25 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
-import { ROOT, codeIn, lineAt, nodesOf, parsed } from './tree.ts';
-
-function listed(name: string): string[] {
-  for (const s of parsed('eslint.config.js').statements)
-    if (ts.isVariableStatement(s))
-      for (const d of s.declarationList.declarations)
-        if (
-          ts.isIdentifier(d.name) &&
-          d.name.text === name &&
-          d.initializer &&
-          ts.isArrayLiteralExpression(d.initializer)
-        )
-          return d.initializer.elements.map((e) => {
-            if (!ts.isStringLiteral(e))
-              throw new TypeError(`${name} holds only paths: ${e.getText()}`);
-            return e.text;
-          });
-  throw new Error(`eslint.config.js names no ${name} list`);
-}
+import { ROOT, codeIn, lineAt, nodesOf, tableOf } from './tree.ts';
 
 const MUTATING = new Set([
   'push',
@@ -260,7 +242,7 @@ const programOf = (files: readonly string[]): ts.Program => {
 };
 
 test('a module writes no literal of its own after making it, but the listed holders', () => {
-  const holders = new Set(listed('MODULE_STATE_IN')),
+  const holders = new Set(Object.keys(tableOf('MODULE_STATE_IN'))),
     files = codeIn('src')
       .filter((f) => f.endsWith('.ts'))
       .map((f) => join(ROOT, f));
