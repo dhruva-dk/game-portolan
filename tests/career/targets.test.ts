@@ -5,8 +5,8 @@ import {
   table,
   type SeasonFigures,
   type Told,
-} from '../../../tools/career/career.ts';
-import { targets, type CareerRecord } from '../../../tools/career/targets.ts';
+} from '../../tools/career/career.ts';
+import { targets, type CareerRecord } from '../../tools/career/targets.ts';
 
 const YOU = {
   gunnery: 10,

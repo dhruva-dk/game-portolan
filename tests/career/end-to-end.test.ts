@@ -1,11 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  YOU,
-  runCareer,
-  type CareerRun,
-} from '../../../tools/career/career.ts';
-import { runCareers } from '../../../tools/career/pool.ts';
+import { YOU, runCareer, type CareerRun } from '../../tools/career/career.ts';
+import { runCareers } from '../../tools/career/pool.ts';
 
 const SEED = 'test';
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUNS } from '../../../src/sim/tuning.ts';
-import type { MatchResult, ShipResult } from '../../../src/sim/result.ts';
+import { GUNS } from '../../src/sim/tuning.ts';
+import type { MatchResult, ShipResult } from '../../src/sim/result.ts';
 import {
   bandOf,
   duelFigures,
@@ -10,8 +10,8 @@ import {
   median,
   type Fired,
   type Log,
-} from '../../../tools/sim/figures.ts';
-import { figureLines } from '../../../tools/sim/print.ts';
+} from '../../tools/sim/figures.ts';
+import { figureLines } from '../../tools/sim/print.ts';
 
 const ship = (place: number, sunkAt: number | null): ShipResult => ({
   place,

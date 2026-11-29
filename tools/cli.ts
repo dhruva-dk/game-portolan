@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { outDir, writeJson } from './out.ts';
@@ -44,9 +44,12 @@ if (!named) {
   );
   process.exit(2);
 }
+const SCENARIOS = ['sim', 'career', 'planet'].map((box) =>
+  join(import.meta.dirname, box, 'scenarios', `${named}.json`)
+);
 const path = named.endsWith('.json')
   ? named
-  : join(import.meta.dirname, 'scenarios', `${named}.json`);
+  : (SCENARIOS.find((file) => existsSync(file)) ?? SCENARIOS[0]);
 const sc: Scenario = JSON.parse(readFileSync(path, 'utf8'));
 const num = (s: string | undefined) =>
   s === undefined ? undefined : Number(s);
