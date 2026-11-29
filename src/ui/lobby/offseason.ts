@@ -407,7 +407,7 @@ export function createOffseason(port: LobbyPort) {
       svg.querySelector<SVGElement>('#continue'),
       () => {
         if (!landing.done) landing.finish();
-        else go(page + 1);
+        else port.open('offseason', { page: page + 1 });
       },
       'continue'
     );
@@ -421,7 +421,6 @@ export function createOffseason(port: LobbyPort) {
     if (to === 1) land(tableArt(pages.table), 'season-table', instant);
     if (to === 2) land(peopleArt(pages.people), 'people', instant);
     if (to === 3) land(winterArt(pages.winter), 'winter-bars', instant);
-    if (to === 4) port.open('paper');
   }
 
   onTap(el, () => {

@@ -526,7 +526,7 @@ export function createResult(port: LobbyPort) {
       return;
     }
     if (step === 1) {
-      go(2);
+      port.open('result', { step: 2 });
       return;
     }
     if (step === 2) {

@@ -329,6 +329,27 @@ test('a released seat shrinks the enlarged card that showed it', () => {
   ]);
 });
 
+test('after the last race of a season the flow walks the result, the ledger and the three winter pages, then the paper', () => {
+  const season = recorded(rehearsed('test', 9));
+  assert.equal(season.phase, 'offseason');
+  let w = worldOf(season);
+  const steps = [
+    open('result', { step: 2 }),
+    open('paper'),
+    open('offseason', { page: 2 }),
+    open('offseason', { page: 3 }),
+    open('offseason', { page: 4 }),
+  ];
+  const flows = steps.map((e) => (w = run(w, [e]).world).nav.flow);
+  assert.deepEqual(flows, [
+    { screen: 'result', step: 2 },
+    { screen: 'offseason', page: 1 },
+    { screen: 'offseason', page: 2 },
+    { screen: 'offseason', page: 3 },
+    { screen: 'paper', sheet: null },
+  ]);
+});
+
 test('the result flow ignores the X, steps on through its pages, and ends when the race is read', () => {
   const unread = recorded(FIRST);
   let w = worldOf(unread);
