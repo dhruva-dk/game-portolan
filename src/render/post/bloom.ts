@@ -13,8 +13,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { FloatNode, Vec4Node } from '../tsl.ts';
-
-const KNEE = [1.15, 2.4] as const;
+import { BLOOM_KNEE } from './tuning.ts';
 
 const four = (t: TextureNode, spread: number, karis: boolean): Vec4Node => {
   const d = vec2(abs(dFdx(uv().x)), abs(dFdy(uv().y))).mul(spread);
@@ -36,7 +35,7 @@ export function bloom(scene: TextureNode, gain: FloatNode): TextureNode {
   const knee = Fn(() => {
     const c = four(scene, 1 / 4, true).rgb;
     const y = luminance(c).mul(gain);
-    return vec4(c.mul(smoothstep(KNEE[0], KNEE[1], y)), 1);
+    return vec4(c.mul(smoothstep(BLOOM_KNEE[0], BLOOM_KNEE[1], y)), 1);
   })();
   const q = (node: Vec4Node, scale: number) =>
     rtt(node, null, null, { resolutionScale: scale, depthBuffer: false });

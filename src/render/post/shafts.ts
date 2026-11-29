@@ -24,14 +24,16 @@ import {
   type Vec3Node,
   type Vec4Node,
 } from '../tsl.ts';
-const TAPS = 16;
-const FLOOR = 0.12,
-  CLAMP = 0.5;
-const AROUND = 9,
-  THIN = 2.2;
-const DECAY = 0.93;
-const LOOSEN = 1.5,
-  OFF_FADE = 0.8;
+import {
+  TAPS,
+  FLOOR,
+  CLAMP,
+  AROUND,
+  THIN,
+  DECAY,
+  LOOSEN,
+  OFF_FADE,
+} from './tuning.ts';
 
 interface Seen {
   readonly position: readonly number[];

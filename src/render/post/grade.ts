@@ -18,11 +18,12 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { DAWN_MIST, STORM_SLATE, type Rgb } from '../palette.ts';
+import { type Rgb } from '../palette.ts';
 import type { FloatNode, Vec3Node } from '../tsl.ts';
 import * as scalar from '../../math/scalar.ts';
+import { DAY, DAWN, STORM, GRADE_KNEE, BURNT, WHITENED } from './tuning.ts';
 
-interface Look {
+export interface Look {
   exposure: number;
   temp: number;
   tint: number;
@@ -35,83 +36,6 @@ interface Look {
   fadeTo: Rgb;
   vignette: number;
 }
-
-const DAY: readonly (readonly [number, Look])[] = [
-  [
-    0.17,
-    {
-      exposure: 0,
-      temp: 0.2,
-      tint: 0.02,
-      contrast: 1,
-      saturation: 1,
-      warm: 1.05,
-      sea: 1,
-      sky: 1,
-      fade: 0,
-      fadeTo: [0, 0, 0],
-      vignette: 0.2,
-    },
-  ],
-  [
-    0.47,
-    {
-      exposure: 0,
-      temp: 0.04,
-      tint: 0,
-      contrast: 1,
-      saturation: 1,
-      warm: 1,
-      sea: 1,
-      sky: 1,
-      fade: 0,
-      fadeTo: [0, 0, 0],
-      vignette: 0.14,
-    },
-  ],
-  [
-    0.97,
-    {
-      exposure: 0,
-      temp: 0,
-      tint: 0,
-      contrast: 1,
-      saturation: 1,
-      warm: 1,
-      sea: 1,
-      sky: 1,
-      fade: 0,
-      fadeTo: [0, 0, 0],
-      vignette: 0.1,
-    },
-  ],
-];
-const DAWN: Look = {
-  exposure: 0,
-  temp: -0.02,
-  tint: -0.06,
-  contrast: 1,
-  saturation: 1,
-  warm: 1.05,
-  sea: 1,
-  sky: 1,
-  fade: 0.02,
-  fadeTo: DAWN_MIST,
-  vignette: 0.16,
-};
-const STORM: Look = {
-  exposure: 0.8,
-  temp: -0.15,
-  tint: -0.1,
-  contrast: 1,
-  saturation: 0.92,
-  warm: 1,
-  sea: 0.9,
-  sky: 0.95,
-  fade: 0.03,
-  fadeTo: STORM_SLATE,
-  vignette: 0.32,
-};
 
 type Amount = Exclude<keyof Look, 'fadeTo'>;
 const amounts = <T>(each: (k: Amount) => T): { [K in Amount]: T } => ({
@@ -148,17 +72,16 @@ function dayLook(rise: number, rising = false): Look {
     : day;
 }
 
-const KNEE = 0.85;
-const BURNT = 6,
-  WHITENED = 0.7;
 const curve = (light: Vec3Node): Vec3Node => {
   const c = max(light, vec3(0)),
     top = max(max(c.x, c.y), max(c.z, 1e-6));
   const rolled = float(1)
-    .sub(exp(top.sub(KNEE).div(KNEE - 1)))
-    .mul(1 - KNEE)
-    .add(KNEE);
-  const held = c.mul(select(top.greaterThan(KNEE), rolled.div(top), float(1)));
+    .sub(exp(top.sub(GRADE_KNEE).div(GRADE_KNEE - 1)))
+    .mul(1 - GRADE_KNEE)
+    .add(GRADE_KNEE);
+  const held = c.mul(
+    select(top.greaterThan(GRADE_KNEE), rolled.div(top), float(1))
+  );
   return clamp(
     mix(held, vec3(1), smoothstep(1, BURNT, top).mul(WHITENED)),
     0,
