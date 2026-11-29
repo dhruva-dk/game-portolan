@@ -1,0 +1,26 @@
+{
+  "sheet": [
+    "made | hidden true | 71ff19b54289e499 | moving 0 | ",
+    "opened | hidden false | 92ccd0b82324b2e7 | moving 12 | wear null 0",
+    "arrived | hidden false | 92ccd0b82324b2e7 | moving 0 | ",
+    "back | hidden false | 92ccd0b82324b2e7 | moving 0 | close",
+    "rolling | hidden false | b6db6e2336c79bcb | moving 1 | ",
+    "reopened while rolling | hidden false | 92ccd0b82324b2e7 | moving 12 | wear null 0",
+    "reopened settled | hidden false | 92ccd0b82324b2e7 | moving 0 | ",
+    "rolled | hidden false | b6db6e2336c79bcb | moving 0 | ",
+    "name emptied | hidden false | b6db6e2336c79bcb | moving 1 | ",
+    "start refused | hidden false | dd3fd8923ea40c3a | moving 2 | ",
+    "name typed | hidden false | a020a47100a3cc85 | moving 2 | ",
+    "name settled | hidden false | a020a47100a3cc85 | moving 0 | ",
+    "seed typed | hidden false | a020a47100a3cc85 | moving 0 | ",
+    "dyed | hidden false | 11782e5bce14b6c3 | moving 0 | wear {\"dye\":3,\"pattern\":0} 0",
+    "patterned | hidden false | 35abdbf0e67690c3 | moving 0 | wear {\"dye\":3,\"pattern\":1} 0,wear {\"dye\":3,\"pattern\":1} 2",
+    "armed | hidden false | 7d6008ceef9171fb | moving 4 | ",
+    "disarmed elsewhere | hidden false | 35abdbf0e67690c3 | moving 4 | ",
+    "armed again | hidden false | 7d6008ceef9171fb | moving 4 | ",
+    "leaving | hidden false | 35abdbf0e67690c3 | moving 6 | ",
+    "start while leaving | hidden false | 35abdbf0e67690c3 | moving 6 | ",
+    "left | hidden false | 35abdbf0e67690c3 | moving 0 | start {\"seed\":\"salt\",\"name\":\"Ada\",\"livery\":{\"dye\":3,\"pattern\":1},\"emblem\":2}",
+    "opened after leaving | hidden false | 92ccd0b82324b2e7 | moving 0 | wear null 0"
+  ]
+}
