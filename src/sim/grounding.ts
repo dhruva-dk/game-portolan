@@ -11,17 +11,13 @@ import {
   put,
   scale,
   transport,
-  type CourseOut,
+  R,
   type Out3,
   type Vec3,
 } from '../math/sphere.ts';
 import type { ShipState } from './ship.ts';
 
 export type Depth = (p: Vec3) => number;
-
-const toPort: Out3 = [0, 0, 0],
-  off: Out3 = [0, 0, 0],
-  reached: CourseOut = { p: [0, 0, 0], t: [0, 0, 0] };
 
 export function hullAt(
   at: Vec3,
@@ -33,24 +29,29 @@ export function hullAt(
     across = point[1];
   if (ahead === 0 && across === 0)
     return out ? put(out, at[0], at[1], at[2]) : at;
-  const d = add(
-      scale(heading, ahead, off),
-      cross(at, heading, toPort),
-      across,
-      off
-    ),
-    meters = length(d);
-  const p = along(at, scale(d, 1 / meters, off), meters, reached).p;
-  return put(out, p[0], p[1], p[2]);
+  const [ax, ay, az] = at,
+    [hx, hy, hz] = heading;
+  const dx = hx * ahead + (ay * hz - az * hy) * across,
+    dy = hy * ahead + (az * hx - ax * hz) * across,
+    dz = hz * ahead + (ax * hy - ay * hx) * across,
+    meters = Math.sqrt(dx * dx + dy * dy + dz * dz),
+    k = 1 / meters;
+  const lu = 1 / Math.sqrt(ax * ax + ay * ay + az * az),
+    a = meters / R,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  const sx = ax * lu * c + dx * k * s,
+    sy = ay * lu * c + dy * k * s,
+    sz = az * lu * c + dz * k * s,
+    lq = 1 / Math.sqrt(sx * sx + sy * sy + sz * sz);
+  return put(out, sx * lq, sy * lq, sz * lq);
 }
 
-const hullPoint: Out3 = [0, 0, 0];
-
 export function under(at: Vec3, heading: Vec3, depth: Depth): number {
+  const point: Out3 = [0, 0, 0];
   let least = Infinity;
   for (let i = 0; i < GROUNDING.hull.length; i++) {
-    const c =
-      depth(hullAt(at, heading, GROUNDING.hull[i], hullPoint)) - SHIP.draft;
+    const c = depth(hullAt(at, heading, GROUNDING.hull[i], point)) - SHIP.draft;
     if (c < least) least = c;
   }
   return least;
@@ -61,11 +62,11 @@ export function clearance(
   heading: Vec3,
   depth: Depth
 ): { least: number; where: Vec3 } {
+  const point: Out3 = [0, 0, 0];
   let least = Infinity,
     shallowest = -1;
   for (let i = 0; i < GROUNDING.hull.length; i++) {
-    const c =
-      depth(hullAt(at, heading, GROUNDING.hull[i], hullPoint)) - SHIP.draft;
+    const c = depth(hullAt(at, heading, GROUNDING.hull[i], point)) - SHIP.draft;
     if (c < least) {
       least = c;
       shallowest = i;
@@ -79,8 +80,7 @@ export function clearance(
 }
 
 export const aground = (s: ShipState, depth: Depth): boolean =>
-  depth(hullAt(s.at, s.heading, GROUNDING.stem, hullPoint)) - SHIP.draft <
-  GROUNDING.near;
+  depth(hullAt(s.at, s.heading, GROUNDING.stem)) - SHIP.draft < GROUNDING.near;
 
 function deeper(p: Vec3, depth: Depth): Vec3 | null {
   const f = frameAt(p);
