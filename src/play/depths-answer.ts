@@ -8,7 +8,7 @@ export type DepthAsk =
 
 export type DepthAnswer =
   | { open: Uint8Array; clear: Uint8Array; points: Float64Array }
-  | { match: number; spawns: Float64Array };
+  | { match: number; count: number; spawns: Float64Array };
 
 export interface Measured {
   readonly water: SpawnPoints;
@@ -27,7 +27,11 @@ export function depthAnswer(
     const spawns = Float64Array.from(
       dealt.flatMap((b) => [...b.at, ...b.heading])
     );
-    return { waters, reply: { match, spawns }, transfer: [spawns.buffer] };
+    return {
+      waters,
+      reply: { match, count, spawns },
+      transfer: [spawns.buffer],
+    };
   }
   const planet = planetOf(asked.seed, asked.land);
   const depth = (p: Vec3) => -planet.height(p);

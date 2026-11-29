@@ -12,7 +12,11 @@ const land = landOf(SEED),
 
 test('the depths answered: spawns asked before the waters are none; then the waters measured, and a match’s spawns dealt from them, each sent with its buffers', () => {
   const early = depthAnswer(null, { match: 3, count: 4 });
-  assert.deepEqual(early.reply, { match: 3, spawns: new Float64Array() });
+  assert.deepEqual(early.reply, {
+    match: 3,
+    count: 4,
+    spawns: new Float64Array(),
+  });
   assert.equal(early.waters, null);
   const charted = depthAnswer(early.waters, { seed: SEED, land }),
     measured = measureWaters(depth);
@@ -31,6 +35,7 @@ test('the depths answered: spawns asked before the waters are none; then the wat
   const dealt = depthAnswer(charted.waters, { match: 7, count: 4 });
   assert.ok('spawns' in dealt.reply);
   assert.equal(dealt.reply.match, 7);
+  assert.equal(dealt.reply.count, 4);
   assert.deepEqual(
     dealt.reply.spawns,
     Float64Array.from(

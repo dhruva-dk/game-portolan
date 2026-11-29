@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 import { watersOf } from '../../src/play/depths-client.ts';
 import {
   depthAnswer,
@@ -68,4 +69,18 @@ test('the depths asked of the worker: the waters charted once, each match dealt 
     ),
     ['seed', '7/4', '9/4']
   );
+});
+
+test('two deals asked for one match at once, of different counts, are each answered with their own count', async () => {
+  const { deal } = await watersOf(SEED, land);
+  const unanswered = (): Promise<null> => delay(5000, null, { ref: false });
+  const [four, six] = await Promise.all([
+    Promise.race([deal(11, 4), unanswered()]),
+    Promise.race([deal(11, 6), unanswered()]),
+  ]);
+  assert.ok(four && six, 'a deal was never answered');
+  assert.equal(four.match, 11);
+  assert.equal(six.match, 11);
+  assert.equal(four.spawns.length, 4);
+  assert.equal(six.spawns.length, 6);
 });

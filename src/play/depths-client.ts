@@ -15,22 +15,24 @@ export type Dealer = (match: number, count: number) => Promise<MatchSpawns>;
 
 interface Desk {
   readonly worker: Worker;
-  readonly asked: Map<number, (spawns: Spawn[]) => void>;
+  readonly asked: Map<string, (spawns: Spawn[]) => void>;
   readonly dealing: Map<string, Promise<MatchSpawns>>;
 }
 
 const vec = (b: Float64Array, i: number): Vec3 => [b[i], b[i + 1], b[i + 2]];
+
+const keyOf = (match: number, count: number): string => `${match}/${count}`;
 
 function dealOn(
   desk: Desk,
   match: number,
   count: number
 ): Promise<MatchSpawns> {
-  const key = `${match}/${count}`,
+  const key = keyOf(match, count),
     known = desk.dealing.get(key);
   if (known) return known;
   const dealt = new Promise<MatchSpawns>((resolve) => {
-    desk.asked.set(match, (spawns) => resolve({ match, spawns }));
+    desk.asked.set(key, (spawns) => resolve({ match, spawns }));
     const ask: DepthAsk = { match, count };
     desk.worker.postMessage(ask);
   });
@@ -40,16 +42,19 @@ function dealOn(
 
 function spawned(
   desk: Desk,
-  { match, spawns: b }: { match: number; spawns: Float64Array }
+  {
+    match,
+    count,
+    spawns: b,
+  }: { match: number; count: number; spawns: Float64Array }
 ): void {
+  const key = keyOf(match, count);
   const spawn = (_: unknown, i: number): Spawn => ({
     at: vec(b, SPAWN_WORDS * i),
     heading: vec(b, SPAWN_WORDS * i + XYZ),
   });
-  desk.asked.get(match)?.(
-    Array.from({ length: b.length / SPAWN_WORDS }, spawn)
-  );
-  desk.asked.delete(match);
+  desk.asked.get(key)?.(Array.from({ length: b.length / SPAWN_WORDS }, spawn));
+  desk.asked.delete(key);
 }
 
 export function watersOf(
