@@ -3,7 +3,7 @@ import { paperView } from '../career/views/paper.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
 import { fade } from '../ui/base/page.ts';
 import { trace } from '../ui/base/trace.ts';
-import type { createGuide } from '../ui/guide/guide.ts';
+import type { Guide } from '../ui/guide/guide.ts';
 import { rise } from '../ui/widgets/sheet.ts';
 import { cameraFor, type Camera } from './framings.ts';
 import { drawLobby } from './lobby-draw.ts';
@@ -14,7 +14,7 @@ import type { LobbyScreens } from '../ui/lobby/screens.ts';
 export function lobbyPresent(o: {
   screens: LobbyScreens;
   stages: ReturnType<typeof lobbyPresenters>;
-  guide: ReturnType<typeof createGuide>;
+  guide: Guide;
   world(): World;
   pricing: Parameters<typeof drawLobby>[2];
   stage(camera: Camera): void;

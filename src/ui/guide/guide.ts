@@ -83,3 +83,5 @@ export function createGuide(o: {
     },
   };
 }
+
+export type Guide = ReturnType<typeof createGuide>;
