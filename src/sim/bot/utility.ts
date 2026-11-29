@@ -22,7 +22,6 @@ export function utility(...factors: number[]): number {
 
 export interface Option<C> {
   readonly name: string;
-  readonly weight: number;
   score(ctx: C): number;
 }
 
@@ -33,6 +32,7 @@ export const momentum = (since: number): number => {
 
 export function choose<C>(
   options: readonly Option<C>[],
+  weights: readonly number[],
   ctx: C,
   current: number,
   skill: number,
@@ -40,7 +40,7 @@ export function choose<C>(
   held: number = UTILITY.momentum.held
 ): number {
   const scores = options.map(
-    (o, k) => o.weight * o.score(ctx) * (k === current ? held : 1)
+    (o, k) => weights[k] * o.score(ctx) * (k === current ? held : 1)
   );
   const best = Math.max(0, ...scores);
   if (best <= 0) return -1;

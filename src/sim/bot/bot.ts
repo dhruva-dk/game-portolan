@@ -58,7 +58,7 @@ export interface Bot {
   readonly seed: number;
   readonly brain: Brain;
   readonly temper: Temper;
-  readonly options: readonly Choice[];
+  readonly weights: readonly number[];
 }
 
 export interface ChoiceMemory {
@@ -144,7 +144,7 @@ export function think(
     perceive(c);
     note(c);
     survey(c);
-    decide(c, who.options);
+    decide(c, who.weights);
   }
   c.foe = m.foe >= 0 ? (others.find((o) => o.id === m.foe) ?? null) : null;
   c.foeD = c.foe ? distance(own.ship.at, c.foe.ship.at) : Infinity;
@@ -169,7 +169,7 @@ interface Choice extends Option<Ctx> {
   act(c: Ctx): Vec3;
 }
 
-const roam: Omit<Choice, 'weight'> = {
+const roam: Choice = {
   name: 'roam',
   mode: 'roam',
   score: () => ROAM_URGE,
@@ -187,7 +187,7 @@ const roam: Omit<Choice, 'weight'> = {
   },
 };
 
-const OPTIONS: readonly Omit<Choice, 'weight'>[] = [
+const OPTIONS: readonly Choice[] = [
   { name: 'storm', mode: 'storm', score: stormUrge, act: stormGoal },
   {
     name: 'heal',
@@ -207,24 +207,29 @@ export const botAt = (seed: number, brain: Brain, temper: Temper): Bot => ({
   seed,
   brain,
   temper,
-  options: OPTIONS.map((x) => ({
-    ...x,
-    weight: brain.choice[x.mode] * temper.wants[x.mode],
-  })),
+  weights: OPTIONS.map((x) => brain.choice[x.mode] * temper.wants[x.mode]),
 });
 
-function decide(c: Ctx, options: readonly Choice[]): void {
+function decide(c: Ctx, weights: readonly number[]): void {
   const { m } = c;
   c.foe =
     m.foe >= 0 && inSight(c)
       ? (c.others.find((o) => o.id === m.foe) ?? null)
       : null;
   c.foeD = c.foe ? distance(c.own.ship.at, c.foe.ship.at) : Infinity;
-  const current = options.findIndex((o) => o.mode === m.mode);
+  const current = OPTIONS.findIndex((o) => o.mode === m.mode);
   const o =
-    options[
-      choose(options, c, current, c.t.skill, () => roll(m), momentum(m.since))
-    ] ?? options[options.length - 1];
+    OPTIONS[
+      choose(
+        OPTIONS,
+        weights,
+        c,
+        current,
+        c.t.skill,
+        () => roll(m),
+        momentum(m.since)
+      )
+    ] ?? OPTIONS[OPTIONS.length - 1];
   if (o.mode !== m.mode) {
     [m.mode, m.since] = [o.mode, 0];
     lose(m);
