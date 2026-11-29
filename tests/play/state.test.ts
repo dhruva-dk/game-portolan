@@ -13,6 +13,7 @@ import { SEED } from '../../src/planet/world.ts';
 import { add, bearingAt } from '../../src/math/sphere.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
 import { createMatch } from '../../src/sim/engine.ts';
+import { teamLook } from '../../src/play/dressing.ts';
 
 const planet = planetOf(SEED, landOf(SEED));
 const waters = watersAt(planet);
@@ -78,7 +79,7 @@ test('its livery: worn at anchor at once; its ship in it at sea, every team in t
     );
   if (taken > 0) liveries[taken] = liveries[0];
   liveries[0] = state.worn();
-  state.start(race, liveries);
+  state.start(race, teamLook(race, liveries));
   const drawn = state.drawn(1);
   assert.equal(drawn.length, race.ships.length);
   for (const d of drawn)

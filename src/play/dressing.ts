@@ -41,21 +41,22 @@ function dressedAll(
 export const dressed = (d: Dressing, id: number, look: Look): Dressing =>
   dressedAll(d, [[id, look]]);
 
+export const teamLook =
+  (setup: MatchSetup, liveries: readonly Livery[]) =>
+  (id: number): Look =>
+    lookOf(
+      liveries[setup.ships[id].team] ?? LIVERY,
+      setup.ships[id].team % EMBLEMS
+    );
+
 export const fleetDressed = (
   d: Dressing,
-  setup: MatchSetup,
-  liveries: readonly Livery[],
+  look: (id: number) => Look,
   fleet: readonly { id: number }[]
 ): Dressing =>
   dressedAll(
     d,
-    fleet.map(({ id }): [number, Look] => [
-      id,
-      lookOf(
-        liveries[setup.ships[id].team] ?? LIVERY,
-        setup.ships[id].team % EMBLEMS
-      ),
-    ])
+    fleet.map(({ id }): [number, Look] => [id, look(id)])
   );
 
 export const repainted = (d: Dressing, id: number, look: Look): Dressing => ({

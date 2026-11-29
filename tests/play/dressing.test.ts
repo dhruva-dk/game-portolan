@@ -7,6 +7,7 @@ import {
   fleetDressed,
   ownLook,
   repainted,
+  teamLook,
   undressed,
   wearing,
 } from '../../src/play/dressing.ts';
@@ -18,12 +19,11 @@ const other = { ...LIVERY, dye: (LIVERY.dye + 1) % COLORS.length };
 
 test('a fleet is dressed in its teams’ liveries and emblems, the plain livery where a team has none, and each sail’s colour is kept', () => {
   const setup = setupOf(1, { teams: 3, perTeam: 1 });
-  const d = fleetDressed(
-    UNDRESSED,
-    setup,
-    [LIVERY, other],
-    [{ id: 0 }, { id: 1 }, { id: 2 }]
-  );
+  const d = fleetDressed(UNDRESSED, teamLook(setup, [LIVERY, other]), [
+    { id: 0 },
+    { id: 1 },
+    { id: 2 },
+  ]);
   assert.deepEqual(d.looks.get(1), lookOf(other, 1 % EMBLEMS));
   assert.deepEqual(d.looks.get(2), lookOf(LIVERY, 2 % EMBLEMS));
   assert.deepEqual(d.colors[1], lookOf(other, 1).sail);
@@ -36,6 +36,15 @@ test('a fleet is dressed in its teams’ liveries and emblems, the plain livery 
     'kept as it was'
   );
   assert.equal(UNDRESSED.looks.size, 0);
+});
+
+test('a fleet is dressed ship by ship in the look it is handed, whatever its teams', () => {
+  const looks = [lookOf(other, 3), lookOf(LIVERY, -1)];
+  const d = fleetDressed(UNDRESSED, (id) => looks[id], [{ id: 1 }, { id: 0 }]);
+  assert.deepEqual([...d.looks.keys()], [1, 0]);
+  assert.equal(d.looks.get(0), looks[0]);
+  assert.equal(d.looks.get(1), looks[1]);
+  assert.deepEqual(d.colors, [looks[0].sail, looks[1].sail]);
 });
 
 test('the player’s livery is worn as given, its look follows it, and a repaint changes the look but not the sail colour kept', () => {

@@ -77,11 +77,11 @@ export function createState(
       );
   };
 
-  const outfitted = (setup: MatchSetup, liveries: readonly Livery[]) => {
+  const outfitted = (look: (id: number) => Look) => {
     clearedFor(false);
     parts = {
       ...parts,
-      dressing: fleetDressed(parts.dressing, setup, liveries, view().vessels()),
+      dressing: fleetDressed(parts.dressing, look, view().vessels()),
     };
   };
 
@@ -197,13 +197,13 @@ export function createState(
     match: () => match,
     start(
       setup: MatchSetup,
-      liveries: readonly Livery[],
+      look: (id: number) => Look,
       berthed?: MatchBerths,
       place?: (m: Match) => void
     ): ShipPose {
       next((w) => race(setup, { ...w, berthed }));
       place?.(match);
-      outfitted(setup, liveries);
+      outfitted(look);
       return view().after(PLAYER)!;
     },
     startPlaced(

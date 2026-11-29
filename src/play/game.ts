@@ -31,6 +31,7 @@ import { seenOf } from './moments.ts';
 import { answerTo, createShake } from './camera-shake.ts';
 import { createStops, stopFor } from './hit-stops.ts';
 import { createState } from './state.ts';
+import { teamLook } from './dressing.ts';
 import { createKit } from './kit.ts';
 import { createLootDraw } from './loot-draw.ts';
 import { leaderOf, nearestRival, raceOf } from './others.ts';
@@ -262,7 +263,7 @@ export function createGame(
       berthed?: MatchBerths,
       place?: (m: Match) => void
     ) {
-      restart(state.start(setup, liveries, berthed, place));
+      restart(state.start(setup, teamLook(setup, liveries), berthed, place));
       g = launched(g);
     },
     startPlaced(
