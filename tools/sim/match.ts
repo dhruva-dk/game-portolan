@@ -2,7 +2,7 @@ import { lapped, type Sighter } from './step.ts';
 import { join } from 'node:path';
 import { shipValues, type FittedLevels } from '../../src/career/fit.ts';
 import { RIDE, MATCH_END, FLEET_SIZE } from '../../src/sim/tuning.ts';
-import { createMatch } from '../../src/sim/engine.ts';
+import { heldMatch } from './held.ts';
 import type { MatchView } from '../../src/sim/sim-view.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
@@ -157,7 +157,7 @@ export function sail(
   >,
   dir: string | undefined
 ) {
-  const m = createMatch(setup, waters),
+  const m = heldMatch(setup, waters),
     state = m.view,
     seed = setup.match;
   const players = new Set<number>(),

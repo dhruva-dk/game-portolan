@@ -2,6 +2,7 @@ import { hurt, placeAtSea, rigged, volleyed } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch } from '../../src/sim/engine.ts';
+import { heldMatch } from '../../tools/sim/held.ts';
 import { STEP } from '../../src/sim/fixed-step.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { sealed, type MatchResult } from '../../src/sim/result.ts';
@@ -231,7 +232,7 @@ test('the same setup gives the same result and hash; any field of the result cha
 });
 
 test('places, arranged: sinkings first, then the team’s sea, then the ship id; the sunk last sunk first', () => {
-  const m = sail(createMatch(setupOf(31, { teams: 4 }), waters), 3),
+  const m = sail(heldMatch(setupOf(31, { teams: 4 }), waters), 3),
     debug = m;
   debug.sink(7, 2);
   debug.sink(6, null);
@@ -260,7 +261,7 @@ test('two ships hit a third in one step: the sinking goes to the ship and gun wh
       perTeam: 1,
       values: (ship) => valuesAt(50, ship === 1 ? 'scatter' : 'cannon'),
     }),
-    m = createMatch(setup, waters),
+    m = heldMatch(setup, waters),
     debug = m,
     [V, A, B] = [0, 1, 2];
   rigged(debug.state, { storm: () => calm(OPEN) });
@@ -312,7 +313,7 @@ test('a match always ends: where nobody can sink anybody, 180 s after the last p
       storm: 5,
       values: { ...EVEN_SHIP, hullPoints: 1e9 },
     }),
-    m = createMatch(setup, waters);
+    m = heldMatch(setup, waters);
   rigged(m.state, { storm: () => calm(OPEN) });
   const closed = closings(rulesOf(setup.storm).storm),
     end = closed.at(-1)! + MATCH_END.overtime;

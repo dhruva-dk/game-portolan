@@ -1,7 +1,7 @@
 import { placeAtSea, rigged, strewn } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, type Match } from '../../src/sim/engine.ts';
+import { heldMatch, type HeldMatch } from '../../tools/sim/held.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import type { ShipValues } from '../../src/sim/setup.ts';
@@ -34,8 +34,8 @@ const stormy =
       : calm(far);
   };
 
-function duel(values: ShipValues = EVEN_SHIP, hurt = 0): Match {
-  const m = createMatch(
+function duel(values: ShipValues = EVEN_SHIP, hurt = 0): HeldMatch {
+  const m = heldMatch(
     setupOf(SEED, { teams: 2, perTeam: 1, player: true, values }),
     waters
   );
@@ -43,11 +43,11 @@ function duel(values: ShipValues = EVEN_SHIP, hurt = 0): Match {
   return m;
 }
 
-const sail = (m: Match, seconds: number, hands: Hands = STILL) => {
+const sail = (m: HeldMatch, seconds: number, hands: Hands = STILL) => {
   for (let i = 0; i < Math.round(seconds * SECOND); i++) m.step(hands);
 };
 
-const crew = (m: Match) => m.view.crew(PLAYER);
+const crew = (m: HeldMatch) => m.view.crew(PLAYER);
 
 test('Hands.heal uses the heal in that slot: the hull mends once its heal time is up; without it, none is used', () => {
   const hurt = () => {
@@ -87,7 +87,7 @@ test('at sea, its shield fills from nothing on its own water, faster for the bes
 });
 
 test('Hands.gust is a tap: one turns it on and the ship runs faster on its meter, the next turns it off', () => {
-  const ahead = (m: Match): Hands => ({
+  const ahead = (m: HeldMatch): Hands => ({
     ...STILL,
     course: m.view.mine()!.ship.heading,
     throttle: 1,
@@ -115,7 +115,7 @@ test('Hands.gust is a tap: one turns it on and the ship runs faster on its meter
 
 test('a cache of eight heals drops at the start of each storm phase after the first, and none when the final ring closes', () => {
   const setup = setupOf(SEED, { teams: 2, perTeam: 1, player: true, storm: 5 }),
-    m = createMatch(setup, waters),
+    m = heldMatch(setup, waters),
     table = rulesOf(setup.storm).storm,
     closed = closings(table),
     heart = planStorm(setup.match, waters.depth, table).at(-1)!,

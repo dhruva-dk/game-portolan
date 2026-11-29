@@ -6,7 +6,7 @@ import {
 } from '../../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Match, createMatch } from '../../../src/sim/engine.ts';
+import { type HeldMatch, heldMatch } from '../../../tools/sim/held.ts';
 import { STILL, type Hands } from '../../../src/sim/controls.ts';
 import { PLAYER } from '../../../src/sim/match.ts';
 import type { DriverStats } from '../../../src/sim/setup.ts';
@@ -39,9 +39,9 @@ function duel(
   seed: number,
   stats: DriverStats,
   o: { spread?: number; storm?: (t: number) => Storm; level?: number } = {}
-): Match {
+): HeldMatch {
   const even = o.level === undefined ? EVEN_SHIP : valuesAt(o.level);
-  const m = createMatch(
+  const m = heldMatch(
     setupOf(seed, {
       teams: 2,
       perTeam: 1,
@@ -58,7 +58,7 @@ function duel(
   return m;
 }
 
-function facing(m: Match, meters: number, bearing = 0): Match {
+function facing(m: HeldMatch, meters: number, bearing = 0): HeldMatch {
   const shooter = along(OPEN, bearingAt(OPEN, bearing), meters).p;
   placeAtSea(m.state, { at: shooter, bearing: bearing + Math.PI }, [
     {
@@ -70,7 +70,7 @@ function facing(m: Match, meters: number, bearing = 0): Match {
   return m;
 }
 
-const firing: (m: Match) => Hands = () => ({ ...STILL, fire: true });
+const firing: (m: HeldMatch) => Hands = () => ({ ...STILL, fire: true });
 
 test('a bot leads its shots from Gunnery 8; below, every shot goes where its target is now', () => {
   const offsets = (gunnery: number) => {
@@ -126,7 +126,7 @@ test('a bot leads its shots from Gunnery 8; below, every shot goes where its tar
   for (const x of sharp) assert.ok(x > 0.02, `${x}`);
 });
 
-const apart = (m: Match) => {
+const apart = (m: HeldMatch) => {
   const a = m.view.vessel(PLAYER),
     b = m.view.vessel(BOT);
   return a && b ? distance(a.ship.at, b.ship.at) : 0;
@@ -166,10 +166,10 @@ test('a bot holding back returns fire beyond 90 m from Lookout 10, never below i
 const SPRINTS: ReadonlySet<string> = new Set(['flee', 'storm', 'fight']);
 
 function gusted(
-  m: Match,
+  m: HeldMatch,
   seconds: number,
-  hands?: (m: Match) => Hands,
-  why: (m: Match, id: number) => boolean = () => true
+  hands?: (m: HeldMatch) => Hands,
+  why: (m: HeldMatch, id: number) => boolean = () => true
 ) {
   let on = 0;
   sail(
@@ -184,7 +184,7 @@ function gusted(
   return on;
 }
 
-const dodging = (m: Match, id: number) => {
+const dodging = (m: HeldMatch, id: number) => {
   const mind = mindOf(m.state, id);
   return (
     !!mind &&
@@ -242,7 +242,7 @@ test('a bot outruns the storm on Gust from Stormcraft 10, never below it', () =>
         n +
         gusted(
           (() => {
-            const m = createMatch(
+            const m = heldMatch(
               setupOf(seed, {
                 teams: 2,
                 perTeam: 1,
@@ -270,7 +270,7 @@ test('a bot sets out on loops to claim sea from Territory 8; below, it never doe
   const claims = (territory: number) => {
     let n = 0;
     for (const seed of SEEDS) {
-      const m = createMatch(
+      const m = heldMatch(
         setupOf(seed, {
           teams: 2,
           perTeam: 1,

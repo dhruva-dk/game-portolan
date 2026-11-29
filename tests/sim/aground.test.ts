@@ -1,7 +1,7 @@
 import { placeAtSea, rigged } from '../../tools/sim/debug.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, type Match } from '../../src/sim/engine.ts';
+import { heldMatch, type HeldMatch } from '../../tools/sim/held.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import { PLAYER } from '../../src/sim/match.ts';
 import { clearance, under } from '../../src/sim/grounding.ts';
@@ -39,11 +39,8 @@ const NOTCHED: Pose = {
   bearing: 1.5274157701964295,
 };
 
-function aground(pose: Pose, player: boolean, match = 1): Match {
-  const m = createMatch(
-    setupOf(match, { teams: 2, perTeam: 1, player }),
-    waters
-  );
+function aground(pose: Pose, player: boolean, match = 1): HeldMatch {
+  const m = heldMatch(setupOf(match, { teams: 2, perTeam: 1, player }), waters);
   rigged(m.state, { storm: () => calm(OPEN) });
   placeAtSea(m.state, pose, [
     { at: OPEN, heading: bearingAt(OPEN, 0), fixedHelm: null },
@@ -51,12 +48,12 @@ function aground(pose: Pose, player: boolean, match = 1): Match {
   return m;
 }
 
-const own = (m: Match) => m.view.vessel(PLAYER)!.ship;
+const own = (m: HeldMatch) => m.view.vessel(PLAYER)!.ship;
 
 function voyage(
-  m: Match,
+  m: HeldMatch,
   seconds: number,
-  hands: (m: Match) => Hands,
+  hands: (m: HeldMatch) => Hands,
   sea: Waters = waters
 ) {
   const from = own(m).at,
@@ -236,8 +233,13 @@ test('where bots lay frozen in full races: jammed bow and quarter with one way t
     }
 });
 
-function fouled(pose: Pose, off: number, meters: number, match: number): Match {
-  const m = createMatch(
+function fouled(
+  pose: Pose,
+  off: number,
+  meters: number,
+  match: number
+): HeldMatch {
+  const m = heldMatch(
       setupOf(match, { teams: 2, perTeam: 1, player: false }),
       waters
     ),
@@ -318,8 +320,8 @@ function offshore(): Vec3 {
     }
 }
 
-function locked(player: boolean, fixedHelm: Helm | null): Match {
-  const m = createMatch(setupOf(1, { teams: 2, player }), narrow),
+function locked(player: boolean, fixedHelm: Helm | null): HeldMatch {
+  const m = heldMatch(setupOf(1, { teams: 2, player }), narrow),
     sea = offshore(),
     [a, b] = LOCKED;
   rigged(m.state, { storm: () => calm(sea) });
@@ -333,7 +335,7 @@ function locked(player: boolean, fixedHelm: Helm | null): Match {
   return m;
 }
 
-const pair = (m: Match) => [0, 1].map((id) => m.view.vessel(id)!.ship);
+const pair = (m: HeldMatch) => [0, 1].map((id) => m.view.vessel(id)!.ship);
 const shallowest = (s: ShipState) =>
   clearance(s.at, s.heading, narrow.depth).least;
 

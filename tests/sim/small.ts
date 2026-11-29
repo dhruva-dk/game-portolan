@@ -1,5 +1,6 @@
 import { placeAtSea, rigged } from '../../tools/sim/debug.ts';
-import { createMatch, type Match } from '../../src/sim/engine.ts';
+import { heldMatch, type HeldMatch } from '../../tools/sim/held.ts';
+import type { Match } from '../../src/sim/engine.ts';
 import { STILL, type Hands } from '../../src/sim/controls.ts';
 import type { DriverStats } from '../../src/sim/setup.ts';
 import { calm, type Storm } from '../../src/sim/storm.ts';
@@ -49,8 +50,8 @@ export function smallSea(
     player?: boolean;
     storm?: (seconds: number) => Storm;
   } = {}
-): Match {
-  const m = createMatch(
+): HeldMatch {
+  const m = heldMatch(
     setupOf(match, {
       teams: o.teams ?? 8,
       perTeam: o.perTeam ?? 1,
@@ -63,12 +64,12 @@ export function smallSea(
   return m;
 }
 
-export function sail(
-  m: Match,
+export function sail<M extends Match>(
+  m: M,
   seconds: number,
-  each?: (m: Match) => void,
-  hands: (m: Match) => Hands = () => STILL
-): Match {
+  each?: (m: M) => void,
+  hands: (m: M) => Hands = () => STILL
+): M {
   for (let i = 0; i < Math.round(seconds * SECOND); i++) {
     m.step(hands(m));
     each?.(m);
@@ -76,7 +77,7 @@ export function sail(
   return m;
 }
 
-export function crowded(m: Match, reach = 80): Match {
+export function crowded(m: HeldMatch, reach = 80): HeldMatch {
   const n = m.result().ships.length;
   placeAtSea(
     m.state,
