@@ -31,6 +31,10 @@ import {
   type Edit,
 } from '../../../src/career/views/negotiation.ts';
 import type { PaintEdit, PaintView } from '../../../src/career/views/paint.ts';
+import { shipLine, shipped, unshipped } from '../../../src/ui/lobby/ship.ts';
+import { shipView } from '../../../src/career/views/ship.ts';
+import { apply } from '../../../src/career/apply.ts';
+import { MOTION } from '../../../src/ui/base/tokens.ts';
 
 const race = {} as ResultView,
   money = {} as MoneyView;
@@ -463,4 +467,97 @@ test('a negotiation builds per person, prices each step, refuses an unmoved one,
   const reset = negotiated(sealed, { type: 'Reset' });
   assert.deepEqual([reset.done, reset.built, reset.view], [false, false, null]);
   assert.equal(negotiated(reset, { type: 'Show', price }).builds, 2);
+});
+
+test('a ship draws once, asks for a build and lands it with a count on frames, turns lines, keeps a fit choice until a build, refuses a faint focus, and resets without its line', () => {
+  const career = rehearsed('test', 1);
+  const opened = shipped(unshipped, { type: 'Open', stop: 2 });
+  assert.equal(shipLine(opened, 5), 'rudder');
+  const shown = shipped(opened, {
+    type: 'Show',
+    line: 'rudder',
+    view: shipView(career, 'rudder'),
+    at: 0,
+  });
+  assert.deepEqual(
+    [shown.drawn, shown.framed, shown.builds, shown.priced],
+    [true, 1, 1, true]
+  );
+  assert.equal(shipLine(shown, 5), 'mounts');
+  const asked = shipped(shown, { type: 'Build', slot: 0 });
+  assert.deepEqual(asked.asked?.command, {
+    type: 'Build',
+    team: 0,
+    slot: 0,
+    line: 'rudder',
+  });
+  const done = apply(career, asked.asked!.command);
+  assert.ok(done.ok);
+  const landed = shipped(asked, {
+    type: 'Show',
+    line: 'rudder',
+    view: shipView(done.state, 'rudder'),
+    at: 100,
+  });
+  assert.deepEqual(
+    [landed.acted, landed.landed?.kind, landed.count?.id, landed.frames],
+    [null, 'build', 'fitted-0', true]
+  );
+  const half = shipped(landed, {
+    type: 'Frame',
+    at: 100 + MOTION.number.ms / 2,
+  });
+  assert.deepEqual([half.count?.t, half.frames], [0.5, true]);
+  const whole = shipped(half, { type: 'Frame', at: 100 + MOTION.number.ms });
+  assert.deepEqual([whole.count?.t, whole.frames], [1, false]);
+  assert.equal(
+    shipped(whole, {
+      type: 'Show',
+      line: 'rudder',
+      view: shipView(done.state, 'rudder'),
+      at: 900,
+    }),
+    whole
+  );
+  const turned = shipped(landed, {
+    type: 'Show',
+    line: 'gun',
+    view: shipView(done.state, 'gun'),
+    at: 200,
+  });
+  assert.deepEqual(
+    [turned.line, turned.turn, turned.builds, turned.count, turned.frames],
+    ['gun', 'prev', 2, null, false]
+  );
+  const kind = turned.view!.rows[0].fits![1].kind;
+  const fit = shipped(turned, { type: 'Fit', slot: 0, kind });
+  assert.deepEqual(
+    [fit.chosen, fit.fitting],
+    [[kind, null], { slot: 0, index: 1 }]
+  );
+  assert.deepEqual(shipped(fit, { type: 'Build', slot: 0 }).asked?.command, {
+    type: 'FitGun',
+    team: 0,
+    slot: 0,
+    kind,
+  });
+  const refused = shipped(shipped(fit, { type: 'Pick', kind, i: 1 }), {
+    type: 'Refused',
+    id: 'kind-1',
+  });
+  assert.deepEqual([refused.acted, refused.refused], [null, { id: 'kind-1' }]);
+  const faint = {
+    ...fit,
+    view: { ...fit.view!, focus: { ...fit.view!.focus, faint: true } },
+  };
+  const noFocus = shipped(faint, { type: 'Focus' });
+  assert.deepEqual(
+    [noFocus.asked, noFocus.refused],
+    [fit.asked, { id: 'focus' }]
+  );
+  const reset = shipped(landed, { type: 'Reset' });
+  assert.deepEqual(
+    [reset.drawn, reset.view, reset.line, reset.count, reset.priced],
+    [false, null, 'rudder', null, true]
+  );
 });
