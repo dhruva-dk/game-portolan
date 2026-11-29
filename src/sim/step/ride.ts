@@ -7,12 +7,12 @@ export function ridePhase(
   met: Met,
   blew: readonly number[]
 ): void {
-  s.blown.clear();
-  for (const id of blew) s.blown.add(id);
+  s.scratch.blown.clear();
+  for (const id of blew) s.scratch.blown.add(id);
   for (let i = 0; i < s.fleet.length; i++) {
     const v = s.fleet[i],
       a = s.manned.get(v.id)!;
-    if (s.blown.has(v.id)) a.ride = hopped(a.ride);
+    if (s.scratch.blown.has(v.id)) a.ride = hopped(a.ride);
     a.ride = ride(
       knocked(a.ride, v.ship, met.jolts[i]),
       v.ship,

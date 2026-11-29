@@ -30,15 +30,15 @@ export function fightPhase(
         : shot(a.mind, k.shooter, k.damage);
   }
   const worn = weathered(fought.battle, s.fleet, storm, STEP);
-  s.lost.length = 0;
-  for (const id of fought.sunk) s.lost.push(id);
-  for (const id of worn.sunk) s.lost.push(id);
+  s.scratch.lost.length = 0;
+  for (const id of fought.sunk) s.scratch.lost.push(id);
+  for (const id of worn.sunk) s.scratch.lost.push(id);
   const before = s.lootField.next;
   const kept = stored(
     worn.battle.crews,
     s.lootField,
     s.fleet,
-    s.lost,
+    s.scratch.lost,
     STEP,
     s.depth,
     s.course.seed

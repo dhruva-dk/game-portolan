@@ -16,12 +16,12 @@ export function sailPhase(
   const manned = s.crewsById(wants.crews);
   for (let i = 0; i < s.fleet.length; i++) {
     helms[i] = crewed(helms[i], manned.get(s.fleet[i].id));
-    s.fits[i] = valuesOf(s, s.fleet[i].id);
+    s.scratch.fits[i] = valuesOf(s, s.fleet[i].id);
   }
-  s.fits.length = s.fleet.length;
+  s.scratch.fits.length = s.fleet.length;
   s.from.clear();
   for (const v of s.fleet) s.from.set(v.id, v.ship.at);
-  const met = stepFleet(s.fleet, helms, STEP, s.depth, s.fits);
+  const met = stepFleet(s.fleet, helms, STEP, s.depth, s.scratch.fits);
   s.fleet = met.fleet;
   for (const b of met.blows) {
     const a = s.manned.get(b.struck.id);

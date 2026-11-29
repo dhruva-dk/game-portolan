@@ -92,6 +92,15 @@ export const EMPTY_STEP: Stepped = {
   took: [],
 };
 
+interface Scratch {
+  readonly fits: ShipValues[];
+  readonly lost: number[];
+  readonly sailing: Vessel[];
+  readonly moves: Move[];
+  readonly ids: number[];
+  readonly blown: Set<number>;
+}
+
 export interface SimState {
   readonly chart: NavGrid;
   readonly water: SpawnPoints;
@@ -129,12 +138,7 @@ export interface SimState {
   readonly vessels: ReturnType<typeof indexed<Vessel>>;
   alive: number[] | null;
   readonly specOf: Map<number, ShipValues>;
-  readonly fits: ShipValues[];
-  readonly lost: number[];
-  readonly sailing: Vessel[];
-  readonly moves: Move[];
-  readonly ids: number[];
-  readonly blown: Set<number>;
+  readonly scratch: Scratch;
   readonly pooled: { share: (id: number) => number };
 }
 
@@ -178,12 +182,14 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     vessels: indexed<Vessel>(),
     alive: null,
     specOf: new Map(),
-    fits: [],
-    lost: [],
-    sailing: [],
-    moves: [],
-    ids: [],
-    blown: new Set(),
+    scratch: {
+      fits: [],
+      lost: [],
+      sailing: [],
+      moves: [],
+      ids: [],
+      blown: new Set(),
+    },
     pooled: { share: (id: number) => s.territory?.teamShare(id) ?? 0 },
   };
   return s;

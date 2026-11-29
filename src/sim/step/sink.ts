@@ -53,7 +53,7 @@ export function sinkOutright(s: SimState, id: number, by: number | null): void {
 }
 
 export function sinkPhase(s: SimState, fought: Fought): void {
-  for (const id of s.lost) {
+  for (const id of s.scratch.lost) {
     const blow = fought.sunk.includes(id)
       ? fought.hits.findLast((h) => h.struck === id)
       : undefined;
