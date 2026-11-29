@@ -1,5 +1,5 @@
-import type { ShipPose } from '../../sim/pose.ts';
-import { add, cross, type Out3, type Vec3 } from '../../math/sphere.ts';
+import { port, type ShipPose } from '../../sim/pose.ts';
+import { add, type Out3, type Vec3 } from '../../math/sphere.ts';
 import { LEVELS, MOUNT_S, PLINTH, SCALE, levelDeck, zAt } from './lines.ts';
 
 export const GUN_MOUNT: Vec3 = [
@@ -9,9 +9,6 @@ export const GUN_MOUNT: Vec3 = [
 ];
 
 export const GUN_DRAWN = { scale: 1.7, lift: 0.3 } as const;
-
-export const port = (pose: ShipPose, out?: Out3): Vec3 =>
-  cross(pose.up, pose.forward, out);
 
 const side: Out3 = [0, 0, 0];
 

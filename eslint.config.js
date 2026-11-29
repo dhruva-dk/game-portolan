@@ -41,7 +41,7 @@ const BOXES = {
       'sky/wind.ts',
       'world.ts',
     ],
-    sim: ['gun-kinds.ts', 'pose.ts', 'read.ts'],
+    sim: ['gun-kinds.ts', 'pose.ts', 'read.ts', 'trim.ts'],
   },
   play: {
     math: ['color.ts', 'random.ts', 'scalar.ts', 'sphere.ts', 'turn.ts'],
@@ -64,9 +64,10 @@ const BOXES = {
       'pose.ts',
       'read.ts',
       'setup.ts',
+      'trim.ts',
       'tuning.ts',
     ],
-    render: ['snapshot.ts', 'ship/motion.ts', 'ship/mount.ts'],
+    render: ['snapshot.ts'],
   },
   audio: {
     math: ['random.ts', 'scalar.ts', 'sphere.ts'],

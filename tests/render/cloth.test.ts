@@ -12,15 +12,13 @@ import { buildShip } from '../../src/render/ship/build.ts';
 import { cutCanvas, pinned } from '../../src/render/ship/canvas.ts';
 import { CLOTH } from '../../src/render/ship/kit.ts';
 import {
-  BRACED,
-  WAY,
   feeling,
   filling,
   hauled,
   moved,
-  trim,
   type Motion,
 } from '../../src/render/ship/motion.ts';
+import { BRACED, WAY, trim } from '../../src/sim/trim.ts';
 import type { ShipPose } from '../../src/sim/pose.ts';
 import {
   R,

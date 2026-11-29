@@ -1,5 +1,7 @@
 import {
   copyPose,
+  inFrame,
+  port,
   poseOut,
   type PoseOut,
   type ShipPose,
@@ -8,7 +10,6 @@ import {
   add,
   cross,
   distance,
-  dot,
   length,
   normalize,
   put,
@@ -16,8 +17,8 @@ import {
   type Out3,
   type Vec3,
 } from '../../math/sphere.ts';
-import { clamp, smoothstep } from '../../math/scalar.ts';
-import { port } from './mount.ts';
+import { clamp } from '../../math/scalar.ts';
+import { BRACED, trim, underWay } from '../../sim/trim.ts';
 import {
   EASE,
   MOST_ACCEL,
@@ -117,11 +118,6 @@ export function moved(
   return out;
 }
 
-const across: Out3 = [0, 0, 0];
-
-export const inFrame = (pose: ShipPose, v: Vec3, out?: Out3): Vec3 =>
-  put(out, dot(v, port(pose, across)), dot(v, pose.up), dot(v, pose.forward));
-
 const weight: Out3 = [0, 0, 0];
 
 export function feeling(m: Motion, out?: FeelingOut): Feeling {
@@ -135,25 +131,6 @@ export function feeling(m: Motion, out?: FeelingOut): Feeling {
     s = inFrame(m.pose, m.spin, out?.spin);
   const spinning = inFrame(m.pose, m.spinning, out?.spinning);
   return out ?? { weight: w, spin: s, spinning };
-}
-
-export const BRACED = 0.6;
-export const WAY = 1.5;
-
-const underWay = (speed: number): number => smoothstep(0, WAY, speed);
-
-const side = (wind: Vec3, brace: number): number =>
-  Math.abs(wind[0]) < 0.3 * Math.abs(wind[2]) && brace !== 0
-    ? Math.sign(brace)
-    : Math.sign(wind[0]) || 1;
-
-export function trim(wind: Vec3, speed: number, brace: number): number {
-  const sailing = side(wind, brace) * BRACED;
-  const rest =
-    wind[2] >= 0
-      ? clamp(Math.atan2(wind[0], wind[2]), -BRACED, BRACED)
-      : sailing;
-  return rest + (sailing - rest) * underWay(speed);
 }
 
 export const hauled = (

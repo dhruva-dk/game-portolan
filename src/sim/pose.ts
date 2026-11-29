@@ -1,4 +1,4 @@
-import type { Out3, Vec3 } from '../math/sphere.ts';
+import { cross, dot, put, type Out3, type Vec3 } from '../math/sphere.ts';
 export interface ShipPose {
   position: Vec3;
   forward: Vec3;
@@ -24,3 +24,11 @@ export function copyPose(p: ShipPose, out: PoseOut): PoseOut {
   }
   return out;
 }
+
+export const port = (pose: ShipPose, out?: Out3): Vec3 =>
+  cross(pose.up, pose.forward, out);
+
+const across: Out3 = [0, 0, 0];
+
+export const inFrame = (pose: ShipPose, v: Vec3, out?: Out3): Vec3 =>
+  put(out, dot(v, port(pose, across)), dot(v, pose.up), dot(v, pose.forward));

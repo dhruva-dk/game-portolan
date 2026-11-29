@@ -14,7 +14,7 @@ import type { Compute } from '../gpu.ts';
 import type { Look } from '../snapshot.ts';
 import type { Light } from '../sky/light.ts';
 import type { Eye } from '../view/view.ts';
-import type { ShipPose } from '../../sim/pose.ts';
+import { inFrame, type ShipPose } from '../../sim/pose.ts';
 import { length, scale, type Out3, type Vec3 } from '../../math/sphere.ts';
 import type { Wind } from '../../planet/sky/wind.ts';
 import { BERTHS, moor, type Berth } from './berths.ts';
@@ -27,12 +27,11 @@ import {
   feeling,
   filling,
   hauled,
-  inFrame,
   motionOut,
   moved,
-  trim,
   type FeelingOut,
 } from './motion.ts';
+import { trim } from '../../sim/trim.ts';
 import { MIDDLE, RADIUS, FULL } from './tuning.ts';
 
 const PATTERNS: Record<Look['pattern'], number> = {
