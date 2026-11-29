@@ -55,8 +55,6 @@ export function layAt(l: Lay, at: Vec3, c: number, k: number): Lay {
   return l;
 }
 
-const xy: [number, number] = [0, 0];
-
 export function meters(l: Lay, q: Vec3): readonly [number, number] {
   const a = l.at,
     cos = Math.min(1, Math.max(-1, q[0] * a[0] + q[1] * a[1] + q[2] * a[2]));
@@ -64,21 +62,17 @@ export function meters(l: Lay, q: Vec3): readonly [number, number] {
     ty = q[1] - a[1] * cos,
     tz = q[2] - a[2] * cos,
     s = Math.sqrt(tx * tx + ty * ty + tz * tz);
-  if (s < 1e-12) {
-    xy[0] = xy[1] = 0;
-    return xy;
-  }
+  if (s < 1e-12) return [0, 0];
   const f = (Math.acos(cos) * R) / s;
-  xy[0] = (tx * l.right[0] + ty * l.right[1] + tz * l.right[2]) * f;
-  xy[1] = (tx * l.ahead[0] + ty * l.ahead[1] + tz * l.ahead[2]) * f;
-  return xy;
+  return [
+    (tx * l.right[0] + ty * l.right[1] + tz * l.right[2]) * f,
+    (tx * l.ahead[0] + ty * l.ahead[1] + tz * l.ahead[2]) * f,
+  ];
 }
 
 export function place(l: Lay, q: Vec3): readonly [number, number] {
-  const m = meters(l, q);
-  xy[0] = l.c + m[0] * l.k;
-  xy[1] = l.c - m[1] * l.k;
-  return xy;
+  const [x, y] = meters(l, q);
+  return [l.c + x * l.k, l.c - y * l.k];
 }
 
 export function outInto(q: Mutable, s: Spot, x: number, y: number): Vec3 {
@@ -92,9 +86,7 @@ export function outInto(q: Mutable, s: Spot, x: number, y: number): Vec3 {
   return q;
 }
 
-const from: Spot = { at: [0, 0, 1], ahead: [0, 1, 0], right: [1, 0, 0] };
-const out: Mutable = [0, 0, 0];
-const T: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
+type Transform = readonly [number, number, number, number, number, number];
 
 export function laid(
   l: Lay,
@@ -104,29 +96,28 @@ export function laid(
   w: number,
   h: number,
   m: number
-): Readonly<typeof T> {
+): Transform {
   const step = 10;
-  from.at = o;
-  from.right = e;
-  from.ahead = n;
+  const from: Spot = { at: o, right: e, ahead: n };
   let p = place(l, o);
   const x0 = p[0],
     y0 = p[1];
-  p = place(l, outInto(out, from, step, 0));
+  p = place(l, outInto([0, 0, 0], from, step, 0));
   const x1 = p[0],
     y1 = p[1];
-  p = place(l, outInto(out, from, 0, -step));
+  p = place(l, outInto([0, 0, 0], from, 0, -step));
   const x2 = p[0],
     y2 = p[1];
   const a = ((x1 - x0) / step) * m,
     b = ((y1 - y0) / step) * m,
     c = ((x2 - x0) / step) * m,
     d = ((y2 - y0) / step) * m;
-  T[0] = a;
-  T[1] = b;
-  T[2] = c;
-  T[3] = d;
-  T[4] = x0 - a * (w / 2) - c * (h / 2);
-  T[5] = y0 - b * (w / 2) - d * (h / 2);
-  return T;
+  return [
+    a,
+    b,
+    c,
+    d,
+    x0 - a * (w / 2) - c * (h / 2),
+    y0 - b * (w / 2) - d * (h / 2),
+  ];
 }

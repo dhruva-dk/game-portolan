@@ -282,8 +282,6 @@ const MODULE_STATE_IN = [
   'src/ui/base/timers.ts',
   'src/ui/base/trace.ts',
   'src/ui/draw/ink.ts',
-  'src/ui/globe/sight.ts',
-  'src/ui/sea/disc.ts',
 ];
 
 const OTHER_SOURCES = {

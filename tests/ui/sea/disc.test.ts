@@ -30,6 +30,12 @@ test('the minimap lays a point in metres off its centre and in pixels on its dis
   ]);
 });
 
+test('a point laid earlier keeps its place when another is laid', () => {
+  const first = place(LAY, normalize([0.31, 0.79, -0.5]));
+  place(LAY, normalize([-0.1, 0.7, 0.2]));
+  assert.deepEqual([...first], [119.958024890946, 119.99132188254201]);
+});
+
 test('a patch of map is laid onto the disc by one transform, to the bit', () => {
   assert.deepEqual(
     [
