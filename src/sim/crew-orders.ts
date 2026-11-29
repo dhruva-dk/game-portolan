@@ -8,7 +8,7 @@ import {
   type Sea,
   type Seen,
 } from './bot/bot.ts';
-import { building, type Building, type NavGrid } from './route.ts';
+import { build, building, type Building, type NavGrid } from './route.ts';
 import type { Vessel } from './collision.ts';
 import type { Territory } from './territory.ts';
 import type { Report } from './bot/hunt.ts';
@@ -120,7 +120,7 @@ export function order(
       found: building(o.chart, (p) => distance(p, center) <= heart),
     };
   }
-  if (o.coming?.found.build(CALM.work)) {
+  if (o.coming && build(o.coming.found, CALM.work)) {
     sea.calm = {
       cap: o.coming.cap,
       field: o.coming.found.field,

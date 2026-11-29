@@ -12,6 +12,7 @@ import {
 import { afloat, stepFleet, type Vessel } from '../../../src/sim/collision.ts';
 import { STEP } from '../../../src/sim/fixed-step.ts';
 import {
+  build,
   building,
   navGridOf,
   downField,
@@ -141,7 +142,7 @@ test('the way into the calm leads round the end of a long wall, where a route gi
   assert.ok(!gaveUp.found);
   const f = building(ch, (p) => distance(p, heart) < 30);
   let shares = 0;
-  while (!f.build(5000)) shares++;
+  while (!build(f, 5000)) shares++;
   assert.ok(shares > 2, `whole in ${shares + 1} shares`);
   let p = from,
     hops = 0,

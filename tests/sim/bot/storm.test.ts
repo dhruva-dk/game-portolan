@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshMemory, think } from '../../../src/sim/bot/bot.ts';
 import { afloat } from '../../../src/sim/collision.ts';
-import { building, navGridOf, fieldAt } from '../../../src/sim/route.ts';
+import { build, building, navGridOf, fieldAt } from '../../../src/sim/route.ts';
 import type { Depth } from '../../../src/sim/grounding.ts';
 import { shipAt } from '../../../src/sim/ship.ts';
 import type { Cap, Storm } from '../../../src/sim/storm.ts';
@@ -24,7 +24,7 @@ const ch = navGridOf(walled);
 const next: Cap = { center, radius: 300 / R },
   heart = 0.6 * 300;
 const found = building(ch, (p) => distance(p, center) <= heart);
-while (!found.build(1e6));
+while (!build(found, 1e6));
 const storm: Storm = {
   center,
   radius: 900 / R,

@@ -319,78 +319,96 @@ export function findPath(
 export type Field = Float32Array;
 
 export interface Building {
+  readonly chart: NavGrid;
+  readonly into: (p: Vec3) => boolean;
   readonly field: Field;
-  build(work: number): boolean;
+  readonly heap: Int32Array;
+  readonly at: Int32Array;
+  readonly steps: Int32Array;
+  size: number;
+  seeded: number;
 }
 
-export function building(ch: NavGrid, into: (p: Vec3) => boolean): Building {
-  const cost = new Float32Array(CELLS).fill(Infinity),
-    heap = new Int32Array(CELLS),
-    at = new Int32Array(CELLS).fill(-1),
-    steps = new Int32Array(STEPS);
-  let size = 0,
-    seeded = 0;
-  const before = (a: number, b: number) =>
-    cost[a] < cost[b] || (cost[a] === cost[b] && a < b);
-  const put = (i: number, c: number) => {
-    heap[i] = c;
-    at[c] = i;
-  };
-  const up = (i: number) => {
-    const c = heap[i];
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (!before(c, heap[p])) break;
-      put(i, heap[p]);
-      i = p;
+export const building = (
+  chart: NavGrid,
+  into: (p: Vec3) => boolean
+): Building => ({
+  chart,
+  into,
+  field: new Float32Array(CELLS).fill(Infinity),
+  heap: new Int32Array(CELLS),
+  at: new Int32Array(CELLS).fill(-1),
+  steps: new Int32Array(STEPS),
+  size: 0,
+  seeded: 0,
+});
+
+const before = (cost: Field, a: number, b: number) =>
+  cost[a] < cost[b] || (cost[a] === cost[b] && a < b);
+
+function put(b: Building, i: number, c: number) {
+  b.heap[i] = c;
+  b.at[c] = i;
+}
+
+function up(b: Building, i: number) {
+  const { heap, field } = b;
+  const c = heap[i];
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (!before(field, c, heap[p])) break;
+    put(b, i, heap[p]);
+    i = p;
+  }
+  put(b, i, c);
+}
+
+function down(b: Building, i: number) {
+  const { heap, field } = b;
+  const c = heap[i];
+  for (;;) {
+    const l = 2 * i + 1;
+    if (l >= b.size) break;
+    const k = l + 1 < b.size && before(field, heap[l + 1], heap[l]) ? l + 1 : l;
+    if (!before(field, heap[k], c)) break;
+    put(b, i, heap[k]);
+    i = k;
+  }
+  put(b, i, c);
+}
+
+export function build(b: Building, work: number): boolean {
+  const { chart: ch, field: cost, heap, at, steps } = b;
+  for (; b.seeded < CELLS && work > 0; b.seeded++, work--) {
+    const c = b.seeded;
+    if (ch.open[c] && b.into(cellCenter(c, ch.space.looked))) {
+      cost[c] = 0;
+      put(b, b.size, c);
+      up(b, b.size++);
     }
-    put(i, c);
-  };
-  const down = (i: number) => {
-    const c = heap[i];
-    for (;;) {
-      const l = 2 * i + 1;
-      if (l >= size) break;
-      const k = l + 1 < size && before(heap[l + 1], heap[l]) ? l + 1 : l;
-      if (!before(heap[k], c)) break;
-      put(i, heap[k]);
-      i = k;
+  }
+  for (; b.size > 0 && work > 0; work--) {
+    const c = heap[0];
+    at[c] = -2;
+    if (--b.size > 0) {
+      put(b, 0, heap[b.size]);
+      down(b, 0);
     }
-    put(i, c);
-  };
-  const build = (work: number): boolean => {
-    for (; seeded < CELLS && work > 0; seeded++, work--) {
-      const c = seeded;
-      if (ch.open[c] && into(cellCenter(c, ch.space.looked))) {
-        cost[c] = 0;
-        put(size, c);
-        up(size++);
-      }
+    const step = ch.clear[c] >= ROUTE.offshore ? 1 : ROUTE.hug,
+      n = stepsOf(ch, c, steps);
+    for (let i = 0; i < n; i++) {
+      const m = steps[i];
+      if (!ch.open[m] || at[m] === -2) continue;
+      const g = cost[c] + gap(ch.space, m, c) * step;
+      if (g >= cost[m]) continue;
+      cost[m] = g;
+      if (at[m] < 0) {
+        put(b, b.size, m);
+        up(b, b.size++);
+      } else up(b, at[m]);
     }
-    for (; size > 0 && work > 0; work--) {
-      const c = heap[0];
-      at[c] = -2;
-      if (--size > 0) {
-        put(0, heap[size]);
-        down(0);
-      }
-      const step = ch.clear[c] >= ROUTE.offshore ? 1 : ROUTE.hug,
-        n = stepsOf(ch, c, steps);
-      for (let i = 0; i < n; i++) {
-        const m = steps[i];
-        if (!ch.open[m] || at[m] === -2) continue;
-        const g = cost[c] + gap(ch.space, m, c) * step;
-        if (g >= cost[m]) continue;
-        cost[m] = g;
-        if (at[m] < 0) {
-          put(size, m);
-          up(size++);
-        } else up(at[m]);
-      }
-    }
-    return seeded === CELLS && size === 0;
-  };
-  return { field: cost, build };
+  }
+  return b.seeded === CELLS && b.size === 0;
 }
 
 export function downField(ch: NavGrid, f: Field, at: Vec3): Vec3 | null {
