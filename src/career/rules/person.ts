@@ -1,6 +1,6 @@
 import { clamp } from '../../math/scalar.ts';
 import { pick, uniform, whole } from '../draw.ts';
-import { personName } from '../names.ts';
+import { personName } from '../person-name.ts';
 import {
   DRIVER_STATS,
   STATS,

@@ -9,10 +9,8 @@ import {
   PLANET_NAMES,
   SPONSOR_ROSTER,
   TEAM_NAMES,
-  allowed,
-  nameAt,
-  personName,
 } from '../../src/career/names.ts';
+import { allowed, nameAt, personName } from '../../src/career/person-name.ts';
 import { LEAGUE, NAMES } from '../../src/career/tuning.ts';
 import { EMBLEMS } from '../../src/livery/livery.ts';
 

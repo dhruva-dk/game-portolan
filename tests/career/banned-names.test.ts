@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BANNED, allowed } from '../../src/career/names.ts';
+import { BANNED } from '../../src/career/names.ts';
+import { allowed } from '../../src/career/person-name.ts';
 
 test('the banned rule: a banned word as a whole word, in any case', () => {
   assert.deepEqual(BANNED, ['mara']);
