@@ -25,11 +25,6 @@ function onSphere(
   return { p: place(up, height), e1, up, e2 };
 }
 
-const basis = new Matrix4(),
-  e1 = new Vector3(),
-  up = new Vector3(),
-  e2 = new Vector3();
-
 export function standing(
   chart: Chart,
   x: number,
@@ -38,10 +33,10 @@ export function standing(
   local: Matrix4,
   out: Matrix4
 ): Matrix4 {
-  const s = onSphere(chart, x, height, z);
-  basis
-    .makeBasis(e1.set(...s.e1), up.set(...s.up), e2.set(...s.e2))
-    .setPosition(...s.p);
+  const { p, e1, up, e2 } = onSphere(chart, x, height, z);
+  const basis = new Matrix4()
+    .makeBasis(new Vector3(...e1), new Vector3(...up), new Vector3(...e2))
+    .setPosition(...p);
   return out.multiplyMatrices(basis, local);
 }
 

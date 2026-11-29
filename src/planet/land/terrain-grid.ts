@@ -207,11 +207,15 @@ interface Taps {
   cell: Int32Array;
   weight: Float64Array;
   n: number;
+  readonly wu: Float64Array;
+  readonly wv: Float64Array;
 }
 export const taps = (): Taps => ({
   cell: new Int32Array(32),
   weight: new Float64Array(32),
   n: 16,
+  wu: new Float64Array(4),
+  wv: new Float64Array(4),
 });
 
 function catmullRom(t: number, w: Float64Array) {
@@ -244,45 +248,37 @@ for (let f = 0; f < 6; f++)
     );
   }
 
-const SPOT = new Int32Array(3);
-function unfold(f: number, i: number, j: number, s: number) {
+function unfold(f: number, i: number, j: number, s: number): number {
   const o = 5 * (4 * f + s),
     depth = s === 0 ? -1 - i : s === 1 ? i - N : s === 2 ? -1 - j : j - N;
   const along = FOLD[o + 3] + FOLD[o + 2] * (s < 2 ? j : i),
     across = FOLD[o + 4] === 0 ? depth : N - 1 - depth;
-  SPOT[0] = FOLD[o];
-  SPOT[1] = FOLD[o + 1] ? across : along;
-  SPOT[2] = FOLD[o + 1] ? along : across;
+  return FOLD[o + 1]
+    ? past(FOLD[o], across, along)
+    : past(FOLD[o], along, across);
 }
 
 function past(f: number, i: number, j: number): number {
   if (i >= 0 && i < N && j >= 0 && j < N) return f * N * N + j * N + i;
-  unfold(f, i, j, i < 0 ? 0 : i >= N ? 1 : j < 0 ? 2 : 3);
-  return past(SPOT[0], SPOT[1], SPOT[2]);
+  return unfold(f, i, j, i < 0 ? 0 : i >= N ? 1 : j < 0 ? 2 : 3);
 }
 
-function pastCorner(f: number, i: number, j: number, s: number): number {
-  unfold(f, i, j, s);
-  return past(SPOT[0], SPOT[1], SPOT[2]);
-}
-
-const WU = new Float64Array(4),
-  WV = new Float64Array(4);
 export function locate(p: Vec3, at: Taps): void {
   const { face, u, v } = faceUV(p);
   const x = (u + 1) * 0.5 * N - 0.5,
     y = (v + 1) * 0.5 * N - 0.5;
   const i = Math.floor(x),
     j = Math.floor(y);
-  catmullRom(x - i, WU);
-  catmullRom(y - j, WV);
+  const { wu, wv } = at;
+  catmullRom(x - i, wu);
+  catmullRom(y - j, wv);
   at.n = 16;
   if (i >= 1 && i < N - 2 && j >= 1 && j < N - 2) {
     for (let b = 0; b < 4; b++)
       for (let a = 0; a < 4; a++) {
         const k = 4 * b + a;
         at.cell[k] = face * N * N + (j + b - 1) * N + i + a - 1;
-        at.weight[k] = WU[a] * WV[b];
+        at.weight[k] = wu[a] * wv[b];
       }
     return;
   }
@@ -294,15 +290,15 @@ export function locate(p: Vec3, at: Taps): void {
       const k = 4 * b + a,
         ci = i + a - 1,
         cj = j + b - 1,
-        w = WU[a] * WV[b];
+        w = wu[a] * wv[b];
       if ((ci >= 0 && ci < N) || (cj >= 0 && cj < N)) {
         at.cell[k] = past(face, ci, cj);
         at.weight[k] = w;
         continue;
       }
-      at.cell[k] = pastCorner(face, ci, cj, ci < 0 ? 0 : 1);
+      at.cell[k] = unfold(face, ci, cj, ci < 0 ? 0 : 1);
       at.weight[k] = w * first;
-      at.cell[at.n] = pastCorner(face, ci, cj, cj < 0 ? 2 : 3);
+      at.cell[at.n] = unfold(face, ci, cj, cj < 0 ? 2 : 3);
       at.weight[at.n++] = w * (1 - first);
     }
   const corner = 1 - smoothstep(0, 0.5, Math.hypot(du, dv));

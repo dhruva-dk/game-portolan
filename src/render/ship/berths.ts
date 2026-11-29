@@ -11,14 +11,12 @@ export interface Berth {
   fresh: boolean;
 }
 
-const wanted = new Int32Array(BERTHS);
-
 function holds(berths: readonly (Berth | null)[], i: number): boolean {
   for (let k = 0; k < BERTHS; k++) if (berths[k]?.ship === i) return true;
   return false;
 }
 
-function among(i: number, n: number): boolean {
+function among(wanted: Int32Array, i: number, n: number): boolean {
   for (let w = 0; w < n; w++) if (wanted[w] === i) return true;
   return false;
 }
@@ -29,12 +27,14 @@ export function moor(
   own: number,
   dt: number
 ): (Berth | null)[] {
+  const wanted = new Int32Array(BERTHS);
   let n = 0;
   for (; n < BERTHS; n++) {
     let best = -1,
       bestRank = Infinity;
     for (let i = 0; i < meters.length; i++) {
-      if ((i !== own && !(meters[i] < CLOTH_REACH)) || among(i, n)) continue;
+      if ((i !== own && !(meters[i] < CLOTH_REACH)) || among(wanted, i, n))
+        continue;
       const rank = i === own ? -1 : meters[i] / (holds(berths, i) ? KEEP : 1);
       if (rank < bestRank) {
         best = i;
@@ -49,7 +49,7 @@ export function moor(
     if (!b) continue;
     b.age += dt;
     b.fresh = false;
-    if (among(b.ship, n)) {
+    if (among(wanted, b.ship, n)) {
       if (b.age > SETTLE) b.share = Math.min(1, b.share + dt / FADE);
     } else {
       b.share -= dt / FADE;

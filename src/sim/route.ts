@@ -29,6 +29,9 @@ interface Space {
   stamp: number;
   size: number;
   readonly queue: number[];
+  readonly looked: Out3;
+  readonly spot: Out3;
+  readonly steps: Int32Array;
 }
 
 const N = ROUTE.n,
@@ -101,11 +104,9 @@ export const openAt = (ch: NavGrid, p: Vec3): boolean =>
   ch.open[cellOf(p)] === 1;
 export const clearAt = (ch: NavGrid, p: Vec3): number => ch.clear[cellOf(p)];
 
-const looked: Out3 = [0, 0, 0],
-  center: Out3 = [0, 0, 0];
-
 function clearLine(ch: NavGrid, a: Vec3, b: Vec3, step = 4): boolean {
-  const k = Math.max(1, Math.ceil(distance(a, b) / step)),
+  const looked = ch.space.looked,
+    k = Math.max(1, Math.ceil(distance(a, b) / step)),
     need = Math.max(1, Math.min(ROUTE.wide, clearAt(ch, a), clearAt(ch, b)));
   for (let s = 1; s <= k; s++)
     if (
@@ -136,6 +137,9 @@ function space(): Space {
     stamp: 0,
     size: 0,
     queue: [],
+    looked: [0, 0, 0],
+    spot: [0, 0, 0],
+    steps: new Int32Array(8),
   };
 }
 
@@ -238,8 +242,6 @@ function pop(s: Space): number {
   return top;
 }
 
-const STEPS = new Int32Array(8);
-
 function stepsOf(ch: NavGrid, c: number, out: Int32Array): number {
   let n = 0;
   for (let k = 0; k < 4; k++) out[n++] = neighbor(c, k);
@@ -289,9 +291,9 @@ export function findPath(
       bestH = h;
       best = c;
     }
-    const n = stepsOf(ch, c, STEPS);
+    const n = stepsOf(ch, c, ch.space.steps);
     for (let i = 0; i < n; i++) {
-      const m = STEPS[i];
+      const m = ch.space.steps[i];
       if (!ch.open[m] && m !== to) continue;
       const gm =
         gc + gap(s, c, m) * (ch.clear[m] >= ROUTE.offshore ? 1 : ROUTE.hug);
@@ -352,7 +354,7 @@ export function building(ch: NavGrid, into: (p: Vec3) => boolean): Building {
   const build = (work: number): boolean => {
     for (; seeded < CELLS && work > 0; seeded++, work--) {
       const c = seeded;
-      if (ch.open[c] && into(cellCenter(c, looked))) {
+      if (ch.open[c] && into(cellCenter(c, ch.space.looked))) {
         cost[c] = 0;
         put(size, c);
         up(size++);
@@ -389,15 +391,16 @@ export function downField(ch: NavGrid, f: Field, at: Vec3): Vec3 | null {
   if (c < 0 || !(f[c] > 0 && f[c] < Infinity)) return null;
   let to = -1;
   for (let k = 0; k < ROUTE.ahead && f[c] > 0; k++) {
-    const n = stepsOf(ch, c, STEPS);
+    const n = stepsOf(ch, c, ch.space.steps);
     let next = -1;
     for (let i = 0; i < n; i++) {
-      const m = STEPS[i];
+      const m = ch.space.steps[i];
       if (ch.open[m] && f[m] < (next < 0 ? f[c] : f[next])) next = m;
     }
     if (next < 0) break;
     c = next;
-    if (to >= 0 && !clearLine(ch, at, cellCenter(c, center), ROUTE.step)) break;
+    if (to >= 0 && !clearLine(ch, at, cellCenter(c, ch.space.spot), ROUTE.step))
+      break;
     to = c;
   }
   return to < 0 ? null : cellCenter(to);
@@ -418,10 +421,10 @@ export function downTo(
   let c = nearestOpen(ch, ch.space, at, ROUTE.wade);
   if (c < 0 || !(f[c] < Infinity)) return null;
   for (let k = 0; k < most && f[c] > until; k++) {
-    const n = stepsOf(ch, c, STEPS);
+    const n = stepsOf(ch, c, ch.space.steps);
     let next = -1;
     for (let i = 0; i < n; i++) {
-      const m = STEPS[i];
+      const m = ch.space.steps[i];
       if (ch.open[m] && f[m] < (next < 0 ? f[c] : f[next])) next = m;
     }
     if (next < 0) break;
@@ -479,7 +482,7 @@ export function course(
   let leg = r.leg;
   while (
     leg < cells.length - 1 &&
-    distance(at, cellCenter(cells[leg], center)) < ROUTE.reached
+    distance(at, cellCenter(cells[leg], ch.space.spot)) < ROUTE.reached
   )
     leg++;
   let k = leg;
@@ -487,7 +490,7 @@ export function course(
     !inShallows &&
     k + 1 < cells.length &&
     k < leg + ROUTE.ahead &&
-    clearLine(ch, at, cellCenter(cells[k + 1], center), ROUTE.step)
+    clearLine(ch, at, cellCenter(cells[k + 1], ch.space.spot), ROUTE.step)
   ) {
     k++;
   }

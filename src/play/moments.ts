@@ -1,9 +1,7 @@
-import { R, type Vec3 } from '../math/sphere.ts';
+import { R, scale, type Vec3 } from '../math/sphere.ts';
 import { bearingFrom, type Eye } from '../render/snapshot.ts';
 import { type Deed, LIFT, type Moment } from './deed.ts';
 import { placed, type Point, type View } from './projection.ts';
-
-const where: [number, number, number] = [0, 0, 0];
 
 function see(
   m: Moment,
@@ -13,17 +11,8 @@ function see(
   spot: Point
 ): Moment {
   const p = eye.position;
-  if (by) {
-    const lift = R + LIFT.struck;
-    where[0] = by[0] * lift;
-    where[1] = by[1] * lift;
-    where[2] = by[2] * lift;
-    m.whence = bearingFrom(eye, where);
-  } else m.whence = null;
-  const lift = R + LIFT[m.kind];
-  where[0] = m.at[0] * lift;
-  where[1] = m.at[1] * lift;
-  where[2] = m.at[2] * lift;
+  m.whence = by ? bearingFrom(eye, scale(by, R + LIFT.struck)) : null;
+  const where = scale(m.at, R + LIFT[m.kind]);
   m.seen = view.width > 0 ? placed(spot, eye, m.at, LIFT[m.kind], view) : null;
   m.bearing = bearingFrom(eye, where);
   m.meters = Math.hypot(where[0] - p[0], where[1] - p[1], where[2] - p[2]);

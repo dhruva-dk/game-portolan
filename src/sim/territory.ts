@@ -10,7 +10,7 @@ import {
   type ReadCells,
 } from '../planet/cells.ts';
 import { R, add, dot, length, normalize, type Vec3 } from '../math/sphere.ts';
-import { enclose } from './enclose.ts';
+import { enclosure } from './enclose.ts';
 import type { Cap } from './storm.ts';
 
 type Change =
@@ -73,6 +73,7 @@ export function createTerritory(count: number, teams?: readonly number[]) {
   const stamp = new Int32Array(CELLS),
     reached: number[] = [];
   const changes: Change[] = [];
+  const enclose = enclosure();
   let handed: readonly Change[] | null = null,
     seq = 0,
     steps = 0,
