@@ -168,57 +168,57 @@ export function kept(
   return out;
 }
 
-export function createLog(me: number) {
-  let deeds: readonly Deed[] = [],
-    blasts: readonly Blast[] = [],
-    seq = 0;
-  const cues: Cue[] = [],
-    sunk: { id: number; by: number | null; at: Vec3 }[] = [],
-    fresh: Deed[] = [];
+export interface Log {
+  readonly deeds: readonly Deed[];
+  readonly blasts: readonly Blast[];
+  readonly seq: number;
+  readonly sunk: Done['sunk'];
+}
+
+export const NO_LOG: Log = { deeds: [], blasts: [], seq: 0, sunk: [] };
+
+export const sankNoted = (
+  log: Log,
+  id: number,
+  by: number | null,
+  at: Vec3
+): Log => ({ ...log, sunk: [...log.sunk, { id, by, at }] });
+
+export function logged(
+  log: Log,
+  me: number,
+  fought: Pick<Done, 'shots' | 'splashes' | 'strikes' | 'cues'>,
+  asked: Pick<Done, 'blew'>,
+  stored: Pick<Done, 'took' | 'mended'>,
+  own: Vec3 | null,
+  time: number
+): Log {
+  let seq = log.seq;
   const done: Done = {
-    shots: [],
-    splashes: [],
-    strikes: [],
-    cues,
-    sunk,
-    took: [],
-    mended: [],
-    blew: [],
-    own: null,
+    shots: fought.shots,
+    splashes: fought.splashes,
+    strikes: fought.strikes,
+    cues: fought.cues,
+    sunk: log.sunk,
+    took: stored.took,
+    mended: stored.mended,
+    blew: asked.blew,
+    own,
   };
-  const next = () => ++seq;
+  const deeds = kept(
+    log.deeds,
+    deedsOf(done, me, () => ++seq, time),
+    time
+  );
   return {
-    sank(id: number, by: number | null, at: Vec3) {
-      sunk.push({ id, by, at });
-    },
-    keep(
-      fought: Pick<Done, 'shots' | 'splashes' | 'strikes' | 'cues'>,
-      asked: Pick<Done, 'blew'>,
-      stored: Pick<Done, 'took' | 'mended'>,
-      own: Vec3 | null,
-      time: number
-    ) {
-      cues.length = 0;
-      for (const c of fought.cues) cues.push(c);
-      done.shots = fought.shots;
-      done.splashes = fought.splashes;
-      done.strikes = fought.strikes;
-      done.took = stored.took;
-      done.mended = stored.mended;
-      done.blew = asked.blew;
-      done.own = own;
-      fresh.length = 0;
-      deeds = kept(deeds, deedsOf(done, me, next, time, fresh), time);
-      blasts = blastsOf(blasts, done, time);
-      sunk.length = 0;
-    },
-    deeds: () => deeds,
-    blasts: () => blasts,
-    clear() {
-      blasts = [];
-    },
+    deeds,
+    blasts: blastsOf(log.blasts, done, time),
+    seq,
+    sunk: log.sunk.length ? [] : log.sunk,
   };
 }
+
+export const unblasted = (log: Log): Log => ({ ...log, blasts: [] });
 
 export const NOTHING_DONE = {
   shots: [],

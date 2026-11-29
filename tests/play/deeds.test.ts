@@ -5,7 +5,17 @@ import { type Deed, LIFT } from '../../src/play/deed.ts';
 import { PLAYER_SHIP } from '../../src/play/status.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import { bearingFrom } from '../../src/render/snapshot.ts';
-import { deedsOf, kept, seenOf, type Done } from '../../src/play/deeds.ts';
+import {
+  NOTHING_DONE,
+  NO_LOG,
+  deedsOf,
+  kept,
+  logged,
+  sankNoted,
+  seenOf,
+  unblasted,
+  type Done,
+} from '../../src/play/deeds.ts';
 import {
   answerTo,
   createShake,
@@ -160,6 +170,62 @@ test('kept: the last KEPT_FOR.deeds seconds, then the fresh; nothing new and not
   assert.deepEqual(
     kept(old, [], 0.5 + KEPT_FOR.deeds).map((d) => d.seq),
     []
+  );
+});
+
+test('the log: a sinking noted is told at the next keeping, numbered on from the last, with its blast; cleared of blasts, its deeds and count stay', () => {
+  const first = logged(
+    NO_LOG,
+    0,
+    NOTHING_DONE,
+    NOTHING_DONE,
+    NOTHING_DONE,
+    at,
+    1
+  );
+  assert.equal(first.deeds, NO_LOG.deeds, 'nothing new, the same list');
+  const shot = {
+    ...NOTHING_DONE,
+    shots: [
+      {
+        shooter: 0,
+        from: scale(at, R + 3),
+        dirs: [at],
+        gun: 'cannon' as const,
+      },
+    ],
+  };
+  const fired = logged(NO_LOG, 0, shot, NOTHING_DONE, NOTHING_DONE, at, 2),
+    noted = sankNoted(fired, 2, 0, at),
+    told = logged(noted, 0, NOTHING_DONE, NOTHING_DONE, NOTHING_DONE, at, 2.5);
+  assert.deepEqual(
+    told.deeds.map((d) => [d.seq, d.kind]),
+    [
+      [1, 'fired'],
+      [2, 'sank'],
+    ]
+  );
+  assert.deepEqual(
+    told.blasts.map((b) => b.kind),
+    ['shot', 'sink']
+  );
+  assert.equal(told.sunk.length, 0);
+  assert.equal(noted.sunk.length, 1, 'kept as it was');
+  assert.equal(fired.sunk.length, 0, 'kept as it was');
+  const bare = unblasted(told);
+  assert.equal(bare.blasts.length, 0);
+  assert.equal(bare.deeds, told.deeds);
+  assert.equal(
+    logged(
+      sankNoted(bare, 3, null, at),
+      0,
+      NOTHING_DONE,
+      NOTHING_DONE,
+      NOTHING_DONE,
+      null,
+      3
+    ).deeds.at(-1)?.seq,
+    3
   );
 });
 

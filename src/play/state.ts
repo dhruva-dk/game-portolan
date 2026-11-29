@@ -21,7 +21,14 @@ import type { Livery } from '../livery/livery.ts';
 import type { Race } from './status.ts';
 import { createDrawing } from './draw-list.ts';
 import { createHeld } from './territory-changes.ts';
-import { createLog, NOTHING_DONE } from './deeds.ts';
+import {
+  NOTHING_DONE,
+  NO_LOG,
+  logged,
+  sankNoted,
+  unblasted,
+  type Log,
+} from './deeds.ts';
 import { createStandings } from './standings.ts';
 import {
   NO_WRECKS,
@@ -67,7 +74,7 @@ export function createState(
   const byId = indexed<Crew>().of;
   let dressing: Dressing = UNDRESSED;
   let wrecks: Wrecks = NO_WRECKS;
-  const log = createLog(PLAYER);
+  let log: Log = NO_LOG;
   const held = createHeld();
   let anchored = true,
     generation = 0;
@@ -85,7 +92,7 @@ export function createState(
   const cleared = (lobby: boolean) => {
     dressing = undressed(dressing);
     wrecks = NO_WRECKS;
-    log.clear();
+    log = unblasted(log);
     generation++;
     anchored = lobby;
     teammate = null;
@@ -95,7 +102,7 @@ export function createState(
 
   const markSunk = () => {
     for (const { id, by, at, pose } of view().sunkNow()) {
-      log.sank(id, by, at);
+      log = sankNoted(log, id, by, at);
       const look = dressing.looks.get(id);
       if (look)
         wrecks = sank(wrecks, {
@@ -122,7 +129,9 @@ export function createState(
       wrecks = settled(wrecks, clock(0));
       const last = v.happened();
       if (last)
-        log.keep(
+        log = logged(
+          log,
+          PLAYER,
           last.fought,
           last.wants,
           last.kept,
@@ -175,13 +184,13 @@ export function createState(
     after: (id: number) => view().after(id),
     balls: (between: number): readonly BallDraw[] =>
       drawing.balls(view().balls(), (between - 1) * STEP),
-    blasts: log.blasts,
+    blasts: () => log.blasts,
     loot: () => view().loot(),
     born: (id: number): number | undefined => {
       const t = view().born(id);
       return t === undefined ? undefined : t + offset;
     },
-    deeds: log.deeds,
+    deeds: () => log.deeds,
     sea: (_between = 1): Sea | undefined => {
       const territory = view().territory();
       return territory
@@ -235,7 +244,15 @@ export function createState(
       if (!view().poses(id)) return;
       match.sink(id, by);
       markSunk();
-      log.keep(NOTHING_DONE, NOTHING_DONE, NOTHING_DONE, null, clock(1));
+      log = logged(
+        log,
+        PLAYER,
+        NOTHING_DONE,
+        NOTHING_DONE,
+        NOTHING_DONE,
+        null,
+        clock(1)
+      );
     },
     anchor(start: { at: Vec3; bearing: number }): ShipPose {
       next((w) => createMooring(w, start, moored));
