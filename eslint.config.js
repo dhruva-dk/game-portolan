@@ -528,7 +528,7 @@ const HOLDERS_IN = {
     'keeps the state of a seeded generator between draws, so a seed gives one sequence',
 };
 
-const HELD_IN = ['src/'];
+const HELD_IN = ['src/', 'tools/'];
 
 const MUTATORS = [
   'push',
