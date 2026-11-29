@@ -8,10 +8,11 @@ import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { STILL } from '../../src/sim/controls.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import { setupOf, EVEN_SHIP } from '../sim/setups.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 
 test("in the game's own match, every ship drawn shows its wear", () => {
   const planet = planetOf(SEED, landOf(SEED)),
-    state = createState(watersAt(planet), planet.start, EVEN_SHIP);
+    state = createState(watersAt(planet), planet.start, EVEN_SHIP, createMatch);
   state.start(setupOf(SEED), [LIVERY]);
   let worn = false;
   while (state.time() < 400 && !worn) {

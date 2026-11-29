@@ -6,6 +6,7 @@ import {
   watersFrom,
 } from '../sim/depths.ts';
 import {
+  createMatch,
   fixedClock,
   type Helm,
   type Match,
@@ -75,7 +76,8 @@ export function createGame(
   const state = createState(
     watersFrom(world.planet, charts, sea.hull),
     start,
-    moored
+    moored,
+    createMatch
   );
   const chase = createChase(ground, sea.at);
   const clock = fixedClock();

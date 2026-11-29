@@ -11,12 +11,13 @@ import { watersAt } from '../../src/sim/depths.ts';
 import { LIVERY } from '../../src/livery/livery.ts';
 import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { setupOf, EVEN_SHIP } from '../sim/setups.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 
 const planet = planetOf(SEED, landOf(SEED)),
   waters = watersAt(planet);
 function begun() {
   const race = setupOf(SEED, { teams: 6, player: true }),
-    state = createState(waters, planet.start, EVEN_SHIP);
+    state = createState(waters, planet.start, EVEN_SHIP, createMatch);
   state.start(race, [LIVERY]);
   return { race, state };
 }
@@ -29,7 +30,7 @@ function sound(r: Race, ships: number) {
 }
 
 test('at anchor there is no race to read', () => {
-  const state = createState(waters, planet.start, EVEN_SHIP);
+  const state = createState(waters, planet.start, EVEN_SHIP, createMatch);
   state.step(STILL);
   assert.equal(state.race(PLAYER), null);
 });

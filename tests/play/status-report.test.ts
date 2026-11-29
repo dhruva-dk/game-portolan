@@ -10,6 +10,7 @@ import { SEED } from '../../src/planet/world.ts';
 import { R, bearingAt, scale, type Vec3 } from '../../src/math/sphere.ts';
 import type { Eye } from '../../src/render/snapshot.ts';
 import { EVEN_SHIP } from '../sim/setups.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 
 const planet = planetOf(SEED, landOf(SEED));
 const waters = watersAt(planet);
@@ -29,7 +30,7 @@ const lens = {
 const last = { position: scale(start.at, R), forward: ahead, up: start.at };
 
 function reportAt(arrival: number | null, steering: boolean) {
-  const state = createState(waters, start, EVEN_SHIP);
+  const state = createState(waters, start, EVEN_SHIP, createMatch);
   state.anchor(start);
   const statusOf = createStatusReport(
     state,
@@ -63,7 +64,7 @@ test('arriving counts down over the arrival camera, and a steering player is sho
 });
 
 test('the same report is filled each call, not made anew', () => {
-  const state = createState(waters, start, EVEN_SHIP);
+  const state = createState(waters, start, EVEN_SHIP, createMatch);
   const statusOf = createStatusReport(
     state,
     start,

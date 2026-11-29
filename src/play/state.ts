@@ -1,7 +1,6 @@
 import type { MatchBerths, Waters } from '../sim/depths.ts';
 import {
   blendPose,
-  createMatch,
   createMooring,
   type Hands,
   type Match,
@@ -43,7 +42,8 @@ const later =
 export function createState(
   waters: Waters,
   start: { at: Vec3; bearing: number },
-  moored: ShipValues
+  moored: ShipValues,
+  race: (setup: MatchSetup, waters: Waters) => Match
 ) {
   let offset = 0;
   const shifted = (): Waters => ({ ...waters, sea: later(waters.sea, offset) });
@@ -201,7 +201,7 @@ export function createState(
       berthed?: MatchBerths,
       place?: (m: Match) => void
     ): ShipPose {
-      next((w) => createMatch(setup, { ...w, berthed }));
+      next((w) => race(setup, { ...w, berthed }));
       place?.(match);
       outfitted(setup, liveries);
       return view().after(PLAYER)!;
@@ -211,7 +211,7 @@ export function createState(
       place: (m: Match, from: { at: Vec3; bearing: number }) => void,
       looks: readonly Look[]
     ): ShipPose {
-      next((w) => createMatch(setup, w));
+      next((w) => race(setup, w));
       place(match, start);
       clearedFor(false);
       parts = {

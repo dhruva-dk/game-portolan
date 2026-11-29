@@ -12,6 +12,7 @@ import { landOf, planetOf } from '../../src/planet/land/land.ts';
 import { SEED } from '../../src/planet/world.ts';
 import { add, bearingAt } from '../../src/math/sphere.ts';
 import { EVEN_SHIP, setupOf } from '../sim/setups.ts';
+import { createMatch } from '../../src/sim/engine.ts';
 
 const planet = planetOf(SEED, landOf(SEED));
 const waters = watersAt(planet);
@@ -31,7 +32,10 @@ const deadly =
           damage: 1e6,
         };
 
-function loop(at: number, state = createState(waters, start, EVEN_SHIP)) {
+function loop(
+  at: number,
+  state = createState(waters, start, EVEN_SHIP, createMatch)
+) {
   atSea(state, race, [], { storm: deadly(at) });
   const legs: [number, number][] = [
     [180, 5],
@@ -56,7 +60,7 @@ function loop(at: number, state = createState(waters, start, EVEN_SHIP)) {
 }
 
 test('its livery: worn at anchor at once; its ship in it at sea, every team in the livery and emblem of its index round it, its water its dye', () => {
-  const state = createState(waters, start, EVEN_SHIP),
+  const state = createState(waters, start, EVEN_SHIP, createMatch),
     chosen = { dye: 4, pattern: 2 };
   const playerLook = () => state.drawn(1).find((d) => d.id === PLAYER)!.look;
   state.anchor(start);
