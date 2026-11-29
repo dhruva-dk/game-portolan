@@ -14,6 +14,11 @@ export const bandOf = (meters: number): Band =>
       : 'far';
 
 export const STANDINGS_APART = 10;
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HEX = 16;
+const HASH_WIDTH = 8;
+const PERCENT = 100;
 
 export type Fired = { ship: number; range: number; landed: boolean };
 
@@ -72,10 +77,10 @@ function seaOf(sea: MatchResult['sea']): MatchFigures['sea'] {
 
 function placesOf(log: Log): MatchFigures['places'] {
   const groups = new Map<number, number[]>();
-  log.ships.forEach((s, id) => {
+  for (const [id, s] of log.ships.entries()) {
     const g = Math.floor((s.standing - 1) / STANDINGS_APART);
     groups.set(g, [...(groups.get(g) ?? []), log.result.ships[id].place]);
-  });
+  }
   return [...groups]
     .sort((a, b) => a[0] - b[0])
     .map(([g, places]) => ({
@@ -180,17 +185,17 @@ export function duelTally(
 }
 
 export function joinedHash(hashes: readonly string[]): string {
-  let h = 0x811c9dc5;
+  let h = FNV_OFFSET;
   for (const ch of hashes.join(' '))
-    h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, '0');
+    h = Math.imul(h ^ (ch.codePointAt(0) ?? 0), FNV_PRIME) >>> 0;
+  return h.toString(HEX).padStart(HASH_WIDTH, '0');
 }
 
 export const pc = (x: number | null) =>
-  x === null ? '-' : `${Math.round(100 * x)}%`;
+  x === null ? '-' : `${Math.round(PERCENT * x)}%`;
 
 export const decimal = (x: number | null, unit = '') =>
-  x === null ? '-' : `${Math.round(x * 100) / 100}${unit}`;
+  x === null ? '-' : `${Math.round(x * PERCENT) / PERCENT}${unit}`;
 
 export function figureLines(f: MatchFigures): string[] {
   const aim = (a: Aim) => `${pc(a.rate)} of ${a.shots}`;
