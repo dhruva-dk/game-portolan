@@ -1,4 +1,4 @@
-import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
+import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
 import type { Livery } from '../../src/livery/livery.ts';
 import {
   add,
@@ -51,7 +51,7 @@ export function demoShips(
       heading: forward,
       look: lookOf(rivalLivery(seed, i + 1, livery)),
       fixedHelm:
-        way > 0 ? { course: null, throttle: way / MOORED_SHIP.topSpeed } : null,
+        way > 0 ? { course: null, throttle: way / IDLE_SHIP.topSpeed } : null,
     });
   }
   return others;

@@ -26,13 +26,13 @@ export const recordOf = (result: MatchResult, forfeited = false): Command => ({
   ...(forfeited ? { forfeited: true as const } : {}),
 });
 
-export type Founded = {
+export type Begun = {
   before: CareerState;
   state: CareerState;
   options: CareerOptions;
 };
 
-export function begun(options: CareerOptions): Founded {
+export function begun(options: CareerOptions): Begun {
   const created = newCareer(options),
     raced = apply(created, { type: 'StartRace', team: YOURS });
   if (!raced.ok) throw new Error(`StartRace refused (${raced.reason})`);

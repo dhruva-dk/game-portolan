@@ -58,11 +58,11 @@ export async function runRace(
     }): void;
   }
 ): Promise<void> {
-  const { stage: s, moored, audio, settings } = services,
-    { game, input, berth } = moored;
+  const { stage: s, play, audio, settings } = services,
+    { game, input, place } = play;
   const fitted = matchSetup(career, { hands: 'player' }),
     setup = o.staged ? o.staged(fitted) : fitted;
-  const berthed = await berth(setup.match, setup.ships.length);
+  const placed = await place(setup.match, setup.ships.length);
   const liveries = career.teams.map(teamLivery);
   input.fire(false);
 
@@ -128,7 +128,7 @@ export async function runRace(
   function act(f: RaceEffect) {
     switch (f.type) {
       case 'begin':
-        game.start(setup, liveries, berthed);
+        game.start(setup, liveries, placed);
         referee.begin();
         hud.watch(false);
         fade(hud.root, true);
@@ -155,8 +155,8 @@ export async function runRace(
         settling.show(true);
         return;
       case 'judge': {
-        const sailed = game.race();
-        if (sailed && teamWon(game.result().ships, sailed.teams, PLAYER))
+        const run = game.race();
+        if (run && teamWon(game.result().ships, run.teams, PLAYER))
           audio.cue('salute');
         return;
       }

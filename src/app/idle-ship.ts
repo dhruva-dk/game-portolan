@@ -3,9 +3,9 @@ import type { GunKind } from '../sim/gun-kinds.ts';
 
 const LEVEL = 50;
 
-export const EVEN_STAT = 10;
+const EVEN_STAT = 10;
 
-export const evenShip = (gun: GunKind) =>
+const evenShip = (gun: GunKind) =>
   shipValues(
     {
       sails: LEVEL,
@@ -20,4 +20,4 @@ export const evenShip = (gun: GunKind) =>
     { shield: EVEN_STAT, healSpeed: EVEN_STAT, healAmount: EVEN_STAT }
   );
 
-export const MOORED_SHIP = evenShip('cannon');
+export const IDLE_SHIP = evenShip('cannon');

@@ -4,16 +4,16 @@ import type { Look } from '../render/snapshot.ts';
 import { uiLayer } from '../ui/base/page.ts';
 import { createNewCareer } from '../ui/lobby/new-career.ts';
 import type { NewCareerPort } from '../ui/lobby/port.ts';
-import { begun, type Founded } from './launch.ts';
+import { begun, type Begun } from './launch.ts';
 
 type Visit = {
   existing: boolean;
-  started(founded: Founded): void;
+  started(begun: Begun): void;
   closed(): void;
   wear(look: Look): void;
 };
 
-export function createFounding(roll: () => string) {
+export function createNewCareerService(roll: () => string) {
   let visit: Visit | null = null;
   const port: NewCareerPort = {
     start: (options) => visit?.started(begun(options)),
@@ -44,4 +44,4 @@ export function createFounding(roll: () => string) {
   };
 }
 
-export type Founding = ReturnType<typeof createFounding>;
+export type NewCareerService = ReturnType<typeof createNewCareerService>;

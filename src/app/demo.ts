@@ -13,10 +13,10 @@ export const DEMO = {
 } as const;
 
 export function demoCareer(): CareerState {
-  const sailed = rehearsed(DEMO.seed, DEMO.races),
-    driver = sailed.teams[YOURS].seats.driver;
+  const raced = rehearsed(DEMO.seed, DEMO.races),
+    driver = raced.teams[YOURS].seats.driver;
   if (driver === null) throw new Error('demo: no driver to release');
-  const released = apply(sailed, {
+  const released = apply(raced, {
     type: 'Release',
     team: YOURS,
     person: driver,

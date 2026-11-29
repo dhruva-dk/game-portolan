@@ -11,10 +11,10 @@ import type { Stage } from './stage.ts';
 export async function planetMarks(
   s: Stage,
   state: CareerState,
-  berth: Berther
+  place: Berther
 ): Promise<PlanetMarks> {
   const setup = matchSetup(state, { hands: 'player' });
-  const { spawns } = await berth(setup.match, setup.ships.length);
+  const { spawns } = await place(setup.match, setup.ships.length);
   const at = assigned(spawns, setup.match, setup.ships);
   const ours = setup.ships.flatMap((ship, id) =>
     ship.team === YOURS && at[id] ? [at[id].at] : []

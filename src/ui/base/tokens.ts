@@ -201,7 +201,7 @@ export const MOTION = {
     settle: 260,
     ease: 'cubic-bezier(.3,1.6,.5,1)',
   },
-  casting: { leave: 420 },
+  toRace: { leave: 420 },
   leafed: { ms: 420, ease: IN, rise: 46, turn: 4, swell: 1.05 },
   ceremony: {
     champion: { after: 200, ms: 620, ease: POP, from: 2.6 },

@@ -6,8 +6,8 @@ import { view } from '../ui/base/page.ts';
 import { onPressed } from '../ui/base/touch.ts';
 import type { Services } from './services.ts';
 
-export function mooredLoop(
-  { stage, moored: { game, input }, audio, settings }: Services,
+export function idleLoop(
+  { stage, play: { game, input }, audio, settings }: Services,
   o: {
     layer: HTMLElement;
     screen(): Screen;
@@ -16,10 +16,9 @@ export function mooredLoop(
     sky?(dt: number, ground: Eye): Eye | null;
   }
 ) {
-  const status = Object.assign({}, game.status(), game.kit());
-  const hearing: Hearing = {
+  let hearing: Hearing = {
     scene: game.snapshot(),
-    status,
+    status: { ...game.status(), ...game.kit() },
     screen: o.screen(),
     map: false,
   };
@@ -34,13 +33,12 @@ export function mooredLoop(
     const scene = game.snapshot();
     const sky = o.sky?.(dt, scene.eye) ?? null;
     if (sky) scene.eye = sky;
-    hearing.scene = scene;
-    hearing.status = Object.assign(
-      status,
-      game.status(view.w, view.h),
-      game.kit()
-    );
-    hearing.screen = o.screen();
+    hearing = {
+      scene,
+      status: { ...game.status(view.w, view.h), ...game.kit() },
+      screen: o.screen(),
+      map: false,
+    };
     audio.update(hearing, settings.get().sound, dt);
     return scene;
   });

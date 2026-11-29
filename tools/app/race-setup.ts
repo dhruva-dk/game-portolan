@@ -1,4 +1,4 @@
-import { EVEN_STAT, evenShip } from '../../src/../src/app/moored-ship.ts';
+import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
 import type { Rig } from '../sim/debug.ts';
 import { evenSetup } from '../../src/sim/even-setup.ts';
 import type { GunKind } from '../../src/sim/gun-kinds.ts';
@@ -8,7 +8,7 @@ import { createStorm } from '../../src/sim/storm.ts';
 import type { World } from '../../src/planet/world.ts';
 import { liveryAt, type Livery } from '../../src/livery/livery.ts';
 
-const STAT = EVEN_STAT,
+const STAT = 10,
   RATING = 3;
 
 export const RACE_STORM = rulesOf(RATING).storm;
@@ -34,7 +34,7 @@ export const raceSetup = (
     storm: RATING,
     heals: RATING,
     teams,
-    values: evenShip(gun),
+    values: { ...IDLE_SHIP, gun },
     stats: RACE_DRIVER,
     player: true,
   });

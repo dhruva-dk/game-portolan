@@ -1,6 +1,6 @@
-import { createFounding } from '../../src/app/founding.ts';
+import { createNewCareerService } from '../../src/app/new-career-service.ts';
 import { createFrames } from '../../src/app/frames.ts';
-import { mooredGame } from '../../src/app/moored-game.ts';
+import { createPlayService } from '../../src/app/play-service.ts';
 import { createSettings, deviceStore } from '../../src/app/settings-store.ts';
 import { RELEASE, createStage } from '../../src/app/stage.ts';
 import { createAudio } from '../../src/audio/audio.ts';
@@ -41,13 +41,13 @@ async function run(plan: Plan) {
   const audio = createAudio(stage.world.planet.height);
   audio.level(settings.get().sound);
   if (plan.kind === 'sea') return plan.run({ stage, audio, settings }, cover);
-  const moored = await mooredGame(
+  const play = await createPlayService(
     stage,
     plan.two,
     plan.hands === 'kept' ? settings.get : undefined
   );
-  const founding = createFounding(() => rolled(Math.random));
-  plan.run({ stage, moored, audio, settings, founding }, cover);
+  const newCareer = createNewCareerService(() => rolled(Math.random));
+  plan.run({ stage, play, audio, settings, newCareer }, cover);
 }
 
 const release: Setup = { ...RELEASE, hold: null, gun: 'cannon' },

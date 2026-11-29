@@ -8,8 +8,8 @@ import { play } from '../ui/base/sequence.ts';
 import { block } from '../ui/base/tap-gate.ts';
 import { MOTION } from '../ui/base/tokens.ts';
 import { rise } from '../ui/widgets/sheet.ts';
-import type { Founding } from './founding.ts';
-import type { Founded } from './launch.ts';
+import type { NewCareerService } from './new-career-service.ts';
+import type { Begun } from './launch.ts';
 import { signed, type Frame, type World } from './lobby-nav.ts';
 import type { LobbyScreens } from './lobby-screens.ts';
 
@@ -40,8 +40,8 @@ export function lobbyPresenters(
     pricing(person: number): (edit: Edit | null) => NegotiationView | null;
     repaint(look: Look, again?: boolean): void;
     close(): void;
-    founding: Founding;
-    founded?(founded: Founded): void;
+    newCareer: NewCareerService;
+    started?(begun: Begun): void;
   }
 ): Record<Frame['screen'], Presenter> {
   const { team, deal, negotiation, ship, paint, sponsors, opponents, planet } =
@@ -112,17 +112,17 @@ export function lobbyPresenters(
       cover: (on) => (on ? screens.settings.close() : screens.settings.open()),
     },
     newCareer: {
-      el: () => o.founding.el,
+      el: () => o.newCareer.el,
       enter() {
-        o.founding.open({
+        o.newCareer.open({
           existing: true,
-          started: (founded) => o.founded?.(founded),
+          started: (begun) => o.started?.(begun),
           closed: o.close,
           wear: o.repaint,
         });
       },
       leave() {
-        rise(o.founding.el, false);
+        rise(o.newCareer.el, false);
         o.repaint(worn());
       },
     },

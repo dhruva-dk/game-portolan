@@ -250,7 +250,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
 
   let watching = false,
     thumbed = false;
-  const aboard = [vitals, thumb, reticle, fall, hotbar, rim];
+  const playing = [vitals, thumb, reticle, fall, hotbar, rim];
 
   return {
     root,
@@ -263,7 +263,7 @@ export function createHud(layer: HTMLElement, shores: Shores, act: HudActions) {
     },
     watch(on: boolean) {
       watching = on;
-      for (const el of aboard) show(el, !on);
+      for (const el of playing) show(el, !on);
       map.classList.toggle('press', !on);
     },
     update(s: HudState, sea?: Sea, own?: number | null, covered = false) {

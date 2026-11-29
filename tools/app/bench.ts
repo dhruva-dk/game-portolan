@@ -33,7 +33,7 @@ import {
   type RaceEffect,
   type RaceEvent,
 } from '../../src/app/race-screen.ts';
-import { MOORED_SHIP } from '../../src/app/moored-ship.ts';
+import { IDLE_SHIP } from '../../src/app/idle-ship.ts';
 import { SETTLE } from '../../src/app/race-scene.ts';
 import { settingsPort } from '../../src/app/settings-port.ts';
 import { edge } from '../../src/ui/base/trace.ts';
@@ -61,14 +61,14 @@ export async function bench({
   audio,
   settings,
 }: Sea): Promise<Played> {
-  const sounding = performance.now();
+  const measuring = performance.now();
   const { waters } = await watersOf(s.world.seed, s.world.land);
   console.info(
-    `water sounded in ${(performance.now() - sounding).toFixed(0)} ms`
+    `water sounded in ${(performance.now() - measuring).toFixed(0)} ms`
   );
   loaded('sounded');
   const race = raceSetup(s.name, s.world.seed, undefined, s.gun);
-  const game = createGame(s.world, s.anchors, waters, s.start, MOORED_SHIP);
+  const game = createGame(s.world, s.anchors, waters, s.start, IDLE_SHIP);
   const referee = createReferee(game);
   let forced: boolean | null = null,
     left: boolean | null = null,
@@ -161,8 +161,8 @@ export async function bench({
         settling.show(true);
         return;
       case 'judge': {
-        const sailed = game.race();
-        if (sailed && teamWon(game.result().ships, sailed.teams, PLAYER))
+        const run = game.race();
+        if (run && teamWon(game.result().ships, run.teams, PLAYER))
           audio.cue('salute');
         return;
       }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mooredLoop } from '../../src/app/moored-loop.ts';
+import { idleLoop } from '../../src/app/idle-loop.ts';
 import type { Services } from '../../src/app/services.ts';
 import { beat } from '../../src/ui/base/beats.ts';
 import { resetClock, tick } from '../../src/ui/base/clock.ts';
@@ -20,7 +20,7 @@ if (!('Element' in globalThis))
 
 type Heard = { screen: string; eye: string; hull: number; sound: number };
 
-function harbor(o: { sound?: number } = {}) {
+function fixture(o: { sound?: number } = {}) {
   const steps: [number, string][] = [];
   const taps: string[] = [];
   const cues: string[] = [];
@@ -34,7 +34,7 @@ function harbor(o: { sound?: number } = {}) {
         drawn = next;
       },
     },
-    moored: {
+    play: {
       game: {
         status: () => ({ hull: frame }),
         kit: () => ({ kit: true }),
@@ -81,10 +81,10 @@ function harbor(o: { sound?: number } = {}) {
   };
 }
 
-test('each frame steps the moored game with what the input reads, and the sound hears the scene at the kept level', () => {
-  const h = harbor({ sound: 0.25 });
+test('each frame steps the game with what the input reads, and the sound hears the scene at the kept level', () => {
+  const h = fixture({ sound: 0.25 });
   let screen: 'lobby' | 'settings' = 'lobby';
-  mooredLoop(h.services, {
+  idleLoop(h.services, {
     layer: h.layer,
     screen: () => screen,
     tapped: () => true,
@@ -105,9 +105,9 @@ test('each frame steps the moored game with what the input reads, and the sound 
 });
 
 test('a sky, while it has one, takes the eye of the scene that is drawn and heard', () => {
-  const h = harbor();
+  const h = fixture();
   let aloft = true;
-  mooredLoop(h.services, {
+  idleLoop(h.services, {
     layer: h.layer,
     screen: () => 'lobby',
     tapped: () => true,
@@ -124,9 +124,9 @@ test('a sky, while it has one, takes the eye of the scene that is drawn and hear
 });
 
 test('a press on something pressable sounds a tap for the screen heard last, only while taps are wanted', () => {
-  const h = harbor();
+  const h = fixture();
   let wanted = true;
-  mooredLoop(h.services, {
+  idleLoop(h.services, {
     layer: h.layer,
     screen: () => 'settings',
     tapped: () => wanted,
@@ -143,9 +143,9 @@ test('a press on something pressable sounds a tap for the screen heard last, onl
 
 test('a beat is cued only while cues are wanted', () => {
   resetClock();
-  const h = harbor();
+  const h = fixture();
   let wanted = false;
-  mooredLoop(h.services, {
+  idleLoop(h.services, {
     layer: h.layer,
     screen: () => 'lobby',
     tapped: () => true,

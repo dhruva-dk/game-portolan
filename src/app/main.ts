@@ -7,11 +7,11 @@ import { wait } from '../ui/base/timers.ts';
 import { startTrace, trace } from '../ui/base/trace.ts';
 import { createLoading } from '../ui/widgets/loading.ts';
 import { careerSummary } from './career-trace.ts';
-import { createFounding } from './founding.ts';
+import { createNewCareerService } from './new-career-service.ts';
 import { createFrames } from './frames.ts';
-import { launchOf, recordOf, type Founded } from './launch.ts';
+import { launchOf, recordOf, type Begun } from './launch.ts';
 import { runLobby } from './lobby-scene.ts';
-import { mooredGame } from './moored-game.ts';
+import { createPlayService } from './play-service.ts';
 import { runNewCareer } from './new-career-scene.ts';
 import { runRace } from './race-scene.ts';
 import { indexedStore, loadCareer, saveQueue, sendAndSave } from './save.ts';
@@ -59,15 +59,15 @@ const stage = await createStage(
 );
 const settings = createSettings(deviceStore());
 const inLobby = launch.kind === 'lobby' || launch.kind === 'flow';
-const moored = await mooredGame(
+const play = await createPlayService(
   stage,
   inLobby,
   launch.kind === 'new' ? undefined : settings.get
 );
 const audio = createAudio(stage.world.planet.height);
 audio.level(settings.get().sound);
-const founding = createFounding(() => rolled(Math.random));
-const services: Services = { stage, moored, audio, settings, founding };
+const newCareer = createNewCareerService(() => rolled(Math.random));
+const services: Services = { stage, play, audio, settings, newCareer };
 
 async function reload(saved: Promise<void>) {
   trace('life', 'reloading after the save settles');
@@ -75,7 +75,7 @@ async function reload(saved: Promise<void>) {
   location.replace(location.href);
 }
 
-const founded = (f: Founded) => void reload(queue.save(f.before, f.state));
+const started = (b: Begun) => void reload(queue.save(b.before, b.state));
 
 function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
   let state = start;
@@ -106,7 +106,7 @@ function runRaceFrom(start: CareerState, lobbyGone: Promise<void> | null) {
 if (launch.kind === 'new')
   runNewCareer(services, null, {
     ready: () => loading.show(false),
-    started: founded,
+    started,
     closed: () => undefined,
   });
 else if (launch.kind === 'race') {
@@ -116,7 +116,7 @@ else if (launch.kind === 'race') {
   const lobby = runLobby(services, launch.state, {
     queue,
     ready: () => loading.show(false),
-    founded,
-    sailed: (state) => void runRaceFrom(state, lobby.leave()),
+    started,
+    racing: (state) => void runRaceFrom(state, lobby.leave()),
   });
 }

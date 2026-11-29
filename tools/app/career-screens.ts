@@ -84,7 +84,7 @@ function talkedTo(career: CareerState, role: Role) {
   return { person, renewal, state: haggled(known, person, plan) };
 }
 
-function founded(): Founding {
+function chosen(): Founding {
   const name = params.get('name'),
     dye = params.get('dye'),
     pattern = params.get('pattern'),
@@ -108,13 +108,13 @@ export function careerScreen(
     .flatMap((r) => ROLES.filter((role) => role === r));
   const flowing =
     screen === 'result' || screen === 'offseason' || screen === 'paper';
-  const sailed = rehearsed(
+  const raced = rehearsed(
       params.get('seed') ?? undefined,
       flowing ? Math.max(1, races) - 1 : races,
       flowing ? [] : roles,
-      founded()
+      chosen()
     ),
-    signed = params.has('signed') ? wintered(sailed) : sailed,
+    signed = params.has('signed') ? wintered(raced) : raced,
     owed = params.get('balance');
   const owes = owed === null ? signed : owing(signed, Number(owed));
   const guns = (params.get('guns') ?? '').split(',').flatMap((pair) => {
@@ -156,7 +156,7 @@ export function careerScreen(
       const lobby = runLobby(services, career, {
         queue: saveQueue(memoryStore()),
         ready: () => cover.show(false),
-        founded({ options }) {
+        started({ options }) {
           lobbyAt({
             seed: options.seed,
             name: options.name,
@@ -165,7 +165,7 @@ export function careerScreen(
             emblem: String(options.emblem),
           });
         },
-        sailed() {
+        racing() {
           const at = new URL(location.href);
           at.searchParams.set('races', String(races + 1));
           at.searchParams.delete('signed');

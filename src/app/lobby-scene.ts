@@ -13,11 +13,11 @@ import type {
   ScreenName,
 } from '../ui/lobby/port.ts';
 import { loaded } from '../render/load.ts';
-import type { Founded } from './launch.ts';
+import type { Begun } from './launch.ts';
 import { lobbyPresent } from './lobby-present.ts';
 import { lobbyPresenters } from './lobby-presenters.ts';
 import { createLobbyScreens } from './lobby-screens.ts';
-import { mooredLoop } from './moored-loop.ts';
+import { idleLoop } from './idle-loop.ts';
 import { planetMarks } from './planet-marks.ts';
 import { settingsPort } from './settings-port.ts';
 import type { Services } from './services.ts';
@@ -48,14 +48,14 @@ export function runLobby(
   career: CareerState,
   o: {
     queue: SaveQueue;
-    sailed(state: CareerState): void;
+    racing(state: CareerState): void;
     ready(): Promise<void>;
-    founded?(founded: Founded): void;
+    started?(begun: Begun): void;
   }
 ): Lobby {
-  const { stage: s, moored, audio, settings } = services;
+  const { stage: s, play, audio, settings } = services;
   let gone = false;
-  const { game } = moored;
+  const { game } = play;
   const repaint = painter(
     (look) => game.paint(look),
     lookOf(teamLivery(career.teams[YOURS]))
@@ -99,8 +99,8 @@ export function runLobby(
       if (outcome.applied.some((c) => c.type === 'FitGun'))
         game.arm(world.career.teams[YOURS].ships[0].gun);
       if (world.career.phase === 'racing') {
-        const sailed = world.career;
-        void saved.then(() => o.sailed(sailed));
+        const racing = world.career;
+        void saved.then(() => o.racing(racing));
       }
     }
     if (world !== before) present();
@@ -157,8 +157,8 @@ export function runLobby(
     pricing,
     repaint,
     close: () => port.close(),
-    founding: services.founding,
-    ...(o.founded && { founded: o.founded }),
+    newCareer: services.newCareer,
+    ...(o.started && { started: o.started }),
   });
   const { present, redraw } = lobbyPresent({
     screens,
@@ -175,7 +175,7 @@ export function runLobby(
   present();
   if (world.nav.flow !== null) loaded('result flow');
 
-  const marked = planetMarks(s, world.career, moored.berth).then((m) => {
+  const marked = planetMarks(s, world.career, play.place).then((m) => {
     marks = m;
   });
 
@@ -191,7 +191,7 @@ export function runLobby(
       uncovered = true;
       return o.ready().then(() => lobby.arrive());
     });
-  mooredLoop(services, {
+  idleLoop(services, {
     layer: uiLayer(),
     screen: () =>
       topOf(world.nav)?.screen === 'settings' ? 'settings' : 'lobby',
@@ -218,7 +218,7 @@ export function runLobby(
           (el) =>
             new Promise<void>((done) => {
               if (!(el instanceof HTMLElement)) return done();
-              fade(el, false, MOTION.casting.leave, () => {
+              fade(el, false, MOTION.toRace.leave, () => {
                 el.remove();
                 done();
               });
