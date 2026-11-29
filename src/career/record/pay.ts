@@ -1,7 +1,7 @@
 import type { MatchResult } from '../../sim/result.ts';
 import { announce } from '../change.ts';
 import { redrawRepossessed } from '../knowledge/ships.ts';
-import { employees } from '../lookup.ts';
+import { employees } from '../people.ts';
 import {
   interestOn,
   objectiveMet,

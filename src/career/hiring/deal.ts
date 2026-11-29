@@ -1,5 +1,5 @@
 import { ordered, raceKey } from '../draw.ts';
-import { personOf } from '../lookup.ts';
+import { personOf } from '../people.ts';
 import { eligible } from '../rules/hiring.ts';
 import { reputations } from '../rules/standing.ts';
 import { stars } from '../rules/person.ts';

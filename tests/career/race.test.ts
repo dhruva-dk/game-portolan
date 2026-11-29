@@ -8,7 +8,7 @@ import {
 } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import { matchSetup, planetName } from '../../src/career/fit.ts';
-import { employees } from '../../src/career/lookup.ts';
+import { employees } from '../../src/career/people.ts';
 import {
   bestPlaceOf,
   enterPhase,

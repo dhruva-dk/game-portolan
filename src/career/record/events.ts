@@ -1,7 +1,7 @@
 import type { MatchResult } from '../../sim/result.ts';
 import { announce, named } from '../change.ts';
 import { planetName } from '../fit.ts';
-import { seatHolder } from '../lookup.ts';
+import { seatHolder } from '../people.ts';
 import {
   isStreak,
   leaderAfter,

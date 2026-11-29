@@ -3,7 +3,7 @@ import { costToSign, isRenewal, signingFunds } from '../hiring/cost.ts';
 import { talkWith } from '../hiring/sign.ts';
 import { counterRefusal, offerRefusal, willingness } from '../hiring/talks.ts';
 import { isExact, knownAsk, knownStars } from '../knowledge/people.ts';
-import { personOf } from '../lookup.ts';
+import { personOf } from '../people.ts';
 import {
   askingWage,
   offerScore,

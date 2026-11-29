@@ -7,7 +7,7 @@ import {
 } from '../development.ts';
 import { designOf, targetOf } from '../design.ts';
 import { nextRace } from '../fit.ts';
-import { seatHolder, seatStat } from '../lookup.ts';
+import { seatHolder, seatStat } from '../people.ts';
 import { designGain, gainRate } from '../rules/development.ts';
 import {
   LINES,

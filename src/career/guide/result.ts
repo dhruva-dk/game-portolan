@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { OffseasonPages } from '../views/offseason.ts';
 import type { PaperView } from '../views/paper.ts';
 import type { MoneyMark, MoneyView, ResultView } from '../views/result.ts';

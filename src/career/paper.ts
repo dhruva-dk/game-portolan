@@ -1,5 +1,5 @@
 import { OFFSEASON_RACE, pick } from './draw.ts';
-import { personOf } from './lookup.ts';
+import { personOf } from './people.ts';
 import { standings } from './rules/standing.ts';
 import {
   YOURS,

@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rehearsed } from '../../tools/career/staging.ts';
+import { GUIDE_LINES, linesOf } from '../../src/career/guide.ts';
 import {
   SAID,
-  GUIDE_LINES,
-  keyOf,
-  linesOf,
   SPOKEN,
+  keyOf,
   type Spoken,
-} from '../../src/career/guide.ts';
+} from '../../src/career/guide/said.ts';
 import { placePoints } from '../../src/career/rules/standing.ts';
 import {
   CONTRACTS,

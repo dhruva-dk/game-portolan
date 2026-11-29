@@ -1,5 +1,5 @@
 import type { Reason } from '../commands.ts';
-import { personOf } from '../lookup.ts';
+import { personOf } from '../people.ts';
 import { reportCost } from '../rules/knowledge.ts';
 import { YOURS, type CareerState } from '../state.ts';
 import { updateTeam } from '../change.ts';

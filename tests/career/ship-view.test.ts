@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../../src/career/apply.ts';
-import { seatHolder, seatStat } from '../../src/career/lookup.ts';
+import { seatHolder, seatStat } from '../../src/career/people.ts';
 import {
   buildCost,
   designGain,

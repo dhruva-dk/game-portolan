@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { Objective } from '../state.ts';
 import type { SponsorsView } from '../views/sponsors.ts';
 

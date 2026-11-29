@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { PlanetView } from '../views/planet.ts';
 
 export const PLANET: readonly Said<PlanetView>[] = [

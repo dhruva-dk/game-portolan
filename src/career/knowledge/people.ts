@@ -1,5 +1,5 @@
 import { knowledgeYear, uniform } from '../draw.ts';
-import { ownerOf, personOf } from '../lookup.ts';
+import { ownerOf, personOf } from '../people.ts';
 import {
   askRange,
   exactRange,

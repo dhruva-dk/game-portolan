@@ -1,6 +1,6 @@
 import { announce, named, updateTeam, vacate } from '../change.ts';
 import type { Reason } from '../commands.ts';
-import { ownerOf, personOf } from '../lookup.ts';
+import { ownerOf, personOf } from '../people.ts';
 import { racesLeftOnSigning, renewedRacesLeft } from '../rules/hiring.ts';
 import type {
   CareerState,

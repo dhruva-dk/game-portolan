@@ -1,6 +1,6 @@
 import { announce, named, vacate } from './change.ts';
 import { designLevels, everyDesign, targetOf } from './design.ts';
-import { seatHolder, seatStat } from './lookup.ts';
+import { seatHolder, seatStat } from './people.ts';
 import { wintered, winteredFitted } from './rules/development.ts';
 import { seasonPrize } from './rules/money.ts';
 import { aged, retires, rookie } from './rules/person.ts';

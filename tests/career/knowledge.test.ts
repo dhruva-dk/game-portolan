@@ -27,7 +27,7 @@ import {
   leagueLines,
   redrawRepossessed,
 } from '../../src/career/knowledge/ships.ts';
-import { ownerOf, personOf } from '../../src/career/lookup.ts';
+import { ownerOf, personOf } from '../../src/career/people.ts';
 import { enterPhase, scoreRace } from '../../src/career/record/race.ts';
 import {
   isRepossessed,

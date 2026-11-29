@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import { REPOSSESSION } from '../tuning.ts';
 import type { LobbyView } from '../views/lobby.ts';
 

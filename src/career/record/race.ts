@@ -1,5 +1,5 @@
 import type { MatchResult, ShipResult } from '../../sim/result.ts';
-import { seatHolder } from '../lookup.ts';
+import { seatHolder } from '../people.ts';
 import { developed } from '../design.ts';
 import { gainRate, gainedLevel } from '../rules/development.ts';
 import { standings, teamPoints } from '../rules/standing.ts';

@@ -1,5 +1,5 @@
 import type { Reason } from '../commands.ts';
-import { ownerOf, personOf } from '../lookup.ts';
+import { ownerOf, personOf } from '../people.ts';
 import {
   answerTo,
   ask,

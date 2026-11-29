@@ -14,7 +14,7 @@ import {
   targetOf,
 } from '../../src/career/design.ts';
 import { matchSetup } from '../../src/career/fit.ts';
-import { personOf } from '../../src/career/lookup.ts';
+import { personOf } from '../../src/career/people.ts';
 import {
   ageLeague,
   offseasonReport,

@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { Role } from '../state.ts';
 import type { SeatView, TeamView } from '../views/team.ts';
 

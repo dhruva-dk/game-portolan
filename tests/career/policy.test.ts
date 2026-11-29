@@ -20,7 +20,7 @@ import { matchSetup } from '../../src/career/fit.ts';
 import { costToSign, clauseOwed } from '../../src/career/hiring/cost.ts';
 import { willingness } from '../../src/career/hiring/talks.ts';
 import { knownStats, trueStats } from '../../src/career/knowledge/people.ts';
-import { personOf } from '../../src/career/lookup.ts';
+import { personOf } from '../../src/career/people.ts';
 import {
   holderStars,
   policy,

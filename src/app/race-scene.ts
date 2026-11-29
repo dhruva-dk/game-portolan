@@ -1,7 +1,7 @@
 import { settleSlice } from './frames.ts';
 import type { Hearing } from '../audio/listen.ts';
 import { matchSetup } from '../career/fit.ts';
-import { seatHolder } from '../career/lookup.ts';
+import { seatHolder } from '../career/people.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { teamLivery } from '../play/livery-look.ts';
 import { linesOf } from '../career/guide.ts';

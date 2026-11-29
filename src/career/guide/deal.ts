@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { DealView } from '../views/deal.ts';
 import type { NegotiationView } from '../views/negotiation.ts';
 

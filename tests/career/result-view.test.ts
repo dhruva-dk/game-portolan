@@ -4,7 +4,7 @@ import { edition, headlineText } from '../../src/career/paper.ts';
 import { apply } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import { matchSetup } from '../../src/career/fit.ts';
-import { personOf } from '../../src/career/lookup.ts';
+import { personOf } from '../../src/career/people.ts';
 import { moneyTotal } from '../../src/career/record/pay.ts';
 import type { CareerState, RaceReport } from '../../src/career/state.ts';
 import type { MatchResult } from '../../src/sim/result.ts';

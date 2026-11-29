@@ -17,30 +17,10 @@ import type { SponsorsView } from './views/sponsors.ts';
 import type { OpponentsView } from './views/opponents.ts';
 import type { OffseasonPages } from './views/offseason.ts';
 import type { PaperView } from './views/paper.ts';
+import { keyOf, type Said, type Spoken } from './guide/said.ts';
 
-export type Said<F> = {
-  id: string;
-  at: string | ((facts: F) => string);
-  says: string;
-  if?: (facts: F) => boolean;
-  closes?: string;
-};
+export type { Spoken } from './guide/said.ts';
 
-export const SPOKEN = [
-  'lobby',
-  'planet',
-  'team',
-  'deal',
-  'negotiation',
-  'ship',
-  'sponsors',
-  'opponents',
-  'result',
-  'paper',
-  'offseason',
-  'sea',
-] as const;
-export type Spoken = (typeof SPOKEN)[number];
 export type Facts = {
   lobby: LobbyView;
   planet: PlanetView;
@@ -77,14 +57,6 @@ export const GUIDE_LINES: { [S in Spoken]: readonly Said<Facts[S]>[] } = {
   offseason: OFFSEASON,
   sea: SEA,
 };
-
-export const keyOf = (screen: Spoken, id: string): string => `${screen}.${id}`;
-
-export const SAID: ReadonlySet<string> = new Set(
-  SPOKEN.flatMap((screen) =>
-    GUIDE_LINES[screen].map((line) => keyOf(screen, line.id))
-  )
-);
 
 const said = <F>(screen: Spoken, line: Said<F>, facts: F): Line => ({
   key: keyOf(screen, line.id),

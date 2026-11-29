@@ -39,7 +39,7 @@ import {
   redrawBuilt,
   redrawKnowledge,
 } from './knowledge/ships.ts';
-import { known } from './lookup.ts';
+import { known } from './known.ts';
 import {
   ageLeague,
   fileOffseasonReport,

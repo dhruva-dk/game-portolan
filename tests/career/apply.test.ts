@@ -25,7 +25,7 @@ import {
   RACE_MONEY,
   SPONSORS,
 } from '../../src/career/tuning.ts';
-import { SAID } from '../../src/career/guide.ts';
+import { SAID } from '../../src/career/guide/said.ts';
 import type { MatchResult } from '../../src/sim/result.ts';
 import { DYES, EMBLEMS, PATTERNS } from '../../src/livery/livery.ts';
 import { random } from '../../src/math/random.ts';

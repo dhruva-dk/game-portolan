@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { GunKind } from '../../sim/gun-kinds.ts';
 import type { Line } from '../state.ts';
 import { LEAGUE } from '../tuning.ts';

@@ -148,7 +148,7 @@ const BOXES = {
       'fit.ts',
       'guide.ts',
       'guide/sea.ts',
-      'lookup.ts',
+      'people.ts',
       'raced.ts',
       'state.ts',
       'views/',

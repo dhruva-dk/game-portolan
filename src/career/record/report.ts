@@ -1,7 +1,7 @@
 import type { MatchResult, ShipResult } from '../../sim/result.ts';
 import { designOf } from '../design.ts';
 import { planetName } from '../fit.ts';
-import { seatHolder } from '../lookup.ts';
+import { seatHolder } from '../people.ts';
 import { meanShare } from '../rules/money.ts';
 import { standings } from '../rules/standing.ts';
 import {

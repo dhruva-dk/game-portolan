@@ -1,7 +1,7 @@
 import { approachRefusal } from '../hiring/talks.ts';
 import { isExact, knownStars, knownStats } from '../knowledge/people.ts';
 import { reportPrice, reportRefusal } from '../knowledge/report.ts';
-import { seatHolder } from '../lookup.ts';
+import { seatHolder } from '../people.ts';
 import { standingOrder, standings } from '../rules/standing.ts';
 import {
   DRIVER_STATS,

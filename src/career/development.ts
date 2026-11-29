@@ -2,7 +2,7 @@ import type { GunKind } from '../sim/gun-kinds.ts';
 import { updateShip, updateTeam } from './change.ts';
 import type { Reason } from './commands.ts';
 import { targetOf } from './design.ts';
-import { seatStat } from './lookup.ts';
+import { seatStat } from './people.ts';
 import { buildCost, fitCost } from './rules/development.ts';
 import type { CareerState, Focus, Line } from './state.ts';
 

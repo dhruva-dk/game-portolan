@@ -1,4 +1,4 @@
-import type { Said } from '../guide.ts';
+import type { Said } from './said.ts';
 import type { OpponentsView } from '../views/opponents.ts';
 
 export const OPPONENTS: readonly Said<OpponentsView>[] = [

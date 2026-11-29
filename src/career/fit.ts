@@ -6,7 +6,7 @@ import type {
   ShipValues,
 } from '../sim/setup.ts';
 import { pick, whole } from './draw.ts';
-import { personOf } from './lookup.ts';
+import { personOf } from './people.ts';
 import { PLANET_NAMES } from './names.ts';
 import { standings } from './rules/standing.ts';
 import {

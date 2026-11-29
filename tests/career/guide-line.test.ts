@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUIDE_LINES, keyOf, lineOf, linesOf } from '../../src/career/guide.ts';
+import { GUIDE_LINES, lineOf, linesOf } from '../../src/career/guide.ts';
+import { LINE_IDS, SPOKEN, keyOf } from '../../src/career/guide/said.ts';
 import type { SeaFacts } from '../../src/career/guide/sea.ts';
 
 const QUIET: SeaFacts = {
@@ -43,4 +44,13 @@ test('a line asked for by its id is the line its table holds, said whether or no
   }
   assert.ok(uncalled > 0, 'some lines are not called for by quiet facts');
   assert.equal(lineOf('sea', 'no such line', QUIET), null);
+});
+
+test('every screen says its lines under the ids the career knows, in the same order', () => {
+  for (const screen of SPOKEN)
+    assert.deepEqual(
+      GUIDE_LINES[screen].map((line) => line.id),
+      LINE_IDS[screen],
+      screen
+    );
 });

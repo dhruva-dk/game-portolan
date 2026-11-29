@@ -1,5 +1,5 @@
 import type { Reason } from '../commands.ts';
-import { seatHolder } from '../lookup.ts';
+import { seatHolder } from '../people.ts';
 import { wageBill } from '../record/pay.ts';
 import { releaseCost } from '../rules/hiring.ts';
 import { leavesReserve } from '../rules/money.ts';

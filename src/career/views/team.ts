@@ -1,5 +1,5 @@
 import { releaseCostOf } from '../hiring/cost.ts';
-import { personOf, seatHolder } from '../lookup.ts';
+import { personOf, seatHolder } from '../people.ts';
 import { ROLES, YOURS, type CareerState, type Role } from '../state.ts';
 import { CONTRACTS } from '../tuning.ts';
 import { exactCard, standInCard, type CardView } from './card.ts';

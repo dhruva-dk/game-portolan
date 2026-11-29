@@ -12,7 +12,7 @@ import {
 import { talkWith } from '../../src/career/hiring/sign.ts';
 import { willingness } from '../../src/career/hiring/talks.ts';
 import { answerTo, standardClause } from '../../src/career/rules/hiring.ts';
-import { personOf } from '../../src/career/lookup.ts';
+import { personOf } from '../../src/career/people.ts';
 import { NEGOTIATION } from '../../src/career/tuning.ts';
 import { perKind, type GunKind } from '../../src/sim/gun-kinds.ts';
 
