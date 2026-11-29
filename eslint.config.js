@@ -198,22 +198,22 @@ const DETERMINISTIC = ['math', 'livery', 'planet', 'sim', 'career'];
 const ROOT = import.meta.dirname;
 
 const BUILT_ONCE = {
-  'src/ui/base/frames.ts': { createFrames: ['src/app/main.ts'] },
+  'src/ui/base/frames.ts': { createFrames: ['src/app/compose.ts'] },
   'src/app/stage.ts': { createStage: ['src/app/main.ts'] },
   'src/app/frame-meter.ts': { createMeter: ['src/app/stage.ts'] },
   'src/app/save.ts': {
     indexedStore: ['src/app/main.ts'],
-    saveQueue: ['src/app/main.ts'],
+    saveQueue: ['src/app/compose.ts'],
   },
   'src/app/settings-store.ts': {
     deviceStore: ['src/app/main.ts'],
-    createSettings: ['src/app/main.ts'],
+    createSettings: ['src/app/compose.ts'],
   },
-  'src/app/play-service.ts': { createPlayService: ['src/app/main.ts'] },
+  'src/app/play-service.ts': { createPlayService: ['src/app/compose.ts'] },
   'src/audio/audio.ts': { createAudio: ['src/app/main.ts'] },
-  'src/ui/widgets/loading.ts': { createLoading: ['src/app/main.ts'] },
+  'src/ui/widgets/loading.ts': { createLoading: ['src/app/compose.ts'] },
   'src/app/new-career-service.ts': {
-    createNewCareerService: ['src/app/main.ts'],
+    createNewCareerService: ['src/app/compose.ts'],
   },
   'src/ui/lobby/new-career.ts': {
     createNewCareer: ['src/app/new-career-service.ts'],

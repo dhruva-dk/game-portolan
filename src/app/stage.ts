@@ -13,7 +13,7 @@ import { createMeter } from './frame-meter.ts';
 import { pageHost, stopwatch, type Frames } from '../ui/base/frames.ts';
 import { hold, type Clocked } from '../ui/base/hold.ts';
 
-interface Setup {
+export interface Setup {
   seed: number;
   name: string;
   mean: Weather;

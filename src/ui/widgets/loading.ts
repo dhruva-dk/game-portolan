@@ -13,7 +13,12 @@ const LOADING = {
   rhumbs: { reach: 1100, opacity: 0.3 },
 } as const;
 
-export function createLoading() {
+export interface Loading {
+  show(on: boolean, instant?: boolean): Promise<void>;
+  refused(on: boolean): void;
+}
+
+export function createLoading(): Loading {
   const el = document.createElement('div');
   el.style.cssText =
     `position:fixed;inset:0;z-index:20;background:${PAPER};overflow:hidden;` +

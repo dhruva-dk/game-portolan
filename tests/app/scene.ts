@@ -67,28 +67,23 @@ export function recordingAudio(heard: Heard): Audio {
   };
 }
 
-export type Scene = {
-  services: Services;
-  heard: Heard;
+export interface Shown {
+  stage: Stage;
   drawn: Snapshot[];
   stats: boolean[];
   bake(): void;
-};
+}
 
-export async function sceneOn(
-  planet: string,
-  o: { two: boolean; kept: boolean; baked?: boolean }
-): Promise<Scene> {
-  const world = createWorld(seedOf(planet), MEAN, SWING, 16.3);
+export function standInStage(planet: string, seed = seedOf(planet)): Shown {
+  const world = createWorld(seed, MEAN, SWING, 16.3);
   const canvas = page.document.createElement('canvas') as CanvasElement;
   page.document.body.append(canvas);
-  let baked = () => undefined as void;
+  let bake = () => undefined as void;
   const ready = new Promise<number>((done) => {
-    baked = () => done(0);
+    bake = () => done(0);
   });
   const drawn: Snapshot[] = [],
-    stats: boolean[] = [],
-    heard: Heard = [];
+    stats: boolean[] = [];
   let next: ((dt: number) => Snapshot | null) | null = null,
     after: ((canvas: HTMLCanvasElement) => void) | null = null;
   onFrame((ms) => {
@@ -110,6 +105,17 @@ export async function sceneOn(
       after = then ?? null;
     },
   };
+  return { stage, drawn, stats, bake: () => bake() };
+}
+
+export type Scene = Omit<Shown, 'stage'> & { services: Services; heard: Heard };
+
+export async function sceneOn(
+  planet: string,
+  o: { two: boolean; kept: boolean; baked?: boolean }
+): Promise<Scene> {
+  const { stage, drawn, stats, bake } = standInStage(planet);
+  const heard: Heard = [];
   const settings = createSettings(localStorage);
   const play = await createPlayService(
     stage,
@@ -123,8 +129,8 @@ export async function sceneOn(
     settings,
     newCareer: createNewCareerService(() => 'rolled'),
   };
-  if (o.baked ?? true) baked();
-  return { services, heard, drawn, stats, bake: baked };
+  if (o.baked ?? true) bake();
+  return { services, heard, drawn, stats, bake };
 }
 
 export async function lobbyOn(

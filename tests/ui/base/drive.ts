@@ -23,7 +23,7 @@ const HIDDEN_ALIGN = 1000;
 const pumps = new Map<number, () => void>();
 const wakes = new Map<number, { at: number; run: () => void }>();
 
-const host: FrameHost = {
+export const host: FrameHost = {
   now: () => clock.t,
   frame(run) {
     pumps.set(++clock.asked, run);

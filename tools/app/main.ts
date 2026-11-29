@@ -1,14 +1,10 @@
-import { createNewCareerService } from '../../src/app/new-career-service.ts';
-import { createFrames, pageHost } from '../../src/ui/base/frames.ts';
-import { createPlayService } from '../../src/app/play-service.ts';
+import { open, servicesOn, type Platform } from '../../src/app/compose.ts';
 import { createSettings, deviceStore } from '../../src/app/settings-store.ts';
 import { RELEASE, createStage } from '../../src/app/stage.ts';
 import { createAudio } from '../../src/audio/audio.ts';
-import { rolled } from '../../src/planet/seeds.ts';
+import { pageHost } from '../../src/ui/base/frames.ts';
 import { loaded } from '../../src/render/load.ts';
 import { wait } from '../../src/ui/base/timers.ts';
-import { startTrace } from '../../src/ui/base/trace-start.ts';
-import { createLoading } from '../../src/ui/widgets/loading.ts';
 import { CAREER_SCREENS, careerScreen } from './career-screens.ts';
 import { flyOver } from './fly-over.ts';
 import { newCareer } from './new-career.ts';
@@ -21,12 +17,14 @@ import { specimen } from './specimen.ts';
 
 const COVER_MS = 250;
 
-startTrace();
-loaded('script', pageHost.now);
+const platform: Pick<Platform, 'host' | 'device' | 'random' | 'audio'> = {
+  host: pageHost,
+  device: deviceStore(),
+  random: Math.random,
+  audio: createAudio,
+};
 
-const frames = createFrames(pageHost);
-const cover = createLoading();
-void cover.show(true, true);
+const { frames, loading: cover } = open(platform);
 await wait('cover hold', COVER_MS);
 loaded('cover shown', pageHost.now);
 
@@ -37,17 +35,19 @@ async function run(plan: Plan) {
     rig: rigOf(plan.setup, shown.world),
     gun: plan.setup.gun,
   };
-  const settings = createSettings(deviceStore());
-  const audio = createAudio(stage.world.planet.height);
-  audio.level(settings.get().sound);
-  if (plan.kind === 'sea') return plan.run({ stage, audio, settings }, cover);
-  const play = await createPlayService(
-    stage,
-    plan.two,
-    plan.hands === 'kept' ? settings.get : undefined
+  if (plan.kind === 'sea') {
+    const settings = createSettings(platform.device);
+    const audio = platform.audio(stage.world.planet.height);
+    audio.level(settings.get().sound);
+    return plan.run({ stage, audio, settings }, cover);
+  }
+  plan.run(
+    await servicesOn(platform, stage, {
+      two: plan.two,
+      kept: plan.hands === 'kept',
+    }),
+    cover
   );
-  const newCareer = createNewCareerService(() => rolled(Math.random));
-  plan.run({ stage, play, audio, settings, newCareer }, cover);
 }
 
 const release: Setup = { ...RELEASE, hold: null, gun: 'cannon' },
