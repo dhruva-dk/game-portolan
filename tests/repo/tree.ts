@@ -271,3 +271,28 @@ export function takersOf(
       ]),
     ].filter((taker) => taker !== file);
 }
+
+const typeOnly = (
+  bindings: ts.NamedImportBindings | ts.NamedExportBindings | undefined
+): boolean =>
+  bindings !== undefined &&
+  (ts.isNamedImports(bindings) || ts.isNamedExports(bindings)) &&
+  bindings.elements.length > 0 &&
+  bindings.elements.every((e) => e.isTypeOnly);
+
+export function valueImportsOf(file: string): string[] {
+  const out: string[] = [];
+  for (const s of parsed(file).statements) {
+    const from = ts.isImportDeclaration(s)
+      ? s.importClause?.isTypeOnly ||
+        (!s.importClause?.name && typeOnly(s.importClause?.namedBindings))
+        ? undefined
+        : s.moduleSpecifier
+      : ts.isExportDeclaration(s) && !s.isTypeOnly && !typeOnly(s.exportClause)
+        ? s.moduleSpecifier
+        : undefined;
+    if (from && ts.isStringLiteral(from) && from.text.startsWith('.'))
+      out.push(normalize(join(dirname(file), from.text.split('?')[0])));
+  }
+  return out;
+}
