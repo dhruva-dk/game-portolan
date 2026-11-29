@@ -1,5 +1,5 @@
 import { battleOf, crewOf } from './battle.ts';
-import { freshMemory } from './bot/bot.ts';
+import { botAt, freshMemory } from './bot/bot.ts';
 import { driver } from './bot/driver.ts';
 import { afloat } from './collision.ts';
 import type { MatchBerths } from './depths.ts';
@@ -43,11 +43,7 @@ function launch(
   s.aboard.set(id, {
     top,
     mind: stats && !fixedHelm ? freshMemory(seedOf(s, id), ship.at) : null,
-    bot: stats && {
-      seed: seedOf(s, id),
-      brain: s.brain,
-      temper: driver(stats),
-    },
+    bot: stats && botAt(seedOf(s, id), s.brain, driver(stats)),
     steady: fixedHelm ?? AMIDSHIPS,
     ride: r,
     before: p,

@@ -56,6 +56,7 @@ export interface Bot {
   readonly seed: number;
   readonly brain: Brain;
   readonly temper: Temper;
+  readonly options: readonly Choice[];
 }
 
 export interface ChoiceMemory {
@@ -141,7 +142,7 @@ export function think(
     perceive(c);
     note(c);
     survey(c);
-    decide(c);
+    decide(c, who.options);
   }
   c.foe = m.foe >= 0 ? (others.find((o) => o.id === m.foe) ?? null) : null;
   c.foeD = c.foe ? distance(own.ship.at, c.foe.ship.at) : Infinity;
@@ -200,24 +201,18 @@ const OPTIONS: readonly Omit<Choice, 'weight'>[] = [
   roam,
 ];
 
-const weighed = new WeakMap<
-  Temper['wants'],
-  { choice: Brain['choice']; options: readonly Choice[] }
->();
-function optionsOf(b: Brain, t: Temper): readonly Choice[] {
-  const had = weighed.get(t.wants);
-  if (had?.choice === b.choice) return had.options;
-  const options = OPTIONS.map((x) => ({
+export const botAt = (seed: number, brain: Brain, temper: Temper): Bot => ({
+  seed,
+  brain,
+  temper,
+  options: OPTIONS.map((x) => ({
     ...x,
-    weight: b.choice[x.mode] * t.wants[x.mode],
-  }));
-  weighed.set(t.wants, { choice: b.choice, options });
-  return options;
-}
+    weight: brain.choice[x.mode] * temper.wants[x.mode],
+  })),
+});
 
-function decide(c: Ctx): void {
-  const { m } = c,
-    options = optionsOf(c.b, c.t);
+function decide(c: Ctx, options: readonly Choice[]): void {
+  const { m } = c;
   c.foe =
     m.foe >= 0 && inSight(c)
       ? (c.others.find((o) => o.id === m.foe) ?? null)
