@@ -272,7 +272,6 @@ const NO_WALL_TIME = {
 
 const MODULE_STATE_IN = [
   'src/planet/land/terrain-grid.ts',
-  'src/planet/sky/sun.ts',
   'src/planet/world.ts',
   'src/render/ship/build.ts',
   'src/render/ship/canvas.ts',

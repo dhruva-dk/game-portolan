@@ -6,7 +6,6 @@ import {
   put,
   scale,
   transport,
-  type FrameOut,
   type Out3,
   type Vec3,
 } from '../../math/sphere.ts';
@@ -38,21 +37,9 @@ export function sunInSky(hours: number, out?: Out3): Vec3 {
   );
 }
 
-const frame: FrameOut = { up: [0, 0, 0], east: [0, 0, 0], north: [0, 0, 0] };
-const sky: Out3 = [0, 0, 0],
-  here: Out3 = [0, 0, 0],
-  ca: Out3 = [0, 0, 0],
-  cb: Out3 = [0, 0, 0],
-  level: Out3 = [0, 0, 0];
-
-const inFrame = (p: Vec3, a: Vec3, out?: Out3): Vec3 => {
-  const f = frameAt(p, frame);
-  return add(
-    add(scale(f.east, a[0], out), f.up, a[1], out),
-    f.north,
-    a[2],
-    out
-  );
+const inFrame = (p: Vec3, a: Vec3): Vec3 => {
+  const f = frameAt(p);
+  return add(add(scale(f.east, a[0]), f.up, a[1]), f.north, a[2]);
 };
 
 export function sunAtOrigin(
@@ -61,7 +48,7 @@ export function sunAtOrigin(
   out?: Out3
 ): Vec3 {
   return carry(
-    inFrame(places.anchor, sunInSky(hours, sky), here),
+    inFrame(places.anchor, sunInSky(hours)),
     places.anchor,
     places.origin,
     out
@@ -69,11 +56,10 @@ export function sunAtOrigin(
 }
 
 function carry(s: Vec3, from: Vec3, to: Vec3, out?: Out3): Vec3 {
-  const a = normalize(from, ca),
-    b = normalize(to, cb),
+  const a = normalize(from),
+    b = normalize(to),
     y = dot(s, a);
-  add(s, a, -y, level);
-  return normalize(add(transport(level, a, b, level), b, y, level), out);
+  return normalize(add(transport(add(s, a, -y), a, b), b, y), out);
 }
 
 export function sunAt(
@@ -82,5 +68,5 @@ export function sunAt(
   p: Vec3,
   out?: Out3
 ): Vec3 {
-  return carry(sunAtOrigin(places, hours, here), places.origin, p, out);
+  return carry(sunAtOrigin(places, hours), places.origin, p, out);
 }
