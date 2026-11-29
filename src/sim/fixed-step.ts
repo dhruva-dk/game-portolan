@@ -1,5 +1,5 @@
 import type { PoseOut, ShipPose } from './pose.ts';
-import { add, dot, normalize, scale, type Out3 } from '../math/sphere.ts';
+import { add, normalize, put, scale } from '../math/sphere.ts';
 
 export const STEP = 1 / 30;
 const MOST = 4;
@@ -14,15 +14,15 @@ export function fixedClock(step = STEP) {
   };
 }
 
-const f0: Out3 = [0, 0, 0];
-
 export function blendPose(
   a: ShipPose,
   b: ShipPose,
   t: number,
   out?: PoseOut
 ): ShipPose {
-  const f = add(scale(a.forward, 1 - t, f0), b.forward, t, f0);
+  const fx = a.forward[0] * (1 - t) + b.forward[0] * t,
+    fy = a.forward[1] * (1 - t) + b.forward[1] * t,
+    fz = a.forward[2] * (1 - t) + b.forward[2] * t;
   const up = normalize(
     add(scale(a.up, 1 - t, out?.up), b.up, t, out?.up),
     out?.up
@@ -33,8 +33,9 @@ export function blendPose(
     t,
     out?.position
   );
+  const d = -(fx * up[0] + fy * up[1] + fz * up[2]);
   const forward = normalize(
-    add(f, up, -dot(f, up), out?.forward),
+    put(out?.forward, fx + up[0] * d, fy + up[1] * d, fz + up[2] * d),
     out?.forward
   );
   return out ?? { position, forward, up };
