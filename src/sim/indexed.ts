@@ -1,21 +1,21 @@
 export interface Indexed<T> {
-  of(of: readonly T[]): ReadonlyMap<number, T>;
-  stale(): void;
+  readonly byId: Map<number, T>;
+  list: readonly T[] | null;
 }
 
-export function indexed<T extends { id: number }>(): Indexed<T> {
-  const byId = new Map<number, T>();
-  let list: readonly T[] | null = null;
-  return {
-    of(of: readonly T[]): ReadonlyMap<number, T> {
-      if (of === list) return byId;
-      byId.clear();
-      for (const t of of) byId.set(t.id, t);
-      list = of;
-      return byId;
-    },
-    stale() {
-      list = null;
-    },
-  };
+export const indexed = <T>(): Indexed<T> => ({ byId: new Map(), list: null });
+
+export function byIdOf<T extends { id: number }>(
+  ix: Indexed<T>,
+  of: readonly T[]
+): ReadonlyMap<number, T> {
+  if (of === ix.list) return ix.byId;
+  ix.byId.clear();
+  for (const t of of) ix.byId.set(t.id, t);
+  ix.list = of;
+  return ix.byId;
 }
+
+export const stale = <T>(ix: Indexed<T>) => {
+  ix.list = null;
+};

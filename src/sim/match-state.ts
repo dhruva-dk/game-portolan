@@ -14,7 +14,7 @@ import { createOrders, type Hand, type Orders } from './crew-orders.ts';
 import type { MatchSpawns, Waters } from './depths.ts';
 import { STEP } from './fixed-step.ts';
 import { sunk } from './health.ts';
-import { indexed, type Indexed } from './indexed.ts';
+import { byIdOf, indexed, type Indexed } from './indexed.ts';
 import type { LootField, LootLayout, Taken } from './loot.ts';
 import type { Sunk } from './match.ts';
 import type { ShipPose } from './pose.ts';
@@ -128,7 +128,7 @@ export interface SimState {
   last: Stepped;
   readonly orders: Orders;
   readonly brain: Brain;
-  readonly crewsById: (crews: readonly Crew[]) => ReadonlyMap<number, Crew>;
+  readonly crewIndex: Indexed<Crew>;
   readonly vessels: Indexed<Vessel>;
   alive: number[] | null;
   readonly specOf: Map<number, ShipValues>;
@@ -172,7 +172,7 @@ export function simStateOf(waters: Waters, first: Course): SimState {
     last: EMPTY_STEP,
     orders: createOrders(depth, chart),
     brain: DEFAULT_BRAIN,
-    crewsById: indexed<Crew>().of,
+    crewIndex: indexed<Crew>(),
     vessels: indexed<Vessel>(),
     alive: null,
     specOf: new Map(),
@@ -192,7 +192,7 @@ export function simStateOf(waters: Waters, first: Course): SimState {
 export const seedOf = (s: SimState, id: number) => hash(s.course.seed, id);
 
 export const vesselOf = (s: SimState, id: number): Vessel | null =>
-  s.vessels.of(s.fleet).get(id) ?? null;
+  byIdOf(s.vessels, s.fleet).get(id) ?? null;
 
 export function valuesOf(s: SimState, id: number): ShipValues {
   const v = s.specOf.get(id);

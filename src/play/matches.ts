@@ -15,7 +15,13 @@ import {
 import type { GunKind } from '../sim/gun-kinds.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { ShipPose } from '../sim/pose.ts';
-import { type Crew, indexed, type Vessel, wearOf } from '../sim/read.ts';
+import {
+  byIdOf,
+  type Crew,
+  indexed,
+  type Vessel,
+  wearOf,
+} from '../sim/read.ts';
 import type { MatchSetup, ShipValues } from '../sim/setup.ts';
 import type {
   BallDraw,
@@ -106,7 +112,7 @@ export function createState(
   const shifted = (): Waters => ({ ...waters, sea: later(waters.sea, offset) });
   let match: Match = createIdleMatch(shifted(), start, idle);
   const view = () => match.view;
-  const byId = indexed<Crew>().of;
+  const crewIndex = indexed<Crew>();
   let parts: PlayParts = idleParts();
   let standings: Standings | null = null;
   const drawing = createDrawing();
@@ -175,7 +181,7 @@ export function createState(
     drawn(between: number): readonly ShipDraw[] {
       const v = view(),
         now = clock(between),
-        crews = byId(v.crews()),
+        crews = byIdOf(crewIndex, v.crews()),
         fleet = v.vessels(),
         fitted = parts.dressing.fitted;
       let n = 0;

@@ -4,6 +4,7 @@ import { heard } from '../../src/sim/bot/hunt.ts';
 import type { Vessel } from '../../src/sim/collision.ts';
 import type { Hands } from '../../src/sim/controls.ts';
 import type { Sight } from '../../src/sim/sight.ts';
+import { byIdOf } from '../../src/sim/indexed.ts';
 import { stormAt, timeOf, type SimState } from '../../src/sim/match-state.ts';
 import { standingOf } from '../../src/sim/match-view.ts';
 import { settle } from '../../src/sim/tally.ts';
@@ -27,7 +28,7 @@ export type Part = (typeof PARTS)[number];
 export type Sighter = (own: Seen, foe: Seen | null) => Sight;
 
 function seenOf(s: SimState, v: Vessel): Seen {
-  const c = s.crewsById(s.battle.crews).get(v.id);
+  const c = byIdOf(s.crewIndex, s.battle.crews).get(v.id);
   return {
     id: v.id,
     ship: v.ship,

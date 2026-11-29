@@ -5,6 +5,7 @@ import { asked, crewed, type Ask } from '../heal-use.ts';
 import type { Helm } from '../ship.ts';
 import { mates } from '../teams.ts';
 import { valuesOf, type SimState } from '../match-state.ts';
+import { byIdOf } from '../indexed.ts';
 
 export function sailPhase(
   s: SimState,
@@ -13,7 +14,7 @@ export function sailPhase(
 ) {
   const wants = asked(s.battle.crews, asks);
   s.battle.crews = wants.crews;
-  const manned = s.crewsById(wants.crews);
+  const manned = byIdOf(s.crewIndex, wants.crews);
   for (let i = 0; i < s.fleet.length; i++) {
     helms[i] = crewed(helms[i], manned.get(s.fleet[i].id));
     s.scratch.fits[i] = valuesOf(s, s.fleet[i].id);

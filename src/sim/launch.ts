@@ -13,6 +13,7 @@ import { teamsOf } from './teams.ts';
 import { createTerritory } from './territory.ts';
 import { EMPTY_STEP, seedOf, valuesOf, type SimState } from './match-state.ts';
 import { bearingAt, type Vec3 } from '../math/sphere.ts';
+import { stale } from './indexed.ts';
 
 const AMIDSHIPS: Helm = { course: null, throttle: 0 };
 
@@ -34,7 +35,7 @@ function launch(
   stats: DriverStats | null
 ): void {
   s.fleet.push(afloat(id, ship));
-  s.vessels.stale();
+  stale(s.vessels);
   const top = valuesOf(s, id).topSpeed,
     r = settled(ship, top, s.sea, s.tick * STEP, id),
     p = pose(ship, r);

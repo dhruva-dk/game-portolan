@@ -4,6 +4,7 @@ import { STEP } from '../fixed-step.ts';
 import { spilled } from '../heal-use.ts';
 import { credited, type Cause, type Sunk } from '../match.ts';
 import { timeOf, vesselOf, type SimState } from '../match-state.ts';
+import { stale } from '../indexed.ts';
 
 function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.alive = null;
@@ -25,7 +26,7 @@ function sinkShip(s: SimState, { id, by, cause, gun }: Sunk): void {
   s.territory?.sink(id, s.tick * STEP);
   s.manned.delete(id);
   s.fleet.splice(s.fleet.indexOf(v), 1);
-  s.vessels.stale();
+  stale(s.vessels);
 }
 
 export function sinkOutright(s: SimState, id: number, by: number | null): void {

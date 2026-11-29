@@ -4,6 +4,7 @@ import type { Ask } from '../heal-use.ts';
 import type { Helm } from '../ship.ts';
 import type { Storm } from '../storm.ts';
 import type { SimState } from '../match-state.ts';
+import { byIdOf } from '../indexed.ts';
 
 export function dropLoot(s: SimState, storm: Storm): void {
   if (!s.lay || !(storm.phase > s.dropped) || storm.final) return;
@@ -23,7 +24,7 @@ export function commandPhase(
 ) {
   const told = s.orders(
     s.fleet,
-    s.crewsById(s.battle.crews),
+    byIdOf(s.crewIndex, s.battle.crews),
     s.manned,
     { helm, gun, ask },
     { storm, loot: s.lootField, holdings: s.territory, gunfire: s.gunfire }

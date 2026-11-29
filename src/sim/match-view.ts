@@ -21,6 +21,7 @@ import {
   type Stepped,
 } from './match-state.ts';
 import type { Vec3 } from '../math/sphere.ts';
+import { byIdOf } from './indexed.ts';
 
 export interface Afloat {
   id: number;
@@ -111,7 +112,7 @@ export function viewOf(s: SimState): MatchView {
     marks: (id: number): readonly Vessel[] => marksOf(s.battle, id, s.fleet),
     vessels: (): readonly Vessel[] => s.fleet,
     vessel: (id: number) => vesselOf(s, id),
-    crew: (id: number): Crew => s.crewsById(s.battle.crews).get(id)!,
+    crew: (id: number): Crew => byIdOf(s.crewIndex, s.battle.crews).get(id)!,
     crews: (): readonly Crew[] => s.battle.crews,
     mine: () => vesselOf(s, PLAYER),
     alive: (): readonly number[] => aliveOf(s),
