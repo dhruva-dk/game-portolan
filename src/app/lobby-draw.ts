@@ -8,10 +8,7 @@ import { dealView } from '../career/views/deal.ts';
 import { lobbyView } from '../career/views/lobby.ts';
 import type { Edit, NegotiationView } from '../career/views/negotiation.ts';
 import { offseasonPages } from '../career/views/offseason.ts';
-import {
-  opponentsView,
-  type TeamSheetView,
-} from '../career/views/opponents.ts';
+import { opponentsView, teamSheetView } from '../career/views/opponents.ts';
 import { paintView, type PaintEdit } from '../career/views/paint.ts';
 import { paperView } from '../career/views/paper.ts';
 import { planetView } from '../career/views/planet.ts';
@@ -22,19 +19,22 @@ import { teamView } from '../career/views/team.ts';
 import { trace } from '../ui/base/trace.ts';
 import { named, nowhere, type Anchor } from '../ui/guide/bubble-host.ts';
 import type { LobbyScreens } from './lobby-screens.ts';
-import type { World } from './lobby-nav.ts';
+import type { Sheet, World } from './lobby-nav.ts';
+import type { CareerState } from '../career/state.ts';
 
 type Drawn = { screen: string; heard: Line[]; within: Anchor };
+
+const sheetShown = (career: CareerState, sheet: Sheet | null) =>
+  sheet && {
+    view: teamSheetView(career, sheet.team),
+    enlarged: sheet.enlarged,
+  };
 
 export function drawLobby(
   screens: LobbyScreens,
   { career, nav }: World,
-  views: {
-    pricing(person: number): (edit: Edit | null) => NegotiationView | null;
-    sheetOf(team: number): TeamSheetView;
-  }
+  pricing: (person: number) => (edit: Edit | null) => NegotiationView | null
 ): Drawn {
-  const { pricing, sheetOf } = views;
   trace('draw', 'redraw', { stack: nav.stack.map((f) => f.screen) });
   const top = nav.stack.at(-1) ?? null;
   let heard: Line[] = [],
@@ -52,7 +52,8 @@ export function drawLobby(
     screens.lobby.show(v);
     if (top === null) hear('lobby', v, screens.lobby.el);
   }
-  if (nav.flow?.screen === 'paper') screens.paper.update(sheetOf);
+  if (nav.flow?.screen === 'paper')
+    screens.paper.sheet(sheetShown(career, nav.flow.sheet));
   if (top === null)
     switch (nav.flow?.screen) {
       case 'result': {
@@ -111,7 +112,7 @@ export function drawLobby(
       }
       case 'opponents': {
         const v = opponentsView(career);
-        screens.opponents.show(v, sheetOf);
+        screens.opponents.show(v, sheetShown(career, f.sheet));
         if (f === top) hear('opponents', v, screens.opponents.el);
         break;
       }

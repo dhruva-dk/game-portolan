@@ -1,7 +1,6 @@
 import type {
   OpponentsView,
   StandingRow,
-  TeamSheetView,
 } from '../../career/views/opponents.ts';
 import { pressable } from '../widgets/button.ts';
 import { emblemAt, liveryColors } from '../draw/emblem.ts';
@@ -15,7 +14,7 @@ import { piece, placed, screen } from '../base/page.ts';
 import { fitted, label } from '../draw/word.ts';
 import { grouped } from '../base/number-text.ts';
 import type { LobbyPort } from './port.ts';
-import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
+import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
 
 const PAD = SPACE.pad - 2;
 const GAP = SPACE.gap;
@@ -129,7 +128,6 @@ export function createOpponents(port: LobbyPort) {
   let standings: OpponentsView | null = null,
     key = '',
     rows: HTMLElement[] = [],
-    sheetOf: ((team: number) => TeamSheetView) | null = null,
     fresh = true;
   const sheets = createTeamSheet(port, right);
 
@@ -194,25 +192,22 @@ export function createOpponents(port: LobbyPort) {
     port.open('teamSheet', { team });
   }
 
-  function open(team: number, pick: Pick) {
-    if (!sheetOf) return;
-    sheets.open(sheetOf(team), pick);
+  function bring(team: number | null) {
     choose(team);
+    if (team === null) return;
     const row = standings?.rows.findIndex((r) => r.team === team) ?? -1;
     if (row >= 0 && !list.near(row)) list.to(row);
   }
 
   return {
     el,
-    show(v: OpponentsView, next: (team: number) => TeamSheetView) {
+    show(v: OpponentsView, sheet: SheetShown | null) {
       standings = v;
-      sheetOf = next;
+      const was = sheets.team();
+      sheets.show(sheet);
       drawRows(v);
       fresh = false;
-      sheets.update(next);
-    },
-    sheet(team: number, pick: Pick = {}) {
-      open(team, pick);
+      if (sheets.team() !== was) bring(sheets.team());
     },
     open() {
       fresh = true;
@@ -221,11 +216,6 @@ export function createOpponents(port: LobbyPort) {
     reset() {
       sheets.reset();
       choose(null);
-    },
-    back(): boolean {
-      if (!sheets.back()) return false;
-      if (sheets.team() === null) choose(null);
-      return true;
     },
   };
 }

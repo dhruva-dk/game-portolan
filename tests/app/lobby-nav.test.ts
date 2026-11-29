@@ -4,6 +4,7 @@ import { apply } from '../../src/career/apply.ts';
 import type { Command } from '../../src/career/commands.ts';
 import { ROLES, type CareerState, type Role } from '../../src/career/state.ts';
 import { negotiationView } from '../../src/career/views/negotiation.ts';
+import { teamSheetView } from '../../src/career/views/opponents.ts';
 import { recorded, rehearsed } from '../../src/career/staged.ts';
 import {
   check,
@@ -322,7 +323,7 @@ test('the result flow ignores the X, steps on through its pages, and ends when t
     unread.phase === 'offseason' ? 'offseason' : 'paper'
   );
   w = run(w, [open('paper'), open('team')]).world;
-  assert.deepEqual(w.nav.flow, { screen: 'paper' });
+  assert.deepEqual(w.nav.flow, { screen: 'paper', sheet: null });
   assert.deepEqual(screens(w), []);
   w = run(w, [send({ type: 'MarkRead', team: 0 })]).world;
   assert.equal(w.nav.flow, null);
@@ -409,6 +410,114 @@ test('fit drops what the career no longer has and leaves a sound world untouched
   assert.ok(twice.includes('team over team'));
 });
 
+const shownCard = (career: CareerState, team: number) =>
+  teamSheetView(career, team).cards.findIndex((c) => c.card !== null);
+
+test('a team sheet opens inside opponents, swaps on a new team, and the X shrinks its card, closes it, then opponents', () => {
+  let w = run(worldOf(FIRST), [
+    open('opponents'),
+    open('teamSheet', { team: 1 }),
+  ]).world;
+  assert.deepEqual(topOf(w.nav), {
+    screen: 'opponents',
+    sheet: { team: 1, enlarged: null },
+  });
+  const first = shownCard(FIRST, 1);
+  w = run(w, [{ type: 'Enlarge', card: first }]).world;
+  assert.deepEqual(topOf(w.nav), {
+    screen: 'opponents',
+    sheet: { team: 1, enlarged: first },
+  });
+  w = run(w, [open('teamSheet', { team: 2 })]).world;
+  assert.deepEqual(topOf(w.nav), {
+    screen: 'opponents',
+    sheet: { team: 2, enlarged: null },
+  });
+  const card = shownCard(FIRST, 2),
+    person = teamSheetView(FIRST, 2).cards[card].card?.person;
+  w = run(w, [open('teamSheet', { team: 2, person })]).world;
+  assert.deepEqual(topOf(w.nav), {
+    screen: 'opponents',
+    sheet: { team: 2, enlarged: card },
+  });
+  w = run(w, [CLOSE]).world;
+  assert.deepEqual(topOf(w.nav), {
+    screen: 'opponents',
+    sheet: { team: 2, enlarged: null },
+  });
+  w = run(w, [CLOSE]).world;
+  assert.deepEqual(topOf(w.nav), { screen: 'opponents', sheet: null });
+  w = run(w, [CLOSE]).world;
+  assert.deepEqual(screens(w), []);
+});
+
+test('a team sheet opens only where one is held, for a team that exists', () => {
+  const lobby = worldOf(FIRST);
+  const over = navigate(lobby, open('teamSheet', { team: 1 }));
+  assert.match(over.said, /^SKIPPED/);
+  assert.equal(over.world, lobby);
+  const team = run(lobby, [open('team')]).world;
+  assert.equal(navigate(team, open('teamSheet', { team: 1 })).world, team);
+  const opponents = run(lobby, [open('opponents')]).world;
+  for (const argument of [{}, { team: 99 }, { team: -1 }])
+    assert.equal(
+      navigate(opponents, open('teamSheet', argument)).world,
+      opponents
+    );
+  const blank = navigate(opponents, { type: 'Enlarge', card: 0 });
+  assert.equal(blank.world, opponents);
+});
+
+test('the paper holds team sheets too, and with none open its X is ignored', () => {
+  let w = run(worldOf(recorded(FIRST)), [open('paper'), open('paper')]).world;
+  assert.equal(w.nav.flow?.screen, 'paper');
+  w = run(w, [open('teamSheet', { team: 1 })]).world;
+  assert.deepEqual(w.nav.flow, {
+    screen: 'paper',
+    sheet: { team: 1, enlarged: null },
+  });
+  const card = shownCard(w.career, 1);
+  w = run(w, [{ type: 'Enlarge', card }]).world;
+  assert.deepEqual(w.nav.flow, {
+    screen: 'paper',
+    sheet: { team: 1, enlarged: card },
+  });
+  w = run(w, [{ type: 'Enlarge', card: null }]).world;
+  assert.deepEqual(w.nav.flow, {
+    screen: 'paper',
+    sheet: { team: 1, enlarged: null },
+  });
+  w = run(w, [
+    open('teamSheet', {
+      team: 1,
+      person: teamSheetView(w.career, 1).cards[card].card?.person,
+    }),
+    CLOSE,
+    CLOSE,
+  ]).world;
+  assert.deepEqual(w.nav.flow, { screen: 'paper', sheet: null });
+  const ignored = navigate(w, CLOSE);
+  assert.match(ignored.said, /^SKIPPED/);
+  assert.equal(ignored.world, w);
+});
+
+test('a team sheet keeps only what the career still shows', () => {
+  const at = (sheet: { team: number; enlarged: number | null }): World => ({
+    career: FIRST,
+    nav: { stack: [{ screen: 'opponents', sheet }], flow: null },
+  });
+  assert.deepEqual(topOf(fit(at({ team: 1, enlarged: 99 })).nav), {
+    screen: 'opponents',
+    sheet: { team: 1, enlarged: null },
+  });
+  assert.deepEqual(topOf(fit(at({ team: 99, enlarged: null })).nav), {
+    screen: 'opponents',
+    sheet: null,
+  });
+  const sound = at({ team: 1, enlarged: shownCard(FIRST, 1) });
+  assert.equal(fit(sound), sound);
+});
+
 // A seeded run of random events against several careers: after every one the
 // world is sound, a refusal changes nothing, and the X always leads home.
 function rng(seed: number) {
@@ -461,12 +570,21 @@ function randomEvent(w: World, pick: () => number): NavEvent {
       step: one([1, 2, 3]),
       page: one([1, 2, 3, 4]),
       stop: one([0, 1, 2]),
+      team: one([0, 1, 2, 99]),
     });
   if (roll < 0.45) return CLOSE;
   if (roll < 0.55)
     return {
       type: 'Enlarge',
-      card: one<Role | number | null>([...ROLES, ...people(w), 0, null]),
+      card: one<Role | number | null>([
+        ...ROLES,
+        ...people(w),
+        0,
+        1,
+        2,
+        3,
+        null,
+      ]),
     };
   const view = negotiationView(w.career, person);
   const wage = view

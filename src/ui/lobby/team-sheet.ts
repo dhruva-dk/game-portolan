@@ -188,16 +188,7 @@ const acting = (c: SheetCard): Acting => ({
 
 const enlargeable = (c: SheetCard) => c.card !== null;
 
-export type Pick = { person?: number; seat?: SheetSeat };
-
-const picked = (v: TeamSheetView, pick: Pick) => {
-  const i = v.cards.findIndex((c) =>
-    pick.person !== undefined
-      ? c.card?.person === pick.person
-      : c.seat === pick.seat
-  );
-  return i < 0 || !enlargeable(v.cards[i]) ? null : i;
-};
+export type SheetShown = { view: TeamSheetView; enlarged: number | null };
 
 type Shown = {
   view: TeamSheetView;
@@ -245,7 +236,7 @@ export function createTeamSheet(
       s.large.style.height = `${h}px`;
       pressable(
         svg.querySelector<SVGElement>('#large'),
-        () => shrink(),
+        () => port.enlarge(null),
         'large'
       );
       if (acts) bindActs(svg, acting(c), card.person, 'large', port);
@@ -288,7 +279,7 @@ export function createTeamSheet(
         if (enlargeable(c))
           pressable(
             svg.querySelector<SVGElement>(`#small-${c.seat}`),
-            () => enlarge(i),
+            () => port.enlarge(i),
             `card-${c.seat}`
           );
         host.classList.remove('dealt');
@@ -352,19 +343,13 @@ export function createTeamSheet(
     whenStill(s.node, () => s.node.remove(), { subtree: true });
   }
 
-  function open(v: TeamSheetView, pick: Pick) {
-    if (shown?.view.team === v.team) {
-      const i = picked(v, pick);
-      if (i !== null && shown.enlarged !== i) enlarge(i);
-      return;
-    }
+  function open(v: TeamSheetView, i: number | null) {
     if (shown) away(shown, 'swap-out');
     const s = build(v);
     s.node.classList.add('swap-in');
     if (shown) s.node.style.setProperty('--d', `${MOTION.swap.after}ms`);
     shown = s;
     host.hidden = false;
-    const i = picked(v, pick);
     if (i === null) return;
     s.enlarged = i;
     drawLarge(s);
@@ -375,19 +360,22 @@ export function createTeamSheet(
     }
   }
 
-  function update(v: TeamSheetView) {
-    const s = shown;
-    if (!s) return;
+  function update(s: Shown, v: TeamSheetView, enlarged: number | null) {
     const before = s.view;
     s.view = v;
     drawSmalls(s, false);
+    if (s.enlarged !== null && enlarged === null) {
+      shrink(!v.cards[s.enlarged]?.card);
+      return;
+    }
+    if (enlarged !== null && s.enlarged !== enlarged) {
+      enlarge(enlarged);
+      return;
+    }
     if (s.enlarged === null) return;
     const was = before.cards[s.enlarged],
       now = v.cards[s.enlarged];
-    if (!now?.card) {
-      shrink(true);
-      return;
-    }
+    if (!now?.card) return;
     drawLarge(s);
     if (was?.card && !was.exact && now.exact) {
       const from = was.card,
@@ -403,10 +391,16 @@ export function createTeamSheet(
   }
 
   return {
-    open,
     team: (): number | null => shown?.view.team ?? null,
-    update(sheets: (team: number) => TeamSheetView) {
-      if (shown) update(sheets(shown.view.team));
+    show(next: SheetShown | null) {
+      if (next === null) {
+        if (shown) away(shown, 'swap-away');
+        shown = null;
+        return;
+      }
+      if (shown?.view.team === next.view.team)
+        update(shown, next.view, next.enlarged);
+      else open(next.view, next.enlarged);
     },
     reset() {
       if (shown) {
@@ -414,16 +408,6 @@ export function createTeamSheet(
         shown.node.remove();
       }
       shown = null;
-    },
-    back(): boolean {
-      if (!shown) return false;
-      if (shown.enlarged !== null) {
-        shrink();
-        return true;
-      }
-      away(shown, 'swap-away');
-      shown = null;
-      return true;
     },
   };
 }

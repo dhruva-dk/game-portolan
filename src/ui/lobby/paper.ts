@@ -1,4 +1,3 @@
-import type { TeamSheetView } from '../../career/views/opponents.ts';
 import type {
   PaperHeadline,
   PaperView,
@@ -22,7 +21,7 @@ import { STAT, least } from '../draw/stat-names.ts';
 import { fade, piece, placed, screen } from '../base/page.ts';
 import { label, measured, word } from '../draw/word.ts';
 import type { LobbyPort } from './port.ts';
-import { TEAM_SHEET, createTeamSheet, type Pick } from './team-sheet.ts';
+import { TEAM_SHEET, createTeamSheet, type SheetShown } from './team-sheet.ts';
 import { nameOf, trace } from '../base/trace.ts';
 import { interrupt, whenStill } from '../base/still.ts';
 
@@ -551,17 +550,12 @@ export function createPaper(port: LobbyPort) {
       waiting = false;
       if (view) drawContinue()?.classList.add('waking');
     },
-    sheet(v: TeamSheetView, pick: Pick) {
-      fade(body, false);
-      sheets.open(v, pick);
-    },
-    update(next: (team: number) => TeamSheetView) {
-      sheets.update(next);
-    },
-    back(): boolean {
-      if (!sheets.back()) return false;
-      if (sheets.team() === null) fade(body, true);
-      return true;
+    sheet(next: SheetShown | null) {
+      const was = sheets.team();
+      sheets.show(next);
+      const now = sheets.team();
+      if (now !== null && now !== was) fade(body, false);
+      if (now === null && was !== null) fade(body, true);
     },
     hide() {
       sheets.reset();

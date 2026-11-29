@@ -2,7 +2,6 @@ import { planetSeed } from '../career/fit.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { Edit } from '../career/views/negotiation.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
-import { teamSheetView } from '../career/views/opponents.ts';
 import { paperView } from '../career/views/paper.ts';
 import { offseasonPages } from '../career/views/offseason.ts';
 import { moneyView, resultView } from '../career/views/result.ts';
@@ -89,7 +88,6 @@ export function runLobby(
 
   const pricing = (person: number) => (edit: Edit | null) =>
     negotiationView(world.career, person, edit);
-  const sheetOf = (team: number) => teamSheetView(world.career, team);
 
   const atStop = (index: number) => {
     const focus = PARTS[index] ?? null;
@@ -128,21 +126,9 @@ export function runLobby(
   const port: LobbyPort = {
     send: (command) => dispatch({ type: 'Send', command }).refused,
     open(name, argument) {
-      if (name === 'teamSheet') return sheetOpen(argument);
       dispatch({ type: 'Open', screen: name, argument });
     },
-    close() {
-      const top = topOf(world.nav);
-      if (top?.screen === 'opponents' && opponents.back()) {
-        trace('nav', 'Close → a team sheet inside opponents goes back');
-        return;
-      }
-      if (world.nav.flow?.screen === 'paper') {
-        trace('nav', `Close → paper back: ${paper.back()}`);
-        return;
-      }
-      dispatch({ type: 'Close' });
-    },
+    close: () => dispatch({ type: 'Close' }),
     enlarge: (card) => dispatch({ type: 'Enlarge', card }),
     replay: () => guide.replay(),
     scene: {
@@ -175,30 +161,12 @@ export function runLobby(
     marks: () => marks,
   };
 
-  // A team sheet opens inside opponents or the paper: their own business.
-  function sheetOpen(argument?: ScreenArgument) {
-    const team = argument?.team,
-      pick = { person: argument?.person, seat: argument?.role };
-    if (team === undefined || team < 0 || team >= world.career.teams.length) {
-      trace('nav', 'Open teamSheet → SKIPPED: no such team');
-      return;
-    }
-    if (topOf(world.nav)?.screen === 'opponents') opponents.sheet(team, pick);
-    else if (world.nav.flow?.screen === 'paper')
-      paper.sheet(sheetOf(team), pick);
-    else {
-      trace('nav', 'Open teamSheet → SKIPPED: no screen holds team sheets');
-      return;
-    }
-    trace('nav', `Open teamSheet → sheet of team ${team}`);
-  }
-
   const screens = createLobbyScreens(port, settingsPort(settings, audio), {
     seed: world.career.seed,
     newCareer: () => dispatch({ type: 'Open', screen: 'newCareer' }),
     forget: () => port.send({ type: 'ForgetSeen', team: YOURS }),
   });
-  const { lobby, ship, planet, opponents, result, offseason, paper } = screens;
+  const { lobby, ship, planet, result, offseason, paper } = screens;
   const guide = createGuide({
     host: screens.said,
     mark: (key) => port.send({ type: 'MarkSeen', team: YOURS, id: key }),
@@ -317,7 +285,7 @@ export function runLobby(
 
   function redraw() {
     if (leaving) return;
-    const drawn = drawLobby(screens, shown, { pricing, sheetOf });
+    const drawn = drawLobby(screens, shown, pricing);
     guide.hear(drawn.screen, drawn.heard, shown.career.seen, drawn.within);
   }
 

@@ -3,6 +3,7 @@ import type { Command } from '../career/commands.ts';
 import { YOURS, type CareerState, type Role } from '../career/state.ts';
 import { dealView } from '../career/views/deal.ts';
 import { negotiationView } from '../career/views/negotiation.ts';
+import { teamSheetView } from '../career/views/opponents.ts';
 import {
   peopleView,
   tableView,
@@ -17,6 +18,8 @@ import type { Refusal, ScreenArgument, ScreenName } from '../ui/lobby/port.ts';
 // little state that is its own; `flow` is the run of pages after a race,
 // which shows instead of the lobby. Nothing else decides what is on screen.
 
+export type Sheet = { team: number; enlarged: number | null };
+
 export type Frame =
   | { screen: 'team'; enlarged: Role | null; holder: number | null }
   | { screen: 'deal'; role: Role; enlarged: number | null }
@@ -24,7 +27,7 @@ export type Frame =
   | { screen: 'ship'; stop: number }
   | { screen: 'paint' }
   | { screen: 'sponsors' }
-  | { screen: 'opponents' }
+  | { screen: 'opponents'; sheet: Sheet | null }
   | { screen: 'planet' }
   | { screen: 'settings' }
   | { screen: 'newCareer' };
@@ -32,7 +35,7 @@ export type Frame =
 export type Flow =
   | { screen: 'result'; step: number }
   | { screen: 'offseason'; page: number }
-  | { screen: 'paper' };
+  | { screen: 'paper'; sheet: Sheet | null };
 
 type Nav = { stack: readonly Frame[]; flow: Flow | null };
 
@@ -119,6 +122,20 @@ const stillShown = (career: CareerState, f: Frame) =>
 const candidate = (career: CareerState, role: Role, person: number) =>
   dealView(career, role).candidates.some((c) => c.card.person === person);
 
+const hasTeam = (career: CareerState, team: number) =>
+  Number.isInteger(team) && team >= 0 && team < career.teams.length;
+
+const shows = (career: CareerState, team: number, card: number) =>
+  teamSheetView(career, team).cards[card]?.card != null;
+
+function fitSheet(career: CareerState, sheet: Sheet | null): Sheet | null {
+  if (sheet === null) return null;
+  if (!hasTeam(career, sheet.team)) return null;
+  if (sheet.enlarged !== null && !shows(career, sheet.team, sheet.enlarged))
+    return { ...sheet, enlarged: null };
+  return sheet;
+}
+
 function valid(career: CareerState, f: Frame): boolean {
   switch (f.screen) {
     case 'deal':
@@ -147,9 +164,15 @@ export function fit(world: World): World {
       !candidate(career, f.role, f.enlarged)
     )
       kept.push({ ...f, enlarged: null });
+    else if (f.screen === 'opponents' && fitSheet(career, f.sheet) !== f.sheet)
+      kept.push({ ...f, sheet: fitSheet(career, f.sheet) });
     else kept.push(f);
   }
-  const flow = nav.flow !== null && !career.unread ? null : nav.flow;
+  const read = nav.flow !== null && !career.unread ? null : nav.flow;
+  const flow =
+    read?.screen === 'paper' && fitSheet(career, read.sheet) !== read.sheet
+      ? { ...read, sheet: fitSheet(career, read.sheet) }
+      : read;
   const same =
     flow === nav.flow &&
     kept.length === nav.stack.length &&
@@ -224,9 +247,10 @@ function frameFor(
       return { screen, enlarged: null, holder: null };
     case 'ship':
       return { screen, stop: argument?.stop ?? 0 };
+    case 'opponents':
+      return { screen, sheet: null };
     case 'planet':
     case 'sponsors':
-    case 'opponents':
     case 'settings':
     case 'paint':
     case 'newCareer':
@@ -290,7 +314,10 @@ function flowTo(
       `offseason page ${Math.max(1, page)}`
     );
   if (at !== 'paper' && (screen === 'paper' || screen === 'offseason'))
-    return done(withNav(world, { flow: { screen: 'paper' } }), 'paper');
+    return done(
+      withNav(world, { flow: { screen: 'paper', sheet: null } }),
+      'paper'
+    );
   return done(world, `SKIPPED: ${screen} is not next after ${at}`);
 }
 
@@ -315,6 +342,82 @@ function send(world: World, command: Command): Outcome {
   };
 }
 
+function heldSheet(world: World): Sheet | null | undefined {
+  const top = topOf(world.nav),
+    flow = world.nav.flow;
+  if (flow !== null) return flow.screen === 'paper' ? flow.sheet : undefined;
+  return top?.screen === 'opponents' ? top.sheet : undefined;
+}
+
+function withSheet(world: World, sheet: Sheet | null): World {
+  const flow = world.nav.flow,
+    top = topOf(world.nav);
+  if (flow?.screen === 'paper')
+    return withNav(world, { flow: { ...flow, sheet } });
+  if (top?.screen === 'opponents') return replaceTop(world, { ...top, sheet });
+  return world;
+}
+
+function pickedCard(
+  career: CareerState,
+  team: number,
+  argument: ScreenArgument | undefined
+): number | null {
+  const person = argument?.person,
+    seat = argument?.role;
+  if (person === undefined && seat === undefined) return null;
+  const i = teamSheetView(career, team).cards.findIndex((c) =>
+    person !== undefined ? c.card?.person === person : c.seat === seat
+  );
+  return i < 0 || !shows(career, team, i) ? null : i;
+}
+
+function openSheet(world: World, argument: ScreenArgument | undefined) {
+  const held = heldSheet(world),
+    team = argument?.team;
+  if (held === undefined)
+    return done(world, 'SKIPPED: no screen holds team sheets');
+  if (team === undefined || !hasTeam(world.career, team))
+    return done(world, 'SKIPPED: no such team');
+  const card = pickedCard(world.career, team, argument);
+  if (held?.team === team) {
+    if (card === null || card === held.enlarged)
+      return done(world, `SKIPPED: the sheet of team ${team} is open`);
+    return done(
+      withSheet(world, { team, enlarged: card }),
+      `sheet of team ${team} enlarges ${card}`
+    );
+  }
+  return done(
+    withSheet(world, { team, enlarged: card }),
+    `sheet of team ${team}`
+  );
+}
+
+function closeSheet(world: World, sheet: Sheet): Outcome {
+  if (sheet.enlarged !== null)
+    return done(
+      withSheet(world, { ...sheet, enlarged: null }),
+      `sheet of team ${sheet.team} card shrinks`
+    );
+  return done(withSheet(world, null), `sheet of team ${sheet.team} closes`);
+}
+
+function enlargeSheet(world: World, sheet: Sheet, card: Role | number | null) {
+  if (card === null)
+    return sheet.enlarged === null
+      ? done(world, 'SKIPPED: nothing enlarged')
+      : closeSheet(world, sheet);
+  if (typeof card !== 'number' || !shows(world.career, sheet.team, card))
+    return done(world, `SKIPPED: nothing to enlarge as ${card}`);
+  if (card === sheet.enlarged)
+    return done(world, `SKIPPED: ${card} is enlarged`);
+  return done(
+    withSheet(world, { ...sheet, enlarged: card }),
+    `enlarge ${card}`
+  );
+}
+
 // The one place the lobby's state changes. Pure: the same world and event
 // always give the same outcome, whatever the time.
 export function navigate(world: World, event: NavEvent): Outcome {
@@ -328,12 +431,15 @@ function step(world: World, event: NavEvent): Outcome {
     top = topOf(nav);
   switch (event.type) {
     case 'Open': {
+      if (event.screen === 'teamSheet') return openSheet(world, event.argument);
       if (nav.flow !== null) return flowTo(world, event.screen, event.argument);
       const frame = frameFor(world, event.screen, event.argument);
       if (typeof frame === 'string') return done(world, `SKIPPED: ${frame}`);
       return done(push(world, frame), `open ${event.screen}`);
     }
     case 'Close': {
+      const sheet = heldSheet(world);
+      if (sheet) return closeSheet(world, sheet);
       if (nav.flow !== null)
         return done(world, `SKIPPED: in the ${nav.flow.screen} flow`);
       if (top === null) return done(world, 'SKIPPED: nothing open');
@@ -343,7 +449,9 @@ function step(world: World, event: NavEvent): Outcome {
       return done(pop(world), `close ${top.screen}`);
     }
     case 'Enlarge': {
-      const card = event.card;
+      const card = event.card,
+        sheet = heldSheet(world);
+      if (sheet) return enlargeSheet(world, sheet, card);
       if (top === null) return done(world, 'SKIPPED: nothing to enlarge on');
       if (card === null) {
         const small = shrunk(top);
