@@ -528,14 +528,12 @@ const CAPTURED_LEFT = [
   'src/app/lobby-fit.ts',
   'src/app/lobby-present.ts',
   'src/app/lobby-scene.ts',
-  'src/app/lobby-store.ts',
   'src/app/main.ts',
   'src/app/new-career-service.ts',
   'src/app/race-guide-facts.ts',
   'src/app/race-scene.ts',
   'src/app/repaint.ts',
   'src/app/save.ts',
-  'src/app/settings-store.ts',
   'src/app/stage.ts',
 ];
 

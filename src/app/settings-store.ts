@@ -1,4 +1,5 @@
 import { settled, type Settings } from '../ui/widgets/settings.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -36,15 +37,28 @@ export function keptSettings(store: Store | null): Kept {
 export const keepSettings = (store: Store | null, s: Settings | Kept) =>
   keep(store, KEYS.settings, { ...keptSettings(store), ...s });
 
-export function createSettings(store: Store | null) {
-  let kept = keptSettings(store);
-  return {
-    get: (): Kept => kept,
-    set(next: Partial<Kept>) {
-      kept = { ...kept, ...next };
-      keepSettings(store, kept);
-    },
-  };
+export type SettingsEvent = {
+  readonly type: 'Set';
+  readonly next: Partial<Kept>;
+};
+
+export function changedSettings(kept: Kept, e: SettingsEvent | Clocked): Kept {
+  return e.type === 'Set' ? { ...kept, ...e.next } : kept;
 }
 
-export type DeviceSettings = ReturnType<typeof createSettings>;
+export interface DeviceSettings {
+  get(): Kept;
+  set(next: Partial<Kept>): void;
+}
+
+export function createSettings(store: Store | null): DeviceSettings {
+  const held = hold<Kept, SettingsEvent>(
+    keptSettings(store),
+    changedSettings,
+    (_, kept) => keepSettings(store, kept)
+  );
+  return {
+    get: () => held.state,
+    set: (next) => held.send({ type: 'Set', next }),
+  };
+}

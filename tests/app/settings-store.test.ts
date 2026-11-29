@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  changedSettings,
   createSettings,
   keepSettings,
   keptSettings,
@@ -104,4 +105,11 @@ test('device settings on a store that refuses still hold the change for this vis
   const settings = createSettings(refusing);
   settings.set({ leftHanded: true });
   assert.equal(settings.get().leftHanded, true);
+});
+
+test('a change merges into what is held, leaves the rest, and nothing but a change moves it', () => {
+  const moved = changedSettings(HERS, { type: 'Set', next: { music: 0 } });
+  assert.deepEqual(moved, { ...HERS, music: 0 });
+  assert.equal(HERS.music, 0.15);
+  assert.equal(changedSettings(HERS, { type: 'Frame', at: 1 }), HERS);
 });
