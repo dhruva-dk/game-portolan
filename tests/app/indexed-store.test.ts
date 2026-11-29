@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { indexedStore } from '../../src/app/save.ts';
+import { indexedStore, opened } from '../../src/app/save.ts';
 
 type Request = {
   result: unknown;
@@ -92,4 +92,17 @@ test('the device store opens its database once, opens it again after a refusal, 
     if (was) Object.defineProperty(globalThis, 'indexedDB', was);
     else Reflect.deleteProperty(globalThis, 'indexedDB');
   }
+});
+
+test('an open is kept until it is refused, and a refusal of an open already replaced leaves the new one', () => {
+  const one = Promise.resolve({} as IDBDatabase),
+    two = Promise.resolve({} as IDBDatabase);
+  const first = opened({ database: null }, { type: 'Opening', database: one });
+  assert.equal(first.database, one);
+  assert.deepEqual(opened(first, { type: 'Refused', database: one }), {
+    database: null,
+  });
+  const second = opened(first, { type: 'Opening', database: two });
+  assert.equal(opened(second, { type: 'Refused', database: one }), second);
+  assert.equal(opened(second, { type: 'Frame', at: 1 }), second);
 });

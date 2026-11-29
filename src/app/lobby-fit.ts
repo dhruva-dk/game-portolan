@@ -79,21 +79,25 @@ export function fit(world: World): World {
 }
 
 export function check(world: World): string[] {
-  const { nav } = world,
-    broken: string[] = [];
-  if (nav.flow !== null && nav.stack.length > 0)
-    broken.push('a flow with screens open over the lobby');
-  if (fit(world) !== world)
-    broken.push('screens open that the career no longer supports');
-  const seen = new Set<string>();
-  nav.stack.forEach((f, i) => {
-    if (seen.has(f.screen)) broken.push(`${f.screen} open twice`);
-    seen.add(f.screen);
+  const { nav } = world;
+  const framed = nav.stack.flatMap((f, i) => {
     const under = i === 0 ? null : nav.stack[i - 1].screen;
-    if (!PARENT[f.screen].includes(under))
-      broken.push(`${f.screen} over ${under ?? 'the lobby'}`);
-    if (f.screen === 'team' && f.enlarged === null && f.holder !== null)
-      broken.push('team holds a person with no card enlarged');
+    return [
+      nav.stack.slice(0, i).some((g) => g.screen === f.screen) &&
+        `${f.screen} open twice`,
+      !PARENT[f.screen].includes(under) &&
+        `${f.screen} over ${under ?? 'the lobby'}`,
+      f.screen === 'team' &&
+        f.enlarged === null &&
+        f.holder !== null &&
+        'team holds a person with no card enlarged',
+    ];
   });
-  return broken;
+  return [
+    nav.flow !== null &&
+      nav.stack.length > 0 &&
+      'a flow with screens open over the lobby',
+    fit(world) !== world && 'screens open that the career no longer supports',
+    ...framed,
+  ].filter((line): line is string => typeof line === 'string');
 }

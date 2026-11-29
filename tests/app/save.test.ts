@@ -4,6 +4,7 @@ import {
   BACKUP_KEY,
   CAREER_KEY,
   loadCareer,
+  queued,
   saveQueue,
   sendAndSave,
   type Entries,
@@ -263,4 +264,13 @@ test('load finds no career when both keys are bad', async () => {
     ),
     null
   );
+});
+
+test('the queue keeps the last write it chained and nothing else moves it', () => {
+  const start = { last: Promise.resolve() },
+    next = Promise.resolve();
+  assert.deepEqual(queued(start, { type: 'Queued', last: next }), {
+    last: next,
+  });
+  assert.equal(queued(start, { type: 'Frame', at: 1 }), start);
 });

@@ -2,6 +2,7 @@ import { apply, type Applied } from '../career/apply.ts';
 import type { Command } from '../career/commands.ts';
 import { withLinesRenamed } from '../career/guide.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
+import { hold, type Clocked } from '../ui/base/hold.ts';
 
 export type Entries = Readonly<Record<string, string>>;
 
@@ -28,13 +29,42 @@ function openDatabase(name: string): Promise<IDBDatabase> {
   });
 }
 
+export interface Opening {
+  readonly database: Promise<IDBDatabase> | null;
+}
+
+export type OpenEvent = {
+  readonly type: 'Opening' | 'Refused';
+  readonly database: Promise<IDBDatabase>;
+};
+
+export function opened(s: Opening, e: OpenEvent | Clocked): Opening {
+  switch (e.type) {
+    case 'Opening':
+      return { database: e.database };
+    case 'Refused':
+      return s.database === e.database ? { database: null } : s;
+    default:
+      return s;
+  }
+}
+
 export function indexedStore(name: string = DATABASE): Store {
-  let database: Promise<IDBDatabase> | null = null;
+  const held = hold<Opening, OpenEvent>(
+    { database: null },
+    opened,
+    () => undefined
+  );
   const open = (): Promise<IDBDatabase> => {
-    database ??= openDatabase(name).catch((error: unknown) => {
-      database = null;
-      throw error;
-    });
+    const known = held.state.database;
+    if (known) return known;
+    const database: Promise<IDBDatabase> = openDatabase(name).catch(
+      (error: unknown) => {
+        held.send({ type: 'Refused', database });
+        throw error;
+      }
+    );
+    held.send({ type: 'Opening', database });
     return database;
   };
   return {
@@ -92,16 +122,35 @@ async function persisted(
   }
 }
 
+export interface Queued {
+  readonly last: Promise<void>;
+}
+
+export type QueueEvent = {
+  readonly type: 'Queued';
+  readonly last: Promise<void>;
+};
+
+export const queued = (s: Queued, e: QueueEvent | Clocked): Queued =>
+  e.type === 'Queued' ? { last: e.last } : s;
+
 export function saveQueue(store: Store, persist?: Persist): SaveQueue {
-  let last: Promise<void> = Promise.resolve();
+  const held = hold<Queued, QueueEvent>(
+    { last: Promise.resolve() },
+    queued,
+    () => undefined
+  );
   const enqueue = (entries: Entries): Promise<void> => {
-    const written = last.then(() =>
+    const written = held.state.last.then(() =>
       persist ? persisted(store, entries, persist) : store.write(entries)
     );
-    last = written.then(
-      () => undefined,
-      () => undefined
-    );
+    held.send({
+      type: 'Queued',
+      last: written.then(
+        () => undefined,
+        () => undefined
+      ),
+    });
     return written;
   };
   return {
@@ -112,8 +161,8 @@ export function saveQueue(store: Store, persist?: Persist): SaveQueue {
       }),
     async settled() {
       let awaited: Promise<void> | null = null;
-      while (awaited !== last) {
-        awaited = last;
+      while (awaited !== held.state.last) {
+        awaited = held.state.last;
         await awaited;
       }
     },
