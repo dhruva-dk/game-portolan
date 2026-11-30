@@ -255,6 +255,84 @@ test('an accepted counter signs and closes the talk at once', () => {
   assert.deepEqual(screens(accepted.world), ['team']);
 });
 
+const talkOf = (career: CareerState, person: number) =>
+  career.teams[0].talks.find((t) => t.person === person) ?? null;
+
+test('a signing offer leaves no talk for the X that follows: the driver sits in the seat and the X closes the team', () => {
+  const w0 = run(worldOf(FIRST), [
+    open('team'),
+    open('deal', { role: 'driver' }),
+    open('negotiation', { person: DRIVER }),
+  ]).world;
+  const sent = run(w0, [offer(FIRST, DRIVER, 'signed')]);
+  assert.equal(sent.refused, null, sent.said);
+  assert.equal(sent.world.career.teams[0].seats.driver, DRIVER);
+  assert.ok(!screens(sent.world).includes('negotiation'));
+  const closed = run(sent.world, [CLOSE]);
+  assert.equal(closed.said, 'close team');
+  assert.equal(closed.world.career, sent.world.career);
+  assert.deepEqual(screens(closed.world), []);
+  const back = run(closed.world, [open('team')]).world;
+  assert.deepEqual(screens(back), ['team']);
+  assert.equal(back.career.teams[0].seats.driver, DRIVER);
+  assert.equal(negotiationView(back.career, DRIVER)?.answer, 'signed');
+});
+
+test('a burst of offers is each applied or refused with its reason, and the one that signs closes the talk in its own step', () => {
+  let w = run(worldOf(FIRST), [
+    open('team'),
+    open('deal', { role: 'driver' }),
+    open('negotiation', { person: DRIVER }),
+  ]).world;
+  const answers = [
+    'refused',
+    'countered',
+    'signed',
+    'signed',
+    'signed',
+  ] as const;
+  const terms = answers.map((a) => termsFor(FIRST, DRIVER, a));
+  const told: string[] = [];
+  let answered = 0;
+  for (const offered of terms) {
+    const command: Command = {
+      type: 'Offer',
+      team: 0,
+      person: DRIVER,
+      terms: offered,
+    };
+    const o = run(w, [send(command)]);
+    const talk = talkOf(o.world.career, DRIVER);
+    if (o.refused === null) {
+      assert.deepEqual(o.applied, [command], o.said);
+      assert.notEqual(o.world.career, w.career);
+      if (talk?.answer !== 'signed') answered++;
+      told.push(`${talk?.answer}`);
+    } else {
+      assert.deepEqual(o.applied, []);
+      assert.equal(o.world, w);
+      assert.equal(o.said, `Offer refused: ${o.refused}`);
+      told.push(`refused: ${o.refused}`);
+    }
+    assert.equal(talk?.attempts, answered, o.said);
+    assert.equal(
+      screens(o.world).includes('negotiation'),
+      talk?.answer !== 'signed',
+      o.said
+    );
+    w = o.world;
+  }
+  assert.deepEqual(told, [
+    'refused',
+    'countered',
+    'signed',
+    'refused: seat',
+    'refused: seat',
+  ]);
+  assert.equal(w.career.teams[0].seats.driver, DRIVER);
+  assert.deepEqual(screens(w), ['team']);
+});
+
 test('after three refusals the X still leads all the way back to the lobby', () => {
   let w = run(worldOf(FIRST), [
     open('team'),
