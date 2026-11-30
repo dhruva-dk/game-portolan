@@ -3,10 +3,10 @@
     "lobby | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 91d4ce494b534198"
   ],
   "open-team": [
-    "opened team | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver,bubble | said team.seats | timers [] | left  | 590453d396d31387",
+    "opened team | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver,bubble | said team.seats | timers [] | left  | c15f7185f1e600b6",
     "closed by close",
-    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | a3b3af1cf71bbedf",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | a3b3af1cf71bbedf"
+    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 3dce15adba9976f6",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 3dce15adba9976f6"
   ],
   "open-ship": [
     "opened ship | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 6d4d3674bb8ac307",
@@ -15,183 +15,183 @@
     "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 0e1f47ceca1d7c2e"
   ],
   "open-sponsors": [
-    "opened sponsors | svg,lobby,sponsors,div | taps guide,standing,close,slot-0,slot-1,slot-2,offer-0,offer-1,offer-2,bubble | said sponsors.pay | timers [] | left  | abf81a0b2d7e6217",
+    "opened sponsors | svg,lobby,sponsors,div | taps guide,standing,close,slot-0,slot-1,slot-2,offer-0,offer-1,offer-2,bubble | said sponsors.pay | timers [] | left  | 35f810110eba08ec",
     "closed by close",
-    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 13e6357d9a1f2991",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 13e6357d9a1f2991"
+    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | d270ec1eaaa43540",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | d270ec1eaaa43540"
   ],
   "open-opponents": [
-    "opened opponents | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | e672178dc0068bc0",
+    "opened opponents | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 01a24e2c2d85a87d",
     "closed by close",
-    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | e82d42574c4c7bf8",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | e82d42574c4c7bf8"
+    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | dce1ae144bdfa993",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | dce1ae144bdfa993"
   ],
   "open-standing": [
-    "opened standing | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | ef71011174df2ef8",
+    "opened standing | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | e39b15c063770861",
     "closed by close",
-    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | c677072f1c9a9050",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | c677072f1c9a9050"
+    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 949c0ff399dd2810",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 949c0ff399dd2810"
   ],
   "open-settings": [
-    "opened settings | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 691cca686d0ba438",
+    "opened settings | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 9d61183b13896252",
     "closed by close",
-    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 7a914ea71257b2b0",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 7a914ea71257b2b0"
+    "closed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | ff0027809c210bf2",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | ff0027809c210bf2"
   ],
   "open-next": [
-    "opened next | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | b090cc7dbd64959c",
+    "opened next | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 00d011827f8a348e",
     "closed by close",
-    "closed | planet,svg,lobby,div | taps guide,standing,close | said  | timers [] | left  | b090cc7dbd64959c",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 5cdf149cbac04ead"
+    "closed | planet,svg,lobby,div | taps guide,standing,close | said  | timers [] | left  | 00d011827f8a348e",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | aa5dde95c288182b"
   ],
   "quick-team-0": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | a142916fe9ce7643",
-    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 15ba1227b946845a",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 8b7c5474f357fd12"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 1b9db7ae17b5074c",
+    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 828f09781b9bcc67",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 7cf2bc58b3bf4080"
   ],
   "quick-team-60": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 9141f1d64b1bc36b",
-    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 75d9518024be5e27",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 6ebb2e426645947c"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 4d4c48ad089caaa0",
+    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | f049658207e0fb93",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 9cd10288e6695902"
   ],
   "quick-team-150": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | efd4e26b5c71c561",
-    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 9d11b7b9a59ff22b",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 2b7a92e76c47c86a"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 2e4a8b1cd12ddf96",
+    "reopened | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 7ac596dbf8b61934",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 908863780ccca74d"
   ],
   "quick-ship-0": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ab076aba626d36ea",
-    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 56a7c0500ddfc895",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 1f7ea04b7d2d3e54"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 84f0fe5629546248",
+    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | b306e7594e48393e",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 1d613d175071f3e9"
   ],
   "quick-ship-60": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 252b35f138bd1992",
-    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 90dc86a9027d4e94",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 7ea7b3c829e3cc1c"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 15c1d2f22a5b2bd4",
+    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 27535184c355fa1e",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 97848c171a993b49"
   ],
   "quick-ship-150": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ef4723eee156e420",
-    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 8ea565478ee672fe",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 8e187353529b792d"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | a6bd93439639ba48",
+    "reopened | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 1696b3049a67a25e",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 02afb3f7c9581ab7"
   ],
   "quick-settings-0": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 41aa0999334aea06",
-    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 88cf2111bf3cbf59",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | f93e2cb6bdd51114"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 62d2d8ed6dfc6691",
+    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 6a4bd429b73ebe46",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | abdd8f7877d23876"
   ],
   "quick-settings-60": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 3cb46bb0003d93df",
-    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | e8f450c4842e9c17",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 026fa7335f1ab3ee"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 30c3aafcd958130f",
+    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | e4ae9378739017ba",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | d39dcf5cb123b5a1"
   ],
   "quick-settings-150": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 1cb961aed536c3d7",
-    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 98fab5f6d317e564",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 043ec6888552a78d"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 912f26da78e32c8f",
+    "reopened | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 743cb989efbea308",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 3c7435c936699a69"
   ],
   "quick-next-0": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 62e384b7b0c5c0bf",
-    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | f33616e5eabfa958",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 7fe1e33dfff17536"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 4725cb1c3e25c31b",
+    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 4f293b31861350f4",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ddfaa5563dad0bdf"
   ],
   "quick-next-60": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | b15ba5c46a6e96da",
-    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 922f4074ef1427d9",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 5a62522406abe987"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 925df9c9cd30b853",
+    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 633aab7570cf25d8",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | c11e325e581509d2"
   ],
   "quick-next-150": [
     "closed by close",
-    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | f9c66b63d7c4d53e",
-    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 59241319051d8a90",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 68357ea369ef93ed"
+    "after quick close | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 60d068aa342c3905",
+    "reopened | planet,svg,lobby,div | taps guide,standing,close | said  | timers [\"planet card\"] | left  | 061f8c1dac4d0ed8",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | d39506a005f52f63"
   ],
   "double-team": [
-    "double tapped | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said lobby.opening folding | timers [] | moving 17 | left press folding div | b271ecf390afb14f",
-    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | a780e1c76ec2169b",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 9464b0e86c961887"
+    "double tapped | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said lobby.opening folding | timers [] | moving 17 | left press folding div | 020b980d3fed58fb",
+    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 475772b4a845833c",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ffd8a85c9a3882d7"
   ],
   "double-ship": [
-    "double tapped | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 13 | left press folding div | aea55298f1b74e2d",
-    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 7cc97461fcb8643e",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | bf2040429e73ad51"
+    "double tapped | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 13 | left press folding div | 2780a90bb4b6ae10",
+    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 967b45e32f64ddb3",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 2ac7213269cd5795"
   ],
   "double-sponsors": [
     "double tapped | svg,lobby,sponsors,div | taps guide,standing,close,slot-0,slot-1,slot-2,offer-0,offer-1,offer-2 | said lobby.opening folding | timers [] | moving 19 | left press folding div | 6946b505991a9129",
-    "settled | svg,lobby,sponsors,div | taps guide,standing,close,slot-0,slot-1,slot-2,offer-0,offer-1,offer-2,bubble | said sponsors.pay | timers [] | left  | 971bb72032e37c94",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | c7ef53fd1fb67ea2"
+    "settled | svg,lobby,sponsors,div | taps guide,standing,close,slot-0,slot-1,slot-2,offer-0,offer-1,offer-2,bubble | said sponsors.pay | timers [] | left  | 45fa7018a583a43c",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | bd3b4f178a1cdd39"
   ],
   "double-settings": [
-    "double tapped | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said lobby.opening folding | timers [] | moving 12 | left press folding div | 6c026861bb38b225",
-    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 7b8d5ca6d2db6a7c",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 37b0e31a4bc054e9"
+    "double tapped | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said lobby.opening folding | timers [] | moving 12 | left press folding div | 376f317877e09da3",
+    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | f8393beeb2762dd9",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 030ba7f04cf33e0d"
   ],
   "two-team-ship-40": [
-    "two opens | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | moving 13 | left  | cf76a9399ca503b1",
-    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver,bubble | said team.seats | timers [] | left  | 75064823f1cc0981",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 53e1f5ddb7bd8dad"
+    "two opens | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | moving 13 | left  | 685d7c41c725654c",
+    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver,bubble | said team.seats | timers [] | left  | 9e606bdfe18dbfad",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | f6c93e65d16e6d6b"
   ],
   "two-team-ship-150": [
-    "two opens | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said lobby.opening folding | timers [] | moving 15 | left press folding div | b092c93b7c8a0157",
-    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | bb20335f0ae93661",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | b18228ecbd7aeb42"
+    "two opens | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said lobby.opening folding | timers [] | moving 15 | left press folding div | 611c6e239b3b5a14",
+    "settled | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | d41162e29791836a",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 1d8b9a620d3b37ba"
   ],
   "two-ship-sponsors-40": [
-    "two opens | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 11 | left press folding div | 51dcc41fbe651fb5",
-    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 4f66f692ebf07d41",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 5c9bccb39bc0f944"
+    "two opens | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 11 | left press folding div | 225b4aeab44da0d8",
+    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | fb93d7eb48ac7101",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 7ab181a5e7da75b9"
   ],
   "two-ship-sponsors-150": [
-    "two opens | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 11 | left press folding div | 0b7cb1b1a0038b91",
-    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 5d650736fe64c818",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | aef2704bf53d3675"
+    "two opens | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said lobby.opening folding | timers [] | moving 11 | left press folding div | 292dfbe4416b22b0",
+    "settled | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | e6fde4d270007479",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | fa98811b45c3f86e"
   ],
   "two-settings-team-40": [
-    "two opens | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | moving 10 | left  | 53a5ed2b2a24baab",
-    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | d6e0162174a5746f",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 8346c04730e7bcab"
+    "two opens | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | moving 10 | left  | 6e15e2e38328ba33",
+    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | 4a5ccf11fe8110b1",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 389187a469d5c750"
   ],
   "two-settings-team-150": [
-    "two opens | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | moving 10 | left  | 43db7e366eab4b3a",
-    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | af240fac6aab5d6a",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 789c8fa26a853185"
+    "two opens | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | moving 10 | left  | 4e0b255209e6182f",
+    "settled | svg,lobby,settings,div | taps guide,standing,close,sound,music,leftHanded,sensitivity,forget,new-career | said  | timers [] | left  | cba05474cbb707d6",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 5df390b05c206205"
   ],
   "two-standing-ship-40": [
-    "two opens | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | moving 68 | left  | 1e3a76c543aa9589",
-    "settled | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 60e7f3985badcab9",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | fd1e46156e79e45e"
+    "two opens | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | moving 68 | left  | e73d4c150ddb8d48",
+    "settled | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | febf3d950b3d5b17",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 223a88b4f5d650c9"
   ],
   "two-standing-ship-150": [
-    "two opens | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said lobby.opening folding | timers [] | moving 70 | left press folding div | 12412e6108e7501f",
-    "settled | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 103fda1e796e1088",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 67f3aeaefc57c024"
+    "two opens | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said lobby.opening folding | timers [] | moving 70 | left press folding div | 5cb65921cc5664cc",
+    "settled | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 7204ece30ed80949",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 6cbd81a4c2560a10"
   ],
   "deep-team-deal-negotiation": [
-    "open team | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 018cf37cf76b26c3",
-    "open deal-driver | svg,lobby,deal,div | taps guide,standing,close,candidate-0,report-0,approach-0,negotiate-0,candidate-1,report-1,approach-1,negotiate-1,candidate-2,report-2,approach-2,negotiate-2 | said  | timers [] | left  | 58a0d15875c401ab",
-    "open candidate-0 | svg,lobby,deal,div | taps guide,standing,close,candidate-0,report-0,approach-0,negotiate-0,candidate-1,report-1,approach-1,negotiate-1,candidate-2,report-2,approach-2,negotiate-2,large,report-large,approach-large,negotiate-large | said  | timers [] | left  | 8af34333f68d8054",
+    "open team | svg,lobby,team,div | taps guide,standing,close,card-driver,card-designer,card-mechanic,scout-driver,scout-designer,scout-mechanic,deal-driver | said  | timers [] | left  | 3f8e46a32ebe0c64",
+    "open deal-driver | svg,lobby,deal,div | taps guide,standing,close,candidate-0,report-0,approach-0,negotiate-0,candidate-1,report-1,approach-1,negotiate-1,candidate-2,report-2,approach-2,negotiate-2 | said  | timers [] | left  | 971e6eea05df00f0",
+    "open candidate-0 | svg,lobby,deal,div | taps guide,standing,close,candidate-0,report-0,approach-0,negotiate-0,candidate-1,report-1,approach-1,negotiate-1,candidate-2,report-2,approach-2,negotiate-2,large,report-large,approach-large,negotiate-large | said  | timers [] | left  | e912e70efcd70c72",
     "no talk",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 97947a587827eb0a"
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 4effc7108c47d055"
   ],
   "deep-ship-paint": [
-    "open ship | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | 600d70e14e15b9f0",
-    "open paint | svg,lobby,paint,div | taps guide,standing,close,dye-0,dye-1,dye-2,dye-3,dye-4,dye-5,dye-6,dye-7,dye-8,dye-9,dye-10,dye-11,dye-12,dye-13,dye-14,dye-15,pattern-0,pattern-1,pattern-2,emblem-0,emblem-1,emblem-2,emblem-3,emblem-4,emblem-5,emblem-6,emblem-7,emblem-8,emblem-9,emblem-10,emblem-11,repaint | said  | timers [] | left  | e00bed92acaf6de9",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 701f4204d639fabb"
+    "open ship | svg,lobby,ship,div | taps guide,standing,close,build-0,build-1,focus,prev-stop,next-stop,stop-0,stop-1,stop-2,stop-3,stop-4,stop-5,stop-6,paint | said  | timers [] | left  | ddd75cc20e75184d",
+    "open paint | svg,lobby,paint,div | taps guide,standing,close,dye-0,dye-1,dye-2,dye-3,dye-4,dye-5,dye-6,dye-7,dye-8,dye-9,dye-10,dye-11,dye-12,dye-13,dye-14,dye-15,pattern-0,pattern-1,pattern-2,emblem-0,emblem-1,emblem-2,emblem-3,emblem-4,emblem-5,emblem-6,emblem-7,emblem-8,emblem-9,emblem-10,emblem-11,repaint | said  | timers [] | left  | 6040dabe6e26ea7a",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 0954fe3117ccf471"
   ],
   "deep-opponents-sheet-card": [
-    "open opponents | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 3bcd9e848feb53a1",
+    "open opponents | svg,lobby,opponents,div | taps guide,standing,close,row-22,row-23,row-24,row-25,row-26,row-27,row-28,row-29,row-30,row-31,row-32,row-33,row-34,row-35,row-36,row-37,row-38,row-39,row-40 | said  | timers [] | left  | 2a2b7466efc8f389",
     "no row-2",
     "no card-driver",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 545bab0c46fa06f0"
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 525dbdf2237ef3be"
   ]
 }

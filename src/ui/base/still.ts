@@ -5,7 +5,6 @@ type Moving = {
     target?: object | null;
   } | null;
   finished: Promise<unknown>;
-  transitionProperty?: string;
 };
 
 type Moves = { getAnimations(o?: { subtree?: boolean }): readonly Moving[] };
@@ -15,25 +14,7 @@ const ends = (a: Moving) => {
   return typeof end === 'number' && Number.isFinite(end);
 };
 
-const effects = new WeakMap<object, string>();
-
-export function endless(el: Element, property: string | null): void {
-  if (property === null) effects.delete(el);
-  else effects.set(el, property);
-}
-
-const effect = (a: Moving) => {
-  const target = a.effect?.target;
-  return (
-    a.transitionProperty !== undefined &&
-    target !== undefined &&
-    target !== null &&
-    effects.get(target) === a.transitionProperty
-  );
-};
-
-export const settling = (a: Moving) =>
-  a.playState === 'running' && ends(a) && !effect(a);
+export const settling = (a: Moving) => a.playState === 'running' && ends(a);
 
 export const still = (el: Element) =>
   !el.ownerDocument.getAnimations().some((a) => {

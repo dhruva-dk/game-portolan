@@ -1,9 +1,8 @@
 import { bubble, type Side } from '../widgets/speech-bubble.ts';
-import { MOTION } from '../base/tokens.ts';
-import { INK, svg } from '../draw/ink.ts';
+import { svg } from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
 import { viewport } from '../base/page.ts';
-import { endless, whenStill } from '../base/still.ts';
+import { whenStill } from '../base/still.ts';
 import { trace } from '../base/trace.ts';
 
 export type Beside = { el: Element; side: Side; aim?: number };
@@ -129,23 +128,6 @@ const spot = (b: Box) =>
 
 export const sameSpot = (a: Box, b: Box) => spot(a) === spot(b);
 
-const styled = (el: Element) =>
-  el instanceof HTMLElement || el instanceof SVGElement ? el : null;
-
-export function glow(el: Element, t: number) {
-  const s = styled(el);
-  if (!s) return;
-  const shine = (1 - Math.cos((2 * Math.PI * t) / MOTION.beckon.ms)) / 2,
-    r = MOTION.beckon.glow * shine,
-    a = Math.round(255 * shine)
-      .toString(16)
-      .padStart(2, '0');
-  s.style.filter =
-    shine < 0.01
-      ? ''
-      : `drop-shadow(0 0 ${r.toFixed(2)}px ${INK.gold}${a}) drop-shadow(0 0 ${(r / 3).toFixed(2)}px ${INK.gold}${a})`;
-}
-
 export const bubbleIn = (host: Element): HTMLElement | null =>
   Array.from(host.children).find(
     (el): el is HTMLElement =>
@@ -197,17 +179,8 @@ export function openBubble(
   return el;
 }
 
-export function beckon(el: Element) {
-  el.classList.add('beckon');
-  endless(el, 'filter');
-}
-
-export function foldBubble(going: HTMLElement | null, key: string, by: Beside) {
+export function foldBubble(going: HTMLElement | null, key: string) {
   trace('guide', `folds ${key}`);
-  by.el.classList.remove('beckon');
-  endless(by.el, null);
-  const s = styled(by.el);
-  if (s) s.style.filter = '';
   if (!going) return;
   going.classList.add('folding');
   whenStill(going, () => going.remove(), { subtree: true });

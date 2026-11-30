@@ -1,13 +1,13 @@
 {
   "result": [
-    "result | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 3d42bcd903023452"
+    "result | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 2f237f43c49f8966"
   ],
   "steps": [
-    "step 0 by result | svg,div,result | taps bubble,result | said result.prize | timers [] | left  | bc4c18a3eb5f4916",
-    "step 1 by result | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | d71400776bbbf7ea"
+    "step 0 by result | svg,div,result | taps bubble,result | said result.prize | timers [] | left  | a500a1ef51d1e870",
+    "step 1 by result | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | dced9ed3107ae78b"
   ],
   "paper": [
-    "paper resting | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | d71400776bbbf7ea",
+    "paper resting | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | dced9ed3107ae78b",
     "opened link-0 | svg,div,paper | taps close,card-driver,card-designer,card-mechanic | said  | timers [] | left  | 5990158abded0e89",
     "home | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | 4927b925dd5d1562"
   ],

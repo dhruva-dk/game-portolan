@@ -8,11 +8,11 @@
     "tap 5 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 11 | left tossed div | 06b95c699e36f4de",
     "tap 6 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 9 | left tossed div | 06b95c699e36f4de",
     "tap 7 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [\"beat landed\"] | moving 9 | left tossed div | 06b95c699e36f4de",
-    "tap 8 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 12 | left tossed div | 42eded128f24905e",
-    "tap 9 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 12 | left tossed div | 42eded128f24905e",
-    "tap 10 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 11 | left tossed div | 42eded128f24905e",
-    "tap 11 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 6 | left tossed div | 42eded128f24905e",
-    "settled | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ccaf2574b7a9acce",
-    "later | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | ccaf2574b7a9acce"
+    "tap 8 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 12 | left tossed div | 79ee9fd5827f31a5",
+    "tap 9 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 12 | left tossed div | 79ee9fd5827f31a5",
+    "tap 10 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 11 | left tossed div | 79ee9fd5827f31a5",
+    "tap 11 | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 6 | left tossed div | 79ee9fd5827f31a5",
+    "settled | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 3f332e7d52bf4b0a",
+    "later | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | 3f332e7d52bf4b0a"
   ]
 }

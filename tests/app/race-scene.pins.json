@@ -4,24 +4,24 @@
     "canvas 81945 7fb554e6d31cc9ac"
   ],
   "pause": [
-    "paused | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 7725c4f6cd0a81fa",
-    "settings | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | d6fc13c0da6cc66f",
-    "left handed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | 62489d4812ecb644",
-    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | ea1c8e1133a0f354",
-    "resumed | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | e484538bdd8be88e"
+    "paused | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 55c40800785f2af2",
+    "settings | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | ecdb27122833da4d",
+    "left handed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,back,sound,music,leftHanded,sensitivity | said sea.steer | timers [] | left  | 4466b0e94a8c62f2",
+    "back | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | ca6eefca3ad8aec0",
+    "resumed | svg,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | d9bf8bcbaa6ca2ce"
   ],
   "map": [
-    "map | svg,div,div,div | taps  | said sea.steer | timers [] | moving 0 | left  | 5e37d0ccad981b8c",
+    "map | svg,div,div,div | taps  | said sea.steer | timers [] | moving 0 | left  | 6493ad7f12eaddd7",
     "canvas 208416 118720365e66470f",
     "canvas 65556 4677c94c740d7dc3",
-    "closed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | a9ede0f52079c971"
+    "closed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 7c3a7f6db35c04b0"
   ],
   "hidden": [
-    "back from hidden | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | a802c01058463b17",
-    "resumed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | a9ede0f52079c971"
+    "back from hidden | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | cd5d015b83453e8a",
+    "resumed | svg,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble | said sea.steer | timers [] | moving 0 | left  | 7c3a7f6db35c04b0"
   ],
   "forfeit": [
-    "armed | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | 996226179993283e",
+    "armed | svg,div,div,div | taps pause,fire,heal-1,heal-2,heal-3,bubble,resume,settings,forfeit,guide | said sea.steer | timers [] | left  | d886f58e2d60e04d",
     "forfeited | svg,div,div | taps pause | said  | timers [] | moving 0 | left  | 6a88af971c40be9f",
     "offered | svg,div,div,div | taps pause,watch,settle | said  | timers [] | moving 2 | left  | 53b3376c380b6c67",
     "ended | svg,div,div | taps  | said  | timers [] | left  | f450d2671f94a477"

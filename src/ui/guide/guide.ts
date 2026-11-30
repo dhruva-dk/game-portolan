@@ -4,11 +4,9 @@ import { still } from '../base/still.ts';
 import { onFired } from '../base/tap-gate.ts';
 import { trace } from '../base/trace.ts';
 import {
-  beckon,
   bubbleIn,
   empty,
   foldBubble,
-  glow,
   measured,
   nowhere,
   openBubble,
@@ -52,8 +50,6 @@ export type Said = {
   readonly says: string;
   readonly by: Beside;
   readonly box: Box | null;
-  readonly lit: number;
-  readonly t: number;
 };
 
 export type Guiding = {
@@ -110,7 +106,6 @@ export const replaying = (g: GuideState): readonly string[] =>
 function bubbled(
   s: Guiding,
   guide: GuideState,
-  at: number,
   sights: Sights | null,
   looked: boolean
 ): Pick<Guiding, 'said' | 'going'> {
@@ -135,19 +130,17 @@ function bubbled(
       says: up.line.says,
       by: sight.by,
       box: empty(sight.box) ? null : sight.box,
-      lit: at,
-      t: at,
     },
   };
 }
 
-function placed(said: Said | null, box: Box | null, at: number) {
+function placed(said: Said | null, box: Box | null) {
   if (said === null) return null;
   const moved =
     box !== null &&
     !empty(box) &&
     (said.box === null || !sameSpot(said.box, box));
-  return { ...said, box: moved ? box : said.box, t: at };
+  return moved ? { ...said, box } : said;
 }
 
 function stepped(
@@ -158,7 +151,7 @@ function stepped(
   sights: Sights | null,
   looked: boolean
 ): Guiding {
-  const { said, going } = bubbled(s, guide, e.at, sights, looked);
+  const { said, going } = bubbled(s, guide, sights, looked);
   const next: Guiding = {
     ...s,
     guide,
@@ -187,16 +180,16 @@ export function guiding(s: Guiding, e: GuidingEvent | Clocked): Guiding {
       return stepped(s, e, r.state, r.marked, e.sights, false);
     }
     case 'Looked': {
-      const moved = placed(s.said, e.box, e.at);
-      const lit = moved === null ? s : { ...s, said: moved };
-      if (!due(s.guide, e.at)) return lit;
+      const moved = placed(s.said, e.box);
+      const followed = moved === s.said ? s : { ...s, said: moved };
+      if (!due(s.guide, e.at)) return followed;
       const sights = e.sights ?? new Map<string, Sight | null>();
       const r = guided(s.guide, {
         type: 'Ticked',
         at: e.at,
         look: lookOf(sights),
       });
-      return stepped(lit, e, r.state, r.marked, sights, true);
+      return stepped(followed, e, r.state, r.marked, sights, true);
     }
     default:
       return s;
@@ -231,20 +224,18 @@ export function createGuide(o: {
       const el = bubbleIn(o.host);
       if (el && going.box !== null && going.box !== a.said?.box)
         placeOn(el, going.says, going.by, going.box, a.said?.box != null);
-      foldBubble(el, going.key, going.by);
+      foldBubble(el, going.key);
     }
     const said = b.said;
     if (said === null) return;
     if (a.said === null || going !== a.going) {
       const el = openBubble(o.host, said.key, tapped);
       if (said.box !== null) placeOn(el, said.says, said.by, said.box, false);
-      beckon(said.by.el);
       return;
     }
     const el = bubbleIn(o.host);
     if (el && said.box !== null && said.box !== a.said.box)
       placeOn(el, said.says, said.by, said.box, a.said.box !== null);
-    if (said.t !== a.said.t) glow(said.by.el, said.t - said.lit);
   };
 
   const held = hold<Guiding, GuidingEvent>(

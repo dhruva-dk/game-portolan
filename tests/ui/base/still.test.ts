@@ -1,11 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  endless,
-  interrupt,
-  settling,
-  whenStill,
-} from '../../../src/ui/base/still.ts';
+import { interrupt, whenStill } from '../../../src/ui/base/still.ts';
 
 type Fake = {
   playState: AnimationPlayState;
@@ -124,24 +119,4 @@ test('a wait replaced by a later one is told it was dropped, at once, and a wait
   await settle();
   interrupt(el);
   assert.deepEqual(told, ['first dropped', 'second acted']);
-});
-
-test('a transition of the property its element declares an endless effect is not waited for, until the declaration ends', () => {
-  const lit = {} as Element;
-  const glowing = Object.assign(moving(), {
-    transitionProperty: 'filter',
-    effect: { getComputedTiming: () => ({ endTime: 160 }), target: lit },
-  });
-  const pressing = Object.assign(moving(), {
-    transitionProperty: 'transform',
-    effect: { getComputedTiming: () => ({ endTime: 160 }), target: lit },
-  });
-  assert.equal(settling(glowing), true);
-  endless(lit, 'filter');
-  assert.deepEqual([settling(glowing), settling(pressing)], [false, true]);
-  let acted = false;
-  whenStill(element([glowing]), () => (acted = true));
-  assert.equal(acted, true);
-  endless(lit, null);
-  assert.equal(settling(glowing), true);
 });

@@ -289,7 +289,7 @@ const MODULE_STATE_IN = {
   'src/ui/base/page.ts':
     'the one page: its viewport, its overlay layer and who is told of a resize',
   'src/ui/base/still.ts':
-    'remembers per element, weakly, which effect never ends and which move was interrupted',
+    'remembers per element, weakly, which move was interrupted',
   'src/ui/base/tap-gate.ts':
     'the one tap gate: the press in hand and the act each element answers with',
   'src/ui/base/timers.ts': 'the names of the waits pending on the one clock',

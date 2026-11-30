@@ -38,7 +38,6 @@ test('each motion with a landing asks for its one beat', () => {
     'slam',
     'guide-words',
     'guide-blink',
-    'beckon',
     'debt-throb',
   ])
     assert.equal(asked(quiet, [quiet]), null, quiet);

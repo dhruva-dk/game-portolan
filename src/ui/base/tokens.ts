@@ -82,7 +82,6 @@ export const MOTION = {
     chain: 400,
     linger: 5000,
   },
-  beckon: { ms: 1500, glow: 9 },
   title: {
     after: 90,
     rose: 720,
