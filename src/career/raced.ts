@@ -19,12 +19,15 @@ const then = (applied: Applied, next: Step): Applied =>
 const withPolicy = (state: CareerState, command: Command): Applied =>
   apply(runPolicy(state, YOURS).state, command);
 
-const RACE: readonly Step[] = [
+const decided = (hiring: boolean) => (state: CareerState, command: Command) =>
+  hiring ? withPolicy(state, command) : apply(state, command);
+
+const raceSteps = (hiring: boolean): readonly Step[] => [
   (now) =>
     now.phase === 'offseason'
-      ? withPolicy(now, { type: 'FinishOffseason', team: YOURS })
+      ? decided(hiring)(now, { type: 'FinishOffseason', team: YOURS })
       : kept(now),
-  (now) => withPolicy(now, { type: 'StartRace', team: YOURS }),
+  (now) => decided(hiring)(now, { type: 'StartRace', team: YOURS }),
   (now) =>
     apply(now, {
       type: 'RecordRace',
@@ -34,7 +37,14 @@ const RACE: readonly Step[] = [
   (now) => apply(now, { type: 'MarkRead', team: YOURS }),
 ];
 
-export const racedCareer = (options: CareerOptions, races: number): Applied =>
-  Array.from({ length: races }, () => RACE)
+export const racedOn = (
+  state: CareerState,
+  races: number,
+  hiring: boolean
+): Applied =>
+  Array.from({ length: races }, () => raceSteps(hiring))
     .flat()
-    .reduce(then, kept(newCareer(options)));
+    .reduce(then, kept(state));
+
+export const racedCareer = (options: CareerOptions, races: number): Applied =>
+  racedOn(newCareer(options), races, true);

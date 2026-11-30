@@ -6,6 +6,7 @@ import { BACKUP_KEY, CAREER_KEY } from '../../src/app/save.ts';
 import { memoryStore } from '../../tools/app/memory-store.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { standings } from '../../src/career/rules/standing.ts';
+import { personOf } from '../../src/career/people.ts';
 import { YOURS } from '../../src/career/state.ts';
 import { STAND_IN } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
@@ -18,12 +19,12 @@ const staged = demoCareer();
 if (staged === null) throw new Error('the demo career was refused');
 const career = staged;
 
-test('the demo opens in the lobby before race 6 of season 1, the team 21st of 40', () => {
+test('the demo opens in the lobby before race 6 of season 1, the team 25th of 40', () => {
   assert.equal(career.phase, 'lobby');
   assert.equal(career.season, 1);
   assert.equal(career.race, 6);
   assert.equal(career.teams.length, 40);
-  assert.equal(standings(career)[YOURS], 21);
+  assert.equal(standings(career)[YOURS], 25);
 });
 
 test('the demo has no driver signed, so the stand-in sails the second ship', () => {
@@ -32,6 +33,15 @@ test('the demo has no driver signed, so the stand-in sails the second ship', () 
     (s) => s.team === YOURS && s.slot === 1
   );
   assert.deepEqual(second?.hands, STAND_IN);
+});
+
+test('the driver the demo approached heads its shortlist, and the shortlist is otherwise the deal', () => {
+  const shortlist = career.teams[YOURS].deals.driver?.candidates ?? [];
+  assert.equal(shortlist[0], DEMO.approach);
+  assert.deepEqual(
+    personOf(career, DEMO.approach)?.stats,
+    [16, 14, 13, 13, 12, 15]
+  );
 });
 
 test('every driver on the demo shortlist can refuse, counter and sign', () => {

@@ -1,5 +1,5 @@
 import { apply } from '../career/apply.ts';
-import { racedCareer } from '../career/raced.ts';
+import { racedCareer, racedOn } from '../career/raced.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import type { MatchSetup } from '../sim/setup.ts';
 import { trace } from '../ui/base/trace.ts';
@@ -7,19 +7,20 @@ import { BACKUP_KEY, CAREER_KEY, type Store } from './save.ts';
 
 export const DEMO = {
   team: {
-    seed: 'oar',
-    name: 'Damp Ambition',
+    seed: 'agentic',
+    name: 'Claude GP',
     livery: { dye: 0, pattern: 0 },
     emblem: 0,
   },
   races: 5,
+  approach: 163,
   hull: 0.25,
   stormSpeed: 4,
   session: 'portolan.demo',
 } as const;
 
 export function demoCareer(): CareerState | null {
-  const raced = racedCareer(DEMO.team, DEMO.races);
+  const raced = racedCareer(DEMO.team, DEMO.races - 1);
   if (!raced.ok) return null;
   const driver = raced.state.teams[YOURS].seats.driver;
   if (driver === null) return null;
@@ -28,7 +29,15 @@ export function demoCareer(): CareerState | null {
     team: YOURS,
     person: driver,
   });
-  return released.ok ? released.state : null;
+  if (!released.ok) return null;
+  const approached = apply(released.state, {
+    type: 'Approach',
+    team: YOURS,
+    person: DEMO.approach,
+  });
+  if (!approached.ok) return null;
+  const last = racedOn(approached.state, 1, false);
+  return last.ok ? last.state : null;
 }
 
 export const demoRace = (setup: MatchSetup): MatchSetup => ({
