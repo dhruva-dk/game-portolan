@@ -1,0 +1,69 @@
+✖ offer then close: the signing offer ends the talk in its own step, so the X that follows closes the team (4.593458ms)
+✖ a burst of offers: each goes in or is refused for a reason of the career, and the one that signs ends the talk at once (4.11875ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 216.125958
+
+✖ failing tests:
+
+test at tests/offer.test.ts:81:1
+✖ offer then close: the signing offer ends the talk in its own step, so the X that follows closes the team (4.593458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'Offer applied | team,negotiation | driver seated',
+  +   'close negotiation | team | driver seated'
+  -   'Offer applied | team | driver seated',
+  -   'close team |  | driver seated'
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/before/tests/offer.test.ts:86:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Offer applied | team,negotiation | driver seated', 'close negotiation | team | driver seated' ],
+    expected: [ 'Offer applied | team | driver seated', 'close team |  | driver seated' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/offer.test.ts:92:1
+✖ a burst of offers: each goes in or is refused for a reason of the career, and the one that signs ends the talk at once (4.11875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'Offer applied | team,deal,negotiation | driver empty',
+  +   'Offer refused: busy | team,deal,negotiation | driver empty',
+  +   'Offer refused: busy | team,deal,negotiation | driver empty',
+  +   'Offer refused: busy | team,deal,negotiation | driver empty',
+  +   'Offer refused: busy | team,deal,negotiation | driver empty'
+  -   'Offer applied | team,deal,negotiation | driver empty',
+  -   'Offer applied | team | driver seated',
+  -   'Offer refused: seat | team | driver seated',
+  -   'Offer refused: seat | team | driver seated'
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/before/tests/offer.test.ts:100:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Offer applied | team,deal,negotiation | driver empty', 'Offer refused: busy | team,deal,negotiation | driver empty', 'Offer refused: busy | team,deal,negotiation | driver empty', 'Offer refused: busy | team,deal,negotiation | driver empty', 'Offer refused: busy | team,deal,negotiation | driver empty' ],
+    expected: [ 'Offer applied | team,deal,negotiation | driver empty', 'Offer applied | team,deal,negotiation | driver empty', 'Offer applied | team | driver seated', 'Offer refused: seat | team | driver seated', 'Offer refused: seat | team | driver seated' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
