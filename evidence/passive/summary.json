@@ -1,0 +1,20 @@
+{
+  "still": {
+    "races": 40,
+    "best": 3,
+    "quartile": 17,
+    "median": 28,
+    "worst": 80,
+    "top10": 5,
+    "top20": 16
+  },
+  "bot": {
+    "races": 40,
+    "best": 11,
+    "quartile": 36,
+    "median": 52,
+    "worst": 80,
+    "top10": 0,
+    "top20": 5
+  }
+}
