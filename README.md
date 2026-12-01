@@ -79,7 +79,7 @@ A sketch. What binds is the tables in `eslint.config.js` and the checks in
   match 11 with four teams (`0eb248d0`) and match 23 with five lone ships on
   planet 8 (`d503a4ce`).
 
-Notes that matter only when changing the code are in `docs/maintainers.md`.
+Notes that matter only when changing the code are in `evidence/maintainers.md`.
 
 ## Known limits
 
