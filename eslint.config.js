@@ -137,7 +137,6 @@ const BOXES = {
       'match.ts',
       'result.ts',
       'rules.ts',
-      'setup.ts',
       'spawn.ts',
       'storm.ts',
       'tuning.ts',

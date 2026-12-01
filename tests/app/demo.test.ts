@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEMO, demoCareer, demoRace, stageDemo } from '../../src/app/demo.ts';
+import { DEMO, demoCareer, stageDemo } from '../../src/app/demo.ts';
+import { SAID } from '../../src/career/guide.ts';
 import { haggled } from '../../tools/career/staging.ts';
 import { BACKUP_KEY, CAREER_KEY } from '../../src/app/save.ts';
 import { memoryStore } from '../../tools/app/memory-store.ts';
@@ -52,27 +53,12 @@ test('every driver on the demo shortlist can refuse, counter and sign', () => {
       assert.doesNotThrow(() => haggled(career, person, [answer]));
 });
 
-test('the demo race keeps every ship but the player at its fitted hull and runs the storm four times as fast', () => {
-  const fitted = matchSetup(career, { hands: 'player' }),
-    staged = demoRace(fitted);
-  assert.equal(staged.stormSpeed, 4);
-  staged.ships.forEach((ship, id) =>
-    assert.equal(
-      ship.hullPoints,
-      ship.hands === 'player'
-        ? fitted.ships[id].hullPoints / 4
-        : fitted.ships[id].hullPoints
-    )
-  );
+test('the demo career has seen every guide line, so no tip covers the demo', () => {
+  assert.deepEqual([...career.seen].sort(), [...SAID].sort());
 });
 
-test('a rating-3 storm shuts at 300 s, and at four times the speed at 75 s', () => {
+test('a rating-3 storm shuts at 300 s', () => {
   assert.equal(Math.round(closedBy(stormFor(3)) * 1e6) / 1e6, 300);
-  assert.equal(Math.round(closedBy(stormFor(3, 4)) * 1e6) / 1e6, 75);
-  assert.equal(
-    Math.round(stormFor(3, 4).phases[0].wait * 1e3) / 1e3,
-    Math.round(((60 * 300) / 458 / 4) * 1e3) / 1e3
-  );
 });
 
 test('a match refuses a storm speed that is not a positive number', () => {

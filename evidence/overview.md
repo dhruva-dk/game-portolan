@@ -7,8 +7,9 @@ npm run dev -- --mode demo   # then open the printed URL in Chrome or Safari 26
 Demo mode (`src/app/demo.ts`) stages a career once per browser session: the team
 Claude GP on seed `agentic`, five races in, with its driver released and the
 strongest driver it can afford to sign, H. Brackgate, approached so he heads the
-hiring shortlist. The player's hull is a quarter strength and the storm closes
-four times as fast, so a race lasts about a minute and a half. On an iPad:
+hiring shortlist. The career has heard every line Uncle says, so no tip covers
+the demo; Settings, Reset Uncle brings them back. The race is the season's race
+as any career sails it, full hull and the storm at its own pace. On an iPad:
 `PORTOLAN_MODE=demo PORTOLAN_TEAM=<team id> npm run ios`.
 
 The debug page shows any planet: `http://localhost:5173/tools/app/debug.html?seed=109`

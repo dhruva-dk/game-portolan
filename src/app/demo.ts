@@ -1,7 +1,7 @@
 import { apply } from '../career/apply.ts';
+import { SAID } from '../career/guide.ts';
 import { racedCareer, racedOn } from '../career/raced.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
-import type { MatchSetup } from '../sim/setup.ts';
 import { trace } from '../ui/base/trace.ts';
 import { BACKUP_KEY, CAREER_KEY, type Store } from './save.ts';
 
@@ -14,8 +14,6 @@ export const DEMO = {
   },
   races: 5,
   approach: 163,
-  hull: 0.25,
-  stormSpeed: 4,
   session: 'portolan.demo',
 } as const;
 
@@ -37,18 +35,15 @@ export function demoCareer(): CareerState | null {
   });
   if (!approached.ok) return null;
   const last = racedOn(approached.state, 1, false);
-  return last.ok ? last.state : null;
+  return last.ok ? heard(last.state) : null;
 }
 
-export const demoRace = (setup: MatchSetup): MatchSetup => ({
-  ...setup,
-  stormSpeed: DEMO.stormSpeed,
-  ships: setup.ships.map((ship) =>
-    ship.hands === 'player'
-      ? { ...ship, hullPoints: ship.hullPoints * DEMO.hull }
-      : ship
-  ),
-});
+const heard = (state: CareerState): CareerState | null =>
+  [...SAID].reduce<CareerState | null>((was, id) => {
+    if (was === null) return null;
+    const marked = apply(was, { type: 'MarkSeen', team: YOURS, id });
+    return marked.ok ? marked.state : null;
+  }, state);
 
 export async function stageDemo(
   store: Store,

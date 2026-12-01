@@ -23,7 +23,7 @@ You own a two-ship racing team of sailing ships crewed by gulls in sunglasses. E
 1. A career staged on the seed word `agentic`: the team Claude GP, five races into its first season, 25th of 40.
 2. The hiring screen. The team has released its driver and approached H. Brackgate, the strongest driver it can afford (3 stars, gunnery 16), so he heads the shortlist.
 3. The negotiation. I press Offer several times fast and then X. This is the screen from the debugging story. It used to drop those presses and land on the team with a driver whose signing was never shown. Now he is in the seat and the screen says so.
-4. A race on that season's planet, `agentic/1/6`, about a minute and a half long. The demo build gives the player a quarter of the usual hull and makes the storm close four times as fast.
+4. A race on that season's planet, `agentic/1/6`, at full length: full hull, and the storm at the season's own pace. The demo career has heard all of Uncle's tips, so none cover the screen.
 5. The result and the standings after it.
 
 The fallback is the laptop browser on the same build: `npm run dev -- --mode demo`.

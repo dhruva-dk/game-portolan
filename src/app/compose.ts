@@ -3,7 +3,6 @@ import { YOURS, type CareerState } from '../career/state.ts';
 import type { Vec3 } from '../math/sphere.ts';
 import { rolled, seedOf } from '../planet/seeds.ts';
 import { loaded } from '../render/load.ts';
-import type { MatchSetup } from '../sim/setup.ts';
 import {
   createFrames,
   type FrameHost,
@@ -78,15 +77,6 @@ export async function servicesOn(
   return { stage, play, audio, settings, newCareer };
 }
 
-async function stagedRace(
-  platform: Platform
-): Promise<((setup: MatchSetup) => MatchSetup) | undefined> {
-  if (!platform.demo) return undefined;
-  const { demoRace, stageDemo } = await import('./demo.ts');
-  await stageDemo(platform.store, platform.session);
-  return demoRace;
-}
-
 export async function compose(platform: Platform): Promise<void> {
   const { frames, loading } = open(platform);
   const queue = saveQueue(platform.store, {
@@ -101,7 +91,10 @@ export async function compose(platform: Platform): Promise<void> {
     },
   });
 
-  const staged = await stagedRace(platform);
+  if (platform.demo)
+    await import('./demo.ts').then((demo) =>
+      demo.stageDemo(platform.store, platform.session)
+    );
 
   const launch = launchOf(await loadCareer(platform.store));
   trace('life', `launch: ${launch.kind}`, {
@@ -133,7 +126,6 @@ export async function compose(platform: Platform): Promise<void> {
     );
     return runRace(services, start, {
       lobbyGone,
-      ...(staged && { staged }),
       seen: () => racing.state.career.seen,
       mark(id) {
         const { applied } = sendAndSave(queue, racing.state.career, {

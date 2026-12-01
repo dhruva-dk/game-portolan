@@ -21,6 +21,7 @@ import { keyOf, RENAMED_LINES, type Said, type Spoken } from './guide/said.ts';
 import type { CareerState } from './state.ts';
 
 export type { Spoken } from './guide/said.ts';
+export { SAID } from './guide/said.ts';
 
 export type Facts = {
   lobby: LobbyView;

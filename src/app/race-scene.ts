@@ -20,7 +20,6 @@ import { loaded } from '../render/load.ts';
 import type { Snapshot } from '../render/snapshot.ts';
 import { PLAYER } from '../sim/match.ts';
 import type { MatchResult } from '../sim/result.ts';
-import type { MatchSetup } from '../sim/setup.ts';
 import { shoresOf } from '../ui/globe/coasts.ts';
 import { createGlobe } from '../ui/globe/globe.ts';
 import { MOTION } from '../ui/base/tokens.ts';
@@ -100,7 +99,6 @@ export async function runRace(
   career: CareerState,
   o: {
     lobbyGone: Promise<void> | null;
-    staged?: (setup: MatchSetup) => MatchSetup;
     seen(): readonly string[];
     mark(key: string): void;
     ended(end: {
@@ -112,8 +110,7 @@ export async function runRace(
 ): Promise<void> {
   const { stage: s, play, audio, settings } = services,
     { game, input, place } = play;
-  const fitted = matchSetup(career, { hands: 'player' }),
-    setup = o.staged ? o.staged(fitted) : fitted;
+  const setup = matchSetup(career, { hands: 'player' });
   const placed = await place(setup.match, setup.ships.length);
   const liveries = career.teams.map(teamLivery);
   input.fire(false);
