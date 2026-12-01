@@ -1,0 +1,12 @@
+randomness: keyed draws (src/career/draw.ts)
+person   forward   backward  without 3
+0       0.471685  0.471685  0.471685
+1       0.196350  0.196350  0.196350
+2       0.938127  0.938127  0.938127
+3       0.983636  0.983636      -   
+4       0.535209  0.535209  0.535209
+5       0.044073  0.044073  0.044073
+6       0.739848  0.739848  0.739848
+7       0.902200  0.902200  0.902200
+a person's growth draw does not depend on the order people are drawn in, or on who else is: PASS
+exit 0

@@ -7,12 +7,14 @@ All runs used Node 26.11.1 on macOS; the project needs Node 22.18 or newer. Each
 | Folder | Claim | Remade by |
 |---|---|---|
 | [`islands/`](islands/README.md) | Before commit 598ddc51 the release game's islands covered about 2% of the planet and fail today's 45% ± 1% check on all of seeds 1 to 10; the terrain passes on all of them. | `islands-measure.ts`, run in two old checkouts |
-| [`terrain/`](terrain/README.md) | Over seeds 1 to 300 the repair always leaves one sailable sea; 298 seeds end within 45% ± 1% land, and seeds 78 and 278 end at 46.1%. Maps of the demo's planet, the one-continent seed 109 and seed 78, before and after the repair. | `npm run sim -- evidence/terrain/sweep.json`, `maps.json`, `tools/render/repair-map.ts` |
+| [`terrain/`](terrain/README.md) | Over seeds 1 to 300 the repair always leaves one sailable sea; 298 seeds end within 45% ± 1% land, and seeds 78 and 278 end at 46.1%. Maps of the demo's planet, the one-continent seed 109 and seed 78, before and after the repair, and seeds 1 to 4 at 40, 45 and 50% land. | `npm run sim -- evidence/terrain/sweep.json`, `maps.json`, `tools/render/repair-map.ts` |
+| [`seed/`](seed/README.md) | A person's draw does not depend on the order people are drawn in, or on who else is: the old named streams fail this, keyed draws pass. | `order-check.ts`, run in a `parked/manager` checkout and on `main` |
 | [`planted-bug/`](planted-bug/README.md) | The territory test checks claimed area against the spherical-cap formula: 16 of 16 pass, and with each claimed cell counted at 90% of its area 10 fail. | `node --test tests/sim/territory.test.ts`, `git apply plant.diff` |
 | [`offer/`](offer/README.md) | The two regression tests for "the signing offer did nothing when pressed" fail on the code before commit 070b99fd and pass on it. | `old-test.ts`, run in two old checkouts |
 | [`duel/`](#duel) | The driver the demo hires, H. Brackgate, beats Uncle's stats 35 to 5 in equal ships, and the chain from the career seed to that result. | `npm run sim`, `tools/app/seed-chain.ts` |
 | [`passive/`](passive/README.md) | A ship given no input places 28th of 80 at the median; the same ship sailed by a bot places 52nd. | `tools/career/passive.ts` |
 | [`engine-gap/`](engine-gap/README.md) | Node and the browser can build a seed differently, and nothing today checks they agree: the one measurement, from 15 November, quoted from the decision log. | `git show parked/manager:docs/decisions.md` |
+| [`overview.md`](overview.md) and [`maintainers.md`](maintainers.md) | The demo, history, architecture and known limits moved here from the top-level README, and the notes for changing the code. | |
 | [`architecture/`](#architecture) | The sixteen boxes of `src/` and the rule that each imports only those beneath it. | drawn by hand from `eslint.config.js` |
 
 ## Duel

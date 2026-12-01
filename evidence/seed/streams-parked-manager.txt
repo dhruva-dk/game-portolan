@@ -1,0 +1,12 @@
+randomness: named streams (src/career/dice.ts)
+person   forward   backward  without 3
+0       0.993603  0.646207  0.993603
+1       0.818834  0.363773  0.818834
+2       0.192264  0.341820  0.192264
+3       0.078952  0.108482      -   
+4       0.108482  0.078952  0.078952
+5       0.341820  0.192264  0.108482
+6       0.363773  0.818834  0.341820
+7       0.646207  0.993603  0.363773
+a person's growth draw DEPENDS on the order people are drawn in, or on who else is: FAIL
+exit 1

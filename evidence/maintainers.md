@@ -1,7 +1,7 @@
 # Notes for maintainers
 
 Facts about the code that matter when changing it but not when playing or
-grading it. The README keeps the limits a player or reviewer would meet.
+grading it. `overview.md` keeps the limits a player or reviewer would meet.
 
 - Eight page-wide singletons stay module state: the clock, timers, trace, tap
   gate, page, beats, `still.ts` and the SVG id counter. Tests reset the clock
