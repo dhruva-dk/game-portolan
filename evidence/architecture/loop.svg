@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Helvetica, Arial, sans-serif">
+<style>
+.t{font-size:30px;font-weight:700;fill:#1d2733}
+.s{font-size:16px;fill:#4a5866}
+.box{stroke:#1d2733;stroke-width:1.5}
+.n{font-size:19px;font-weight:700;fill:#1d2733}
+.big{font-size:24px;font-weight:700;fill:#1d2733}
+.code{font-size:18px;font-family:Menlo, Consolas, monospace;fill:#1d2733}
+.d{font-size:14.5px;fill:#33414f}
+.src{font-size:13px;fill:#5b6977;font-family:Menlo, Consolas, monospace}
+.cap{font-size:13px;fill:#5b6977}
+.arrow{stroke:#1d2733;stroke-width:2;fill:none;marker-end:url(#a)}
+.dash{stroke:#1d2733;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#a)}
+.flow{stroke:#b8432f;stroke-width:3;fill:none;marker-end:url(#f)}
+.fl{font-size:15px;fill:#b8432f;font-weight:700}
+.fd{font-size:13.5px;fill:#33414f}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2733"/></marker>
+<marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8432f"/></marker>
+</defs>
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="40" y="52" class="t">Portolan: a career reducer and a headless sim</text>
+<text x="40" y="80" class="s">Both are pure TypeScript and run in Node. Everything that changes a career is a command; everything that steers a ship in a race is a hand.</text>
+
+<rect x="40" y="108" width="250" height="84" rx="8" class="box" fill="#e7def3"/>
+<text x="56" y="134" class="n">You, in the lobby</text>
+<text x="56" y="157" class="d">ui/lobby: a tap becomes a</text>
+<text x="56" y="176" class="d">command for your team</text>
+
+<rect x="310" y="108" width="250" height="84" rx="8" class="box" fill="#f6e1c8"/>
+<text x="326" y="134" class="n">39 rival teams</text>
+<text x="326" y="157" class="d">career/policy: each team's</text>
+<text x="326" y="176" class="d">seeded choices, as commands</text>
+
+<rect x="760" y="108" width="230" height="84" rx="8" class="box" fill="#e7def3"/>
+<text x="776" y="134" class="n">You, at sea</text>
+<text x="776" y="157" class="d">ui/sea and play: thumbs</text>
+<text x="776" y="176" class="d">become hands each step</text>
+
+<rect x="1010" y="108" width="230" height="84" rx="8" class="box" fill="#eceff2" stroke-dasharray="6 5"/>
+<text x="1026" y="134" class="n">Headless, no screen</text>
+<text x="1026" y="157" class="d">tests/ and tools/: hands</text>
+<text x="1026" y="176" class="d">held still, or a bot's</text>
+
+<path d="M165,194 L165,256" class="arrow"/>
+<text x="175" y="222" class="cap">Offer, Build, FitGun,</text>
+<text x="175" y="238" class="cap">SignSponsor, … (team 0)</text>
+<path d="M435,194 L435,256" class="arrow"/>
+<text x="445" y="222" class="cap">the same commands, teams 1–39,</text>
+<text x="445" y="238" class="cap">run by apply at StartRace</text>
+
+<path d="M875,194 L875,256" class="arrow"/>
+<text x="885" y="222" class="cap">course, throttle, aim,</text>
+<text x="885" y="238" class="cap">fire, gust, heal</text>
+<path d="M1125,194 L1125,256" class="dash"/>
+<text x="1135" y="222" class="cap">the same Hands</text>
+
+<rect x="40" y="260" width="520" height="232" rx="10" class="box" fill="#f6e1c8"/>
+<text x="62" y="296" class="big">Career reducer</text>
+<text x="62" y="330" class="code">apply(state, command)</text>
+<text x="62" y="354" class="d">→ the next state, or a refusal and its reason</text>
+<text x="62" y="390" class="d">• pure: never changes its input, never reads a clock</text>
+<text x="62" y="413" class="d">• every random value a keyed draw on the career seed</text>
+<text x="62" y="436" class="d">• the whole league, money, staff, parts and standings</text>
+<text x="62" y="474" class="src">src/career/apply.ts:81 · commands.ts:15</text>
+
+<rect x="760" y="260" width="480" height="232" rx="10" class="box" fill="#f6e1c8"/>
+<text x="782" y="296" class="big">Headless sim</text>
+<text x="782" y="330" class="code">stepSim(sim, hands)</text>
+<text x="782" y="354" class="d">→ the race one step of 1/30 s later</text>
+<text x="782" y="390" class="d">• ship 0 by the hands; your mate's ship and the</text>
+<text x="795" y="413" class="d">78 rivals by bots, each with its driver's temper</text>
+<text x="782" y="436" class="d">• storm, guns, loot; at the end a result and hash</text>
+<text x="782" y="474" class="src">src/sim/step/step.ts:56 · controls.ts:4</text>
+
+<path d="M562,330 L756,330" class="flow"/>
+<text x="660" y="314" class="fl" text-anchor="middle">match setup</text>
+<text x="660" y="352" class="fd" text-anchor="middle">80 ships, their drivers,</text>
+<text x="660" y="369" class="fd" text-anchor="middle">planet seed/season/race</text>
+
+<path d="M758,430 L564,430" class="flow"/>
+<text x="660" y="414" class="fl" text-anchor="middle">result + hash</text>
+<text x="660" y="452" class="fd" text-anchor="middle">sent back as the</text>
+<text x="660" y="469" class="fd" text-anchor="middle">RecordRace command</text>
+
+<rect x="40" y="520" width="580" height="112" rx="10" fill="#eaf4f1"/>
+<text x="60" y="548" class="n">Same seed, same result</text>
+<text x="60" y="574" class="d">end-to-end.test.ts:14 runs this loop for three races, twice,</text>
+<text x="60" y="594" class="d">with bots at every helm: the two careers end the same.</text>
+<text x="60" y="614" class="d">race.test.ts:86 sails one race twice and pins its hash, 41c1be4a.</text>
+
+<rect x="660" y="520" width="580" height="112" rx="10" fill="#f4f0fa"/>
+<text x="680" y="548" class="n">Outside the loop</text>
+<text x="680" y="574" class="d">The screens, render, audio and the clock only read the career</text>
+<text x="680" y="594" class="d">state and the sim's snapshot. They change the career only by a</text>
+<text x="680" y="614" class="d">command, and the race only by hands.</text>
+
+<text x="40" y="668" class="cap">Drawn by hand from the files named. Your commands and hands are not saved in a form that can be fed back in, so a race played by hand cannot be replayed.</text>
+<text x="40" y="688" class="cap">The results go back by src/app/launch.ts:35 (recordOf); rivals' commands by src/career/policy/run.ts:48 (runLeague), called from apply.</text>
+</svg>

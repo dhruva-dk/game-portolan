@@ -16,7 +16,7 @@ All runs used Node 26.11.1 on macOS; the project needs Node 22.18 or newer. Each
 | [`passive/`](passive/README.md) | A ship given no input places 28th of 80 at the median; the same ship sailed by a bot places 52nd. | `tools/career/passive.ts` |
 | [`engine-gap/`](engine-gap/README.md) | Node and the browser can build a seed differently, and nothing today checks they agree: the one measurement, from 15 November, quoted from the decision log. | `git show parked/manager:docs/decisions.md` |
 | [`overview.md`](overview.md) and [`maintainers.md`](maintainers.md) | The demo, history, architecture and known limits moved here from the top-level README, and the notes for changing the code. | |
-| [`architecture/`](#architecture) | The sixteen boxes of `src/` and the rule that each imports only those beneath it. | drawn by hand from `eslint.config.js` |
+| [`architecture/`](#architecture) | The sixteen boxes of `src/` and the rule that each imports only those beneath it; and the loop between the career reducer and the headless sim. | drawn by hand from `eslint.config.js` and the files the loop names |
 
 ## Duel
 
@@ -48,4 +48,6 @@ The duel hash printed should be `bd0d394f`.
 sed -n '/^const BOXES/,/^};/p' eslint.config.js
 ```
 
-Render the PNG the same way as the duel's chain, with `--window-size=1280,720`.
+`loop.svg` and its render `loop.png` show the career reducer and the headless sim. Commands from your lobby taps and from the 39 rival teams' policy go into `apply(state, command)` (`src/career/apply.ts`). `StartRace` gives the match setup the sim sails. Each step, `stepSim(sim, hands)` (`src/sim/step/step.ts`) takes your hands at sea, or, headless, hands held still or a bot's. The result and its hash go back into `apply` as the `RecordRace` command (`src/app/launch.ts`, `recordOf`). It is drawn by hand from those files and the others it names.
+
+Render each PNG the same way as the duel's chain, with `--window-size=1280,720`.

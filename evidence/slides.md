@@ -80,6 +80,10 @@ The measurement samples 200,000 evenly spread directions on the sphere and count
 
 `evidence/architecture/architecture.png`
 
+![The career reducer and the headless sim](architecture/loop.png)
+
+`evidence/architecture/loop.png`: commands from your taps and from the rival teams' policy go into the career reducer; your hands at sea, or headless a bot's, go into each step of the sim; the result goes back into the reducer as `RecordRace`.
+
 - **The rule.** Each box imports only the boxes beneath it, and only through the files the `BOXES` table in `eslint.config.js` lists. An import that goes up or sideways fails `npm test`.
 - **The bottom row is deterministic and runs in Node:** `math`, `livery`, `planet`, `sim`, `career`. It never reads a clock, and it reads `Math.random` only through what it is handed. That is why a whole race or a whole season can run headless in tests and tools, in about 10 seconds a race instead of minutes in a browser.
 - **One clock.** The browser's frame callback ticks it, and everything that moves reads it.
@@ -274,7 +278,7 @@ The first version of the sight test failed. It had put a ship along a bearing wh
 Every file this deck cites is tracked on `main`:
 
 ```sh
-for f in evidence/islands/README.md evidence/architecture/architecture.png \
+for f in evidence/islands/README.md evidence/architecture/architecture.png evidence/architecture/loop.png \
   evidence/terrain/README.md evidence/terrain/shares-sheet.png \
   evidence/terrain/before-after-agentic-1-6.png evidence/seed/README.md \
   evidence/duel/chain.png evidence/offer/README.md evidence/hand-worked/README.md \
@@ -282,6 +286,7 @@ for f in evidence/islands/README.md evidence/architecture/architecture.png \
   tests/planet/terrain.test.ts tests/career/draw.test.ts tests/career/new.test.ts \
   tests/career/end-to-end.test.ts tests/sim/race.test.ts tests/app/lobby-nav.test.ts \
   tests/app/lobby-signing.test.ts tests/sim/bot/hand-worked.test.ts \
-  tests/sim/territory.test.ts eslint.config.js src/app/compose.ts src/app/main.ts; do
+  tests/sim/territory.test.ts eslint.config.js src/app/compose.ts src/app/main.ts \
+  src/career/apply.ts src/sim/step/step.ts src/app/launch.ts; do
   git ls-files --error-unmatch "$f" > /dev/null || echo "NOT TRACKED: $f"; done
 ```
