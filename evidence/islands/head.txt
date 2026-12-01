@@ -1,0 +1,19 @@
+tree: /private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/islands-work/head
+commit: b6fc7472  layout: src/planet (HEAD)  node: v26.11.1
+land decided by: planet.height(p) > 0 (Planet.height: metres above sea level, negative under water)
+(a) land share: 200000 Fibonacci-sphere unit vectors, fraction with height > 0
+(b) grid: height at each of 393216 cell centres; land share area-weighted by areaOf; sailable = water && shoreOf(height, 0) >= 14 m; grid-sea = components(sailable) count
+land-check: |land share (a) - 0.45| < 0.01 (the land half of tests/planet/terrain.test.ts at HEAD)
+test-sea: the test's own sea count, components(terrain.water && terrain.shore >= 14); only the terrain has those arrays
+
+seed  kind      land(a)   land(b)   stats.landAfter  land-check  test-sea  grid-sea  grid-sea-other-bodies-m2
+1     terrain    45.165%   45.150%          45.150%        PASS         1         4  10,9,9
+2     terrain    44.810%   44.765%          44.765%        PASS         1         3  10,9
+3     terrain    45.113%   45.089%          45.089%        PASS         1         3  9,9
+4     terrain    45.309%   45.276%          45.276%        PASS         1         2  11
+5     terrain    44.925%   44.891%          44.891%        PASS         1         2  9
+6     terrain    44.773%   44.732%          44.732%        PASS         1         3  19,9
+7     terrain    45.452%   45.462%          45.462%        PASS         1         1  -
+8     terrain    44.961%   44.926%          44.926%        PASS         1         5  11,9,9,9
+9     terrain    44.717%   44.694%          44.694%        PASS         1         2  9
+10    terrain    44.543%   44.537%          44.537%        PASS         1         4  11,10,10
