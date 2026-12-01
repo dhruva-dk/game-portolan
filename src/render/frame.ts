@@ -79,7 +79,7 @@ const SPACE_FOV = 40;
 const BLOOM = 0.22;
 const shaftsFor = (rise: number) =>
   SHAFTS_HIGH * (1 - 0.5 * clamp((rise - SHAFTS_RISE_FROM) / SHAFTS_RISE_SPAN));
-const SCALE = 1;
+const SCALE = 0.58;
 const PLANES = { air: [0.5, 2000], space: [50, 4000] } as const;
 const AIR = 400;
 const MIDDLE = [0, 0] as const;
