@@ -98,7 +98,11 @@ const chain = {
   stars: stars(person.stats),
   brackgate: behaviour(driverStats(person.stats)),
   standIn: behaviour(STAND_IN),
-  duel: { tally: duels.tally, brackgate: sideTotals(0), standIn: sideTotals(1) },
+  duel: {
+    tally: duels.tally,
+    brackgate: sideTotals(0),
+    standIn: sideTotals(1),
+  },
 };
 writeFileSync(
   join(outDir, 'chain.json'),
