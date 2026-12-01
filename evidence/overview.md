@@ -5,8 +5,11 @@ npm run dev -- --mode demo   # then open the printed URL in Chrome or Safari 26
 ```
 
 Demo mode (`src/app/demo.ts`) stages a career once per browser session: the team
-Claude GP on seed `agentic`, five races in, with its driver released and the
-strongest driver it can afford to sign, H. Brackgate, approached so he heads the
+Claude GP on seed `agentic`, five races in. The team starts its career rich
+(100,000) with level-88 parts and repeaters on both ships, so it sits in the top
+five of the league in every part; its hull design is 12 levels above the hull it
+has built, so the ship screen offers that upgrade. Its driver is released, so
+Uncle sails the second ship, and H. Brackgate is approached so he heads the
 hiring shortlist. The career has heard every line Uncle says, so no tip covers
 the demo; Settings, Reset Uncle brings them back. The race is the season's race
 as any career sails it, full hull and the storm at its own pace. On an iPad:

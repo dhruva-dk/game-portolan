@@ -1,6 +1,6 @@
 import { apply } from '../career/apply.ts';
 import { SAID } from '../career/guide.ts';
-import { racedCareer, racedOn } from '../career/raced.ts';
+import { designedAhead, startedCareer, racedOn } from '../career/raced.ts';
 import { YOURS, type CareerState } from '../career/state.ts';
 import { trace } from '../ui/base/trace.ts';
 import { BACKUP_KEY, CAREER_KEY, type Store } from './save.ts';
@@ -12,13 +12,19 @@ export const DEMO = {
     livery: { dye: 0, pattern: 0 },
     emblem: 0,
   },
+  start: { level: 88, gun: 'repeater', balance: 100000 },
+  hullAhead: 12,
   races: 5,
   approach: 163,
   session: 'portolan.demo',
 } as const;
 
 export function demoCareer(): CareerState | null {
-  const raced = racedCareer(DEMO.team, DEMO.races - 1);
+  const raced = racedOn(
+    startedCareer(DEMO.team, DEMO.start),
+    DEMO.races - 1,
+    true
+  );
   if (!raced.ok) return null;
   const driver = raced.state.teams[YOURS].seats.driver;
   if (driver === null) return null;
@@ -34,8 +40,19 @@ export function demoCareer(): CareerState | null {
     person: DEMO.approach,
   });
   if (!approached.ok) return null;
-  const last = racedOn(approached.state, 1, false);
-  return last.ok ? heard(last.state) : null;
+  const scouting =
+    approached.state.teams[YOURS].scoutSeat === 'driver'
+      ? approached
+      : apply(approached.state, {
+          type: 'SetScoutSeat',
+          team: YOURS,
+          role: 'driver',
+        });
+  if (!scouting.ok) return null;
+  const last = racedOn(scouting.state, 1, false);
+  return last.ok
+    ? heard(designedAhead(last.state, 'hull', DEMO.hullAhead))
+    : null;
 }
 
 const heard = (state: CareerState): CareerState | null =>

@@ -8,7 +8,9 @@ import { memoryStore } from '../../tools/app/memory-store.ts';
 import { matchSetup } from '../../src/career/fit.ts';
 import { standings } from '../../src/career/rules/standing.ts';
 import { personOf } from '../../src/career/people.ts';
-import { YOURS } from '../../src/career/state.ts';
+import { LINES, YOURS, type Line } from '../../src/career/state.ts';
+import { apply } from '../../src/career/apply.ts';
+import { designOf } from '../../src/career/design.ts';
 import { STAND_IN } from '../../src/career/tuning.ts';
 import { createMatch } from '../../src/sim/engine.ts';
 import { stormFor } from '../../src/sim/rules.ts';
@@ -20,12 +22,59 @@ const staged = demoCareer();
 if (staged === null) throw new Error('the demo career was refused');
 const career = staged;
 
-test('the demo opens in the lobby before race 6 of season 1, the team 25th of 40', () => {
+test('the demo opens in the lobby before race 6 of season 1, the team 8th of 40', () => {
   assert.equal(career.phase, 'lobby');
   assert.equal(career.season, 1);
   assert.equal(career.race, 6);
   assert.equal(career.teams.length, 40);
-  assert.equal(standings(career)[YOURS], 25);
+  assert.equal(standings(career)[YOURS], 8);
+});
+
+const rank = (line: Line): number =>
+  1 +
+  career.teams.filter(
+    (t, i) =>
+      i !== YOURS &&
+      t.ships[0].fitted[line] > career.teams[YOURS].ships[0].fitted[line]
+  ).length;
+
+test('the demo ship is in the top five of the league in every part', () => {
+  for (const line of LINES) assert.ok(rank(line) <= 5, `${line} ${rank(line)}`);
+});
+
+test('the demo team is rich and both its ships carry repeaters', () => {
+  const team = career.teams[YOURS];
+  assert.ok(
+    team.balance > Math.max(...career.teams.slice(1).map((t) => t.balance)) * 2,
+    `${team.balance}`
+  );
+  assert.deepEqual(
+    team.ships.map((s) => s.gun),
+    ['repeater', 'repeater']
+  );
+  assert.equal(team.pick, 'repeater');
+});
+
+test('the ship screen offers a hull upgrade, and only the hull is far behind its design', () => {
+  const team = career.teams[YOURS];
+  assert.ok(
+    team.design.hull - team.ships[0].fitted.hull >= DEMO.hullAhead - 1e-9
+  );
+  const hull = apply(career, {
+    type: 'Build',
+    team: YOURS,
+    slot: 0,
+    line: 'hull',
+  });
+  assert.ok(hull.ok);
+  assert.ok(
+    hull.state.teams[YOURS].ships[0].fitted.hull > team.ships[0].fitted.hull
+  );
+  for (const line of LINES.filter((l) => l !== 'hull'))
+    assert.ok(
+      designOf(team, line) - team.ships[0].fitted[line] < DEMO.hullAhead / 2,
+      line
+    );
 });
 
 test('the demo has no driver signed, so the stand-in sails the second ship', () => {

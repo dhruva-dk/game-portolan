@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { DEMO, demoCareer } from '../../src/app/demo.ts';
 import { uniform } from '../../src/career/draw.ts';
 import { driverStats } from '../../src/career/fit.ts';
+import { ordinal } from '../../src/career/paper.ts';
 import { personOf } from '../../src/career/people.ts';
+import { standings } from '../../src/career/rules/standing.ts';
+import { YOURS } from '../../src/career/state.ts';
 import { drawnPeak, shape, stars } from '../../src/career/rules/person.ts';
 import { HEADCOUNT, PERSON, STAND_IN } from '../../src/career/tuning.ts';
 import { seedOf } from '../../src/planet/seeds.ts';
@@ -185,7 +188,7 @@ ${box(20, 230, 580, '5. Duel: same level-50 ship, same cannon (npm run sim)', [
 ])}
 <text x="20" y="460" class="cap">Every number above is printed by tools/app/seed-chain.ts from the code at this commit; the duel tally is read from the duels.json that</text>
 <text x="20" y="478" class="cap">npm run sim -- evidence/duel/brackgate-vs-uncle.json --runs 20 writes. Step 2 is re-drawn and checked against the saved career before anything is drawn.</text>
-<text x="20" y="510" class="cap">${person.name} is the driver demo mode approaches: the strongest free driver the demo team (seed "${seed}", 25th of 40 after five races) can afford to sign.</text>
+<text x="20" y="510" class="cap">${person.name} is the driver demo mode approaches: he heads the shortlist of the demo team (seed "${seed}", ${ordinal(standings(career)[YOURS])} of ${career.teams.length} after five races).</text>
 </svg>
 `;
 writeFileSync(join(outDir, 'chain.svg'), svg);
