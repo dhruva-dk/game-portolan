@@ -12,6 +12,7 @@ All runs used Node 26.11.1 on macOS; the project needs Node 22.18 or newer. Each
 | [`offer/`](offer/README.md) | The two regression tests for "the signing offer did nothing when pressed" fail on the code before commit 070b99fd and pass on it. | `old-test.ts`, run in two old checkouts |
 | [`duel/`](#duel) | The driver the demo hires, H. Brackgate, beats Uncle's stats 35 to 5 in equal ships, and the chain from the career seed to that result. | `npm run sim`, `tools/app/seed-chain.ts` |
 | [`passive/`](passive/README.md) | A ship given no input places 28th of 80 at the median; the same ship sailed by a bot places 52nd. | `tools/career/passive.ts` |
+| [`engine-gap/`](engine-gap/README.md) | Node and the browser can build a seed differently, and nothing today checks they agree: the one measurement, from 15 November, quoted from the decision log. | `git show parked/manager:docs/decisions.md` |
 | [`architecture/`](#architecture) | The sixteen boxes of `src/` and the rule that each imports only those beneath it. | drawn by hand from `eslint.config.js` |
 
 ## Duel
