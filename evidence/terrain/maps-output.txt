@@ -1,0 +1,9 @@
+
+> portolan@0.0.0 sim
+> node tools/cli.ts evidence/terrain/maps.json --subject evidence-maps
+
+seed land  | before→after land | sailable before→after | water bodies | channels dug (m²) | ponds filled (m²) | landmasses, largest | summit | ms
+2028057357 0.45 | 45.0%→44.7% | 59→1 | 1 | 58 (30208) | 63 (18010) | 86, 60.6% | 34.6 m | 2069
+ 109 0.45 | 45.0%→45.4% | 48→1 | 1 | 40 (15613) | 62 (30994) | 80, 95.3% | 33.8 m | 1416
+  78 0.45 | 45.0%→46.1% | 66→1 | 1 | 43 (15126) | 96 (57392) | 111, 58.7% | 45.8 m | 1537
+→ captures/2026-11-30-1758-evidence-maps  (summary.json; stats.jsonl; s<seed>-l<share>.png and -marks.png; sheet.png)
