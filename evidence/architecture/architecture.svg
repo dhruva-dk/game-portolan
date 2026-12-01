@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Helvetica, Arial, sans-serif">
+<style>
+.t{font-size:30px;font-weight:700;fill:#1d2733}
+.s{font-size:16px;fill:#4a5866}
+.box{stroke:#1d2733;stroke-width:1.5;rx:8}
+.n{font-size:19px;font-weight:700;fill:#1d2733}
+.d{font-size:13.5px;fill:#33414f}
+.band{font-size:15px;font-weight:700;fill:#4a5866;letter-spacing:.5px}
+.cap{font-size:13px;fill:#5b6977}
+.arrow{stroke:#1d2733;stroke-width:2;fill:none;marker-end:url(#a)}
+.flow{stroke:#b8432f;stroke-width:2.5;fill:none;marker-end:url(#f)}
+.fl{font-size:14px;fill:#b8432f;font-weight:700}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2733"/></marker>
+<marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8432f"/></marker>
+</defs>
+<rect width="1280" height="720" fill="#ffffff"/>
+<text x="40" y="52" class="t">Portolan: sixteen boxes, each imports only the boxes beneath it</text>
+<text x="40" y="80" class="s">src/ in TypeScript. The import table in eslint.config.js (BOXES) is the rule; npm test fails on an import that goes up or sideways.</text>
+
+<rect x="40" y="108" width="980" height="92" fill="#eef1f5" rx="10"/>
+<text x="56" y="130" class="band">APP</text>
+<rect x="160" y="120" width="840" height="68" class="box" fill="#dfe6ee"/>
+<text x="180" y="148" class="n">app</text>
+<text x="180" y="172" class="d">compose.ts wires the scenes from values it is handed; main.ts only reads the browser (clock, storage, Math.random) and hands them in</text>
+
+<rect x="40" y="214" width="980" height="132" fill="#f4f0fa" rx="10"/>
+<text x="56" y="236" class="band">SCREENS</text>
+<text x="56" y="254" class="cap">DOM and SVG</text>
+<g>
+<rect x="160" y="226" width="196" height="52" class="box" fill="#e7def3"/><text x="174" y="250" class="n">ui/lobby</text><text x="174" y="269" class="d">team, ship, hiring</text>
+<rect x="370" y="226" width="196" height="52" class="box" fill="#e7def3"/><text x="384" y="250" class="n">ui/sea</text><text x="384" y="269" class="d">race HUD, controls</text>
+<rect x="580" y="226" width="196" height="52" class="box" fill="#e7def3"/><text x="594" y="250" class="n">ui/globe</text><text x="594" y="269" class="d">the planet as a map</text>
+<rect x="790" y="226" width="210" height="52" class="box" fill="#e7def3"/><text x="804" y="250" class="n">ui/guide</text><text x="804" y="269" class="d">tutorial lines</text>
+<rect x="160" y="286" width="270" height="48" class="box" fill="#efe9f7"/><text x="174" y="316" class="n">ui/widgets</text>
+<rect x="444" y="286" width="270" height="48" class="box" fill="#efe9f7"/><text x="458" y="316" class="n">ui/base</text><text x="560" y="316" class="d">one clock, taps</text>
+<rect x="728" y="286" width="272" height="48" class="box" fill="#efe9f7"/><text x="742" y="316" class="n">ui/draw</text><text x="836" y="316" class="d">ink, icons</text>
+</g>
+
+<rect x="40" y="360" width="980" height="92" fill="#eaf4f1" rx="10"/>
+<text x="56" y="382" class="band">FRAMES</text>
+<text x="56" y="400" class="cap">per frame</text>
+<rect x="160" y="372" width="270" height="68" class="box" fill="#d5ebe4"/><text x="174" y="398" class="n">play</text><text x="174" y="420" class="d">one race as the player has it;</text><text x="174" y="436" class="d">fills render/snapshot.ts</text>
+<rect x="444" y="372" width="270" height="68" class="box" fill="#d5ebe4"/><text x="458" y="398" class="n">render</text><text x="458" y="420" class="d">three.js on WebGPU draws</text><text x="458" y="436" class="d">the snapshot</text>
+<rect x="728" y="372" width="272" height="68" class="box" fill="#d5ebe4"/><text x="742" y="398" class="n">audio</text><text x="742" y="420" class="d">sounds made in code</text><text x="742" y="436" class="d">from what play reports</text>
+
+<rect x="40" y="466" width="980" height="132" fill="#fbf1e6" rx="10"/>
+<text x="56" y="488" class="band">RULES</text>
+<text x="56" y="506" class="cap">deterministic,</text>
+<text x="56" y="522" class="cap">tested in node</text>
+<rect x="160" y="478" width="196" height="108" class="box" fill="#f6e1c8"/><text x="174" y="504" class="n">planet</text><text x="174" y="526" class="d">seed → terrain: noise,</text><text x="174" y="544" class="d">45% land, channels dug</text><text x="174" y="562" class="d">until the sea is one</text>
+<rect x="370" y="478" width="196" height="108" class="box" fill="#f6e1c8"/><text x="384" y="504" class="n">sim</text><text x="384" y="526" class="d">one match, 1/30 s steps,</text><text x="384" y="544" class="d">80 ships, bots, storm,</text><text x="384" y="562" class="d">result and hash</text>
+<rect x="580" y="478" width="196" height="108" class="box" fill="#f6e1c8"/><text x="594" y="504" class="n">career</text><text x="594" y="526" class="d">apply(state, command):</text><text x="594" y="544" class="d">pure; every draw a keyed</text><text x="594" y="562" class="d">hash of the career seed</text>
+<rect x="790" y="478" width="100" height="108" class="box" fill="#f6e1c8"/><text x="804" y="504" class="n">livery</text><text x="804" y="526" class="d">team</text><text x="804" y="544" class="d">colours</text>
+<rect x="900" y="478" width="100" height="108" class="box" fill="#f6e1c8"/><text x="914" y="504" class="n">math</text><text x="914" y="526" class="d">sphere,</text><text x="914" y="544" class="d">hash, noise</text>
+
+<text x="160" y="622" class="fl">A race, end to end: <tspan fill="#33414f" font-weight="400">career seed → planet → match setup → sim (80 ships, bots) → result → career.apply(RecordRace) → lobby shows the standings</tspan></text>
+
+<rect x="1046" y="108" width="196" height="490" fill="#f5f5f5" rx="10"/>
+<text x="1062" y="134" class="band">AROUND IT</text>
+<text x="1062" y="166" class="n">tests/</text>
+<text x="1062" y="188" class="d">about 1,500 node tests,</text>
+<text x="1062" y="206" class="d">a folder per part of src,</text>
+<text x="1062" y="224" class="d">plus tests/repo: the</text>
+<text x="1062" y="242" class="d">rules on the code itself</text>
+<text x="1062" y="286" class="n">tools/</text>
+<text x="1062" y="308" class="d">headless races, duels,</text>
+<text x="1062" y="326" class="d">seasons and maps:</text>
+<text x="1062" y="344" class="d">npm run sim</text>
+<text x="1062" y="388" class="n">evidence/</text>
+<text x="1062" y="410" class="d">what the write-up cites,</text>
+<text x="1062" y="428" class="d">and how to remake it</text>
+<text x="1062" y="472" class="n">iPad</text>
+<text x="1062" y="494" class="d">the web build wrapped</text>
+<text x="1062" y="512" class="d">by Capacitor;</text>
+<text x="1062" y="530" class="d">no asset files, all</text>
+<text x="1062" y="548" class="d">art and sound in code</text>
+
+<path class="arrow" d="M1036,200 L1036,580"/>
+<text x="1022" y="390" class="cap" transform="rotate(90 1022 390)" text-anchor="middle">imports point down only</text>
+<text x="40" y="660" class="cap">Boxes and their allowed imports: eslint.config.js, BOXES. Drawn by hand from that table; evidence/README.md says how to check it.</text>
+<text x="40" y="684" class="cap">Inside a band the left-to-right order is not the import order: sim imports planet, and career imports sim's setup and result types.</text>
+</svg>
