@@ -97,8 +97,8 @@ const chain = {
   current: person.stats,
   stars: stars(person.stats),
   brackgate: behaviour(driverStats(person.stats)),
-  uncle: behaviour(STAND_IN),
-  duel: { tally: duels.tally, brackgate: sideTotals(0), uncle: sideTotals(1) },
+  standIn: behaviour(STAND_IN),
+  duel: { tally: duels.tally, brackgate: sideTotals(0), standIn: sideTotals(1) },
 };
 writeFileSync(
   join(outDir, 'chain.json'),
@@ -111,7 +111,7 @@ const f1 = (x: number) => x.toFixed(1),
     s === 0 ? '-' : `${Math.round((100 * h) / s)}%`;
 const STAT_NAMES = 'gunnery, helm, nerve, territory, stormcraft, lookout';
 const B = chain.brackgate,
-  U = chain.uncle,
+  U = chain.standIn,
   T = chain.duel;
 
 const box = (
@@ -176,7 +176,7 @@ ${box(20, 230, 580, '5. Duel: same level-50 ship, same cannon (npm run sim)', [
   `neither           ${T.tally.none}`,
   `ended by the storm ${T.tally.storm} (${T.tally.stormUnfired} with no shot fired)`,
   `hits / shots      ${person.name} ${T.brackgate.hits}/${T.brackgate.shots} (${pct(T.brackgate.hits, T.brackgate.shots)})`,
-  `                  Uncle ${T.uncle.hits}/${T.uncle.shots} (${pct(T.uncle.hits, T.uncle.shots)})`,
+  `                  Uncle ${T.standIn.hits}/${T.standIn.shots} (${pct(T.standIn.hits, T.standIn.shots)})`,
   `median time to sink ${T.tally.timeToSink === null ? '-' : f1(T.tally.timeToSink) + ' s of fighting'}`,
 ])}
 <text x="20" y="460" class="cap">Every number above is printed by tools/app/seed-chain.ts from the code at this commit; the duel tally is read from the duels.json that</text>

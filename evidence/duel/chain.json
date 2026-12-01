@@ -62,7 +62,7 @@
       "healUnderFire"
     ]
   },
-  "uncle": {
+  "standIn": {
     "notice": 60,
     "react": 2.1,
     "missAt100m": 27.963157894736838,
@@ -88,7 +88,7 @@
       "shots": 273,
       "hits": 167
     },
-    "uncle": {
+    "standIn": {
       "shots": 54,
       "hits": 15
     }
