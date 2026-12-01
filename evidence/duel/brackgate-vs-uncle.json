@@ -1,0 +1,14 @@
+{
+  "kind": "duel",
+  "match": 1,
+  "ships": [
+    {
+      "levels": 50,
+      "stats": { "gunnery": 16, "helm": 14, "nerve": 13, "territory": 13, "stormcraft": 12, "lookout": 15 }
+    },
+    {
+      "levels": 50,
+      "stats": { "gunnery": 2, "helm": 1, "nerve": 1, "territory": 2, "stormcraft": 1, "lookout": 1 }
+    }
+  ]
+}

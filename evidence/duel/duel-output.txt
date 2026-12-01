@@ -1,0 +1,51 @@
+
+> portolan@0.0.0 sim
+> node tools/cli.ts evidence/duel/brackgate-vs-uncle.json --runs 20 --subject evidence-duel
+
+duel on planet default · A (level 50, stats {"gunnery":16,"helm":14,"nerve":13,"territory":13,"stormcraft":12,"lookout":15}) against B (level 50, stats {"gunnery":2,"helm":1,"nerve":1,"territory":2,"stormcraft":1,"lookout":1}) · 20 seeds, each sailed from both starts
+  match 1 AB: A wins at 284.03 s · B sunk by shot · time to sink 2.4 s · A 6 shots, 67% hit · B 0 shots, - hit · hash 412759d4
+  match 1 BA: A wins at 277.47 s · B sunk by shot · time to sink 1.9 s · B 7 shots, 29% hit · A 5 shots, 100% hit · hash 0d4763f9
+  match 2 AB: A wins at 264.67 s · B sunk by shot · time to sink 2.3 s · A 5 shots, 80% hit · B 1 shots, 0% hit · hash babd167f
+  match 2 BA: A wins at 284.3 s · B sunk by shot · time to sink 2.83 s · B 0 shots, - hit · A 6 shots, 50% hit · hash 4e9d85d4
+  match 3 AB: A wins at 151.3 s · B sunk by storm · time to sink - · A 0 shots, - hit · B 0 shots, - hit · hash 7cea2575
+  match 3 BA: B wins at 153.3 s · A sunk by storm · time to sink - · B 0 shots, - hit · A 0 shots, - hit · hash efc22afe
+  match 4 AB: A wins at 275.43 s · B sunk by shot · time to sink 10.9 s · A 6 shots, 100% hit · B 5 shots, 20% hit · hash 1afaa4ca
+  match 4 BA: B wins at 191.33 s · A sunk by shot · time to sink 1.67 s · B 5 shots, 100% hit · A 4 shots, 100% hit · hash cd7418ab
+  match 5 AB: A wins at 284.4 s · B sunk by shot · time to sink 2.87 s · A 6 shots, 67% hit · B 2 shots, 0% hit · hash 61775421
+  match 5 BA: A wins at 216.67 s · B sunk by shot · time to sink 2.87 s · B 6 shots, 33% hit · A 8 shots, 63% hit · hash 027be5b7
+  match 6 AB: A wins at 284.43 s · B sunk by shot · time to sink 2.27 s · A 8 shots, 50% hit · B 0 shots, - hit · hash ade4625d
+  match 6 BA: A wins at 283.1 s · B sunk by shot · time to sink 1.37 s · B 0 shots, - hit · A 5 shots, 80% hit · hash b2fe1037
+  match 7 AB: A wins at 288.4 s · B sunk by shot · time to sink 5.93 s · A 12 shots, 42% hit · B 0 shots, - hit · hash ce18a66c
+  match 7 BA: A wins at 266.27 s · B sunk by shot · time to sink 2.23 s · B 2 shots, 50% hit · A 6 shots, 83% hit · hash b1d20f75
+  match 8 AB: A wins at 286.8 s · B sunk by shot · time to sink 2.53 s · A 7 shots, 43% hit · B 0 shots, - hit · hash 35c597eb
+  match 8 BA: A wins at 291.83 s · B sunk by shot · time to sink 8.4 s · B 1 shots, 0% hit · A 16 shots, 38% hit · hash 7e2000e3
+  match 9 AB: A wins at 289.4 s · B sunk by shot · time to sink 7.07 s · A 14 shots, 36% hit · B 0 shots, - hit · hash e6b57e95
+  match 9 BA: A wins at 283.43 s · B sunk by shot · time to sink 2.03 s · B 0 shots, - hit · A 6 shots, 83% hit · hash 546fceda
+  match 10 AB: A wins at 284.33 s · B sunk by shot · time to sink 23.43 s · A 9 shots, 100% hit · B 5 shots, 0% hit · hash e63fa639
+  match 10 BA: A wins at 290 s · B sunk by shot · time to sink 6.77 s · B 1 shots, 0% hit · A 12 shots, 42% hit · hash 016176ce
+  match 11 AB: A wins at 283.83 s · B sunk by shot · time to sink 2.23 s · A 6 shots, 67% hit · B 0 shots, - hit · hash 7561426c
+  match 11 BA: A wins at 285.6 s · B sunk by shot · time to sink 3.37 s · B 1 shots, 0% hit · A 8 shots, 63% hit · hash 712a7bbc
+  match 12 AB: A wins at 289.13 s · B sunk by shot · time to sink 5.73 s · A 12 shots, 42% hit · B 0 shots, - hit · hash 8bb6ee14
+  match 12 BA: A wins at 283.5 s · B sunk by shot · time to sink 1.83 s · B 0 shots, - hit · A 6 shots, 83% hit · hash 2e7bd7c7
+  match 13 AB: A wins at 290.63 s · B sunk by shot · time to sink 6.63 s · A 13 shots, 38% hit · B 0 shots, - hit · hash 8f5754d6
+  match 13 BA: B wins at 162.1 s · A sunk by storm · time to sink - · B 0 shots, - hit · A 0 shots, - hit · hash 52ad7df1
+  match 14 AB: A wins at 260.67 s · B sunk by shot · time to sink 1.77 s · A 5 shots, 100% hit · B 5 shots, 60% hit · hash e2721d91
+  match 14 BA: A wins at 56.73 s · B sunk by shot · time to sink 0.97 s · B 0 shots, - hit · A 4 shots, 75% hit · hash d8885c00
+  match 15 AB: B wins at 267.6 s · A sunk by storm · time to sink - · A 0 shots, - hit · B 0 shots, - hit · hash 9da95f40
+  match 15 BA: A wins at 283.43 s · B sunk by shot · time to sink 1.5 s · B 0 shots, - hit · A 5 shots, 80% hit · hash 906f4f21
+  match 16 AB: A wins at 283.83 s · B sunk by shot · time to sink 2.13 s · A 7 shots, 71% hit · B 0 shots, - hit · hash 08469010
+  match 16 BA: A wins at 283 s · B sunk by shot · time to sink 1.43 s · B 0 shots, - hit · A 5 shots, 80% hit · hash c45e71f2
+  match 17 AB: A wins at 286.4 s · B sunk by shot · time to sink 4.67 s · A 8 shots, 63% hit · B 0 shots, - hit · hash f9ea582f
+  match 17 BA: A wins at 257.23 s · B sunk by shot · time to sink 3 s · B 4 shots, 25% hit · A 8 shots, 63% hit · hash 8d21325f
+  match 18 AB: A wins at 282.97 s · B sunk by shot · time to sink 1.57 s · A 5 shots, 100% hit · B 0 shots, - hit · hash bd57b9fc
+  match 18 BA: A wins at 298.3 s · B sunk by shot · time to sink 9.53 s · B 0 shots, - hit · A 19 shots, 26% hit · hash ce19c4b5
+  match 19 AB: B wins at 269.23 s · A sunk by storm · time to sink - · A 0 shots, - hit · B 0 shots, - hit · hash 4ef0e40e
+  match 19 BA: A wins at 279 s · B sunk by shot · time to sink 2.1 s · B 2 shots, 0% hit · A 6 shots, 83% hit · hash 4155561c
+  match 20 AB: A wins at 288.1 s · B sunk by ram · time to sink 10.83 s · A 10 shots, 60% hit · B 2 shots, 0% hit · hash 8cd62b4a
+  match 20 BA: A wins at 267.67 s · B sunk by shot · time to sink 1.9 s · B 5 shots, 0% hit · A 5 shots, 100% hit · hash bbd52b3e
+wins: A 35 · B 5 of 40
+time to sink: median 2.4 s · ended in the storm 5, 5 of them with no shot fired
+A (level 50, stats {"gunnery":16,"helm":14,"nerve":13,"territory":13,"stormcraft":12,"lookout":15}) against B (level 50, stats {"gunnery":2,"helm":1,"nerve":1,"territory":2,"stormcraft":1,"lookout":1})
+hash bd0d394f
+wall 46.0 s
+→ captures/2026-11-30-1759-evidence-duel  (duels.json; match-*/ each duel's summary and logs)

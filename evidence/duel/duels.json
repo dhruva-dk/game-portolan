@@ -1,0 +1,1295 @@
+{
+  "tally": {
+    "duels": 40,
+    "wins": [
+      35,
+      5
+    ],
+    "none": 0,
+    "timeToSink": 2.3999999999999773,
+    "storm": 5,
+    "stormUnfired": 5
+  },
+  "duels": [
+    {
+      "match": 1,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "412759d4",
+      "wallMs": 2366,
+      "figures": {
+        "seconds": 284.0333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.3999999999999773
+        },
+        "timeToSink": 2.3999999999999773,
+        "ships": [
+          {
+            "shots": 6,
+            "landed": 4,
+            "rate": 0.6666666666666666
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 1,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "0d4763f9",
+      "wallMs": 1881,
+      "figures": {
+        "seconds": 277.46666666666664,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.8999999999999773
+        },
+        "timeToSink": 1.8999999999999773,
+        "ships": [
+          {
+            "shots": 7,
+            "landed": 2,
+            "rate": 0.2857142857142857
+          },
+          {
+            "shots": 5,
+            "landed": 5,
+            "rate": 1
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 2,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "babd167f",
+      "wallMs": 1583,
+      "figures": {
+        "seconds": 264.6666666666667,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.3000000000000114
+        },
+        "timeToSink": 2.3000000000000114,
+        "ships": [
+          {
+            "shots": 5,
+            "landed": 4,
+            "rate": 0.8
+          },
+          {
+            "shots": 1,
+            "landed": 0,
+            "rate": 0
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 2,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "4e9d85d4",
+      "wallMs": 1560,
+      "figures": {
+        "seconds": 284.3,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 2.8333333333333712
+        },
+        "timeToSink": 2.8333333333333712,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 6,
+            "landed": 3,
+            "rate": 0.5
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 3,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "7cea2575",
+      "wallMs": 1430,
+      "figures": {
+        "seconds": 151.3,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "storm",
+          "fight": null
+        },
+        "timeToSink": null,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": true
+      }
+    },
+    {
+      "match": 3,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "efc22afe",
+      "wallMs": 1359,
+      "figures": {
+        "seconds": 153.3,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "storm",
+          "fight": null
+        },
+        "timeToSink": null,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": true
+      }
+    },
+    {
+      "match": 4,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "1afaa4ca",
+      "wallMs": 1521,
+      "figures": {
+        "seconds": 275.43333333333334,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 10.900000000000034
+        },
+        "timeToSink": 10.900000000000034,
+        "ships": [
+          {
+            "shots": 6,
+            "landed": 6,
+            "rate": 1
+          },
+          {
+            "shots": 5,
+            "landed": 1,
+            "rate": 0.2
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 4,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "cd7418ab",
+      "wallMs": 1009,
+      "figures": {
+        "seconds": 191.33333333333334,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 1.6666666666666856
+        },
+        "timeToSink": 1.6666666666666856,
+        "ships": [
+          {
+            "shots": 5,
+            "landed": 5,
+            "rate": 1
+          },
+          {
+            "shots": 4,
+            "landed": 4,
+            "rate": 1
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 5,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "61775421",
+      "wallMs": 1093,
+      "figures": {
+        "seconds": 284.4,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.8666666666666742
+        },
+        "timeToSink": 2.8666666666666742,
+        "ships": [
+          {
+            "shots": 6,
+            "landed": 4,
+            "rate": 0.6666666666666666
+          },
+          {
+            "shots": 2,
+            "landed": 0,
+            "rate": 0
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 5,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "027be5b7",
+      "wallMs": 728,
+      "figures": {
+        "seconds": 216.66666666666666,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 2.8666666666666742
+        },
+        "timeToSink": 2.8666666666666742,
+        "ships": [
+          {
+            "shots": 6,
+            "landed": 2,
+            "rate": 0.3333333333333333
+          },
+          {
+            "shots": 8,
+            "landed": 5,
+            "rate": 0.625
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 6,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "ade4625d",
+      "wallMs": 966,
+      "figures": {
+        "seconds": 284.43333333333334,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.2666666666666515
+        },
+        "timeToSink": 2.2666666666666515,
+        "ships": [
+          {
+            "shots": 8,
+            "landed": 4,
+            "rate": 0.5
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 6,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "b2fe1037",
+      "wallMs": 901,
+      "figures": {
+        "seconds": 283.1,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.3666666666666742
+        },
+        "timeToSink": 1.3666666666666742,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 5,
+            "landed": 4,
+            "rate": 0.8
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 7,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "ce18a66c",
+      "wallMs": 1148,
+      "figures": {
+        "seconds": 288.4,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 5.933333333333337
+        },
+        "timeToSink": 5.933333333333337,
+        "ships": [
+          {
+            "shots": 12,
+            "landed": 5,
+            "rate": 0.4166666666666667
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 7,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "b1d20f75",
+      "wallMs": 895,
+      "figures": {
+        "seconds": 266.26666666666665,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 2.2333333333333485
+        },
+        "timeToSink": 2.2333333333333485,
+        "ships": [
+          {
+            "shots": 2,
+            "landed": 1,
+            "rate": 0.5
+          },
+          {
+            "shots": 6,
+            "landed": 5,
+            "rate": 0.8333333333333334
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 8,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "35c597eb",
+      "wallMs": 1030,
+      "figures": {
+        "seconds": 286.8,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.53333333333336
+        },
+        "timeToSink": 2.53333333333336,
+        "ships": [
+          {
+            "shots": 7,
+            "landed": 3,
+            "rate": 0.42857142857142855
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 8,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "7e2000e3",
+      "wallMs": 1063,
+      "figures": {
+        "seconds": 291.8333333333333,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 8.399999999999977
+        },
+        "timeToSink": 8.399999999999977,
+        "ships": [
+          {
+            "shots": 1,
+            "landed": 0,
+            "rate": 0
+          },
+          {
+            "shots": 16,
+            "landed": 6,
+            "rate": 0.375
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 9,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "e6b57e95",
+      "wallMs": 909,
+      "figures": {
+        "seconds": 289.4,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 7.066666666666663
+        },
+        "timeToSink": 7.066666666666663,
+        "ships": [
+          {
+            "shots": 14,
+            "landed": 5,
+            "rate": 0.35714285714285715
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 9,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "546fceda",
+      "wallMs": 889,
+      "figures": {
+        "seconds": 283.43333333333334,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 2.03333333333336
+        },
+        "timeToSink": 2.03333333333336,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 6,
+            "landed": 5,
+            "rate": 0.8333333333333334
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 10,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "e63fa639",
+      "wallMs": 1087,
+      "figures": {
+        "seconds": 284.3333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 23.433333333333337
+        },
+        "timeToSink": 23.433333333333337,
+        "ships": [
+          {
+            "shots": 9,
+            "landed": 9,
+            "rate": 1
+          },
+          {
+            "shots": 5,
+            "landed": 0,
+            "rate": 0
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 10,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "016176ce",
+      "wallMs": 1123,
+      "figures": {
+        "seconds": 290,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 6.7666666666666515
+        },
+        "timeToSink": 6.7666666666666515,
+        "ships": [
+          {
+            "shots": 1,
+            "landed": 0,
+            "rate": 0
+          },
+          {
+            "shots": 12,
+            "landed": 5,
+            "rate": 0.4166666666666667
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 11,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "7561426c",
+      "wallMs": 874,
+      "figures": {
+        "seconds": 283.8333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.2333333333332916
+        },
+        "timeToSink": 2.2333333333332916,
+        "ships": [
+          {
+            "shots": 6,
+            "landed": 4,
+            "rate": 0.6666666666666666
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 11,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "712a7bbc",
+      "wallMs": 942,
+      "figures": {
+        "seconds": 285.6,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 3.3666666666666742
+        },
+        "timeToSink": 3.3666666666666742,
+        "ships": [
+          {
+            "shots": 1,
+            "landed": 0,
+            "rate": 0
+          },
+          {
+            "shots": 8,
+            "landed": 5,
+            "rate": 0.625
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 12,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "8bb6ee14",
+      "wallMs": 908,
+      "figures": {
+        "seconds": 289.1333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 5.7333333333333485
+        },
+        "timeToSink": 5.7333333333333485,
+        "ships": [
+          {
+            "shots": 12,
+            "landed": 5,
+            "rate": 0.4166666666666667
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 12,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "2e7bd7c7",
+      "wallMs": 883,
+      "figures": {
+        "seconds": 283.5,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.8333333333333144
+        },
+        "timeToSink": 1.8333333333333144,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 6,
+            "landed": 5,
+            "rate": 0.8333333333333334
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 13,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "8f5754d6",
+      "wallMs": 1052,
+      "figures": {
+        "seconds": 290.6333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 6.633333333333326
+        },
+        "timeToSink": 6.633333333333326,
+        "ships": [
+          {
+            "shots": 13,
+            "landed": 5,
+            "rate": 0.38461538461538464
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 13,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "52ad7df1",
+      "wallMs": 621,
+      "figures": {
+        "seconds": 162.1,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "storm",
+          "fight": null
+        },
+        "timeToSink": null,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": true
+      }
+    },
+    {
+      "match": 14,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "e2721d91",
+      "wallMs": 826,
+      "figures": {
+        "seconds": 260.6666666666667,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 1.7666666666667084
+        },
+        "timeToSink": 1.7666666666667084,
+        "ships": [
+          {
+            "shots": 5,
+            "landed": 5,
+            "rate": 1
+          },
+          {
+            "shots": 5,
+            "landed": 3,
+            "rate": 0.6
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 14,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "d8885c00",
+      "wallMs": 119,
+      "figures": {
+        "seconds": 56.733333333333334,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 0.9666666666666686
+        },
+        "timeToSink": 0.9666666666666686,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 4,
+            "landed": 3,
+            "rate": 0.75
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 15,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "9da95f40",
+      "wallMs": 863,
+      "figures": {
+        "seconds": 267.6,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "storm",
+          "fight": null
+        },
+        "timeToSink": null,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": true
+      }
+    },
+    {
+      "match": 15,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "906f4f21",
+      "wallMs": 885,
+      "figures": {
+        "seconds": 283.43333333333334,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.5
+        },
+        "timeToSink": 1.5,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 5,
+            "landed": 4,
+            "rate": 0.8
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 16,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "08469010",
+      "wallMs": 1089,
+      "figures": {
+        "seconds": 283.8333333333333,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 2.1333333333333258
+        },
+        "timeToSink": 2.1333333333333258,
+        "ships": [
+          {
+            "shots": 7,
+            "landed": 5,
+            "rate": 0.7142857142857143
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 16,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "c45e71f2",
+      "wallMs": 1079,
+      "figures": {
+        "seconds": 283,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.4333333333333371
+        },
+        "timeToSink": 1.4333333333333371,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 5,
+            "landed": 4,
+            "rate": 0.8
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 17,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "f9ea582f",
+      "wallMs": 885,
+      "figures": {
+        "seconds": 286.4,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 4.666666666666629
+        },
+        "timeToSink": 4.666666666666629,
+        "ships": [
+          {
+            "shots": 8,
+            "landed": 5,
+            "rate": 0.625
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 17,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "8d21325f",
+      "wallMs": 736,
+      "figures": {
+        "seconds": 257.23333333333335,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 3.0000000000000284
+        },
+        "timeToSink": 3.0000000000000284,
+        "ships": [
+          {
+            "shots": 4,
+            "landed": 1,
+            "rate": 0.25
+          },
+          {
+            "shots": 8,
+            "landed": 5,
+            "rate": 0.625
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 18,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "bd57b9fc",
+      "wallMs": 1006,
+      "figures": {
+        "seconds": 282.96666666666664,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "shot",
+          "fight": 1.5666666666666629
+        },
+        "timeToSink": 1.5666666666666629,
+        "ships": [
+          {
+            "shots": 5,
+            "landed": 5,
+            "rate": 1
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 18,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "ce19c4b5",
+      "wallMs": 1057,
+      "figures": {
+        "seconds": 298.3,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 9.53333333333336
+        },
+        "timeToSink": 9.53333333333336,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 19,
+            "landed": 5,
+            "rate": 0.2631578947368421
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 19,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "4ef0e40e",
+      "wallMs": 915,
+      "figures": {
+        "seconds": 269.23333333333335,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "storm",
+          "fight": null
+        },
+        "timeToSink": null,
+        "ships": [
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          },
+          {
+            "shots": 0,
+            "landed": 0,
+            "rate": null
+          }
+        ],
+        "unfired": true
+      }
+    },
+    {
+      "match": 19,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "4155561c",
+      "wallMs": 1063,
+      "figures": {
+        "seconds": 279,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 2.1000000000000227
+        },
+        "timeToSink": 2.1000000000000227,
+        "ships": [
+          {
+            "shots": 2,
+            "landed": 0,
+            "rate": 0
+          },
+          {
+            "shots": 6,
+            "landed": 5,
+            "rate": 0.8333333333333334
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 20,
+      "sides": [
+        0,
+        1
+      ],
+      "hash": "8cd62b4a",
+      "wallMs": 922,
+      "figures": {
+        "seconds": 288.1,
+        "winner": 0,
+        "sunk": {
+          "ship": 1,
+          "cause": "ram",
+          "fight": 10.833333333333371
+        },
+        "timeToSink": 10.833333333333371,
+        "ships": [
+          {
+            "shots": 10,
+            "landed": 6,
+            "rate": 0.6
+          },
+          {
+            "shots": 2,
+            "landed": 0,
+            "rate": 0
+          }
+        ],
+        "unfired": false
+      }
+    },
+    {
+      "match": 20,
+      "sides": [
+        1,
+        0
+      ],
+      "hash": "bbd52b3e",
+      "wallMs": 798,
+      "figures": {
+        "seconds": 267.6666666666667,
+        "winner": 1,
+        "sunk": {
+          "ship": 0,
+          "cause": "shot",
+          "fight": 1.900000000000034
+        },
+        "timeToSink": 1.900000000000034,
+        "ships": [
+          {
+            "shots": 5,
+            "landed": 0,
+            "rate": 0
+          },
+          {
+            "shots": 5,
+            "landed": 5,
+            "rate": 1
+          }
+        ],
+        "unfired": false
+      }
+    }
+  ]
+}
