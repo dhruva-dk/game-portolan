@@ -1,28 +1,28 @@
 {
   "after": [
-    "made | 2c748ab5ae2c1a02 | moving 0 | ",
-    "rising | d184b9577e8cf634 | moving 2 | ",
-    "shown | d184b9577e8cf634 | moving 0 | ",
-    "shown again | d184b9577e8cf634 | moving 0 | ",
-    "watch tapped | d184b9577e8cf634 | moving 0 | watch",
-    "watching | eb472c8233588aeb | moving 0 | ",
-    "switched | eb472c8233588aeb | moving 0 | switch 1,switch -1",
-    "falling | 61924489f39f8d7f | moving 2 | ",
-    "gone | a25054c74fe73d68 | moving 0 | ",
-    "settle tapped | d184b9577e8cf634 | moving 0 | result"
+    "made | eaefca06f565c659 | moving 0 | ",
+    "rising | 609a85fab1fc87a0 | moving 2 | ",
+    "shown | 609a85fab1fc87a0 | moving 0 | ",
+    "shown again | 609a85fab1fc87a0 | moving 0 | ",
+    "watch tapped | 609a85fab1fc87a0 | moving 0 | watch",
+    "watching | 81855b7d6e10b95a | moving 0 | ",
+    "switched | 81855b7d6e10b95a | moving 0 | switch 1,switch -1",
+    "falling | 8094b1ad98786721 | moving 2 | ",
+    "gone | c9bcc8ca7cf4690b | moving 0 | ",
+    "settle tapped | 609a85fab1fc87a0 | moving 0 | result"
   ],
   "settling": [
-    "made | c80a15bb58c4e350 | moving 0 | ",
-    "showing | 9b83158c87310f0e | moving 1 | ",
-    "first count | bc8c5a79e06fba8c | moving 1 | ",
-    "same second, same ships | d5cd2cb84fd7d5a9 | moving 1 | ",
-    "fewer | 85be925196c8537c | moving 2 | ",
-    "more | b620ff83fc0eb67e | moving 2 | ",
-    "risen | b620ff83fc0eb67e | moving 0 | ",
-    "shown again | b620ff83fc0eb67e | moving 0 | ",
-    "settled | b620ff83fc0eb67e | moving 1 | ",
-    "settled twice | b620ff83fc0eb67e | moving 1 | ",
-    "dimming | 2994623698055faf | moving 4 | ",
-    "dimmed | 3d28a6c01f6b2318 | moving 0 | "
+    "made | 1618ca2a83fcdaac | moving 0 | ",
+    "showing | a0801610d7d91fca | moving 1 | ",
+    "first count | f5426a84420e83af | moving 1 | ",
+    "same second, same ships | 8f3be96f82a59e33 | moving 1 | ",
+    "fewer | 2a1757b39d57f7ec | moving 2 | ",
+    "more | 910509e533c24bbe | moving 2 | ",
+    "risen | 910509e533c24bbe | moving 0 | ",
+    "shown again | 910509e533c24bbe | moving 0 | ",
+    "settled | 910509e533c24bbe | moving 1 | ",
+    "settled twice | 910509e533c24bbe | moving 1 | ",
+    "dimming | 58fcc29cc51eb1fc | moving 4 | ",
+    "dimmed | 178e860e883e9059 | moving 0 | "
   ]
 }

@@ -1,3 +1,4 @@
+import { screenPx, sizedPx } from '../base/style.ts';
 import { dragged, undragged, type FireDrag } from './aim.ts';
 import {
   GUST_NOTCH,
@@ -367,7 +368,7 @@ export function createHud(
   vitals.appendChild(face);
   const drawVitals = createVitals(face);
   const readings = piece(body, 'top center', false, true);
-  readings.style.left = `calc(50% + ${(VITALS.w - MINIMAP) / 2}px * var(--k))`;
+  readings.style.left = `calc(50% + ${sizedPx((VITALS.w - MINIMAP) / 2)})`;
   const drawReadings = createReadings(readings, { pause: () => act.pause() });
   const map = piece(body, 'top right', true, true);
   const thumb = piece(body, 'right bottom', false, true);
@@ -378,15 +379,13 @@ export function createHud(
   const gust = piece(thumb, '', true);
   const fire = piece(thumb, '', true);
   const rest = piece(body, 'left bottom', false, true);
-  rest.style.cssText = `width:${2 * STICK}px;height:${2 * STICK}px;margin:0 calc(${GHOST.side}px * var(--k)) calc(${GHOST.up}px * var(--k));border:2px solid ${alpha(INK.iron, 0.55)};border-radius:50%;box-sizing:border-box;background:${alpha(PAPER, 0.18)}`;
+  rest.style.cssText = `width:${2 * STICK}px;height:${2 * STICK}px;margin:0 ${sizedPx(GHOST.side)} ${sizedPx(GHOST.up)};border:2px solid ${alpha(INK.iron, 0.55)};border-radius:50%;box-sizing:border-box;background:${alpha(PAPER, 0.18)}`;
   rest.hidden = true;
   const drawHand = (left: boolean) => {
     rest.classList.toggle('left', !left);
     rest.classList.toggle('right', left);
-    rest.style.transformOrigin = `${left ? '100%' : '0'} 100%`;
     thumb.classList.toggle('left', left);
     thumb.classList.toggle('right', !left);
-    thumb.style.transformOrigin = `${left ? '0' : '100%'} 100%`;
     gust.style.cssText = corner(THUMB.gust, left);
     fire.style.cssText = corner(THUMB.fire, left);
   };
@@ -400,7 +399,7 @@ export function createHud(
   const rim = document.createElement('div');
   rim.style.cssText =
     'position:absolute;inset:0;pointer-events:none;opacity:0;' +
-    `box-shadow:inset 0 0 calc(80px * var(--k)) calc(18px * var(--k)) ${alpha(DUSK, 0.6)}`;
+    `box-shadow:inset 0 0 ${sizedPx(80)} ${sizedPx(18)} ${alpha(DUSK, 0.6)}`;
   body.prepend(rim);
   onHold(fire, act.fire);
   fire.setAttribute('data-tap', 'fire');
@@ -528,8 +527,8 @@ export function createHud(
       drawReticle(l);
     show(crate, l.crate);
     if (l.crateX !== (was?.crateX ?? 0) || l.crateY !== (was?.crateY ?? 0)) {
-      crate.style.left = `${l.crateX}px`;
-      crate.style.top = `${l.crateY}px`;
+      crate.style.left = screenPx(l.crateX);
+      crate.style.top = screenPx(l.crateY);
     }
     show(fall, l.ring);
     if (
@@ -537,8 +536,8 @@ export function createHud(
       (!Object.is(l.fallX, was?.fallX ?? NaN) ||
         !Object.is(l.fallY, was?.fallY ?? NaN))
     ) {
-      fall.style.left = `${(l.fallX / 10).toFixed(1)}px`;
-      fall.style.top = `${(l.fallY / 10).toFixed(1)}px`;
+      fall.style.left = screenPx(+(l.fallX / 10).toFixed(1));
+      fall.style.top = screenPx(+(l.fallY / 10).toFixed(1));
     }
     if (l.fallKey && l.fallKey !== (was?.fallKey ?? null)) drawFall(l.fallKey);
 

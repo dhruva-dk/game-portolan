@@ -4,10 +4,13 @@ import { MOTION } from './tokens.ts';
 const GUTTER = 16,
   INSET = 2;
 
+export const sizedPx = (px: number) => `calc(${px}px * var(--k) / var(--z))`;
+export const screenPx = (px: number) => `calc(${px}px / var(--z))`;
+
 const edge = (side: string) =>
-  `max(calc(var(--safe-${side}, env(safe-area-inset-${side})) + ${INSET}px * var(--k)), calc(${GUTTER}px * var(--k)))`;
+  `calc(max(calc(var(--safe-${side}, env(safe-area-inset-${side})) + ${INSET}px * var(--k)), calc(${GUTTER}px * var(--k))) / var(--z))`;
 export const STYLE = `
-.ui { position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none;
+.ui { --z: 1; position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: "Iowan Old Style", Georgia, serif; }
 .ui * { pointer-events: none; }
 .ui [hidden] { display: none !important; }
@@ -20,8 +23,8 @@ export const STYLE = `
 .ui .right { right: ${edge('right')}; }
 .ui .center { left: 50%; translate: -50% 0; }
 .ui .middle { top: 50%; translate: 0 -50%; }
-.ui .sized { scale: var(--k); }
-.ui .mark { position: absolute; transform: translate(-50%, -50%) scale(var(--k)); }
+.ui .sized { zoom: var(--k); --z: var(--k); }
+.ui .mark { position: absolute; zoom: var(--k); --z: var(--k); transform: translate(-50%, -50%); }
 .ui .screen { position: absolute; inset: 0; }
 .ui .screen.press { pointer-events: auto; }
 .ui .gone, .ui .gone * { pointer-events: none !important; }

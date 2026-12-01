@@ -1,20 +1,20 @@
 {
   "opponents": [
-    "made | a549918007fb7e8b | moving 0 | ",
-    "inking | 0729c4cfe0446c1a | moving 52 | ",
-    "inked | 0729c4cfe0446c1a | moving 0 | ",
-    "same again | 0729c4cfe0446c1a | moving 0 | ",
-    "tapped | 551b774a66df691b | moving 2 | open teamSheet {\"team\":25}",
-    "sheet open | 03cc76580bb2fd36 | moving 0 | ",
-    "tapped the chosen | 4294dcd5c61c8e41 | moving 0 | ",
-    "bringing | 8879677975ec7024 | moving 37 | ",
-    "brought | 7de015e4506ac73a | moving 0 | ",
-    "redrawn | 3efe4cf2a9d124ff | moving 0 | ",
-    "reset while open | fe0f1ae91095ac95 | moving 2 | ",
-    "reshown | 23f6a33f9496f64b | moving 33 | ",
-    "closed | 058b193a0c604f29 | moving 0 | ",
-    "reset | 058b193a0c604f29 | moving 0 | ",
-    "opened again | 03cc76580bb2fd36 | moving 85 | ",
-    "inked again | 03cc76580bb2fd36 | moving 0 | "
+    "made | ae6e11bc9588c999 | moving 0 | ",
+    "inking | a37d89933de11672 | moving 52 | ",
+    "inked | a37d89933de11672 | moving 0 | ",
+    "same again | a37d89933de11672 | moving 0 | ",
+    "tapped | 181bdb4875ec8d96 | moving 2 | open teamSheet {\"team\":25}",
+    "sheet open | 9ac271ca62f57c71 | moving 0 | ",
+    "tapped the chosen | 9c5aea09138666b2 | moving 0 | ",
+    "bringing | 7c18513cff4648ff | moving 37 | ",
+    "brought | 2a278a69f91bf097 | moving 0 | ",
+    "redrawn | 391c170449b2aa73 | moving 0 | ",
+    "reset while open | 98bae2252d19e41a | moving 2 | ",
+    "reshown | 5a908faa2a36d778 | moving 33 | ",
+    "closed | e7187e50fe118fde | moving 0 | ",
+    "reset | e7187e50fe118fde | moving 0 | ",
+    "opened again | 9ac271ca62f57c71 | moving 85 | ",
+    "inked again | 9ac271ca62f57c71 | moving 0 | "
   ]
 }

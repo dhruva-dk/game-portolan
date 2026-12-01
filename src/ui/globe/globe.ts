@@ -1,3 +1,4 @@
+import { screenPx } from '../base/style.ts';
 import type { Status } from '../../play/status.ts';
 import { lookingAt, type Eye, type StormDraw } from '../../render/snapshot.ts';
 import { clamp, smoother } from '../../math/scalar.ts';
@@ -44,6 +45,7 @@ import {
   svg,
   svgNode,
   uid,
+  shadowed,
 } from '../draw/ink.ts';
 import { rhumbs } from '../draw/marks.ts';
 import { dragged, onTap, eventTime } from '../base/touch.ts';
@@ -595,7 +597,7 @@ export function createGlobe(
   shut.innerHTML = svg(
     CLOSE,
     CLOSE,
-    `<path d="${roughCircle(c, c, c - 4, 11, 0.8)}" fill="url(#pg)" stroke="${INK.iron}" stroke-width="1.6" filter="url(#sh)"/>` +
+    `${shadowed('path', `d="${roughCircle(c, c, c - 4, 11, 0.8)}"`, `fill="url(#pg)" stroke="${INK.iron}" stroke-width="1.6"`)}` +
       `<circle cx="${c}" cy="${c}" r="${c - 8}" fill="none" stroke="${INK.iron}" stroke-width=".6"/>` +
       `<path d="${saltire}" stroke="${INK.iron}" stroke-width="3.4" stroke-linecap="round"/>` +
       `<path d="${saltire}" stroke="${CUT}" stroke-width=".8" stroke-linecap="round"/>`
@@ -634,7 +636,11 @@ export function createGlobe(
       w / k,
       h / k,
       `<defs><clipPath id="${clip}"><path clip-rule="evenodd" d="${edge}${hole}"/></clipPath></defs>` +
-        `<path fill="url(#pg)" fill-rule="evenodd" d="${edge}${hole}" stroke="${INK.iron}" stroke-width="1.2" filter="url(#sh)"/>` +
+        shadowed(
+          'path',
+          `fill-rule="evenodd" d="${edge}${hole}"`,
+          `fill="url(#pg)" stroke="${INK.iron}" stroke-width="1.2"`
+        ) +
         `<g clip-path="url(#${clip})">${rhumbs(x, y, p.w, 0.22)}` +
         `<rect x="${p.x + 8}" y="${p.y + 8}" width="${p.w - 16}" height="${p.h - 16}" fill="none" stroke="${INK.iron}" stroke-width="1.2"/>` +
         `<rect x="${p.x + 12}" y="${p.y + 12}" width="${p.w - 24}" height="${p.h - 24}" fill="none" stroke="${INK.iron}" stroke-width=".5"/>` +
@@ -648,11 +654,11 @@ export function createGlobe(
     drawn.setAttribute('height', `${h}`);
     sheet.replaceChildren(drawn);
     const side = ((p.w / 2 + r + band) / 2) * k;
-    afloat.style.left = `${L.x - side}px`;
-    storm.style.left = `${L.x + side}px`;
-    afloat.style.top = storm.style.top = `${L.y}px`;
-    shut.style.left = `${L.panel.x + L.panel.w - CLOSE * 0.22 * k}px`;
-    shut.style.top = `${L.panel.y + CLOSE * 0.22 * k}px`;
+    afloat.style.left = screenPx(L.x - side);
+    storm.style.left = screenPx(L.x + side);
+    afloat.style.top = storm.style.top = screenPx(L.y);
+    shut.style.left = screenPx(L.panel.x + L.panel.w - CLOSE * 0.22 * k);
+    shut.style.top = screenPx(L.panel.y + CLOSE * 0.22 * k);
     const dpr = Math.min(viewport().dpr, 3);
     for (const el of [canvas, backdrop]) {
       el.width = Math.round(w * dpr);

@@ -1,3 +1,4 @@
+import { screenPx } from '../base/style.ts';
 import { FIGURES, INK, LIGHT, svgNode } from '../draw/ink.ts';
 
 const MARK = {
@@ -205,8 +206,8 @@ export function createHits(parent: HTMLElement) {
   const placed = (x: number, y: number, el: HTMLElement | SVGSVGElement) => {
     const at = document.createElement('div');
     at.className = 'mark';
-    at.style.left = `${x.toFixed(1)}px`;
-    at.style.top = `${y.toFixed(1)}px`;
+    at.style.left = screenPx(+x.toFixed(1));
+    at.style.top = screenPx(+y.toFixed(1));
     at.append(el);
     layer.appendChild(at);
     return at;

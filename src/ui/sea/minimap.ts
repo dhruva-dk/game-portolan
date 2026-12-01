@@ -23,7 +23,16 @@ import {
 } from './disc.ts';
 import { createGround, grounded, unground, type Ground } from './land-map.ts';
 import { createHeld, heldOn, unheld, type Held } from './territory-map.ts';
-import { BRASS, INK, PAPER, WASH, alpha, dyeOn, svgNode } from '../draw/ink.ts';
+import {
+  BRASS,
+  INK,
+  PAPER,
+  WASH,
+  alpha,
+  dyeOn,
+  svgNode,
+  shadowed,
+} from '../draw/ink.ts';
 import { viewport } from '../base/page.ts';
 
 const SPAN = 408;
@@ -161,7 +170,7 @@ export function createMinimap(
   const rim = svgNode(
     size,
     size,
-    `<circle cx="${r}" cy="${r}" r="${r}" fill="${BRASS}" filter="url(#sh)"/>` +
+    `${shadowed('circle', `cx="${r}" cy="${r}" r="${r}"`, `fill="${BRASS}"`)}` +
       `<circle cx="${r}" cy="${r}" r="${r - 4}" fill="none" stroke="${PAPER}" stroke-width="5" stroke-dasharray="2.2 2.2"/>` +
       `<circle cx="${r}" cy="${r}" r="${inner + 0.5}" fill="${WASH.sea}" stroke="${INK.iron}" stroke-width="1"/>`
   );

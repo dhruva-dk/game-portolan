@@ -11,6 +11,7 @@ import {
   r2,
   roughRect,
   slip,
+  shadowed,
 } from '../draw/ink.ts';
 import { portrait, standInPortrait } from '../draw/gull.ts';
 import { ROLE, STAT, least, type StatName } from '../draw/stat-names.ts';
@@ -55,7 +56,7 @@ export function paper(w: number, h: number, seed = 3, empty = false) {
   if (empty)
     return `<path d="${roughRect(1, 1, w - 2, h - 2, seed)}" fill="rgba(241,228,200,.38)" stroke="${INK.iron}" stroke-width="1.1" stroke-dasharray="5 4" opacity=".75"/>`;
   return (
-    `<path d="${roughRect(1, 1, w - 2, h - 2, seed)}" fill="url(#pg)" stroke="${INK.iron}" stroke-width="1.1" filter="url(#sh)"/>` +
+    `${shadowed('path', `d="${roughRect(1, 1, w - 2, h - 2, seed)}"`, `fill="url(#pg)" stroke="${INK.iron}" stroke-width="1.1"`)}` +
     `<rect x="${SIZE.rule + 1}" y="${SIZE.rule + 1}" width="${w - 2 * SIZE.rule - 2}" height="${h - 2 * SIZE.rule - 2}" fill="none" stroke="${INK.iron}" stroke-width=".5" opacity=".5"/>`
   );
 }

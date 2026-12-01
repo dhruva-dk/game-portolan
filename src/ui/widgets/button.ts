@@ -1,5 +1,13 @@
 import { FAINT, SIZE, SPACE, TYPE } from '../base/tokens.ts';
-import { GILT, INK, glyph, paperDisc, r2, slip } from '../draw/ink.ts';
+import {
+  GILT,
+  INK,
+  glyph,
+  paperDisc,
+  r2,
+  slip,
+  shadowed,
+} from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
 import { measured, word } from '../draw/word.ts';
 
@@ -20,7 +28,7 @@ function banner(
     tip = pointed ? r : r - 26 * k;
   const d = `M${l} ${t + 4 * k}Q${x} ${t - 8 * k} ${end} ${t}L${tip} ${y}L${end} ${b}Q${x} ${b - 6 * k} ${l} ${b + 2 * k}L${l + 26 * k} ${y}Z`;
   return (
-    `<path d="${d}" fill="${gilt ? GILT : 'url(#pg)'}" stroke="${INK.iron}" stroke-width="1.6" filter="url(#sh)"/>` +
+    `${shadowed('path', `d="${d}"`, `fill="${gilt ? GILT : 'url(#pg)'}" stroke="${INK.iron}" stroke-width="1.6"`)}` +
     `<path d="${d}" fill="none" stroke="${INK.iron}" stroke-width=".5" opacity=".5" transform="translate(${x} ${y}) scale(.93) translate(${-x} ${-y})"/>` +
     mark
   );

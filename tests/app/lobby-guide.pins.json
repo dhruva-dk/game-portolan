@@ -1,22 +1,22 @@
 {
   "first": [
-    "first line | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 2 | left  | 81afc2712cadfe95"
+    "first line | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 2 | left  | 8c15b61d7a20a09e"
   ],
   "lines": [
-    "tapped 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
-    "tapped 1 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
-    "tapped 2 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
-    "tapped 3 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 60eda7abd89c1b0c",
-    "silent | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 60eda7abd89c1b0c"
+    "tapped 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 54e96934ecd9ff7c",
+    "tapped 1 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 54e96934ecd9ff7c",
+    "tapped 2 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 54e96934ecd9ff7c",
+    "tapped 3 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 54e96934ecd9ff7c",
+    "silent | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 54e96934ecd9ff7c"
   ],
   "away": [
-    "opening team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer | said  | timers [] | moving 13 | left  | 7ebce43d26410ba0",
-    "team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer,bubble | said team.seats | timers [] | left  | 276c04401650f0c6",
-    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 0eb34f2bc884ed05"
+    "opening team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer | said  | timers [] | moving 13 | left  | 52f8dc67c58d982a",
+    "team | svg,lobby,team,div | taps guide,standing,close,card-driver,scout-driver,scout-designer,scout-mechanic,deal-designer,bubble | said team.seats | timers [] | left  | 9210c878ee239ba8",
+    "home | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 4cfa8767c7a4b055"
   ],
   "replay": [
-    "replay | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 0 | left  | 3f268e0a89aa3f76",
-    "replayed 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 0eb34f2bc884ed05",
-    "replayed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 0eb34f2bc884ed05"
+    "replay | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 0 | left  | 51de56eb626c2390",
+    "replayed 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | moving 0 | left  | 4cfa8767c7a4b055",
+    "replayed | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 4cfa8767c7a4b055"
   ]
 }

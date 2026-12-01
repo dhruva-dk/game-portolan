@@ -1,5 +1,5 @@
 import { SIZE, SPACE, TYPE } from '../base/tokens.ts';
-import { INK, PAPER, r2, uid } from '../draw/ink.ts';
+import { INK, PAPER, r2, uid, shadowed } from '../draw/ink.ts';
 import { standInPortrait } from '../draw/gull.ts';
 import { measured, spoken } from '../draw/word.ts';
 
@@ -33,7 +33,7 @@ export function guideFace(x: number, y: number, size: number): string {
     cy = r2(y + r);
   return (
     `<clipPath id="${clip}"><circle cx="${r}" cy="${r}" r="${r - 1.2}"/></clipPath>` +
-    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PAPER}" stroke="${INK.iron}" stroke-width="1.4" filter="url(#sh)"/>` +
+    `${shadowed('circle', `cx="${cx}" cy="${cy}" r="${r}"`, `fill="${PAPER}" stroke="${INK.iron}" stroke-width="1.4"`)}` +
     `<g transform="translate(${r2(x)} ${r2(y)})"><g clip-path="url(#${clip})"><g class="tilt">${standInPortrait(size)}</g></g></g>` +
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK.iron}" stroke-width="1.4"/>`
   );
@@ -107,7 +107,7 @@ export function bubble(
   const face = guideFace(px, py, PORTRAIT);
   return {
     svg:
-      `<g class="said ${facing}"><g class="scroll"><path d="${body}" fill="${PAPER}" stroke="${INK.iron}" stroke-width="1.2" stroke-linejoin="round" filter="url(#sh)"/>` +
+      `<g class="said ${facing}"><g class="scroll">${shadowed('path', `d="${body}"`, `fill="${PAPER}" stroke="${INK.iron}" stroke-width="1.2" stroke-linejoin="round"`)}` +
       `<g class="words">${words}</g></g><g class="sitter">${face}</g></g>`,
     w:
       r +

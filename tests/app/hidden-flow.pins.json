@@ -1,17 +1,17 @@
 {
   "result": [
-    "result landing hiding | svg,div,result | taps result | said  | timers [\"landed rest\"] | moving 21 | left  | 294c504bc01e9966",
+    "result landing hiding | svg,div,result | taps result | said  | timers [\"landed rest\"] | moving 21 | left  | 9ba68538da301369",
     "[timer] fire landed rest",
     "-- back",
     "[guide] says result.placing",
-    "back | svg,div,result | taps bubble,result | said result.placing | timers [] | moving 3 | left  | 2f237f43c49f8966",
-    "rested | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 2f237f43c49f8966"
+    "back | svg,div,result | taps bubble,result | said result.placing | timers [] | moving 3 | left  | 69c59d330633e474",
+    "rested | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 69c59d330633e474"
   ],
   "paper": [
-    "paper mid-toss hiding | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said paper.names folding | timers [] | moving 5 | left press folding div,tossed div | 4c6baaaf29483793",
+    "paper mid-toss hiding | svg,lobby,div,paper | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said paper.names folding | timers [] | moving 5 | left press sized folding div,tossed div | df8a8ef44f38fb8f",
     "-- back",
     "[guide] says lobby.opening",
-    "back | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 3 | left  | dc6218538a45c243",
-    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | dc6218538a45c243"
+    "back | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | moving 3 | left  | eff0b516cd74b8a0",
+    "rested | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail,bubble | said lobby.opening | timers [] | left  | eff0b516cd74b8a0"
   ]
 }

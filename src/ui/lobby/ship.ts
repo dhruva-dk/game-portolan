@@ -1,3 +1,4 @@
+import { sizedPx } from '../base/style.ts';
 import { whenStill } from '../base/still.ts';
 import { now } from '../base/clock.ts';
 import { hold, type Clocked } from '../base/hold.ts';
@@ -326,10 +327,10 @@ export function createShip(calls: LobbyCalls): Ship {
   const side = piece(el, 'bottom right', false, true);
   side.style.width = `${SIDE.w}px`;
   side.style.height = `${SIDE.h}px`;
-  const scene = `calc(${-(SIDE.w + SPACE.margin) / 2}px * var(--k))`;
+  const scene = sizedPx(-(SIDE.w + SPACE.margin) / 2);
   const prev = piece(el, 'left middle', false, true);
   const next = piece(el, 'right middle', false, true);
-  next.style.marginRight = `calc(${SIDE.w + SPACE.gap}px * var(--k))`;
+  next.style.marginRight = sizedPx(SIDE.w + SPACE.gap);
   const stops = piece(el, 'bottom center', false, true);
   stops.style.marginLeft = scene;
   stops.dataset.guide = 'stops';

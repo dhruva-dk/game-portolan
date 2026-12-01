@@ -36,6 +36,16 @@ export const PAPER = '#f1e4c8',
   BRASS = '#5b3a1e';
 export const SHADOW = '#1a1008',
   DUSK = '#3e1860';
+
+export const shadowed = (
+  tag: string,
+  geometry: string,
+  look: string,
+  under = true
+) =>
+  (under
+    ? `<${tag} ${geometry} transform="translate(0 1.5)" fill="${SHADOW}" fill-opacity=".3" stroke="${SHADOW}" stroke-opacity=".14" stroke-width="2.8" stroke-linejoin="round"/>`
+    : '') + `<${tag} ${geometry} ${look}/>`;
 const PARCHMENT = ['#f7eedb', '#f0e2c4', '#dcc396'] as const;
 export const LIGHT = {
   warm: '#ffd9a0',
@@ -122,7 +132,6 @@ export const DEFS = (() => {
       )
       .join('') +
     '</linearGradient>';
-  d += `<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="${SHADOW}" flood-opacity=".45"/></filter>`;
   for (const [k, c] of Object.entries(INK)) {
     for (const [tag, size, line] of [
       ['', 1.3, 0.42],
@@ -288,7 +297,12 @@ export function slip(
 ) {
   const seed = x * 3 + y * 7 + w;
   return (
-    `<path d="${roughRect(x, y, w, h, seed)}" fill="${o.fill ?? 'url(#pg)'}" stroke="${INK.iron}" stroke-width="${o.bold ? 1.6 : 0.9}"${o.flat ? '' : ' filter="url(#sh)"'}/>` +
+    shadowed(
+      'path',
+      `d="${roughRect(x, y, w, h, seed)}"`,
+      `fill="${o.fill ?? 'url(#pg)'}" stroke="${INK.iron}" stroke-width="${o.bold ? 1.6 : 0.9}"`,
+      !o.flat
+    ) +
     (o.rule === false
       ? ''
       : `<rect x="${r2(x + 3)}" y="${r2(y + 3)}" width="${r2(w - 6)}" height="${r2(h - 6)}" fill="none" stroke="${INK.iron}" stroke-width=".5" opacity=".55"/>`)
@@ -302,7 +316,7 @@ export function paperDisc(
   ring: string = INK.iron
 ) {
   return (
-    `<path d="${roughCircle(x, y, r, x + y, 0.9)}" fill="url(#pg)" stroke="${ring}" stroke-width="1.6" filter="url(#sh)"/>` +
+    `${shadowed('path', `d="${roughCircle(x, y, r, x + y, 0.9)}"`, `fill="url(#pg)" stroke="${ring}" stroke-width="1.6"`)}` +
     `<circle cx="${x}" cy="${y}" r="${r2(r - 3.2)}" fill="none" stroke="${INK.iron}" stroke-width=".5" opacity=".6"/>`
   );
 }

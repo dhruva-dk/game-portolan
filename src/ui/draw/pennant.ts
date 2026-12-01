@@ -1,6 +1,6 @@
 import { linearToHex } from '../../math/color.ts';
 import { DYES } from '../../livery/livery.ts';
-import { BRASS, INK, SHADOW, WASH, alpha, r2, uid } from './ink.ts';
+import { BRASS, INK, SHADOW, WASH, alpha, r2, uid, shadowed } from './ink.ts';
 
 export const PENNANT = {
   w: 176,
@@ -60,7 +60,7 @@ export function cloth(colors: Cloth, body: string) {
     `<path d="M${left} ${y}H${right}" stroke="${mark}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2.4 2"/>`;
   return (
     `<defs><clipPath id="${clip}"><path d="${outline}"/></clipPath></defs>` +
-    `<path d="${outline}" fill="url(#pg)" filter="url(#sh)"/>` +
+    `${shadowed('path', `d="${outline}"`, `fill="url(#pg)"`)}` +
     `<g clip-path="url(#${clip})">` +
     `<rect x="${left}" y="${top}" width="${PENNANT.w}" height="${PENNANT.band}" fill="${dye}"/>` +
     seam(top + PENNANT.band - 3.5) +

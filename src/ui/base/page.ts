@@ -153,9 +153,6 @@ export function piece(
 ): HTMLDivElement {
   const el = document.createElement('div');
   el.className = `piece ${place}${press ? ' press' : ''}${sized ? ' sized' : ''}`;
-  const has = (c: string) => place.split(' ').includes(c);
-  if (sized)
-    el.style.transformOrigin = `${has('left') ? '0' : has('right') ? '100%' : '50%'} ${has('top') ? '0' : has('bottom') ? '100%' : '50%'}`;
   parent.appendChild(el);
   return el;
 }

@@ -1,3 +1,4 @@
+import { screenPx } from '../base/style.ts';
 import { bubble, type Side } from '../widgets/speech-bubble.ts';
 import { svg } from '../draw/ink.ts';
 import { onTap } from '../base/touch.ts';
@@ -155,8 +156,8 @@ export function placeOn(
     box,
     by.aim
   );
-  el.style.left = `${p.left.toFixed(1)}px`;
-  el.style.top = `${p.top.toFixed(1)}px`;
+  el.style.left = screenPx(+p.left.toFixed(1));
+  el.style.top = screenPx(+p.top.toFixed(1));
   el.innerHTML = p.html;
   if (again) el.querySelector('.said')?.classList.add('settled');
 }
@@ -168,8 +169,8 @@ export function openBubble(
 ): HTMLElement {
   trace('guide', `says ${key}`);
   const el = document.createElement('div');
-  el.className = 'press';
-  el.style.cssText = `position:absolute;transform-origin:0 0;scale:var(--k)`;
+  el.className = 'press sized';
+  el.style.position = 'absolute';
   el.setAttribute('data-tap', 'bubble');
   el.dataset.said = key;
   onTap(el, () => {

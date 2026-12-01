@@ -78,7 +78,7 @@ test('the sea bench sails, turns left-handed, says a line, pauses, sinks and set
       heard: [],
       stats: [false],
       scenes: '7025c486da9f8bbe',
-      page: '18e6b2580b0f33d2',
+      page: '1f6d2941c951d5c1',
     }
   );
 });

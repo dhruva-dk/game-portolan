@@ -16,6 +16,7 @@ import {
   glyph,
   r2,
   svgNode,
+  shadowed,
 } from '../draw/ink.ts';
 import { STAT, least } from '../draw/stat-names.ts';
 import { fade, piece, placed, screen, reflow } from '../base/page.ts';
@@ -195,7 +196,7 @@ function newsprint() {
   }
   return (
     `<defs><radialGradient id="newsprint" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${NEWSPRINT.face}"/><stop offset=".78" stop-color="${NEWSPRINT.face}"/><stop offset="1" stop-color="${NEWSPRINT.edge}"/></radialGradient></defs>` +
-    `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#newsprint)" stroke="${INK.iron}" stroke-width=".8" stroke-opacity=".55" filter="url(#sh)"/>` +
+    `${shadowed('rect', `x="0" y="0" width="${w}" height="${h}"`, `fill="url(#newsprint)" stroke="${INK.iron}" stroke-width=".8" stroke-opacity=".55"`)}` +
     grain +
     `<path d="M${w / 2} 3V${h - 3}" stroke="${INK.iron}" stroke-width="1.4" opacity=".06"/>` +
     `<path d="M${w / 2 + 1.5} 3V${h - 3}" stroke="#fff" stroke-width="1" opacity=".35"/>`

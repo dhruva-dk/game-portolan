@@ -1,18 +1,18 @@
 {
   "result": [
-    "result | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 2f237f43c49f8966"
+    "result | svg,div,result | taps bubble,result | said result.placing | timers [] | left  | 69c59d330633e474"
   ],
   "steps": [
-    "step 0 by result | svg,div,result | taps bubble,result | said result.prize | timers [] | left  | a500a1ef51d1e870",
-    "step 1 by result | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | dced9ed3107ae78b"
+    "step 0 by result | svg,div,result | taps bubble,result | said result.prize | timers [] | left  | f01e312f7fa8c0a1",
+    "step 1 by result | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | ca53a8492fb10617"
   ],
   "paper": [
-    "paper resting | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | dced9ed3107ae78b",
-    "opened link-0 | svg,div,paper | taps close,card-driver,card-designer,card-mechanic | said  | timers [] | left  | 5990158abded0e89",
-    "home | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | 4927b925dd5d1562"
+    "paper resting | svg,div,paper | taps bubble,link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said paper.names | timers [] | left  | ca53a8492fb10617",
+    "opened link-0 | svg,div,paper | taps close,card-driver,card-designer,card-mechanic | said  | timers [] | left  | 1efa6699e348838d",
+    "home | svg,div,paper | taps link-0,link-1,link-2,link-3,link-4,link-5,link-5,link-6,link-7,link-7,continue | said  | timers [] | left  | ffa8affb391ddf78"
   ],
   "lobby": [
     "by continue",
-    "left 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 8d8a2aab3c8753b7"
+    "left 0 | svg,lobby,div | taps next,guide,standing,settings,ship,team,sponsors,opponents,sail | said  | timers [] | left  | 563269078c7e6ade"
   ]
 }
