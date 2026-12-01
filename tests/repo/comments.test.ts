@@ -19,8 +19,22 @@ function commentsIn(file: string): string[] {
     .map((pos) => `${file}:${lineAt(source, pos)}`);
 }
 
-test('no file in src, tests or tools carries a comment', () => {
-  assert.deepEqual(codeIn('src', 'tests', 'tools').flatMap(commentsIn), []);
+const EXPLAINED: Record<string, string> = {
+  'tests/sim/bot/hand-worked.test.ts':
+    'its expected answers are worked by hand from the stat table, and the working is shown beside each case',
+};
+
+test('no file in src, tests or tools carries a comment, but the one whose comments show hand-worked answers', () => {
+  assert.deepEqual(
+    codeIn('src', 'tests', 'tools')
+      .filter((file) => !(file in EXPLAINED))
+      .flatMap(commentsIn),
+    []
+  );
+  for (const [file, why] of Object.entries(EXPLAINED)) {
+    assert.ok(why.length > 0, file);
+    assert.ok(commentsIn(file).length > 0, `${file} no longer needs its leave`);
+  }
 });
 
 const MARKS: Record<string, readonly RegExp[]> = {

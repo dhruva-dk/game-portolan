@@ -1,0 +1,12 @@
+✔ a bot sees a ship 5 m inside its notice range, worked by hand from its lookout (1: 60 m, 10: 173.7 m, 20: 300 m), and not one 5 m outside it (1735.4035ms)
+✔ a ship 120 m off, well inside a lookout-10 bot’s 173.7 m, is not seen with land between them (282.580333ms)
+✔ a bot with its foe close flees below its breaking point, worked by hand from its nerve (1: 60%, 10: 38.7%, 20: 15% of its hull), and not above it (1842.57725ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5170.948208
+exit 0
