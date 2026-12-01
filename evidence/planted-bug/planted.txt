@@ -1,0 +1,217 @@
+✔ the cells: 6·N² of them, neighbors across every face edge returning, the areas summing to the sphere (19.75675ms)
+✖ a loop round the north pole at 20° (one face) claims the spherical cap (50.180375ms)
+✖ a loop round the north pole at 45° (across four face edges) claims the spherical cap (44.925292ms)
+✖ a loop round the north pole at 70° claims the spherical cap (35.090125ms)
+✖ a loop round the south pole at 30° claims the spherical cap (14.798708ms)
+✖ a loop round a corner of the cube at 25° (three faces meeting) claims the spherical cap (26.361375ms)
+✖ a loop round the middle of a face edge at 15° claims the spherical cap (7.18275ms)
+✖ a loop wider than a hemisphere takes the smaller side, the other one (39.514709ms)
+✔ what a loop encloses is taken from others, islands and all; it floods from its strip (2.305833ms)
+✔ sailing paints a strip as wide as its beam, its own at once: no line to cut, nothing given up (1.0455ms)
+✔ its strip takes others' water as it passes; theirs is left smaller, not cut off (2.055541ms)
+✖ crossing its own strip, far from where it painted it, closes a loop (8.219917ms)
+✖ the storm takes the water outside its cap; a sunk ship's drains away; a ship with none paints on where it is (4.2485ms)
+✔ determinism: the same moves give the same grid, to the bit (538.432542ms)
+✔ the worst loop to close (half the planet) takes half the planet (53.827042ms)
+✖ a team's share inside a ring: its water there over the ring's area; none outside it counts (9.523ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 6
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1165.452709
+
+✖ failing tests:
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round the north pole at 20° (one face) claims the spherical cap (50.180375ms)
+  AssertionError [ERR_ASSERTION]: error -5750 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round the north pole at 45° (across four face edges) claims the spherical cap (44.925292ms)
+  AssertionError [ERR_ASSERTION]: error -44555 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round the north pole at 70° claims the spherical cap (35.090125ms)
+  AssertionError [ERR_ASSERTION]: error -110904 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round the south pole at 30° claims the spherical cap (14.798708ms)
+  AssertionError [ERR_ASSERTION]: error -17234 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round a corner of the cube at 25° (three faces meeting) claims the spherical cap (26.361375ms)
+  AssertionError [ERR_ASSERTION]: error -10732 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:166:3
+✖ a loop round the middle of a face edge at 15° claims the spherical cap (7.18275ms)
+  AssertionError [ERR_ASSERTION]: error -2254 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:180:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:184:1
+✖ a loop wider than a hemisphere takes the smaller side, the other one (39.514709ms)
+  AssertionError [ERR_ASSERTION]: error -110904 m²
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:197:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:276:1
+✖ crossing its own strip, far from where it painted it, closes a loop (8.219917ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(claimed[0] > 0.8 * Math.PI * 50 * 50)
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:290:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:293:1
+✖ the storm takes the water outside its cap; a sunk ship's drains away; a ship with none paints on where it is (4.2485ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + -0.00007424681293024118
+  - 0
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:313:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: -0.00007424681293024118,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/sim/territory.test.ts:378:1
+✖ a team's share inside a ring: its water there over the ring's area; none outside it counts (9.523ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Math.abs(whole[0] - teamShare(t, 0)) < 1e-12)
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-dk-Developer-game-portolan/7937dc22-fc85-40f3-a0c1-a2d42e5d8086/scratchpad/planted/tests/sim/territory.test.ts:386:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

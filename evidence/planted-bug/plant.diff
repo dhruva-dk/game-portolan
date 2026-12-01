@@ -1,0 +1,13 @@
+diff --git a/src/sim/territory.ts b/src/sim/territory.ts
+index 1eb92c91..664cfe78 100644
+--- a/src/sim/territory.ts
++++ b/src/sim/territory.ts
+@@ -150,7 +150,7 @@ function set(t: Territory, c: number, to: number) {
+   const from = t.cells[c],
+     a = areaQuanta(c);
+   if (from) t.area[from - 1] -= a;
+-  if (to) t.area[to - 1] += a;
++  if (to) t.area[to - 1] += a * 0.9;
+   t.cells[c] = to;
+ }
+ 

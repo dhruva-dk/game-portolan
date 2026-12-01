@@ -1,0 +1,24 @@
+✔ the cells: 6·N² of them, neighbors across every face edge returning, the areas summing to the sphere (20.542ms)
+✔ a loop round the north pole at 20° (one face) claims the spherical cap (37.651917ms)
+✔ a loop round the north pole at 45° (across four face edges) claims the spherical cap (58.525042ms)
+✔ a loop round the north pole at 70° claims the spherical cap (42.31325ms)
+✔ a loop round the south pole at 30° claims the spherical cap (24.730375ms)
+✔ a loop round a corner of the cube at 25° (three faces meeting) claims the spherical cap (8.838875ms)
+✔ a loop round the middle of a face edge at 15° claims the spherical cap (5.179083ms)
+✔ a loop wider than a hemisphere takes the smaller side, the other one (45.875375ms)
+✔ what a loop encloses is taken from others, islands and all; it floods from its strip (2.222625ms)
+✔ sailing paints a strip as wide as its beam, its own at once: no line to cut, nothing given up (1.019917ms)
+✔ its strip takes others' water as it passes; theirs is left smaller, not cut off (0.892833ms)
+✔ crossing its own strip, far from where it painted it, closes a loop (6.393541ms)
+✔ the storm takes the water outside its cap; a sunk ship's drains away; a ship with none paints on where it is (4.258542ms)
+✔ determinism: the same moves give the same grid, to the bit (537.256166ms)
+✔ the worst loop to close (half the planet) takes half the planet (41.164666ms)
+✔ a team's share inside a ring: its water there over the ring's area; none outside it counts (46.414791ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1199.920917
